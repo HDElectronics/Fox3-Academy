@@ -53,6 +53,56 @@ describe('saved state across the Fox3 Academy rename', () => {
   });
 });
 
+describe('two tabs on one storage', () => {
+  it('keeps the lessons, jet and units each tab saved', () => {
+    const storage = install();
+    const lesson = new AppStore(), reference = new AppStore();
+    lesson.setAircraft('fa18c');
+    lesson.setProgress('harm:radars:fa18c', true);
+    reference.setUnits('imperial');
+    reference.setProgress('reference:su27:done', true);
+    expect(storage.read(KEY)).toEqual({ aircraft: 'fa18c', fighter: 'fa18c', units: 'imperial', unitsOverride: true,
+      progress: { 'harm:radars:fa18c': true, 'reference:su27:done': true } });
+    expect(reference.getProgress('harm:radars:fa18c')).toBe(true);
+  });
+
+  it("shows another tab's finished lesson when the storage event arrives, and keeps its own jet", () => {
+    install();
+    const events = new EventTarget();
+    const here = new AppStore(), other = new AppStore();
+    here.watchTabs(events as unknown as Window);
+    const seen: string[] = [];
+    here.subscribe((_, what) => seen.push(what));
+    other.setAircraft('f16c');
+    other.setProgress('tws:f16c:done', true);
+    events.dispatchEvent(Object.assign(new Event('storage'), { key: KEY }));
+    expect(here.getProgress('tws:f16c:done')).toBe(true);
+    expect(here.jet).toBe('su27');
+    expect(seen).toEqual(['progress']);
+  });
+});
+
+describe('storage that cannot be used', () => {
+  it('keeps progress for the session and says it is not saving', () => {
+    const storage = install();
+    storage.setItem = () => { throw new Error('QuotaExceededError'); };
+    const app = new AppStore();
+    expect(app.saving).toBe(false);
+    app.setProgress('tws:su27:done', true);
+    expect(app.getProgress('tws:su27:done')).toBe(true);
+    expect(app.saving).toBe(false);
+  });
+
+  it('ignores saved progress that is not a set of flags', () => {
+    install({ [KEY]: JSON.stringify({ aircraft: 'f15c', progress: 'abc' }) });
+    const app = new AppStore();
+    app.setProgress('tws:f15c:done', true);
+    expect(app.aircraft).toBe('f15c');
+    expect(app.getProgress('tws:f15c:done')).toBe(true);
+    expect(app.saving).toBe(true);
+  });
+});
+
 describe('progress preview for screenshots', () => {
   it('shows fixture progress without reading or writing saved progress', () => {
     const storage = install({ [KEY]: JSON.stringify({ aircraft: 'f15c', progress: { 'tws:f15c:done': true } }) });

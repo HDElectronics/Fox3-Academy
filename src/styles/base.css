@@ -33,6 +33,14 @@ kbd {
 /* Jet designations never wrap at their hyphen ("Su-" / "27"); set by append()/setText() in src/ui/dom.ts. */
 .jet-name { white-space: nowrap; }
 
+/* Shown only when the first Tab lands on it. The page title takes the focus after it, without a ring of its own. */
+.skip-link {
+  position: fixed; left: 12px; top: -60px; z-index: 30; padding: 9px 14px; border-radius: var(--r-1);
+  background: var(--btn-on); color: var(--btn-on-ink); border: 1px solid var(--btn-on-ink); font-family: var(--font-mono); font-size: var(--fs-s); font-weight: 700;
+}
+.skip-link:focus { top: 8px; }
+.outlet:focus, .outlet h1[tabindex="-1"]:focus { outline: none; box-shadow: none; }
+
 /* ---- top bar (instrument panel strip) ---- */
 .topbar {
   position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20;
@@ -185,6 +193,8 @@ kbd {
 @keyframes page-loading-in { from { opacity: 0; } to { opacity: 1; } }
 .page-error p { margin: 0 0 var(--gap-3); color: var(--warning); }
 .page-error__actions { display: flex; flex-wrap: wrap; gap: var(--gap-2); }
+/* Shown on Learn and the Flight log when the browser refuses to store progress (src/app/notSaving.ts). */
+.not-saving { margin: 0; padding: 12px 16px; border-left: 3px solid var(--caution); background: var(--screen); color: var(--btn-ink); font-size: var(--fs-s); }
 /* Route role gate (src/app/roleGate.ts): the selected jet does not fit this page. */
 .role-gate { display: flex; justify-content: center; padding: var(--gap-6) var(--gap-4); }
 .role-gate > .ui-console { max-width: 560px; width: 100%; }

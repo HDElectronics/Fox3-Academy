@@ -1,7 +1,6 @@
 /* [OWNER: page-tws] Track while scan. Colours only from tokens.css. */
 
 .tws {
-  --lab-strip-h: clamp(210px, 27vh, 250px);
   --lab-console-w: clamp(290px, 25vw, 350px);
   --tws-glass-ink: color-mix(in srgb, var(--sym) 82%, var(--missile));
 }
@@ -48,8 +47,10 @@
   color: var(--ground-ink); background: var(--ground);
 }
 
-/* ---------------------------------------------------------------- strip: radar, bandit cards, his RWR */
-.tws .ui-lab__strip { gap: 8px; }
+/* ---------------------------------------------------------------- main display: radar and what to do now; strip: the steps */
+/* The steps set the strip's height; the estimate keeps the ultra-wide cap valid (labStrip.test.ts). */
+.ui-lab.has-strip.has-main.tws { --lab-strip-h: auto; --lab-strip-est: 200px; --lab-main-w: clamp(290px, min(38vw - 118px, 50vh), 720px); }
+.tws .ui-lab__strip:not(:has(> :not([hidden]))) { display: none; }
 .tws-bandits {
   display: flex; flex-direction: column; gap: 6px; min-width: 0;
 }
@@ -113,15 +114,10 @@
 
 /* ---------------------------------------------------------------- console */
 .tws .ui-lab__console .ui-coach { flex: none; }
-.tws-brief { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 8px; align-content: start; }
-.tws[data-session="practice"] .tws-brief { grid-template-columns: minmax(0, 1fr); }
-.tws-brief .ui-coach { align-self: start; }
-.tws-brief .ui-coach__text { font-size: var(--fs-s); }
-.tws-brief .ui-coach__why { font-size: var(--fs-xs); }
-.tws-brief .ui-steps { gap: 5px; }
-.tws-brief .ui-step { font-size: var(--fs-xs); }
-.tws-brief .ui-step__note { font-size: var(--fs-xs); }
-.tws-brief .ui-step:not([aria-current="step"]) .ui-step__note { display: none; }
+#tws-lesson .ui-steps { gap: 2px 8px; }
+#tws-lesson .ui-step { font-size: var(--fs-xs); }
+@media (min-width: 901px) { #tws-lesson .ui-steps { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } }
+#tws-lesson .ui-step:not([aria-current="step"]) .ui-step__note { display: none; }
 .tws #tws-hisrwr { width: min(100%, 300px); margin: 10px auto 0; }
 .tws #tws-hisrwr .ui-bezel__glass { width: 100%; }
 .tws .tws-legend { grid-template-columns: auto; color: var(--sym); }
@@ -170,8 +166,7 @@
 }
 @media (max-width: 900px) {
   .tws .ui-lab__strip { flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; }
-  .tws-brief { display: flex; flex-direction: column; overflow: visible; }
-  .tws .ui-lab__strip > .tws-brief { min-width: 0; flex: none; }
+  .tws .ui-lab__strip > :not(.ui-bezel) { min-width: 0; flex: none; overflow: visible; }
   .tws .ui-lab__strip > .ui-bezel { max-width: 520px; width: 100%; align-self: center; flex: none; }
   .tws .ui-lab__strip > #tws-hisrwr { max-width: 340px; }
   .tws-bandits { min-width: 0; flex: none !important; }

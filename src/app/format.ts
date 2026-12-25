@@ -1,5 +1,5 @@
 /** Pilot-facing unit formatting. Russian jets default to metric, Western to imperial. */
-import { M_PER_FT, M_PER_NM, MPS_PER_KT } from '../sim/math';
+import { M_PER_FT, M_PER_NM, MPS_PER_KT } from '../sim/units';
 import { mach as machOf } from '../sim/atmosphere';
 
 export type Units = 'metric' | 'imperial';

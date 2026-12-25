@@ -335,7 +335,7 @@ const factory: PageFactory = (): Page => {
     const radarCv = h('canvas', { 'aria-label': `${spec.short} radar display: only what the radar has painted`, role: 'img' });
     const radarBezel = screenBezel({ label: BEZEL_LABEL(spec), aspect: '1', content: radarCv, id: 'rl-radar-bezel' });
     const sideCv = h('canvas', { 'aria-label': 'Side view of the scan: bars against altitude and range', role: 'img' });
-    const sideBezel = screenBezel({ label: 'Side view', aspect: '16 / 9', content: sideCv, id: 'rl-side-bezel', status: 'TRUTH' });
+    const sideBezel = screenBezel({ label: 'Side view', content: sideCv, id: 'rl-side-bezel', status: 'TRUTH' });
     const why = new WhyPanel(() => cycleSelection());
 
     // ---- DOM: viewport + layout ------------------------------------------------------------------------
@@ -351,7 +351,8 @@ const factory: PageFactory = (): Page => {
         lede: 'Move the scan. Find the contact. See why it disappears.',
       },
       viewport,
-      strip: [radarBezel.el, sideBezel.el, why.el],
+      instruments: [radarBezel.el, why.el],
+      strip: sideBezel.el,
       console: [exPanel.el, radarPanel.el, disclosure({ title: 'Scan numbers', content: numbersPanel.el }), disclosure({ title: 'Accuracy notes', content: simple })],
     });
     bag.add(() => lab.destroy());

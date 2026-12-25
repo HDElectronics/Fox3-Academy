@@ -5,7 +5,7 @@
  * Surfaces. A component that has no background of its own (placards, tabs, readouts, checklist)
  * takes its colours from the surface it sits on:
  *   ground  (page background, doc pages, lab seams): light ink
- *   panel   (.ui-console, .ui-surface, .ui-lab__strip, modal): the cockpit paint + its ink
+ *   panel   (.ui-console, .ui-surface, .ui-lab__strip, .ui-lab__main, .ui-disclosure, modal): the cockpit paint + its ink
  *   glass   (.ui-bezel__glass, .ui-coach, .ui-log, glass readouts): phosphor on black
  */
 
@@ -35,7 +35,7 @@
    also narrows the centred lab) get more. Pages that set their own --lab-strip-h keep it. */
 @media (min-width: 901px) and (min-height: 1150px) { :root { --lab-strip-h: clamp(210px, 34vh, 500px); } }
 @media (min-width: 901px) and (min-aspect-ratio: 21 / 10) { :root { --lab-strip-h: clamp(210px, 38vh, 520px); } }
-.ui-console, .ui-surface, .ui-lab__strip, .ui-modal__dialog, .ui-doc__toc {
+.ui-console, .ui-surface, .ui-lab__strip, .ui-lab__main, .ui-disclosure, .ui-modal__dialog, .ui-doc__toc {
   --s-ink: var(--panel-ink);
   --s-label: var(--panel-muted);
   --s-title: var(--placard);
@@ -44,7 +44,7 @@
   color: var(--s-ink);
 }
 /* Soviet paint: black ink placards (white on turquoise is too faint), darker secondary labels. */
-:root[data-cockpit="ru"] :is(.ui-console, .ui-surface, .ui-lab__strip, .ui-modal__dialog, .ui-doc__toc) {
+:root[data-cockpit="ru"] :is(.ui-console, .ui-surface, .ui-lab__strip, .ui-lab__main, .ui-disclosure, .ui-modal__dialog, .ui-doc__toc) {
   --s-label: color-mix(in srgb, var(--panel-muted) 55%, var(--panel-ink));
   --s-title: var(--panel-ink);
 }
@@ -386,9 +386,9 @@
 
 /* ---------------------------------------------------------------- disclosure */
 .ui-disclosure {
-  min-width: 0; border: 1px solid var(--s-rule); border-radius: var(--r-1);
-  background: color-mix(in srgb, var(--panel-2) 72%, transparent);
+  min-width: 0; border: 1px solid var(--s-rule); border-radius: var(--r-1); background: var(--panel);
 }
+.ui-console .ui-disclosure { background: color-mix(in srgb, var(--panel-2) 72%, var(--panel)); }
 .ui-disclosure__summary {
   display: flex; align-items: center; gap: 9px; min-height: 36px; padding: 7px 10px;
   color: var(--s-title); cursor: pointer; list-style: none;
@@ -402,7 +402,8 @@
 }
 .ui-disclosure[open] > .ui-disclosure__summary::before { transform: rotate(45deg); }
 .ui-disclosure__summary:hover { background: color-mix(in srgb, var(--s-ink) 7%, transparent); }
-.ui-disclosure__summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* Inside the edge: the console column scrolls and would clip a ring around it. */
+.ui-disclosure__summary:focus-visible { outline: 2px solid var(--caution); outline-offset: -2px; box-shadow: inset 0 0 0 4px var(--screen); }
 .ui-disclosure__body { padding: 2px 10px 11px 25px; }
 
 /* ---------------------------------------------------------------- screen bezel (black glass) */
@@ -418,6 +419,22 @@
 }
 .ui-bezel__label { color: var(--placard); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ui-bezel__status { color: color-mix(in srgb, var(--btn-ink) 70%, var(--btn)); white-space: nowrap; display: inline-flex; gap: 6px; align-items: center; }
+/* Enlarge (enlarge.ts): two corner marks in a 28 px button that reaches past the 16 px head row. Only beside a 3D view it can cover. */
+.ui-bezel__grow { display: none; }
+@media (min-width: 901px) {
+  .ui-lab .ui-bezel__grow {
+    flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin: -6px -5px; padding: 0;
+    background: transparent; border: 0; border-radius: 2px; color: var(--btn-ink); cursor: pointer;
+  }
+  .ui-bezel__grow:hover { color: var(--btn-on); }
+}
+.ui-bezel__grow-mark { position: relative; width: 11px; height: 11px; }
+.ui-bezel__grow-mark::before, .ui-bezel__grow-mark::after { content: ''; position: absolute; width: 6px; height: 6px; border: solid currentColor; }
+.ui-bezel__grow-mark::before { right: 0; top: 0; border-width: 2px 2px 0 0; }
+.ui-bezel__grow-mark::after { left: 0; bottom: 0; border-width: 0 0 2px 2px; }
+.ui-bezel__grow[aria-expanded="true"] .ui-bezel__grow-mark::before { right: -1px; top: -1px; border-width: 0 0 2px 2px; }
+.ui-bezel__grow[aria-expanded="true"] .ui-bezel__grow-mark::after { left: -1px; bottom: -1px; border-width: 2px 2px 0 0; }
+.ui-bezel__head > .ui-bezel__status { margin-left: auto; }
 .ui-bezel__glass {
   position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden;
   background: var(--screen); border: 1px solid var(--screen-line); border-radius: var(--r-1);
@@ -453,6 +470,7 @@
 .ui-coach__title {
   font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.16em; color: var(--coach);
 }
+.ui-coach[data-tone="dim"] .ui-coach__title { color: color-mix(in srgb, var(--btn-ink) 62%, var(--screen-2)); }
 .ui-coach__text { margin: 6px 0 0; font-size: 0.95rem; line-height: 1.45; min-height: 2.9em; text-wrap: pretty; }
 .ui-coach__why {
   margin: 6px 0 0; font-size: var(--fs-s); line-height: 1.45; color: color-mix(in srgb, var(--btn-ink) 72%, var(--screen-2));
@@ -693,13 +711,22 @@
 .ui-lab.has-head { grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "head console" "view console"; --lab-head-est: calc(54px + var(--lab-gap)); }
 .ui-lab.has-strip { grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "view console" "strip console"; --lab-strip-est: calc(var(--lab-strip-h) + var(--lab-gap)); }
 .ui-lab.has-head.has-strip { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "head console" "view console" "strip console"; }
+/* With a main display: a third column at the left, from the header to the bottom edge. */
+.ui-lab.has-main {
+  --lab-main-w: clamp(290px, min(26vw, 44vh), 640px);
+  --lab-main-col: calc(var(--lab-main-w) + var(--lab-gap));
+  --lab-strip-h: clamp(176px, 24vh, 260px);
+  grid-template-columns: var(--lab-main-w) minmax(0, 1fr) var(--lab-console-w);
+  grid-template-areas: "main view console" "main strip console";
+}
+.ui-lab.has-head.has-main { grid-template-areas: "head head console" "main view console" "main strip console"; }
 /* Ultra-wide windows (2560 × 1080, 3440 × 1440): the lab is centred and no wider than a --lab-view-aspect view plus
    the console, so the 3D view does not turn into a letterbox slit. 16:9 and 16:10 windows stay full width. The Stage
    caps the horizontal field of view as well (render/viewFov.ts), so a view that ends up wider is not stretched. */
 @media (min-width: 901px) {
   .ui-lab {
     width: 100%; margin-inline: auto;
-    max-width: calc(var(--lab-console-w) + 3 * var(--lab-gap) + var(--lab-view-aspect) * (max(560px, 100dvh - var(--shell-h, var(--topbar-h)))
+    max-width: calc(var(--lab-console-w) + var(--lab-main-col, 0px) + 3 * var(--lab-gap) + var(--lab-view-aspect) * (max(560px, 100dvh - var(--shell-h, var(--topbar-h)))
       - 2 * var(--lab-gap) - var(--lab-head-est) - var(--lab-strip-est)));
   }
 }
@@ -740,6 +767,31 @@
   width: min(100cqw, 100cqh * (var(--bezel-aspect))); height: min(100cqh, 100cqw / (var(--bezel-aspect)));
 }
 .ui-lab__strip > :not(.ui-bezel) { flex: 1 1 220px; min-width: 200px; overflow: auto; }
+/* A screen shown large (enlarge.ts): over the 3D view and the strip under it, as big as fits at its own aspect. */
+.ui-lab__large { grid-area: view; z-index: 4; display: grid; place-items: center; min-width: 0; min-height: 0; container-type: size; pointer-events: none; }
+.ui-lab.has-strip > .ui-lab__large { grid-area: view-start / view-start / strip-end / view-end; }
+.ui-lab__large > .ui-bezel { max-width: none; pointer-events: auto; box-shadow: 0 6px 30px color-mix(in srgb, var(--ground) 80%, transparent); }
+.ui-lab__large > .ui-bezel > .ui-bezel__glass.has-aspect {
+  flex: none; width: auto;
+  height: min(100cqh - 2 * var(--bezel-pad) - 2 * var(--bezel-head) - var(--bezel-gap), (100cqw - 2 * var(--bezel-pad) - 4px) / (var(--bezel-aspect)));
+}
+.ui-bezel--away {
+  flex: none; display: grid; place-items: center; padding: 8px; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--btn-ink);
+  background: var(--screen); border-style: dashed; cursor: pointer;
+}
+/* Main display beside the 3D view: the first screen takes the column's width, a second one the height that is left. */
+.ui-lab__main {
+  grid-area: main; display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; padding: var(--strip-pad); overflow: hidden auto;
+  background: var(--panel); border: 1px solid var(--panel-line); border-radius: var(--r-2);
+  scrollbar-width: thin; scrollbar-color: var(--panel-line) transparent;
+}
+.ui-lab__main > .ui-bezel { flex: none; }
+.ui-lab__main > .ui-bezel ~ .ui-bezel { flex: 1 1 0; min-height: 140px; }
+.ui-lab__main > .ui-bezel ~ .ui-bezel > .ui-bezel__glass.has-aspect { flex: 1 1 0; aspect-ratio: auto; container-type: size; }
+.ui-lab__main > .ui-bezel ~ .ui-bezel > .ui-bezel__glass.has-aspect > :not(.ui-bezel__corner) {
+  inset: 0; margin: auto;
+  width: min(100cqw, 100cqh * (var(--bezel-aspect))); height: min(100cqh, 100cqw / (var(--bezel-aspect)));
+}
 /* A plain data block in the strip: placards + readouts straight on the panel paint. */
 .ui-strip-block { display: flex; flex-direction: column; gap: 6px; padding: 2px 6px; }
 .ui-strip-block > .ui-placard:not(:first-child) { margin-top: 6px; }
@@ -783,7 +835,7 @@
   .ui-lab__mobile-tab[aria-selected="true"] {
     background: var(--btn); color: var(--btn-on); border-color: var(--ui-cap-line); box-shadow: inset 0 -2px var(--btn-on);
   }
-  .ui-lab__mobile-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .ui-lab__mobile-tab:focus-visible { outline: 2px solid var(--caution); outline-offset: -2px; box-shadow: inset 0 0 0 4px var(--screen); }
   .ui-lab.has-mobile-tabs .ui-lab__view,
   .ui-lab.has-mobile-tabs .ui-lab__strip,
   .ui-lab.has-mobile-tabs .ui-lab__console { order: 2; flex: 1 1 0; min-height: 0; }

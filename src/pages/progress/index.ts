@@ -6,6 +6,7 @@ import './style.css';
 import type { PageFactory } from '../../app/page';
 import { AIRCRAFT } from '../../data/aircraft';
 import { h, cleanup, pageHeader } from '../../ui';
+import { notSavingNote } from '../../app/notSaving';
 import type { ProgressReader } from '../../app/learningProgress';
 import { fleetProgress, pathProgress, progressTotals, previewProgress, type JetProgress, type ProgressGoal } from './model';
 
@@ -20,22 +21,21 @@ const factory: PageFactory = () => {
         const get: ProgressReader = preview ?? (key => ctx.app.getProgress(key));
         const jets = fleetProgress(get);
         const totals = progressTotals(jets);
-        const selected = jets.find(j => j.id === ctx.app.jet);
-        const ordered = selected ? [selected, ...jets.filter(j => j !== selected)] : jets;
         root.replaceChildren(
           pageHeader({
             title: 'Flight log',
-            meta: 'All aircraft · Saved in this browser',
+            meta: ctx.app.saving ? 'All aircraft · Saved in this browser' : 'All aircraft · Not saved',
             lede: 'What you have completed, jet by jet, and the next lesson for each.',
             class: 'progress-intro',
           }),
+          ...(ctx.app.saving ? [] : [notSavingNote()]),
           ...(preview ? [h('p', { class: 'progress-empty' }, 'Preview data. Saved progress is unchanged.')] : []),
           h('dl', { class: 'progress-summary', 'aria-label': 'Fleet progress' },
             stat('Goals completed', `${totals.completed} / ${totals.total}`),
             stat('Jets with completions', `${totals.started} / ${jets.length}`),
             stat('Jets complete', `${totals.finished} / ${jets.length}`)),
           ...(totals.completed === 0 ? [h('p', { class: 'progress-empty' }, 'No completed lessons saved yet. Choose a jet below to begin. Your results will appear here.')] : []),
-          h('div', { class: 'progress-grid' }, ordered.map(j => card(j, j.id === ctx.app.jet, get))),
+          h('div', { class: 'progress-grid' }, jets.map(j => card(j, j.id === ctx.app.jet, get))),
           h('p', { class: 'progress-note' }, 'Progress does not sync between devices. Only lessons available for each jet count.'),
         );
       };

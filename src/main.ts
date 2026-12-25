@@ -14,6 +14,7 @@ if (isPhone(currentDevice())) {
   root.replaceChildren(phoneGatePanel());
 } else {
   const app = new AppStore();
+  app.watchTabs();
   // Screenshot fixtures ('?progress=mid'), dev server only; saved progress is never touched.
   if (import.meta.env.DEV) applyProgressFixture(app);
   const { outlet, setActive } = buildShell(root, app);

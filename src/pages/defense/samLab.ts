@@ -188,7 +188,8 @@ export function mountSamLab(ctx: PageContext, bag: Cleanup, sam: SamId, isDead: 
       lede: 'Know the ring. Read the lock. Beam, chaff, get low.',
     },
     viewport,
-    strip: [rwrBezel.el, strip],
+    instruments: rwrBezel.el,
+    strip,
     console: [briefPanel.el, flyPanel.el, disclosure({ title: 'Events', content: consolePanel({ id: 'dfn-log-panel', title: 'Events', children: [log.el] }).el }),
       disclosure({ title: 'Accuracy notes', content: notes })],
   });

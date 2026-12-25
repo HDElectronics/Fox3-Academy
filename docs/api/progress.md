@@ -2,13 +2,18 @@
 
 The **Flight log** (`#/progress`, linked from the Learn home) reads the existing browser-local results for every
 jet. It sits under Learn in the top bar but not on the Learn row, which is the lesson path. The route accepts
-fighter and attack aircraft; selecting the Su-25T never redirects it to a fighter gate. The selected jet appears
-first. Each card links to its first incomplete goal and lists every available goal, grouped and numbered by
+fighter and attack aircraft; selecting the Su-25T never redirects it to a fighter gate. The jets keep
+one order and the selected one is marked. Each card links to its first incomplete goal and lists every available goal, grouped and numbered by
 lesson-path step, with an explicit Complete / Incomplete state. Completed goals remain available for practice.
 
 The totals count saved completion goals, not hours, attempts or proficiency. Reference-page visits and
 saved scenario settings do not count. A partial drill run can remain incomplete until that page awards its
 completion flag. There is no account, cloud synchronization, reset or storage migration in this feature.
+
+Several tabs can be open at once. `AppStore` merges each save into what is stored (one goal, the jet or the units,
+never its whole copy), and a `storage` event brings goals finished in another tab into this one; the jet and units
+of an open tab stay as they are. When the browser refuses to store anything (`AppStore.saving` is false), Learn and
+the Flight log say so (`src/app/notSaving.ts`) and goals last until the tab closes.
 
 ## Saved-key contract
 

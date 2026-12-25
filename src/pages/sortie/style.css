@@ -30,11 +30,13 @@
 
 /* ---------------------------------------------------------------- lab tweaks (fly + debrief) */
 .sortie-lab { --sortie-strip-h: clamp(220px, 31vh, 300px); --lab-strip-h: var(--sortie-strip-h); }
+.sortie-lab--fly.ui-lab.has-main { --lab-strip-h: 178px; }
 .sortie-lab .ui-lab__console { --log-h: 9.5em; }
 .sortie-lab .ui-lab__hud--tl { max-width: calc(70% - 12px); }
 .sortie-view { background: var(--sky-top); }
-.sortie-strip-own { flex: 1 1 200px; min-width: 190px; max-width: 280px; }
-.sortie-strip-msl { flex: 1 1 220px; min-width: 200px; }
+.sortie-strip-own { flex: 1 1 240px; min-width: 210px; max-width: 340px; }
+.sortie-strip-own .ui-readout { padding: 1px 0; }
+.sortie-strip-msl { flex: 1.2 1 260px; min-width: 200px; }
 .sortie-tl-glass {
   position: relative; height: 96px; flex: none;
   background: var(--screen); border: 1px solid var(--screen-line); border-radius: var(--r-1);

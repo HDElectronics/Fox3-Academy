@@ -26,6 +26,7 @@ import {
   isLookDown, lerp, radialSpeedVsGround, relBearing, wrapPi,
 } from './math';
 import { dlzFor } from './dlz';
+import { defaultScan, frameTimeFor } from './scanPattern';
 import { aircraftAngles } from './aircraftFrame';
 
 /** BVR keeps horizon-referenced checks; close-combat locks opt into the aircraft frame. */
@@ -188,13 +189,12 @@ const specOf = (ac: Aircraft): AircraftSpec => fighterSpec(ac);
 
 export function createRadarState(spec: AircraftSpec): RadarState {
   const r = spec.radar;
-  const azHalf = Math.min(Math.max(...r.azHalfWidthOptionsDeg), r.gimbalAzDeg) * D2R;
-  const bars = r.barOptions.includes(4) ? 4 : r.barOptions[0];
+  const { azHalf, bars, frameTime } = defaultScan(spec);
   const st: RadarState = {
     mode: 'rws', snp2: false, expectedRange: spec.module === 'fc3' && spec.display === 'ru-hud' ? 50000 : null, azCenter: 0, azHalf, elCenter: 0, bars,
     rangeScale: (r.rangeScalesKm.find(k => k >= 80) ?? r.rangeScalesKm[r.rangeScalesKm.length - 1]) * 1000,
     beamAz: -azHalf, beamEl: 0, sweepDir: 1, bar: 0,
-    frameTime: frameTimeFor(spec, azHalf, bars),
+    frameTime,
     bricks: [], strobes: [], iff: [], tracks: [], designated: [], stt: { targetId: null, lostFor: 0 },
     cursor: { az: 0, range: 50000 },
   };
@@ -203,10 +203,7 @@ export function createRadarState(spec: AircraftSpec): RadarState {
   return st;
 }
 
-/** Seconds for one full scan pattern. */
-export function frameTimeFor(spec: AircraftSpec, azHalf: number, bars: number): number {
-  return (bars * 2 * azHalf) / (spec.radar.scanRateDegPerS * D2R);
-}
+export { frameTimeFor };
 
 /** Elevation (rad, rel horizon) of bar `bar`; bar 0 is the lowest. */
 export function barElevation(spec: AircraftSpec, st: Pick<RadarState, 'elCenter' | 'bars'>, bar: number): number {
