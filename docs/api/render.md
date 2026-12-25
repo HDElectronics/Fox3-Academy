@@ -648,7 +648,7 @@ to a WorldView). Reads the sim, never changes it; disposed with the Stage (or `d
 | `tracers` | on | a short fading streak per sim `tracer` event (bullet path, 1.4 s) |
 | `liftVector` | on | arrow from the player's jet along `liftVector()` (drawn over the jet) |
 | `turnCircles` | on | both jets' current turn circles (load factor + gravity), projected on the ground, side colours, centre cross |
-| `planeOfMotion` | on | the bandit's 3D turn circle as a faint disc with a dashed rim |
+| `planeOfMotion` | on | the bandit's 3D turn circle: dashed rim, a narrow band fading inward and short spokes (`PLANE_BAND`). Never a filled disc: seen from near his plane it would tint half the view |
 | `pursuit` | on | line of sight player → bandit and the player's velocity vector, coloured by `pursuit()`: lead `--caution`, pure `--ok`, lag `--datalink`, null dim |
 | `hits` | on | sparks at the target on `gun-hit` |
 
