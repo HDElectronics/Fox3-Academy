@@ -26,6 +26,7 @@ complete when every goal on its page is. The Learn bar, the Learn home and this 
 | Goal | Saved key |
 |---|---|
 | Fighter module | `<route>:<aircraft>:done` (plus existing radar-lab, missile-lab, rwr-trainer aliases) |
+| One comparison of the Missiles lesson | `missiles:<aircraft>:<comparison>`; all five set `missiles:<aircraft>:done` |
 | Pattern / landing | `flight-ops:<aircraft>:done` |
 | Runway takeoff | `flight-ops:<aircraft>:takeoff` |
 | Carrier landing / launch | `flight-ops:<aircraft>:carrier` / `flight-ops:<aircraft>:launch` |

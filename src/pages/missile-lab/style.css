@@ -54,8 +54,27 @@
   font-size: var(--fs-s); line-height: 1.45; color: var(--s-ink);
 }
 
-.ml-presets { display: grid; grid-template-columns: 1fr; gap: 4px; }
-.ml-preset.ui-btn { justify-content: flex-start; text-align: left; }
+/* The lesson: one comparison at a time. */
+.ml-cmp__title { margin: 2px 0 0; font-family: var(--font-mono); font-size: var(--fs-s); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--s-title); }
+.ml-cmp__ask { margin: 0; font-size: var(--fs-m); line-height: 1.45; color: var(--s-ink); text-wrap: pretty; }
+.ml-cmp__shots { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.ml-cmp__shots[hidden], .ml-cmp__ask[hidden], .ml-cmp__after[hidden] { display: none; }
+.ml-cmp__shot {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 9px; width: 100%; min-height: 34px; padding: 4px 9px;
+  background: var(--btn); color: var(--btn-ink); border: 1px solid var(--ui-cap-line); border-radius: var(--r-1); text-align: left;
+  font-family: var(--font-mono); font-size: var(--fs-xs);
+}
+.ml-cmp__shot:hover { border-color: var(--btn-ink); }
+.ml-cmp__shot[aria-pressed="true"] { box-shadow: inset 0 -2px 0 var(--btn-on); }
+.ml-cmp__shot .ml-compare__verdict { color: var(--warning); }
+.ml-cmp__shot .ml-compare__verdict[data-hit="true"] { color: var(--ok); }
+.ml-cmp__caption {
+  display: none; margin: 0; max-width: 46ch; padding: 8px 10px; border-radius: var(--r-1); font-size: var(--fs-s); line-height: 1.45;
+  background: color-mix(in srgb, var(--screen) 84%, transparent); color: var(--btn-ink);
+}
+@media (max-width: 900px) { .ml-cmp__caption:not([hidden]) { display: block; } .ml .ui-lab__hud--tl { max-width: 100%; top: 44px; } }
+.ml-cmp__after { display: flex; gap: 6px; }
+.ml-cmp__after > :last-child { flex: 1 1 auto; justify-content: center; }
 
 .ml-mrow { display: flex; align-items: flex-end; gap: var(--gap-3); flex-wrap: wrap; }
 .ml-mrow > .ui-select { flex: 1 1 180px; }

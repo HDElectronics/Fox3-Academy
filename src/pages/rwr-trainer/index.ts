@@ -15,11 +15,12 @@ import type { Page, PageFactory } from '../../app/page';
 import { AIRCRAFT } from '../../data/aircraft';
 import type { FighterId } from '../../data/types';
 import { RWRS } from '../../data/rwr';
-import { h, cleanup, pageHeader, segmented, toggle } from '../../ui';
+import { button, h, cleanup, pageHeader, publishLessonPosition, segmented, toggle } from '../../ui';
 import { RwrAudio } from '../../ui/displays';
 import { type ModeController, type ModeHost, RWR_SHORT } from './common';
 import { mountLearn } from './learn';
 import { mountQuiz } from './quizView';
+import { DONE_AT } from './quiz';
 
 /** The URL value: 'learn' is the Study mode. */
 type Mode = 'learn' | 'quiz';
@@ -64,11 +65,26 @@ const factory: PageFactory = (): Page => {
         onChange: m => switchMode(m),
       });
       const lede = h('span');
+      const quizBtn = button({ id: 'rwrt-start-quiz', label: 'Start the quiz', size: 's', variant: 'primary', onClick: () => switchMode('quiz') });
+      // The lesson counts right answers in one run: the best run so far goes to the top bar, and Study says what finishes it.
+      const best = () => Number(ctx.app.getProgress(`rwr:${spec.id}:best`) ?? 0) || 0;
+      const isDone = () => ctx.app.getProgress(`rwr:${spec.id}:done`) === true;
+      const showGoal = () => {
+        const n = Math.min(DONE_AT, best());
+        publishLessonPosition(bag, { topic: 'RWR quiz', noun: 'Right answer', index: n - 1, total: DONE_AT, done: n, free: false });
+        lede.textContent = current === 'quiz'
+          ? `Read the picture, answer, then see the truth. ${DONE_AT} right in one run marks the lesson done.`
+          : isDone() ? `Lesson done, best run ${best()} right. Place threats around you and watch ${RWR_SHORT[spec.rwr]} react.`
+            : `To finish the lesson: ${DONE_AT} right in one quiz run. Study here first: place threats and watch ${RWR_SHORT[spec.rwr]} react.`;
+        quizBtn.el.hidden = current === 'quiz';
+      };
+      bag.add(ctx.app.subscribe((_, what) => { if (what === 'progress') showGoal(); }));
+      bag.add(() => publishLessonPosition(bag, null));
       const head = pageHeader({
         title: 'RWR trainer', compact: true, class: 'rwrt__head',
         meta: `${spec.short} · ${rs.name}`,
         lede,
-        actions: h('div', { class: 'rwrt__actions' }, modeSeg.el, audioTgl.el),
+        actions: h('div', { class: 'rwrt__actions' }, quizBtn.el, modeSeg.el, audioTgl.el),
       });
       const left = h('div', { class: 'rwrt__left' });
       const centre = h('div', { class: 'rwrt__centre' });
@@ -95,9 +111,7 @@ const factory: PageFactory = (): Page => {
         current = m;
         root.dataset.mode = m;
         modeSeg.set(m);
-        lede.textContent = m === 'learn'
-          ? `Place threats around you and watch ${RWR_SHORT[spec.rwr]} react. Hover or tap a part in the guide to find it on the display.`
-          : 'Read the picture, answer, then see the truth. Ten right in one run marks the lesson done.';
+        showGoal();
         const qs = new URLSearchParams(host.params);
         qs.delete('ac');
         qs.set('mode', m);

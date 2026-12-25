@@ -12,7 +12,7 @@ import { M_PER_NM } from '../../sim/math';
 import { defaultAdversary } from '../../sim/scenarios';
 import {
   h, setText, cleanup, consolePanel, screenBezel, segmented, select, slider, button, coachBox, callout, tabs, toggle,
-  placard, keyHint, bindKeys, kbd, cx, type SegmentedHandle,
+  disclosure, placard, keyHint, bindKeys, kbd, cx, type SegmentedHandle,
 } from '../../ui';
 import { RwrDisplay } from '../../ui/displays';
 import { rwrPriority } from '../../ui/displays/geometry';
@@ -138,7 +138,9 @@ export function mountLearn(host: ModeHost): ModeController {
   // ------------------------------------------------------------------ left: anatomy guide
 
   const partsList = h('ol', { class: 'rwrt-parts' });
-  const labels = toggle({ id: 'rwrt-labels', label: 'Numbers on the display', value: true, style: 'switch', size: 's', onChange: v => overlay.setVisible(v) });
+  /** One part at a time: the list names them, this box explains the one you point at or picked. */
+  const partDetail = h('p', { class: 'rwrt-partbox', 'aria-hidden': 'true' });
+  const labels = toggle({ id: 'rwrt-labels', label: 'Numbers', title: 'Numbers on the display', value: true, style: 'switch', size: 's', onChange: v => overlay.setVisible(v) });
   const cueRows = (['search', 'lock', 'launch', 'missile'] as const).map(s => {
     const target: ThreatState = s === 'missile' ? 'active' : s;
     const b = button({ label: 'Show', size: 's', onClick: () => showState(target), title: `Put the selected threat in ${STATE_SHORT[target]}` });
@@ -150,7 +152,7 @@ export function mountLearn(host: ModeHost): ModeController {
     id: 'rwrt-learn-tabs', fill: true, ariaLabel: 'Guide',
     tabs: [{ id: 'parts', label: 'Parts' }, { id: 'cues', label: 'Cues' }, { id: 'misreads', label: 'Misreads' }],
   });
-  learnTabs.panels.parts.append(h('div', { class: 'rwrt-parts__bar' }, labels.el), partsList);
+  learnTabs.panels.parts.append(partsList, partDetail);
   learnTabs.panels.cues.append(h('p', { class: 'rwrt-note' }, `How ${RWR_SHORT[rwrId]} shows each state. Show puts the selected threat in it.`), ...cueRows);
   learnTabs.panels.misreads.append(
     h('p', { class: 'rwrt-note' }, 'What pilots get wrong on this RWR:'),
@@ -167,7 +169,11 @@ export function mountLearn(host: ModeHost): ModeController {
           : 'SAM lock and launch are generic: no command-guidance or track-via-missile differences.'),
       ...RWR_CAVEATS[rwrId].map(c => h('li', null, c))),
   });
-  host.left.append(consolePanel({ title: `Anatomy · ${RWR_SHORT[rwrId].replace(/^the /, '')}`, id: 'rwrt-anatomy', children: [learnTabs.el] }).el, simplified);
+  const coach = coachBox({ id: 'rwrt-learn-coach', title: 'READ IT' });
+  host.left.append(
+    consolePanel({ title: `Anatomy · ${RWR_SHORT[rwrId].replace(/^the /, '')}`, id: 'rwrt-anatomy', actions: labels.el, children: [learnTabs.el] }).el,
+    consolePanel({ title: 'What it shows now', id: 'rwrt-read', children: [coach.el] }).el,
+    disclosure({ title: 'Accuracy notes', content: simplified }));
 
   const partEls = new Map<string, { li: HTMLElement; btn: HTMLButtonElement; missing: HTMLElement }>();
   const setHover = (id: string | null) => { hoverPart = id; lastAnat = -1; };
@@ -179,7 +185,7 @@ export function mountLearn(host: ModeHost): ModeController {
       partsSig = sig;
       partEls.clear();
       partsList.replaceChildren(...parts.map((p, i) => {
-        const missing = h('span', { class: 'rwrt-part__missing' }, p.missing ?? '');
+        const missing = h('span', { class: 'ui-sr' }, p.missing ?? '');
         const btn = h('button', {
           type: 'button', class: 'rwrt-part', 'aria-pressed': 'false',
           onclick: () => { pinnedPart = pinnedPart === p.id ? null : p.id; lastAnat = -1; },
@@ -191,28 +197,30 @@ export function mountLearn(host: ModeHost): ModeController {
         h('span', { class: 'rwrt-part__num', 'aria-hidden': 'true' }, String(i + 1)),
         h('span', { class: 'rwrt-part__body' },
           h('span', { class: 'rwrt-part__title' }, p.title),
-          h('span', { class: 'rwrt-part__text' }, p.text),
+          h('span', { class: 'ui-sr' }, p.text),
           missing));
         const li = h('li', null, btn);
         partEls.set(p.id, { li, btn, missing });
         return li;
       }));
     }
-    const on = hoverPart ?? pinnedPart;
+    const on = hoverPart ?? pinnedPart ?? parts[0]?.id;
+    const shown = parts.find(p => p.id === on);
+    if (shown) setText(partDetail, shown.shape || !shown.missing ? shown.text : `${shown.text} ${shown.missing}`);
     for (const p of parts) {
       const e = partEls.get(p.id);
       if (!e) continue;
       e.btn.classList.toggle('is-on', p.id === on);
       e.btn.classList.toggle('is-missing', !p.shape);
       e.btn.setAttribute('aria-pressed', String(p.id === pinnedPart));
-      e.missing.hidden = !!p.shape || !p.missing;
+      e.missing.hidden = !!p.shape || !p.missing;    // for screen readers; the box below shows it for the part you pick
     }
   }
 
   // ------------------------------------------------------------------ right: sandbox
 
   const planCanvas = h('canvas', { tabindex: '0', 'aria-label': 'Plan view: your jet in the centre, threats around it. Drag a threat, or use the arrow keys to move the selected one.' });
-  const planBezel = screenBezel({ id: 'rwrt-plan', label: 'Plan · truth', aspect: '1', content: planCanvas, status: 'Drag threats' });
+  const planBezel = screenBezel({ id: 'rwrt-plan', label: 'Plan · truth', aspect: '1', content: planCanvas, status: 'Drag' });
   const plan = new PlanView(planCanvas, { theme, units, interactive: true });
   bag.add(() => plan.dispose());
   plan.onSelect = id => { if (id) pickThreat(id); };
@@ -258,13 +266,13 @@ export function mountLearn(host: ModeHost): ModeController {
     id: 'rwrt-rng', label: 'Range', min: rMin, max: rMax, step: 1, value: 40, unit: units === 'metric' ? 'km' : 'nm', readoutCh: 5,
     onInput: v => { const t = find(selected); if (!t) return; t.range = units === 'metric' ? v * 1000 : v * M_PER_NM; changed('geom', t); },
   });
-  const editor = h('div', { class: 'rwrt-editor' }, typeSel.el, stateSeg.el, reason, missileSel.el, altSeg.el, brg.el, rng.el);
+  const editor = h('div', { class: 'rwrt-editor' }, typeSel.el, stateSeg.el, reason, missileSel.el,
+    disclosure({ title: 'Altitude, bearing, range', content: [altSeg.el, brg.el, rng.el] }));
   const emptyEd = h('p', { class: 'rwrt-note rwrt-editor__empty' }, 'No threat selected. Add one, or tap one on the plan.');
 
   const presetRow = h('div', { class: 'rwrt-presets' }, PRESETS.map(p =>
     button({ label: p.label, size: 's', id: `rwrt-preset-${p.id}`, onClick: () => loadPreset(p.id) }).el));
 
-  const coach = coachBox({ id: 'rwrt-learn-coach', title: 'READ IT' });
   const keys = h('div', { class: 'rwrt-keys' },
     keyHint({ label: 'Pick threat', keys: '[ / ]' }),
     keyHint({ label: 'Bearing', keys: 'Left / Right' }),
@@ -275,13 +283,13 @@ export function mountLearn(host: ModeHost): ModeController {
   host.right.append(
     consolePanel({
       title: 'Sandbox', id: 'rwrt-sandbox', children: [
+        presetRow,
         planBezel.el,
         h('div', { class: 'rwrt-chipbar' }, chipRow, h('div', { class: 'rwrt-chipbar__actions' }, addBtn.el, delBtn.el)),
         editor, emptyEd,
       ],
     }).el,
-    consolePanel({ title: 'Scenarios', children: [presetRow, coach.el] }).el,
-    consolePanel({ title: 'Keys', id: 'rwrt-keys', dense: true, children: [keys] }).el,
+    disclosure({ id: 'rwrt-keys', title: 'Keys', content: keys }),
   );
 
   // ------------------------------------------------------------------ actions

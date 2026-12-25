@@ -1,12 +1,13 @@
 /**
  * [OWNER: page-missile-lab] Missile Lab (#/missiles): launch zones as DCS plays them.
- * Set up a shot (missile, shooter and target altitude/speed, aspect, target manoeuvre, reaction delay,
+ * The lesson is five guided comparisons (?cmp=<preset id>), one question at a time; each is saved, all five finish it.
+ * Free shots (?lab=free, the Practice link), or the drawer in the lesson: set up a shot (missile, shooter and target altitude/speed, aspect, target manoeuvre, reaction delay,
  * launch range against the live Rmin / Rne / Rmax marks), fly it with the game missile model
  * (sim/dlz simulateShot), play it back in 3D, plot speed / altitude / range against time, compare up to
  * three shots, and see how Rmax and Rne move with altitude and speed.
  *
  * URL params: ?ac=<aircraft> (select the jet once), ?m=<missile>, ?shot=<preset id | fire> (screenshot pre-roll,
- * never counted toward the drill),
+ * never saved), ?cmp=<preset id> (the open comparison),
  * &t=<seconds> (pause the playback there), &cam=side|orbit|missile|top, &man=<manoeuvre>, &aspect=hot|flank|beam|cold.
  */
 import './style.css';
@@ -18,17 +19,18 @@ import type { Dlz } from '../../sim/types';
 import type { ShotResult } from '../../sim/dlz';
 import { readTheme } from '../../ui/theme';
 import {
-  append, bindKeys, button, callout, checklist, cleanup, coachBox, consolePanel, group, h, kbd, labLayout, disclosure, placard,
+  append, bindKeys, button, callout, cleanup, coachBox, consolePanel, group, h, kbd, labLayout, disclosure, placard,
   readouts, screenBezel, segmented, select, setText, slider, toast, toggle, clearToasts,
   type ButtonHandle, type SegmentedHandle, type SliderHandle, type SliderOptions,
 } from '../../ui';
 import type { Units } from '../../app/format';
 import {
-  ASPECTS, ASPECT_DEG, LIMITS, MANEUVERS, PRESET_IDS, presetTitle, altFromUser, altToUser, buildPreset, cueNames,
+  ASPECTS, ASPECT_DEG, LIMITS, MANEUVERS, PRESET_IDS, nextPreset, presetKey, presetLabel, presetQuestion, presetTitle, altFromUser, altToUser, buildPreset, cueNames,
   defaultMissile, defaultSetup, setupWithMissile, dlzAt, flyShot, guidanceRuleFor, fmtAltU, fmtDist, fmtR, launchKey, missileChoices, rangeFromUser,
   rangeSliderMax, rangeToUser, rangeUnit, seekerWord, shooterTypeFor, targetTypeFor, weaponStepKey, zonePlace,
   type Aspect, type CueNames, type LabSetup, type PresetId,
 } from './model';
+import { lessonHref, lessonPicker, onlyChanged } from '../../ui/lessonPicker';
 import { presetTakeaway, reasonHeadline, summarize, type ShotSummary } from './lessons';
 import { shotRecording, type ShotRecording } from './frames';
 import { rangeSearch, runChunked, type ChunkRun } from './exact';
@@ -53,8 +55,6 @@ interface Kept {
   rec: ShotRecording;
   name: string | null;
   preset: PresetId | null;
-  /** Counted toward the drill (user-fired, not the opening demo shot). */
-  counted: boolean;
 }
 
 const MAN_LABEL: Record<TargetManeuver, string> = {
@@ -76,6 +76,8 @@ const factory: PageFactory = (): Page => {
   let scene: ShotScene | null = null;
   let exactRun: ChunkRun | null = null;
   const plots: { dispose(): void }[] = [];
+  /** Another comparison in the URL (picker, Next, Back): opened in place. */
+  let applyParams: ((next: URLSearchParams) => boolean) | null = null;
 
   return {
     mount(ctx: PageContext) {
@@ -97,6 +99,7 @@ const factory: PageFactory = (): Page => {
       const SLOT_COLORS = [theme.symHi, theme.datalink, theme.missile];
       const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
       const mParam = ctx.params.get('m') as MissileId | null;
+      const free = ctx.params.get('lab') === 'free';
       const startMissile = mParam && MISSILES[mParam] ? mParam : defaultMissile(ac);
 
       // ------------------------------------------------------------------ state
@@ -112,9 +115,9 @@ const factory: PageFactory = (): Page => {
       let speed = 4;
       let t = 0;
       let cam: CamMode = 'side';
-      let takeaway: { ids: number[]; text: string } | null = null;
-      let fired = 0;
-      let rneDone = false;
+      /** The open comparison (null in free shots) and whether its shots are on screen; before that the view only shows the question. */
+      let lesson: PresetId | null = null;
+      let flown = false;
       const doneKey = `missiles:${ac}:done`;
       let complete = ctx.app.getProgress(doneKey) === true;
 
@@ -127,7 +130,7 @@ const factory: PageFactory = (): Page => {
       const view3d = h('div', { class: 'ml-view' });
 
       // ------------------------------------------------------------------ result card
-      const coach = coachBox({ id: 'ml-result', title: 'NO SHOT YET', text: 'Set up a shot and press FIRE, or try a preset.', tone: 'dim' });
+      const coach = coachBox({ id: 'ml-result', title: 'NO SHOT YET', text: 'Set up a shot and press FIRE.', tone: 'dim' });
       const coachTitle = coach.el.querySelector('.ui-coach__title');
       const res = readouts({ id: 'ml-res', variant: 'glass', columns: 2, rows: [
         { id: 'tof', label: 'Flight', title: 'Time of flight' },
@@ -138,26 +141,37 @@ const factory: PageFactory = (): Page => {
         { id: 'zone', label: 'Launch', title: 'Launch range and where it sat in the zone' },
       ] });
       const cueNoteEl = h('p', { class: 'ml-note-line', hidden: true });
-      const takeawayEl = h('p', { class: 'ml-takeaway', hidden: true });
-      const resultPanel = consolePanel({ id: 'ml-result-panel', title: 'Result', children: [coach.el, res.el, cueNoteEl, takeawayEl] });
+      const resultPanel = consolePanel({ id: 'ml-result-panel', title: 'Result', children: [coach.el, res.el, cueNoteEl] });
 
-      // ------------------------------------------------------------------ presets + drill
+      // ------------------------------------------------------------------ the lesson
       const jetCues = cueNames(ac, startMissile);   // Rmax / Rne words depend only on the jet
-      const presetBtns = PRESET_IDS.map(id => button({
-        id: 'ml-preset-' + id, label: presetTitle(id, jetCues), size: 's', block: true, keepCase: true, class: 'ml-preset',
-        onClick: () => { runPreset(id); showView(); },
-      }));
-      const drill = checklist({ id: 'ml-drill', steps: [
-        { id: 'three', text: 'Fire three shots', note: 'Any setup or preset.' },
-        { id: 'rne', text: `Fly the ${jetCues.rne} shot preset`, note: 'See a target that runs and still dies.' },
-      ] });
-      const drillNote = h('p', { class: 'ml-small' });
-      const presetPanel = consolePanel({ id: 'ml-presets', title: 'Presets', children: [
-        h('p', { class: 'ml-small' }, 'One click sets up and fires. Two-shot presets replace the comparison.'),
-        h('div', { class: 'ml-presets' }, presetBtns.map(b => b.el)),
-        placard('Drill', { tag: 'div' }),
-        drill.el, drillNote,
-      ] });
+      // The lesson: five comparisons, one at a time (?cmp=). Each asks a question, flies its shots and gives the answer.
+      const flownKey = (id: PresetId) => complete || ctx.app.getProgress(presetKey(ac, id)) === true;
+      let urlParams = new URLSearchParams(ctx.params);
+      const cmpOf = (q: URLSearchParams): PresetId | null => PRESET_IDS.find(id => id === q.get('cmp')) ?? null;
+      const picker = lessonPicker<PresetId>({
+        id: 'ml-lessons', topic: 'Missiles', noun: 'Comparison', header: false, value: null, publish: !free,
+        items: PRESET_IDS.map(id => ({ id, label: presetLabel(id, jetCues), title: presetTitle(id, jetCues) })),
+        href: id => lessonHref('missiles', urlParams, { cmp: id, lab: null }, ['m', 'man', 'aspect', 'cam']),
+        isDone: flownKey,
+        free: { label: 'Free shots', href: '#/missiles?lab=free', title: 'Set up any shot yourself; no goals' },
+      });
+      bag.add(() => picker.destroy());
+      bag.add(ctx.app.subscribe((_, what) => { if (what === 'progress') picker.refresh(); }));
+      const cmpTitle = h('h2', { class: 'ml-cmp__title' });
+      const cmpAsk = h('p', { class: 'ml-cmp__ask' });
+      const cmpShots = h('ul', { class: 'ml-cmp__shots', 'aria-label': 'Shots of this comparison' });
+      const takeawayEl = h('p', { class: 'ml-takeaway', 'aria-live': 'polite', hidden: true });
+      const flyBtn = button({ id: 'ml-fly', label: 'Fly both shots', variant: 'primary', size: 'l', block: true, keys: fireKey, onClick: () => flyLesson() });
+      const nextBtn = button({ id: 'ml-next', label: 'Next', variant: 'primary', keys: 'Enter', onClick: () => goNext() });
+      const againBtn = button({ id: 'ml-again', label: 'Again', title: 'Fly the comparison again', keys: fireKey, onClick: () => flyLesson() });
+      /** One-column layout: the lesson panel is behind the Controls tab, so the view carries the question and the answer. */
+      const cmpCaption = h('p', { class: 'ml-cmp__caption', 'aria-hidden': 'true' });
+      const cmpAfter = h('div', { class: 'ml-cmp__after', hidden: true }, againBtn.el, nextBtn.el);
+      const lessonPanel = consolePanel({
+        id: 'ml-lesson', title: 'Comparisons', actions: picker.status,
+        children: [picker.el, cmpTitle, cmpAsk, cmpShots, takeawayEl, flyBtn.el, cmpAfter],
+      });
 
       // ------------------------------------------------------------------ setup console
       const { own, other } = missileChoices(ac);
@@ -241,7 +255,7 @@ const factory: PageFactory = (): Page => {
           manSeg.el,
           react.el,
           h('div', { class: 'ml-loft' }, loftSw.el, loftHint)] }),
-          h('div', { class: 'ml-range' }, rangeSl.el, zoneText, h('div', { class: 'ml-exact' }, exactBtn.el, exactOut)),
+          h('div', { class: 'ml-range' }, rangeSl.el, zoneText, exactOut),
           fireBtn.el,
           realFireKey ? null : h('p', { class: 'ml-small' }, `Space fires here. The ${spec.short}'s trigger has no verified keyboard default in DCS: bind it yourself.`),
         ],
@@ -263,13 +277,17 @@ const factory: PageFactory = (): Page => {
         onChange: v => { dlzAxis = v; drawDlz(); } });
       const dlzBezel = screenBezel({ id: 'ml-dlz', label: 'Launch zone', aspect: '4 / 3', content: dlzCanvas });
       const dlzCaption = h('p', { class: 'ml-small' });
-      const dlzPanel = consolePanel({ id: 'ml-dlz-panel', title: `${jetCues.rmax} and ${jetCues.rne}`, children: [dlzSeg.el, dlzBezel.el, dlzCaption] });
+      const dlzPanel = consolePanel({ id: 'ml-dlz-panel', title: `${jetCues.rmax} and ${jetCues.rne}`, children: [dlzSeg.el, dlzBezel.el, dlzCaption, h('div', { class: 'ml-exact' }, exactBtn.el, h('p', { class: 'ml-small' }, 'For your own shot, at its exact conditions. The answer shows under the launch range.'))] });
 
       // ------------------------------------------------------------------ cue explainer + simplified
       const cueBody = h('div', { class: 'ml-cues' });
       const cuePanel = consolePanel({ id: 'ml-cues-panel', title: `${spec.short} launch cues`, children: [cueBody] });
       const simplifiedBody = h('div');
       const simplified = callout({ kind: 'simplified', body: simplifiedBody });
+
+      // One thing at a time: the lesson and its result stay open, everything else waits in two drawers.
+      const ownDrawer = disclosure({ id: 'ml-own', title: 'Set up your own shot', content: setupPanel.el });
+      const more = disclosure({ id: 'ml-more', title: 'Kept shots, chart, cues, notes', content: [comparePanel.el, dlzPanel.el, cuePanel.el, simplified] });
 
       // ------------------------------------------------------------------ strip: plots
       const mkPlot = (id: string, label: string) => {
@@ -308,27 +326,23 @@ const factory: PageFactory = (): Page => {
       const legend = h('div', { class: 'ml-legend', 'aria-hidden': 'true' });
 
       // ------------------------------------------------------------------ layout
-      const mobileButtons = [mobileAction(fireBtn.el), mobileAction(playBtn.el)];
+      const mobileButtons = free ? [mobileAction(fireBtn.el), mobileAction(playBtn.el)] : [mobileAction(flyBtn.el, 'Fly'), mobileAction(playBtn.el), mobileAction(nextBtn.el, 'Next')];
       for (const action of mobileButtons) bag.add(() => action.destroy());
       const lab = labLayout({
         id: 'ml-lab', class: 'ml', mobileTabs: true,
         mobileActions: mobileButtons.map(action => action.el),
         header: {
-          title: ctx.params.get('lab') === 'free' ? 'Missile practice' : 'Missile lab',
+          title: free ? 'Missile practice' : 'Missile lab',
           meta: `${spec.short} · launch zones`,
-          lede: 'Set up a shot. Fly it in 3D. Compare the outcome.',
+          lede: free ? 'Set up a shot. Fly it in 3D. Compare the outcome.' : 'Five questions about range. Fly the shots and see the answer.',
         },
         viewport: view3d,
         strip: [pMach.bz.el, pAlt.bz.el, pRange.bz.el, pEnergy.bz.el],
-        console: [resultPanel.el, setupPanel.el, disclosure({ title: 'Guided comparisons', content: presetPanel.el }),
-          disclosure({ title: 'Compare shots', content: comparePanel.el }),
-          disclosure({ title: 'Launch-zone chart', content: dlzPanel.el }),
-          disclosure({ title: 'Cockpit cues', content: cuePanel.el }),
-          disclosure({ title: 'Accuracy notes', content: simplified })],
+        console: [free ? null : lessonPanel.el, resultPanel.el, free ? setupPanel.el : ownDrawer, more],
       });
       bag.add(() => lab.destroy());
       lab.overlay('tr', camSeg.el);
-      lab.overlay('tl', legend);
+      lab.overlay('tl', legend, cmpCaption);
       lab.view.append(playbar);
       ctx.root.append(lab.el);
 
@@ -336,7 +350,9 @@ const factory: PageFactory = (): Page => {
 
       // ------------------------------------------------------------------ keys
       const keyMap: Parameters<typeof bindKeys>[0] = {
-        [fireKey]: () => fireCurrent(),
+        // In the lesson the fire key flies the open comparison, unless you are setting up your own shot.
+        [fireKey]: () => (lesson && !ownDrawer.open ? flyLesson() : fireCurrent()),
+        'Enter': () => { if (lesson && flown) goNext(); },
         'P': () => setPlaying(!playing),
         'LCtrl+Z': () => stepSpeed(1),
         'LAlt+Z': () => stepSpeed(-1),
@@ -555,7 +571,10 @@ const factory: PageFactory = (): Page => {
 
       // ------------------------------------------------------------------ firing
       function fireCurrent() {
-        fire([{ setup: { ...setup }, name: null }], null, true);
+        if (lesson && !flown) kept.length = 0;      // the announced shots give way to yours
+        flown = true;
+        fire([{ setup: { ...setup }, name: null }], null);
+        syncLesson();
         showView();
       }
 
@@ -566,7 +585,8 @@ const factory: PageFactory = (): Page => {
         if (r.bottom < 40 || r.top > window.innerHeight - 40) lab.view.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
       }
 
-      function fire(shots: { setup: LabSetup; name: string | null }[], preset: PresetId | null, counted: boolean, replace = false) {
+      /** Fly the shots and keep them. `preview`: build them for the announced comparison, hold the clock at the launch. */
+      function fire(shots: { setup: LabSetup; name: string | null }[], preset: PresetId | null, replace = false, preview = false) {
         fireBtn.setDisabled(true);
         if (replace) kept.length = 0;
         const made: Kept[] = [];
@@ -590,22 +610,15 @@ const factory: PageFactory = (): Page => {
           }
           const used = new Set(kept.map(k => k.slot));
           const slot = [0, 1, 2].find(s => !used.has(s)) ?? 0;
-          const k: Kept = { id: nextId++, slot, setup: sh.setup, result, dlz: d, sum, rec, name: sh.name, preset, counted };
+          const k: Kept = { id: nextId++, slot, setup: sh.setup, result, dlz: d, sum, rec, name: sh.name, preset };
           kept.push(k);
           made.push(k);
-          if (counted) fired++;
         }
-        if (preset) {
-          const tk = presetTakeaway(preset, made.map(k => ({ setup: k.setup, result: k.result, sum: k.sum })), u, jetCues);
-          takeaway = tk ? { ids: made.map(k => k.id), text: tk } : null;
-          if (preset === 'rne' && counted && made.length) rneDone = true;
-        } else takeaway = null;
         selected = made[0]?.id ?? selected;
         fireBtn.setDisabled(false);
         refreshShots(true);
         setTime(0);
-        setPlaying(!reduced);
-        updateDrill();
+        setPlaying(!reduced && !preview);
         if (rejected.length) {
           if (coachTitle) setText(coachTitle, 'NO LAUNCH');
           coach.set(rejected.join(' '), 'No missile left the rail.', 'warning');
@@ -613,23 +626,84 @@ const factory: PageFactory = (): Page => {
         }
       }
 
-      /** `counted`: false for the ?shot= screenshot pre-roll, which never counts toward the drill. */
-      function runPreset(id: PresetId, counted = true) {
-        const p = buildPreset(id, setup, ac, u);
+      /** Set up a comparison from this jet's standard shot. `preview`: only announce it. */
+      function runPreset(id: PresetId, preview: boolean) {
+        const p = buildPreset(id, defaultSetup(ac, u, startMissile), ac, u);
         setup = { ...p.shots[0].setup };
         syncSliders();
         cues = cueNames(ac, setup.missile);
         onSetup();
         updateRangeMax(true);
         drawZone(); updateMissileInfo(); buildCues(); buildSimplified(); syncManLabels();
-        fire(p.shots.map(s => ({ setup: { ...s.setup }, name: s.name })), id, counted, true);
-        if (p.note) toast(p.note, { within: lab.view, ms: 5000 });
+        fire(p.shots.map(s => ({ setup: { ...s.setup }, name: s.name })), id, true, preview);
+        if (p.note && preview) toast(p.note, { within: lab.view, ms: 5000 });
+      }
+
+      /** Open a comparison: its question, the two jets at the launch, nothing given away. */
+      function openLesson(id: PresetId): void {
+        lesson = id;
+        flown = false;
+        picker.set(id);
+        runPreset(id, true);
+        syncLesson();
+      }
+
+      /** Fly the open comparison. `scripted`: a ?shot= screenshot pre-roll, shown but never saved. */
+      function flyLesson(scripted = false): void {
+        if (!lesson) return;
+        flown = true;
+        runPreset(lesson, false);
+        if (!scripted && !flownKey(lesson)) {
+          ctx.app.setProgress(presetKey(ac, lesson), true);
+          if (PRESET_IDS.every(flownKey)) {
+            complete = true;
+            ctx.app.setProgress(doneKey, true);
+            toast(`Missile lesson done for the ${spec.short}. Progress saved.`, { tone: 'ok', within: lab.view });
+          }
+        }
+        syncLesson();
+        showView();
+      }
+
+      function goNext(): void {
+        const to = nextPreset(lesson, flownKey) ?? PRESET_IDS[(PRESET_IDS.indexOf(lesson ?? 'loft') + 1) % PRESET_IDS.length];
+        ctx.navigate(lessonHref('missiles', urlParams, { cmp: to, lab: null }).slice(2));
+      }
+
+      /** The lesson panel for the state of the comparison: question and Fly, or the shots with their outcome and the takeaway. */
+      function syncLesson(): void {
+        if (!lesson) return;
+        const mine = flown ? kept.filter(k => k.preset === lesson) : [];
+        const n = PRESET_IDS.indexOf(lesson) + 1;
+        setText(cmpTitle, `${n} · ${presetTitle(lesson, jetCues)}`);
+        setText(cmpAsk, presetQuestion(lesson, jetCues));
+        cmpAsk.hidden = mine.length > 0;
+        cmpShots.hidden = !mine.length;
+        cmpShots.replaceChildren(...mine.map(k => h('li', null,
+          h('button', { type: 'button', class: 'ml-cmp__shot', 'aria-pressed': String(k.id === selected), title: 'Play this shot', onclick: () => selectShot(k.id) },
+            swatch(SLOT_COLORS[k.slot], LETTERS[k.slot]),
+            h('span', { class: 'ml-cmp__name' }, k.name ?? describe(k)),
+            h('span', { class: 'ml-compare__verdict', dataset: { hit: String(k.sum.hit) } }, k.sum.hit ? `HIT ${Math.round(k.result.timeOfFlight)} s` : k.sum.headline.replace('MISS · ', 'MISS '))))));
+        const tk = mine.length ? presetTakeaway(lesson, mine.map(k => ({ setup: k.setup, result: k.result, sum: k.sum })), u, jetCues) : '';
+        setText(takeawayEl, tk);
+        takeawayEl.hidden = !tk;
+        setText(cmpCaption, tk || presetQuestion(lesson, jetCues));
+        cmpCaption.hidden = flown && !tk;
+        flyBtn.el.hidden = mine.length > 0;
+        flyBtn.setLabel(lesson === 'rne' ? 'Fly the shot' : 'Fly both shots');
+        cmpAfter.hidden = nextBtn.el.hidden = !mine.length;
+        const to = nextPreset(lesson, flownKey);
+        nextBtn.setLabel(to ? `Next: ${presetLabel(to, jetCues)}` : 'All five done');
+        nextBtn.setDisabled(!to);
+        // The plots carry a comparison's numbers; the readouts come back for a shot of your own.
+        res.el.hidden = mine.some(k => k.id === selected);
+        resultPanel.el.hidden = !flown;
+        picker.refresh();
       }
 
       function clearShots() {
         kept.length = 0;
         selected = null;
-        takeaway = null;
         setPlaying(false);
         refreshShots(true);
       }
@@ -637,6 +711,7 @@ const factory: PageFactory = (): Page => {
       function selectShot(id: number) {
         selected = id;
         refreshShots(false);
+        syncLesson();
         setTime(0);
         setPlaying(!reduced);
       }
@@ -695,7 +770,8 @@ const factory: PageFactory = (): Page => {
         legend.replaceChildren(...kept.map(k => h('span', { class: 'ml-legend__item' + (k.id === selected ? ' is-sel' : '') },
           swatch(SLOT_COLORS[k.slot], LETTERS[k.slot]),
           h('span', null, k.sum.hit ? 'HIT' : 'MISS'))));
-        legend.hidden = !kept.length;
+        const ask = !!lesson && !flown;
+        legend.hidden = !kept.length || ask;
 
         // 3D
         const cur = current();
@@ -705,13 +781,13 @@ const factory: PageFactory = (): Page => {
           endText: k.sum.hit ? `HIT ${Math.round(k.result.timeOfFlight)} s · M${k.sum.endMach.toFixed(2)}` : reasonHeadline(k.result.reason, MISSILES[k.setup.missile].seeker === 'ir'),
           endShort: k.sum.hit ? 'HIT' : 'MISS ' + shortReason(k.result.reason),
         }));
-        scene?.setShots(sceneShots, cur?.id ?? null, reframe);
+        scene?.setShots(sceneShots, cur?.id ?? null, reframe, ask && cur ? fmtR(cur.setup.range, u) : null);
 
         // time slider range
         const end = cur ? cur.rec.last : 60;
         timeSl.setRange(0, Math.max(1, Math.ceil(end)), 0.25);
-        playBtn.setDisabled(!cur);
-        timeSl.setDisabled(!cur);
+        playBtn.setDisabled(!cur || ask);
+        timeSl.setDisabled(!cur || ask);
 
         drawPlots();
         showResult();
@@ -721,9 +797,9 @@ const factory: PageFactory = (): Page => {
         const k = current();
         if (!k) {
           if (coachTitle) setText(coachTitle, 'NO SHOT YET');
-          coach.set('Set up a shot and press FIRE, or try a preset.', `${cues.rmax}, ${cues.rne} and ${cues.rmin} marks move with every setting.`, 'dim');
+          coach.set('Set up a shot and press FIRE.', `${cues.rmax}, ${cues.rne} and ${cues.rmin} marks move with every setting.`, 'dim');
           for (const id of ['tof', 'end', 'miss', 'g', 'pit', 'zone']) res.set(id, '—', '');
-          cueNoteEl.hidden = true; takeawayEl.hidden = true;
+          cueNoteEl.hidden = true;
           return;
         }
         const r = k.result, s = k.sum;
@@ -744,13 +820,10 @@ const factory: PageFactory = (): Page => {
         res.row('zone')?.setAttribute('title', `Launch range: ${p === 'nez' ? `inside ${c.rne}` : p === 'rne-rmax' ? `between ${c.rne} and ${c.rmax}` : p === 'beyond-rmax' ? `beyond ${c.rmax}` : `inside ${c.rmin}`}`);
         cueNoteEl.hidden = !s.cueNote;
         setText(cueNoteEl, s.cueNote ?? '');
-        const showTk = !!takeaway && takeaway.ids.includes(k.id);
-        takeawayEl.hidden = !showTk;
-        setText(takeawayEl, showTk && takeaway ? takeaway.text : '');
       }
 
       function drawPlots() {
-        if (!kept.length) {
+        if (!kept.length || (lesson && !flown)) {
           machPlot.setData(null); altPlot.setData(null); rangePlot.setData(null); energy.setRows([]);
           return;
         }
@@ -892,18 +965,6 @@ const factory: PageFactory = (): Page => {
         );
       }
 
-      function updateDrill() {
-        drill.setDone('three', complete || fired >= 3);
-        drill.setDone('rne', complete || rneDone);
-        drill.setCurrent(complete ? null : fired < 3 ? 'three' : !rneDone ? 'rne' : null);
-        if (!complete && fired >= 3 && rneDone) {
-          complete = true;
-          ctx.app.setProgress(doneKey, true);
-          toast(`Missile lab done for the ${spec.short}. Progress saved.`, { tone: 'ok', within: lab.view });
-        }
-        setText(drillNote, complete ? `Done for the ${spec.short}. Keep experimenting.` : `${Math.min(3, fired)} of 3 shots fired.`);
-      }
-
       // ------------------------------------------------------------------ playback
       function setPlaying(p: boolean) {
         const cur = current();
@@ -951,7 +1012,7 @@ const factory: PageFactory = (): Page => {
       syncSliders();
       updateMissileInfo(); updateLoftUi(); buildCues(); buildSimplified();
       updateRangeMax(true);
-      drawZone(); drawDlz(); updateDrill(); syncManLabels();
+      drawZone(); drawDlz(); syncManLabels();
 
       const manParam = ctx.params.get('man') as TargetManeuver | null;
       if (manParam && MANEUVERS.includes(manParam)) { setup.maneuver = manParam; syncSliders(); }
@@ -960,9 +1021,21 @@ const factory: PageFactory = (): Page => {
       const shotParam = ctx.params.get('shot');
       const camParam = ctx.params.get('cam') as CamMode | null;
       if (camParam && ['side', 'orbit', 'missile', 'top'].includes(camParam)) { cam = camParam; camSeg.set(cam); }
-      // URL shots are screenshot pre-rolls: shown, never counted toward the drill.
-      if (shotParam && (PRESET_IDS as string[]).includes(shotParam)) runPreset(shotParam as PresetId, false);
-      else fire([{ setup: { ...setup }, name: 'Opening shot' }], null, false);
+      const shotPreset = PRESET_IDS.find(id => id === shotParam) ?? null;
+      if (free) fire([{ setup: { ...setup }, name: 'Opening shot' }], null);
+      else {
+        openLesson(shotPreset ?? cmpOf(urlParams) ?? nextPreset(null, flownKey) ?? PRESET_IDS[0]);
+        // URL shots are screenshot pre-rolls: shown, never saved.
+        if (shotPreset) flyLesson(true);
+        else if (shotParam === 'fire') { ownDrawer.open = true; fireCurrent(); }
+        applyParams = next => {
+          if (!onlyChanged(urlParams, next, ['cmp', 'shot', 't'])) return false;
+          urlParams = new URLSearchParams(next);
+          ownDrawer.open = false;
+          openLesson(cmpOf(next) ?? nextPreset(null, flownKey) ?? PRESET_IDS[0]);
+          return true;
+        };
+      }
       if (cam !== 'side') scene?.setCamera(cam, true);
       const tParam = Number(ctx.params.get('t'));
       if (ctx.params.has('t') && Number.isFinite(tParam)) { setPlaying(false); setTime(tParam); }
@@ -973,7 +1046,10 @@ const factory: PageFactory = (): Page => {
       bag.add(() => lab.el.remove());
     },
 
+    update(next) { return applyParams?.(next) ?? false; },
+
     unmount() {
+      applyParams = null;
       if (exactRun) { exactRun.cancel(); exactRun = null; }
       bag.dispose();
       if (raf) { cancelAnimationFrame(raf); raf = 0; }

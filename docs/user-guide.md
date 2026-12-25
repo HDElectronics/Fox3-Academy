@@ -116,10 +116,11 @@ Progress is stored in this browser and does not sync across devices. Reference v
 module drills do not count as completed goals.
 
 ### Missiles
-Launch-zone lab. Choose missile, shooter altitude and Mach, target altitude, Mach and aspect, and what the
-target does after launch (nothing, turn cold, beam, crank, notch with chaff). Fire and watch the shot in 3D
-with plots of missile Mach, altitude and range. The slider shows Rmin, Rne and Rmax live. Presets show the
-big lessons: shoot high and fast, a cold target shrinks your range, what "no escape" really means, loft.
+Launch zones in five comparisons, one at a time: high and fast against low and slow, a hot against a cold target,
+what Rmax promises, what "no escape" really means, and loft. Each asks a question; fly the shots (your fire key),
+watch them in 3D with plots of missile Mach, altitude and range, and read the answer. All five finish the lesson.
+**Set up your own shot** (or Practice, Free shots) lets you choose missile, altitudes, speeds, aspect and what the
+target does after launch (nothing, turn cold, beam, crank, notch with chaff). The slider shows Rmin, Rne and Rmax live.
 IR launch requires acquisition. Opening, resetting or selecting an IR missile starts inside its simplified
 lock range at the standard geometry. Manual ranges and comparison presets can exceed it: if the lab says
 NO LAUNCH, move inside the displayed IR lock range or reduce the altitude gap. The support selector can use the shooter's radar to demonstrate loss of
@@ -142,7 +143,8 @@ the Mission Editor.
 ### RWR
 Study mode explains your jet's RWR part by part (the SPO-15 lamp panel, or the round scope on Western jets) with a
 sandbox where you drag threats around your jet and set them to search, lock, launch or active. Quiz mode asks you
-to read the display: who is locking you, where the launch is, which jet is at 2 o'clock, and what to do now.
+to read the display: who is locking you, where the launch is, which jet is at 2 o'clock, and what to do now. Ten
+right in one quiz run finish the lesson; the top bar shows your best run.
 
 ### Pattern & landing
 All ten jets. Watch the demo fly the overhead pattern (initial, break, downwind, abeam, final turn,
