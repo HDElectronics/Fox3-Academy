@@ -23,9 +23,11 @@ import { REFERENCE_TITLE, headlineBind, moduleLabel, referenceLine, type Progres
 
 const factory: PageFactory = (): Page => {
   const bag = cleanup();
+  let alive = true;
+  bag.add(() => { alive = false; });
 
   return {
-    mount(ctx: PageContext) {
+    mount(ctx: PageContext): void | Promise<void> {
       // ?ac=<id>: select that jet once. Strip it first so later top-bar changes are not undone on remount.
       const want = ctx.params.get('ac');
       if (want !== null) {
@@ -35,7 +37,9 @@ const factory: PageFactory = (): Page => {
           return;
         }
       }
-      if (pickingJet({ path: 'hangar' }, ctx.params, ctx.app.chosen)) { let alive = true; bag.add(() => { alive = false; }); pickJet(ctx, () => alive); return; }
+      if (pickingJet({ path: 'hangar' }, ctx.params, ctx.app.chosen)) {
+        return import('./jetPicker').then(m => { if (alive) ctx.root.replaceChildren(m.jetPicker(ctx.app.chosen ? ctx.app.jet : null, id => pickJet(ctx, id))); });
+      }
       const jet = ctx.app.jetSpec;
       const units = ctx.app.units;
       const get: ProgressReader = k => ctx.app.getProgress(k);
@@ -62,14 +66,11 @@ const factory: PageFactory = (): Page => {
         const shot = ctx.params.get('shot');
         const target = shot ? root.querySelector<HTMLElement>(`#hg-${CSS.escape(shot)}`) : null;
         if (target) target.scrollIntoView({ block: 'start' });
-        return !!target;
       };
       if (fighter) {
         // Radar facts, 3D view and missiles sit below the first screen and need three.js: the path does not wait for them.
         const about = aboutPlaceholder(fighter);
         root.append(about);
-        let alive = true;
-        bag.add(() => { alive = false; });
         import('./about').then(m => {
           if (!alive) return;
           const more = m.fighterAbout(fighter, units, path => ctx.navigate(path));
@@ -94,17 +95,11 @@ export default factory;
 
 // ============================================================================================ sections
 
-/** The jet picker in place of the lesson path. A pick drops ?pick=1, so Back does not return to the picker. */
-function pickJet(ctx: PageContext, alive: () => boolean) {
-  const { app } = ctx;
-  import('./jetPicker').then(({ jetPicker }) => {
-    if (!alive()) return;
-    ctx.root.replaceChildren(jetPicker(app.chosen ? app.jet : null, id => {
-      replaceHashParams(p => p.delete('pick'));
-      if (id === app.jet && app.chosen) ctx.navigate('learn', { replace: true });
-      else app.setAircraft(id);
-    }));
-  }, err => { console.error(err); if (alive()) app.setAircraft(app.jet); });
+/** A tile of the jet picker. The pick drops ?pick=1 from this history entry, so Back does not return to the picker. */
+function pickJet(ctx: PageContext, id: AircraftId) {
+  replaceHashParams(p => p.delete('pick'));
+  if (id === ctx.app.jet && ctx.app.chosen) ctx.navigate('learn', { replace: true });
+  else ctx.app.setAircraft(id);
 }
 
 /** Who the jet is, how far the pilot is, and the one action that comes next. */
