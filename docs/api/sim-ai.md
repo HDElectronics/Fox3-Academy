@@ -396,7 +396,7 @@ ac.cmd.bfm = o.bfm; ac.cmd.trigger = o.trigger;
 chooseCircle(me, them, skill)   // 'one' | 'two'
 pursuitFor(range, gunRangeM)    // 'lag' | 'lead' | 'guns'
 overshootRisk(me, tgtPos, tgtVel), cornerThrottle(ac), steerBfm(ac, dir, throttle, gain?, maxG?)
-BFM_SKILL, BFM_SKILLS, LAG_RANGE_M (1800), YOYO_S (3), AI_BURST_S, AI_PAUSE_S, RECOVER_ALT_M
+BFM_SKILL, BFM_SKILLS, LAG_RANGE_M (1800), CHASE_ATA (35°), CHASE_MIN_M (600), YOYO_S (3), AI_BURST_S, AI_PAUSE_S, RECOVER_ALT_M
 ```
 
 What it does, in priority order each step:
@@ -407,8 +407,8 @@ What it does, in priority order each step:
 | Jink | The enemy's gun line within 2.5 target sizes of the lead point for longer than the reaction delay: roll 90–135° out of plane (side from `world.rand`) and pull everything for `jinkS`. |
 | Merge | Head-on: fly to pass about 300 m off his side (keeps the side it is on). Two-circle with `leadTurn`: lead turn when he is 25° off the nose or inside 500 m, a level max-rate turn toward his side. One-circle: pass, then turn away (fixed direction) until he is within 70° of the nose. |
 | High yo-yo | `yoyo` skills, in a turn (bank > 40°): overshoot risk (inside 1000 m, closing, angle off > 35° and < 8 s to go, or line-of-sight rate above 90 % of its turn rate) rolls the lift vector 60° toward the vertical and pulls 5 g on mil for up to 3 s, then back down onto him. 6 s between yo-yos. |
-| Pursuit | Lag beyond 1800 m, lead inside it, guns inside 1.15 × gun range. Throttle holds corner speed; in guns it matches his speed (idle and speedbrake while closing inside gun range). |
-| Guns | Tracks the live lead point with the lead drift fed forward and a trim that walks the pipper on; fires 0.8 s bursts with 0.7 s pauses when the miss is under `fireWithin` target sizes. |
+| Pursuit | Lag beyond 1800 m, lead inside it, guns inside 1.15 × gun range. Throttle holds corner speed in the turn; with him within 35° of the nose, beyond 600 m and little closure it is a chase at full burner; in guns it matches his speed (idle and speedbrake while closing inside gun range). |
+| Guns | Tracks the live lead point with the lead drift fed forward and a slow trim that walks the pipper on (the needed turn and gravity make one lift vector, so the bank stays still on small errors); fires 0.8 s bursts with 0.7 s pauses when the miss is under `fireWithin` target sizes. |
 
 Circle choice (`chooseCircle`, trainer rule): rookies always two-circle; a sustained-turn advantage of 0.3 g or
 more (turn tables in `data/wvr.ts`, Mach 0.6, 5000 ft) fights two-circle; a corner speed 20 kt lower, or a rate
