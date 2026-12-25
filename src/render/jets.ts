@@ -444,9 +444,9 @@ const PART_SPECS: Partial<Record<AircraftId, PartsSpec>> = {
     brake: { plates: [{ x0: -0.45, x1: 0.45, z0: 11.6, z1: 12.9, y: 0.63, up: true, mirror: false }], maxDeg: 60 },
   },
   f15c: {
-    L: 19.4, groundY: -2.5,
-    nose: { x: 0, y: -0.45, z: 4.2, wheelR: 0.33 },
-    main: { x: 1.35, y: -0.65, z: 11.0, wheelR: 0.42 },
+    L: 19.4, groundY: -1.86,
+    nose: { x: 0, y: -0.4, z: 5.95, wheelR: 0.29 },
+    main: { x: 1.38, y: -0.45, z: 11.35, wheelR: 0.44 },
     flap: { xi: 1.3, zi: 15.87, xo: 3.9, zo: 15.46, chord: 0.9, y: 0.45, maxDeg: 40 },
     // Big dorsal speedbrake behind the canopy.
     brake: { plates: [{ x0: -0.6, x1: 0.6, z0: 7.6, z1: 10.2, y: 0.9, up: true, mirror: false }], maxDeg: 45 },

@@ -64,8 +64,8 @@ def thickness(u):
 class Jet:
     """One aircraft under construction. Methods add meshes; finish() paints, checks, exports and writes the manifest."""
 
-    def __init__(self, key, name, length, span, paint, tones, references, caveats, metal=(.17, .165, .16), extra=None):
-        self.key, self.name, self.length, self.span = key, name, length, span
+    def __init__(self, key, name, length, span, paint, tones, references, caveats, metal=(.17, .165, .16), rise=0.0):
+        self.key, self.name, self.length, self.span, self.rise = key, name, length, span, rise   # rise lifts the drawing's z = 0
         self.tones, self.references, self.caveats = tones, references, caveats
         self.objects, self.pivots, self.mats = [], {}, {}
         bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -79,8 +79,6 @@ class Jet:
         self.material('gear', 'gear stencil white', (.62, .64, .65), .05, .5)
         self.material('mark', 'stencil marking', (.9, .9, .9), 0, .6)
         self.material('side', 'side marking', paint, .06, .50)
-        for tag, spec in (extra or {}).items():
-            self.material(tag, *spec)
 
     def material(self, tag, name, colour, metal=0.0, rough=.5, alpha=1.0):
         m = bpy.data.materials.new(name)
@@ -99,7 +97,10 @@ class Jet:
     # -------------------------------------------------------------------------------------- meshes
 
     def to_blender(self, v):
-        return Vector((v[0], self.length / 2 - v[1], v[2]))
+        return Vector((v[0], self.length / 2 - v[1], v[2] + self.rise))
+
+    def to_author(self, v):
+        return (v.x, self.length / 2 - v.y, v.z - self.rise)
 
     def mesh(self, name, verts, faces, mat='paint', tone='skin', facing=None, pivot=None):
         """One object from author-frame vertices. Closed shells find their own outside; an open surface passes
@@ -117,7 +118,7 @@ class Jet:
             bm.normal_update()
             for f in list(bm.faces):
                 c = f.calc_center_median()
-                d = facing((c.x, self.length / 2 - c.y, c.z))
+                d = facing(self.to_author(c))
                 if f.normal.dot(Vector((d[0], -d[1], d[2]))) < 0:
                     f.normal_flip()
         bm.to_mesh(data)
@@ -336,7 +337,7 @@ class Jet:
                 if hit and (best is None or dist < best[2]):
                     best = (hit, normal if normal.dot(d) < 0 else -normal, dist)
             if best:
-                out.append(((best[0].x, self.length / 2 - best[0].y, best[0].z), (best[1].x, -best[1].y, best[1].z)))
+                out.append((self.to_author(best[0]), (best[1].x, -best[1].y, best[1].z)))
         return out
 
     def decal(self, name, host, centre, look, up, shapes, lift=.009):
@@ -442,7 +443,7 @@ class Jet:
                 shade = [s if s is not None else shade[near.find(mesh.vertices[i].co)[1]] for i, s in enumerate(shade)]
             layer = mesh.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
             for i, v in enumerate(mesh.vertices):
-                p = (v.co.x, self.length / 2 - v.co.y, v.co.z)
+                p = self.to_author(v.co)
                 tone = self.tone(o['tone'], p, v.normal, i)
                 k = 1 if o['pivot'] or mat is self.mats['mark'] else .52 + .48 * (shade[i] if shade[i] is not None else 1)
                 layer.data[i].color = (*(min(1, max(0, c * k)) for c in tone), 1)
@@ -558,6 +559,16 @@ def FX(h, colour=(.15, .17, .19)):
     strokes = [bar(-.72 * h, -a, -.72 * h + b, a), bar(-.72 * h + b, a - b, -.12 * h, a), bar(-.72 * h + b, -.02 * h, -.22 * h, b - .02 * h)]
     strokes += [[(.08 * h, a), (.08 * h + b * 1.2, a), (.72 * h, -a), (.72 * h - b * 1.2, -a)], [(.72 * h - b * 1.2, a), (.72 * h, a), (.08 * h + b * 1.2, -a), (.08 * h, -a)]]
     return [(colour, s) for s in strokes]
+
+
+def digits(text, h, colour):
+    """Block numerals, h = height in metres, centred on the point."""
+    w, b = h * .56, h * .17
+    segments = {'a': bar(0, h - b, w, h), 'b': bar(w - b, h / 2, w, h), 'c': bar(w - b, 0, w, h / 2), 'd': bar(0, 0, w, b),
+                'e': bar(0, 0, b, h / 2), 'f': bar(0, h / 2, b, h), 'g': bar(0, h / 2 - b / 2, w, h / 2 + b / 2)}
+    use = {'0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg'}
+    step, x0 = w + b * 1.1, -(len(text) * (w + b * 1.1) - b * 1.1) / 2
+    return [(colour, [(x + x0 + i * step, y - h / 2) for x, y in segments[k]]) for i, d in enumerate(text) for k in use[d]]
 
 
 def output_folder(ids):

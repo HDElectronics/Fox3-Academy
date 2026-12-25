@@ -3,9 +3,9 @@
     "id": "fa18c",
     "category": "aircraft",
     "name": "F/A-18C Hornet",
-    "source_sha256": "26e48b957992c2171a07240089ef2195dc4b1965b77c55ef8ac153b808f13b3f",
-    "sha256": "fd3b3bb3523244809ba83b0d1d71feb42e6567aac8f09ab2f7ce70d7c0d3c017",
-    "bytes": 212984,
+    "source_sha256": "373c4bfe8ebbfaa2120c93b875c66daae6544cce3232d69da637c8ca52374b3b",
+    "sha256": "07bc32ddb9270d586685f81f05174358b7fd8fcbb2076b1bb96f15467402e026",
+    "bytes": 212968,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:%D0%9F%D1%80%D0%BE%D0%B5%D0%BA%D1%86%D0%B8%D0%B8_F_A_18_hornet.gif",
@@ -36,26 +36,26 @@
     "id": "f15c",
     "category": "aircraft",
     "name": "F-15C Eagle",
-    "source_sha256": "c2dc63a9ee88c93222a8ec9ef7d9eb4d5bb93e2cf808a2348b88f05bac77e9d0",
-    "sha256": "7ea9b08e258a05692b041ccf82011a16f4b67a19b93e1fe7c2cfbcbd6626fbf5",
-    "bytes": 359488,
+    "source_sha256": "95352da6f9d8bd1b2a3f27123d02da8b3b7c7489d9bde611ba10b89b4fb4cba0",
+    "sha256": "7dba80583a58ceee009e662a43abe244419144fe5b10095d053065b08d66aad0",
+    "bytes": 215628,
     "references": [
       {
-        "url": "https://www.af.mil/About-Us/Fact-Sheets/Display/Article/104501/f-15-eagle/",
-        "role": "Primary aircraft-family information source; exact visual variant dimensions not independently verified",
-        "accessed": "2026-09-25"
+        "url": "https://commons.wikimedia.org/wiki/File:McDonnell_Douglas_F-15_Eagle_3-view.svg",
+        "use": "US Army recognition drawing (public domain): plan, side and front outlines measured as a size reference; no lines or geometry imported. It shows the two-seat canopy; the single-seat canopy is an artist estimate"
       },
       {
-        "url": "https://commons.wikimedia.org/wiki/File:McDonnell_Douglas_F-15_Eagle_drawing.png",
-        "role": "US Army FM 44-80 visual recognition three-view mirrored by Commons; inspected to refine wing and tail silhouette",
-        "accessed": "2026-09-25"
+        "url": "https://www.af.mil/About-Us/Fact-Sheets/Display/Article/104501/f-15-eagle/",
+        "use": "length, span and height"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "F-15C family approximation. Single-seat canopy; antenna, nozzle and panel arrangements simplified.",
-      "Original clean exterior study, closed gear and no weapon stores. Surface seams illustrative; not maintenance documentation."
-    ]
+      "Original artist approximation for a game tutorial; outlines follow a public three-view fitted to 19.4 m length and 13.1 m span, not survey measurements.",
+      "Closed canopy with a plain pilot and seat outline, no cockpit detail, no stores.",
+      "Two-tone grey paint and markings are generic, not a real unit. Panel lines are illustrative.",
+      "Gear, flaps and speedbrake move on single hinges to show their position; no real linkage or sequence."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "f16c",

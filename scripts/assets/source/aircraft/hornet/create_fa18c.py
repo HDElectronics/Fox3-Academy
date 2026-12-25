@@ -81,8 +81,8 @@ def build(out):
         j.gear_leg(word, (s * 1.545, 11.07, -1.625), (s * .95, 10.35, -.55), .375, .27, ('x', -98), drag=(s * .7, 11.6, -.6),
                    door=[(s * 1.25, 10.3, -.66), (s * 1.42, 10.4, -1.2), (s * 1.42, 10.8, -1.2), (s * 1.25, 10.85, -.66)])
     j.gear_leg('nose', (0, 5.55, -1.74), (0, 5.25, -.5), .26, .17, ('x', 100), twin=True, drag=(0, 6.5, -.55), door=[(.30, 5.05, -.60), (.36, 5.05, -.90), (.36, 5.75, -.90), (.30, 5.75, -.60)])
-    j.pivot('speedbrake.dorsal', 'speedbrake', (0, 13.35, .575), (1, 0, 0), 1.0)
-    j.slab('Speedbrake', [(-.40, 13.36, .575), (.40, 13.36, .575), (.36, 14.75, .56), (-.36, 14.75, .56)], .05, tone='skin', pivot='speedbrake.dorsal', normal=(0, 0, 1))
+    j.pivot('speedbrake.dorsal', 'speedbrake', (0, 13.35, .50), (1, 0, 0), 1.0)
+    j.slab('Speedbrake', [(-.40, 13.36, .46), (.40, 13.36, .46), (.36, 14.75, .43), (-.36, 14.75, .43)], .04, tone='skin', pivot='speedbrake.dorsal', normal=(0, 0, 1))
     j.pivot('hook.arrestor', 'hook', (0, 13.9, -.60), (1, 0, 0), .85, down=True)
     j.tube('Hook', [(0, 13.9, -.60), (0, 15.95, -.62), (0, 16.15, -.70)], .045, 'gear', 'strut', 8, 'hook.arrestor')
     marks(j)
