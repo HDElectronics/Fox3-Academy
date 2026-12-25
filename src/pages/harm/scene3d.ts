@@ -392,6 +392,7 @@ export class HarmScene implements EntitySource {
     jet.position.copy(jp);
     orientationQuaternion(v.jet.headingRad, v.jet.pitchRad, 0, jet.quaternion);
     jet.scale.setScalar(boostedScale(this.ppuAt(jp), jet.lengthM, this.jetMinPx * px));
+    jet.setScreenSize(jet.lengthM * jet.scale.x * this.ppuAt(jp));
     const jetU = this.jetU.copy(jp);
 
     // Sites
