@@ -17,6 +17,7 @@ import { notchState } from '../../sim/missile';
 import { missileModel } from '../../sim/missileModel';
 import { DRILLS, DRILL_ORDER, SCORED_DRILLS, defaultSetup, drillGoal, normalizeSetup, rangeBounds, setupFor, threatsFor, type DrillId } from './drills';
 import { DrillRunner } from './runner';
+import { coachNow } from './coachNow';
 import { debrief, emptyMetrics, missText, type RunMetrics } from './debrief';
 import { chaffOdds, seekerGate, signedClosing } from './gates';
 import { newPilot, pilotHeading, pressManeuver } from './pilot';
@@ -201,6 +202,59 @@ describe('debrief', () => {
     const d = debrief({ ...metrics({ notchT: 3, noShot: 'R-27ER needs a lock (STT)' }), drill: 'free', missile: 'r27er', method: 'stt' });
     expect(d.headline).toBe('No shot');
     expect(d.coaching.join(' ')).toMatch(/good trade/);
+  });
+});
+
+/** Fly a drill on the coach's words alone: press the maneuver it names, drop chaff once a second while it asks for it. */
+function obey(ac: FighterId, drill: DrillId, seed: number) {
+  const r = new DrillRunner(ac, defaultSetup(drill, ac), AIRCRAFT[ac].units, seed);
+  r.start();
+  let lastChaff = -9;
+  for (let i = 0; i < 30 * 220 && r.phase === 'run'; i++) {
+    const c = coachNow(r);
+    expect(/chaff now|dropping chaff/i.test(c.text), c.text).toBe(c.chaff);
+    if (r.canFly()) {
+      if (/press 1 or 2/.test(c.text)) r.maneuver(seed % 2 ? 'notch-l' : 'notch-r');
+      else if (/press 3/.test(c.text)) r.maneuver('drag');
+      if (c.chaff && r.world.t - lastChaff >= 1 && r.chaff()) lastChaff = r.world.t;
+    }
+    r.tick(1 / 30, 1 / 30);
+  }
+  return r;
+}
+
+describe('coach, score and sim agree', () => {
+  test.each(FIGHTER_ORDER)('%s: doing what the coach says survives drills 1 to 3 with full marks and no blame', ac => {
+    for (const drill of ['lock', 'pitbull', 'drag'] as const) {
+      for (const seed of [1, 2, 3, 4]) {
+        const d = obey(ac, drill, seed).result!, where = `${drill} seed ${seed}: ${JSON.stringify(d.parts.map(p => p.pts))} ${d.coaching.join(' ')}`;
+        expect(d.survived, where).toBe(true);
+        expect(d.parts.find(p => p.id === 'chaff')?.pts, where).toBeGreaterThanOrEqual(9);
+        expect(d.score, where).toBeGreaterThanOrEqual(95);
+        expect(d.coaching.join(' '), where).not.toMatch(/could not work|^No chaff|too late/);
+      }
+    }
+  }, 60_000);
+  test.each(FIGHTER_ORDER)('%s: the late drill never blames the chaff the coach asked for', ac => {
+    for (const seed of [1, 2, 3]) expect(obey(ac, 'late', seed).result!.coaching.join(' ')).not.toMatch(/could not work/);
+  }, 60_000);
+  test('drill 1: chaff costs no points, and the coach never asks for it', () => {
+    const r = new DrillRunner('f15c', defaultSetup('lock', 'f15c'), 'imperial', 1);
+    r.start();
+    for (let i = 0; i < 30 * 120 && r.phase === 'run'; i++) {
+      expect(coachNow(r).chaff).toBe(false);
+      if (r.canFly()) { if (r.pilot.man !== 'notch-l') r.maneuver('notch-l'); if (i % 30 === 0) r.chaff(); }
+      r.tick(1 / 30, 1 / 30);
+    }
+    expect(r.metrics.chaffUsed).toBeGreaterThan(5);
+    expect(r.result?.score).toBe(100);
+    expect(r.result?.coaching.join(' ')).toMatch(/chaff did not matter/);
+  });
+  test('a clean notch that is still hit gets a reason and a next step, not only "Good reaction"', () => {
+    const m = { ...emptyMetrics('pitbull', 'r77', 'tws', 'J-11A', 'N001'), launchT: 10, pitbullT: 20, unlockT: 20, reactT: 20.2, result: 'hit' as const, reason: 'hit' as const,
+      seekerGateS: 15, settledS: 16, chaffUsed: 8, chaffGood: 8, chaffWindowS: 12 };
+    const d = debrief(m);
+    expect(d.coaching.join(' ')).toMatch(/You did it right.*more time/);
   });
 });
 

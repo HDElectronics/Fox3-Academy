@@ -38,8 +38,9 @@ import {
 import { MANEUVER_LABEL, THROTTLES, type Maneuver, type Throttle } from './pilot';
 import { aspectDeg, chaffOdds, chaffRange, radarGate, seekerGate, sttMemory, threatRef, type GateRead, type RefMode } from './gates';
 import { DopplerGauge, type GaugeRow } from './gauge';
-import type { Debrief } from './debrief';
+import { chaffCounts, type Debrief } from './debrief';
 import { DrillRunner } from './runner';
+import { coachNow } from './coachNow';
 import { cmKeys } from './cmkeys';
 import { buildExplainer } from './explainer';
 import { isSamDrill } from './samRun';
@@ -226,7 +227,7 @@ const factory: PageFactory = (): Page => {
     ];
     // The cap shows the main key only (the count must stay readable); the letter backup is in the note below.
     const firstKey = (bind: string) => bind.split(' / ')[0];
-    const chaffBtn = button({ id: 'dfn-chaff', label: 'Chaff', keys: firstKey(cm.chaff.bind), block: true, class: 'dfn-cm', onClick: () => dropChaff() });
+    const chaffBtn = button({ id: 'dfn-chaff', label: 'Chaff', keys: firstKey(cm.chaff.bind), lamp: true, block: true, class: 'dfn-cm', onClick: () => dropChaff() });
     const flareBtn = button({ id: 'dfn-flare', label: 'Flare', keys: firstKey(cm.flare.bind), block: true, class: 'dfn-cm', onClick: () => dropFlare() });
     const cmPart = (what: string, k: typeof cm.chaff) => [
       `${what} `, k.dcsName ? `${k.dcsName}${k.dcsKey ? ' ' : ''}` : '', k.dcsKey ? kbd(k.dcsKey) : k.dcsName ? '' : 'has no default key',
@@ -547,7 +548,7 @@ const factory: PageFactory = (): Page => {
         ['You reacted', react],
         ['In his radar gate', `${mm.radarGateS.toFixed(1)} s`],
         ['In the seeker gate', `${mm.seekerGateS.toFixed(1)} s`],
-        ['Chaff', mm.chaffUsed ? `${mm.chaffUsed} used, ${mm.chaffGood} in the notch` : 'none'],
+        ['Chaff', !mm.chaffUsed ? 'none' : `${mm.chaffUsed} used${chaffCounts(mm) ? `, ${mm.chaffGood} could work` : ''}`],
         ['Closest pass', closest],
         ['Score', `${d.score} / 100`],
       ];
@@ -672,82 +673,10 @@ const factory: PageFactory = (): Page => {
       setText(phasePill, pill);
       setAttr(phasePill, 'data-tone', run.phase === 'end' ? (mt.result === 'miss' ? 'ok' : mt.result === 'hit' ? 'warning' : null) : run.unlocked && live ? 'hi' : null);
 
-      const [text, why, tone] = coachNow(m, rg, sg);
-      coach.set(text, why, tone);
+      const c = coachNow(run, paused);
+      coach.set(c.text, c.why, c.tone);
+      chaffBtn.setLit(c.chaff);
       gaugeBezel.setStatus(run.notchFlag ? 'in the gate' : 'keep the needle in the gate');
-    }
-
-    /** Still turning toward the maneuver heading (more than 12° to go)? */
-    function turning(): boolean {
-      const me = run.me;
-      const d = Math.abs(((me.cmd.heading - me.heading + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
-      return d > 12 * D2R;
-    }
-
-    function coachNow(m: Missile | null, rg: GateRead, sg: GateRead): [string, string, Tone | null] {
-      const name = MISSILES[setup.threat].name;
-      const sh = AIRCRAFT[setup.shooter].short;
-      const sarh = m ? m.guidance === 'sarh' || (m.phoenixLaunchMode === 'pd-stt' && m.guidance === 'ballistic') : MISSILES[setup.threat].seeker === 'sarh';
-      const spd = (mps: number) => fmtSpeed(mps, units);
-      const man = run.pilot.man;
-      const notching = man === 'notch-l' || man === 'notch-r';
-      const mt = run.metrics;
-      const me = run.me, shooter = run.shooter, world = run.world;
-      if (run.phase === 'setup') return [`Press Start. ${cueText(setup.drill)}`, drillGoal(setup), null];
-      if (run.phase === 'end') {
-        const why = run.result?.why ?? '';
-        return mt.result === 'miss' ? ['Defeated. Read the debrief, then retry or take the next drill.', why, 'ok']
-          : mt.result === 'hit' ? ['Hit. Read the debrief and try again.', why, 'warning']
-            : ['No shot this time.', mt.noShot ?? '', 'caution'];
-      }
-      if (!me.alive) return ['Hit.', '', 'warning'];
-      if (paused) return ['Paused. Press P to continue.', '', 'dim'];
-      const locked = shooter.alive && shooter.radar.mode === 'stt' && shooter.radar.stt.targetId === me.id;
-      if (!m) {
-        if (!run.unlocked) return [locked ? 'He has you locked. Hold hot: the drill starts at the launch.' : `Hold hot. The ${sh} is closing to ${fmtRange(setup.range, units)} to shoot.`, 'Watch your RWR: search first, then lock. A lock means a shot may be coming.', null];
-        return [locked ? 'He has you locked: a shot may be coming. You may beam him now.' : 'He is searching. Defend when you judge it right.', 'In the free drill your controls are live from the start.', null];
-      }
-      if (!run.unlocked) {
-        const d = DRILLS[setup.drill];
-        if (d.cue === 'pitbull') {
-          return [run.unlockAt !== null ? `Heads-down: ${Math.max(0, run.unlockAt - world.t).toFixed(1)} s until you look up.`
-            : run.drill.method === 'tws' ? 'Silence: a TWS shot gives no warning. Hold hot and watch the RWR.'
-              : sttLaunchWarns(setup.threat, setup.shooter) ? 'Lock and launch warning: the missile is coming. This drill starts at the spike: hold hot.'
-                : 'He holds a lock, and here no launch warning. Hold hot until the spike.',
-            d.delayS > 0 ? 'This drill makes you react late on purpose.' : 'The drill starts when its seeker goes active: pitbull.', null];
-        }
-        return ['Stand by.', '', null];
-      }
-      if (!m.alive) return ['Stand by for the debrief.', '', mt.result === 'miss' ? 'ok' : 'warning'];
-      if (m.guidance === 'ballistic') return ['The missile is dumb. Stay low; you can turn back hot (5).', sarh ? 'Without his illumination a SARH missile flies ballistic and ignores chaff.' : 'It has lost guidance and flies ballistic.', 'ok'];
-      if (setup.drill === 'drag' || man === 'drag') {
-        const ref = threatRef('auto', shooter, m);
-        const asp = ref ? aspectDeg(me, ref.pos) : 0;
-        if (man !== 'drag') return ['Turn cold now: press 3. Full burner, descend.', `A long ${name} shot runs out of energy chasing you. Every second hot gives it range back.`, 'warning'];
-        if (asp < 150) return ['Keep turning: put him at your 6 o\'clock.', 'Any angle off your tail lets it cut the corner.', 'caution'];
-        return ['Hold it cold: full burner, keep descending.', `It has to cover your run as well as the gap.${m.timeToImpact !== null ? ` Time to impact ${Math.round(m.timeToImpact)} s: growing is good.` : ''}`, 'hi'];
-      }
-      if (sarh) {
-        if (!notching) return ['Beam his radar now: press 1 or 2, then descend.', `The ${name} rides his lock. Put the ${sh} at 3 or 9 o'clock so your radial speed drops inside his ${spd(rg.gate)} gate.`, 'warning'];
-        if (!rg.applies) return ['Get below him: his radar needs ground behind you to lose you.', `The ${AIRCRAFT[setup.shooter].radar.name} only loses you in look-down.`, 'caution'];
-        if (!rg.inGate && turning()) return ['Keep the turn going: the beam is still ahead of you.', `You show him ${spd(Math.abs(rg.radial))}; his gate is ±${spd(rg.gate)}. Turns are slow up high.`, 'caution'];
-        if (!rg.inGate) return ['Trim with A / D: the needle is outside his gate.', `You show him ${spd(Math.abs(rg.radial))}; his gate is ±${spd(rg.gate)}.`, 'caution'];
-        const lost = shooter.radar.mode === 'stt' ? shooter.radar.stt.lostFor : 0;
-        return ['Hold the needle in the gate. Chaff now.', `His radar is in memory (${lost.toFixed(1)} of ${sttMemory(shooter)} s). When the lock breaks the missile briefly flies on memory, then goes dumb.`, 'hi'];
-      }
-      if (m.guidance !== 'active') {
-        return notching
-          ? ['Holding his radar in the notch: his track coasts and the missile flies on a stale point.', 'When it goes active, beam the missile itself.', 'hi']
-          : ['Missile on datalink. Notch his radar, or drag if you have the range.', `It goes active about ${fmtRange((MISSILES[setup.threat].pitbullKm ?? 15) * 1000, units)} from you.`, 'caution'];
-      }
-      if (!notching) return ['Spike. Beam the missile: press 1 or 2, get low, chaff.', `The ${name} seeker is on you. Put it at 3 or 9 o'clock and drop chaff in the notch.`, 'warning'];
-      if (!sg.inGate && turning()) return ['Keep the turn going: the beam is still ahead of you.', `You show it ${spd(Math.abs(sg.radial))}; its gate is ±${spd(sg.gate)} now.`, 'caution'];
-      if (!sg.lookDown) return ['You are above the missile: descend below it.', 'Looking up, its notch is less than half as wide. You need ground behind you.', 'caution'];
-      if (!sg.inGate) return ['Trim with A / D: the needle is outside its gate.', `You show it ${spd(Math.abs(sg.radial))}; its gate is ±${spd(sg.gate)} now.`, 'caution'];
-      if (m.seekerOn === null) return ['It lost you. Stay in the beam and keep dropping chaff.', 'Leave the gate while it can still see you and it finds you again.', 'ok'];
-      if (m.seekerOn !== me.id) return ['It took your chaff. Hold the beam.', 'The seeker is on a chaff cloud and flies on to it.', 'ok'];
-      if (chaffOdds(world, m, me) > 0) return ['In the gate. Chaff now, about one a second.', `Each bundle is a roll against its chaff factor (${MISSILES[setup.threat].chaffSusceptibility}).`, 'hi'];
-      return ['Hold the beam.', `Chaff counts once the missile is inside ${fmtRange(chaffRange(m), units)}; it is ${fmtRange(sg.range, units, 1)} out.`, 'hi'];
     }
 
     function gaugeRows(): GaugeRow[] {

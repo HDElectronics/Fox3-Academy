@@ -193,6 +193,7 @@ export class DrillRunner {
     const inFlight = !!m && m.alive;
     if (inFlight && rg.on && rg.inGate) { mt.radarGateS += dt; this.radarHold += dt; } else this.radarHold = 0;
     if (inFlight && sg.on && sg.inGate) mt.seekerGateS += dt;
+    if (sg.inGate && this.canFly() && chaffOdds(this.world, m, this.me) > 0) mt.chaffWindowS += dt;
     if (inFlight && m && m.guidance === 'active' && !sg.lookDown) mt.lookUpS += dt;
     this.notchFlag = (sg.on && sg.inGate) || (rg.on && rg.inGate && inFlight);
     if (inFlight && m && mt.reactT !== null && m.guidance !== 'ballistic') {
