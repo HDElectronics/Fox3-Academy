@@ -25,6 +25,9 @@ export interface ForwardViewOptions {
   hidden?: () => Object3D[];
 }
 
+/** Far plane of the view (scene units). */
+export const FORWARD_FAR = 2000;
+
 /** 256-entry sRGB transfer for one linear render-target channel. */
 export function srgbLut(): Uint8ClampedArray {
   const lut = new Uint8ClampedArray(256);
@@ -97,7 +100,8 @@ export class ForwardView {
     this.image.width = this.w; this.image.height = this.h;
     this.ctx = this.image.getContext('2d')!;
     this.img = this.ctx.createImageData(this.w, this.h);
-    this.camera = new PerspectiveCamera(20, this.w / this.h, opts.near ?? 0.02, 90);
+    // The far plane must lie beyond the sky dome (radius 1500, environment.ts), or the HUD sky is only the clear colour.
+    this.camera = new PerspectiveCamera(20, this.w / this.h, opts.near ?? 0.02, FORWARD_FAR);
   }
 
   /** Picture size in pixels (the constructor's size until setAspect changes its shape). */
