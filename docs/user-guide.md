@@ -67,7 +67,8 @@ its lessons you have done.
 The scan volume in 3D. Change azimuth width, bars, antenna elevation and range and watch what the radar can
 see. Click any jet (in 3D, on your radar display, or in the side view) and the **Why** panel says why it is or
 is not on your scope: outside the azimuth, above or below the bars, beyond detection range, or in the Doppler
-notch. The side view shows the altitude your bars cover at the cursor range, the number that tells you where to
+notch. The side view shows the altitude your bars cover at the cursor range (on the Russian jets at the expected
+range you set), the number that tells you where to
 point the antenna. Five exercises walk through the classic ways to lose a contact.
 
 Exercise 6, **Jammer and burn-through**, puts a jamming bandit in front of you. A jammer shows only a bearing
@@ -90,7 +91,8 @@ switches the radar on first (its AWACS picture then stays). The F-15C and M-2000
 
 ### TWS
 Track-while-scan practice in 3D for every jet. Four bandits come at you. Switch between
-RWS, TWS and STT, build track files, designate and shoot. The panel "What each bandit's RWR says" is the point:
+RWS, TWS and STT, build track files, designate and shoot. The current step and the coach stand under your scope; scan
+settings, layers, keys and notes are pages of one **More** panel. Its page **His RWR** shows the point of the lesson:
 in TWS a Fox 3 target hears only a search radar until the missile goes active. The checklist follows your jet's
 real procedure (Su-27: designate in СНП and the radar locks by itself at 85 % Rmax; F-15C: up to four
 designations and one AIM-120 per track; MiG-29S: the two-target СНП2 R-77 shot; M-2000C: no multi-target TWS).
@@ -117,10 +119,11 @@ Progress is stored in this browser and does not sync across devices. Reference v
 module drills do not count as completed goals.
 
 ### Missiles
-Launch-zone lab. Choose missile, shooter altitude and Mach, target altitude, Mach and aspect, and what the
-target does after launch (nothing, turn cold, beam, crank, notch with chaff). Fire and watch the shot in 3D
-with plots of missile Mach, altitude and range. The slider shows Rmin, Rne and Rmax live. Presets show the
-big lessons: shoot high and fast, a cold target shrinks your range, what "no escape" really means, loft.
+Launch zones in five comparisons, one at a time: high and fast against low and slow, a hot against a cold target,
+what Rmax promises, what "no escape" really means, and loft. Each asks a question; fly the shots (your fire key),
+watch them in 3D with plots of missile Mach, altitude and range, and read the answer. All five finish the lesson.
+**Set up your own shot** (or Practice, Free shots) lets you choose missile, altitudes, speeds, aspect and what the
+target does after launch (nothing, turn cold, beam, crank, notch with chaff). The slider shows Rmin, Rne and Rmax live.
 IR launch requires acquisition. Opening, resetting or selecting an IR missile starts inside its simplified
 lock range at the standard geometry. Manual ranges and comparison presets can exceed it: if the lab says
 NO LAUNCH, move inside the displayed IR lock range or reduce the altitude gap. The support selector can use the shooter's radar to demonstrate loss of
@@ -132,18 +135,25 @@ You are the target. Drills: break an R-27ER or AIM-7 by notching the shooter's r
 R-77 with notch and chaff at pitbull, drag a long shot out of energy, and see what a late defense costs. Your RWR,
 a Doppler gate gauge ("keep the needle in the gate") and missile readouts guide you. Buttons or keys: notch left,
 notch right, drag cold, crank, hot, chaff, flare, plus fine steering. You get a score and coaching after each run.
+The moves are trainer keys, the same here and in the Sortie, and free in every jet: `X` notch left, `V` notch right, `G`
+cold, `J` crank, `H` hot, `B` burner, with `C` chaff and `F` flares beside the jet's own keys. Pitch works like the stick: Down
+(or `S`) pulls the nose up, Up (or `W`) pushes it down.
+**Change the shot** in the drill panel sets threat, shooter, range, aspect, altitude and skill; Free practice opens it.
+**Show me** (drills 1 to 3 and the SAM sites) flies the drill with a built-in pilot that only does what the coach says:
+watch the buttons it presses, then press Now you. A demo is never saved.
 
 The **SA-10**, **SA-11** and **SA-15** drills put one SAM site ahead of you. The brief gives its threat ring,
 altitude band, RWR symbol and what defeats it in the game; the 3D view draws the ring and band. Your RWR goes
-search, lock, then launch. Beam the site (1 or 2) and drop chaff while you beam, get under the optional ridge,
-or turn out of the ring (3). The debrief says why the track broke or held. Pick your start altitude and the
+search, lock, then launch. Beam the site (`X` or `V`) and drop chaff while you beam, get under the optional ridge,
+or turn out of the ring (`G`). The debrief says why the track broke or held. Pick your start altitude and the
 ridge in the brief. Ring sizes and altitude bands are community figures from the game files, not verified in
 the Mission Editor.
 
 ### RWR
 Study mode explains your jet's RWR part by part (the SPO-15 lamp panel, or the round scope on Western jets) with a
 sandbox where you drag threats around your jet and set them to search, lock, launch or active. Quiz mode asks you
-to read the display: who is locking you, where the launch is, which jet is at 2 o'clock, and what to do now.
+to read the display: who is locking you, where the launch is, which jet is at 2 o'clock, and what to do now. Ten
+right in one quiz run finish the lesson; the top bar shows your best run.
 
 ### Pattern & landing
 All ten jets. Watch the demo fly the overhead pattern (initial, break, downwind, abeam, final turn,
@@ -423,9 +433,16 @@ names it, makes it the steerpoint, slaves the pod and POINT tracks.
 ### Sortie
 A full BVR fight: 1v1, 1v2, or 2v2 with an AI wingman, against AI that commits, locks, fires, cranks, notches and
 drops chaff, scaled by skill (rookie to ace). The brief compares your launch zone with his. You fly a tactical
-autopilot (turn, climb, speed keys), run your radar with your jet's keys, and use time acceleration. Afterwards
-the debrief replays the fight in 3D with a timeline of launches, pitbulls and hits, per-shot stats (range vs
+autopilot (turn, climb, speed keys, and the moves of the Defense lesson on the same keys), run your radar with your
+jet's keys, and use time acceleration. The coach rings the move to fly now; coach, moves and chaff stay on the screen.
+Afterwards the debrief replays the fight in 3D with a timeline of launches, pitbulls and hits, per-shot stats (range vs
 Rmax, F-pole, how long the target was warned) and coaching on what went right and wrong.
+Press the time on a coaching card (or a marker) to see that moment at normal speed: you and the missile are both in
+the picture, seen along your nose, with a line that gives its clock position and range. After a loss the debrief opens
+on the missile that hit you.
+
+When you notch an active missile the RWR goes quiet while it still flies. The coach then says to hold the beam and
+counts down (12 s, trainer value) before it sends you back to the bandit; the Notch aid keeps beaming that missile.
 
 Under **SAM sites** the brief adds one or two SA-10, SA-11 or SA-15 sites on the bandits' side. They show in
 the 3D view with their rings, the coach calls their lock and launch, and the debrief notes a SAM kill or a

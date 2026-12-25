@@ -45,6 +45,8 @@ export interface RunMetrics {
   chaffUsed: number;
   /** Bundles dropped while chaff could work (seeker on, inside chaff range, you in its gate). */
   chaffGood: number;
+  /** Seconds in which a bundle could have worked while you had control: the coach asks for chaff only then. */
+  chaffWindowS: number;
   flaresUsed: number;
   lockBrokenT: number | null;
   illumLostT: number | null;
@@ -65,7 +67,7 @@ export function emptyMetrics(drill: DrillId, missile: MissileId, method: 'stt' |
     launchT: null, launchRange: null, pitbullT: null, unlockT: null, reactT: null, reactMan: null, notchT: null, dragT: null,
     endT: null, result: null, reason: null,
     radarGateS: 0, seekerGateS: 0, lookUpS: 0, coldS: 0, defendS: 0, settledS: 0,
-    chaffUsed: 0, chaffGood: 0, flaresUsed: 0,
+    chaffUsed: 0, chaffGood: 0, chaffWindowS: 0, flaresUsed: 0,
     lockBrokenT: null, illumLostT: null, datalinkLostT: null, seekerLost: [], closest: null,
     rangeAtUnlock: null, ttiAtUnlock: null, noShot: null,
   };
@@ -102,6 +104,13 @@ export function missText(reason: MissReason | 'hit' | null, m: RunMetrics): stri
     case 'flare': return `The ${name} took a flare.`;
     default: return m.noShot ? `No shot: ${m.noShot}.` : `The ${name} never resolved.`;
   }
+}
+
+/** Less time than this with chaff able to work is no fair chance to use it (s). */
+const CHAFF_CHANCE_S = 1.5;
+/** Does chaff belong to the defence of this drill and missile? */
+export function chaffCounts(m: RunMetrics): boolean {
+  return DRILLS[m.drill].wantsChaff || (m.drill === 'free' && !semiActiveShot(m));
 }
 
 /** The moment you should have started defending, and its name. */
@@ -161,12 +170,17 @@ export function debrief(m: RunMetrics, units: Units = 'metric'): Debrief {
   // Chaff: in the notch or not at all.
   let chaffPts: number;
   let chaffNote: string;
-  if (m.chaffUsed === 0) {
-    chaffPts = d.wantsChaff ? 0 : 10;
-    chaffNote = d.wantsChaff ? 'No chaff in the notch' : 'None needed';
+  if (!chaffCounts(m)) {
+    // His radar's lock or a long tail chase is the target here, and chaff does nothing to either: no points lost for it.
+    chaffPts = 10;
+    chaffNote = m.chaffUsed ? `${m.chaffUsed} used: not needed here` : 'None needed';
+  } else if (m.chaffUsed === 0) {
+    const chance = m.chaffWindowS >= CHAFF_CHANCE_S;
+    chaffPts = chance ? 0 : 10;
+    chaffNote = chance ? 'No chaff in the notch' : 'It never came close enough in the notch';
   } else {
     chaffPts = Math.round(10 * clamp01(m.chaffGood / m.chaffUsed / 0.8));
-    chaffNote = `${m.chaffGood} of ${m.chaffUsed} in the notch`;
+    chaffNote = `${m.chaffGood} of ${m.chaffUsed} when they could work`;
   }
   parts.push({ id: 'chaff', label: 'Chaff', pts: chaffPts, max: 10, note: chaffNote });
 
@@ -235,10 +249,16 @@ export function coach(m: RunMetrics, react: number | null, cueName: string, unit
     }
   }
 
-  if (m.chaffUsed > 0 && m.chaffGood < m.chaffUsed) {
+  // He did it right and it still hit him: say that, and what gives the next one a better chance.
+  if (!survived && !sarh && d.technique === 'notch' && react <= 3 && d.delayS === 0 && m.lookUpS <= 2 && m.settledS > 0 && m.seekerGateS / m.settledS > 0.7) {
+    out.push(`You did it right, and the ${spec.name} still got through: close in its gate is narrow, and each chaff bundle is only a roll. Give yourself more time: be on the beam before the spike, or turn cold earlier.`);
+  }
+  if (!chaffCounts(m)) {
+    if (m.chaffUsed > 0 && d.technique === 'notch') out.push('The chaff did not matter: here it does not break his radar\'s lock. The notch did the work.');
+  } else if (m.chaffUsed > 0 && m.chaffGood < m.chaffUsed) {
     const wasted = m.chaffUsed - m.chaffGood;
     out.push(`${wasted} of ${m.chaffUsed} chaff bundles went out when they could not work (outside the notch, or with the missile still far or its seeker off).`);
-  } else if (m.chaffUsed === 0 && d.wantsChaff) {
+  } else if (m.chaffUsed === 0 && m.chaffWindowS >= CHAFF_CHANCE_S) {
     out.push(`No chaff. In the notch each bundle is a roll against the ${spec.name}'s chaff factor (${spec.chaffSusceptibility}); drop one every second or so.`);
   }
   if (m.flaresUsed > 0) out.push('Flares do nothing against a radar missile.');

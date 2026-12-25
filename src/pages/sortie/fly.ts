@@ -19,20 +19,23 @@ import { dlzFor } from '../../sim/dlz';
 import { IFF } from '../../data/iff';
 import { canLock, identifiedFriend } from '../../sim/radar';
 import { canLaunch } from '../../sim/launch';
-import { D2R, R2D, bearingTo, clamp, relBearing, wrap2Pi, M_PER_FT, MPS_PER_KT } from '../../sim/math';
+import { D2R, R2D, bearingTo, clamp, elevationTo, relBearing, wrap2Pi, wrapPi, M_PER_FT, MPS_PER_KT } from '../../sim/math';
 import { speedFromMach } from '../../sim/atmosphere';
 import { Stage, WorldView, CameraRig } from '../../render';
 import { RadarDisplay, RwrDisplay, RwrAudio, MissileTimeline } from '../../ui/displays';
 import {
   h, setText, setAttr, cleanup, labLayout, disclosure, consolePanel, screenBezel, segmented, button, toggle, chips, coachBox,
-  eventLog, readouts, callout, placard, bindKeys, kbd, keyHint, splitAlternatives, type KeyMap, type ButtonHandle, type Tone,
+  eventLog, readouts, callout, placard, bindKeys, kbd, keyHint, type KeyMap, type ButtonHandle, type Tone,
 } from '../../ui';
 import { buildSortie, sortieEnd, sortieWorld, SORTIE_LIMIT_S, enemyCount, type SortieSetup, type TimeScale, TIME_SCALES } from './setup';
 import { SortieRecorder, missilesLeft } from './recorder';
 import type { SortieResult } from './coach';
 import { reasonText } from './coach';
 import { datalinkLine, dlFrom, flightHint, type HintState } from './hints';
-import { iffKey, jammerKey, trainerKeys, type ActionId, type JetKey, type JetKeyMap } from './keys';
+import { ThreatWatch, beamHeading, type Direction } from './threat';
+import {
+  CM_KEYS, MOVE_KEYS, iffKey, jammerKey, throttleSafe, trainerKeys, type ActionId, type JetKey, type JetKeyMap, type Move,
+} from './keys';
 import { ScriptedPilot } from './autopilot';
 import { HoldAction } from './input';
 
@@ -56,7 +59,7 @@ export interface FlyOptions {
   prerollS?: number;
 }
 
-type Aid = 'hot' | 'crank' | 'notch' | 'cold' | null;
+type Aid = Move | null;
 
 const RADAR_LABEL: Record<string, string> = { 'ru-hud': 'ИЛС', 'f15-vsd': 'VSD', tid: 'TID', vtb: 'VTB' };
 const MFD_LABEL: Partial<Record<FighterId, string>> = { fa18c: 'DDI · RDR', f16c: 'MFD · FCR', jf17: 'MFCD · RDR' };
@@ -169,22 +172,22 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
 
   // Coach.
   const coach = coachBox({ id: 'sortie-coach', text: 'Stand by.', why: '' });
-  const hintsT = toggle({ id: 'sortie-hints', label: 'Hints', style: 'switch', value: true, onChange: v => { hintsOn = v; coach.el.hidden = !v; } });
+  const hintsT = toggle({ id: 'sortie-hints', label: 'Hints', style: 'switch', value: true, onChange: v => { hintsOn = v; coach.el.hidden = coachCaption.hidden = !v; if (!v) aidBtns.forEach(b => b.el.classList.remove('is-asked')); } });
   const log = eventLog({ id: 'sortie-log', max: 60, empty: 'Fight on. Events show here.' });
 
   // Weapons.
   const fireBtn = button({
-    id: 'sortie-fire', label: 'Fire', variant: 'cap', lamp: true, block: true, size: 'l', keys: K.launch?.keys ?? undefined,
+    id: 'sortie-fire', label: 'Fire', variant: 'cap', lamp: true, block: true, keys: K.launch?.keys ?? undefined,
     title: K.launch?.keys ? `${K.launch.dcsName}${K.launch.holdS ? `: hold ${K.launch.holdS} s` : ''}` : `${K.launch?.dcsName ?? 'Launch'}: no default key in DCS`,
     onClick: () => fire(),
   });
   const fireWhy = h('p', { class: 'sortie-why', 'aria-live': 'polite' }, '');
-  const wpnBtn = button({ label: 'Weapon', keys: K.weaponCycle?.keys ?? undefined, title: K.weaponCycle?.dcsName, onClick: () => cycleWeapon() });
+  const wpnBtn = button({ label: 'Weapon', size: 's', keys: K.weaponCycle?.keys ?? undefined, title: K.weaponCycle?.dcsName, onClick: () => cycleWeapon() });
   const noKey = (k?: JetKey) => (k ? `${k.dcsName}: no default key in DCS` : 'No default key in DCS');
-  const chaffBtn = button({ label: 'Chaff', keys: K.chaff?.keys ?? undefined, title: K.chaff?.keys ? K.chaff.dcsName : noKey(K.chaff ?? K.decoys), onClick: () => dispense('chaff') });
-  const flareBtn = button({ label: 'Flare', keys: K.flare?.keys ?? undefined, title: K.flare?.keys ? K.flare.dcsName : noKey(K.flare ?? K.decoys), onClick: () => dispense('flare') });
+  const chaffBtn = button({ label: 'Chaff', size: 's', keys: K.chaff?.keys ?? CM_KEYS.chaff, title: K.chaff?.keys ? K.chaff.dcsName : `${noKey(K.chaff ?? K.decoys)}; ${CM_KEYS.chaff} is a trainer key`, onClick: () => dispense('chaff') });
+  const flareBtn = button({ label: 'Flare', size: 's', keys: K.flare?.keys ?? CM_KEYS.flare, title: K.flare?.keys ? K.flare.dcsName : `${noKey(K.flare ?? K.decoys)}; ${CM_KEYS.flare} is a trainer key`, onClick: () => dispense('flare') });
   // Jets whose only countermeasure key is a program (M-2000C decoy program: chaff and flare together).
-  const decoyBtn = !K.chaff && K.decoys?.keys ? button({ label: 'Program', keys: K.decoys.keys, title: `${K.decoys.dcsName}: chaff and flare together`, onClick: () => dispense('both') }) : null;
+  const decoyBtn = !K.chaff && K.decoys?.keys ? button({ label: 'Program', size: 's', keys: K.decoys.keys, title: `${K.decoys.dcsName}: chaff and flare together`, onClick: () => dispense('both') }) : null;
   // Own jammer (data/ecm.ts OWN_JAMMER): its DCS key, or a button only when that key is taken by the jet's map.
   const ownJam = OWN_JAMMER[ac];
   const jamKey = jammerKey(keymap).key;
@@ -203,7 +206,7 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
   let lastIffT = -Infinity;
   const iffNote = [iffSpec.trainerKey ? 'trainer key' : '', iffSpec.verified ? '' : 'not verified'].filter(Boolean).join(', ');
   const iffBtn = iffSpec.mode === 'interrogate' ? button({
-    id: 'sortie-iff', label: 'IFF', keys: iffK ?? undefined,
+    id: 'sortie-iff', label: 'IFF', size: 's', keys: iffK ?? undefined,
     title: `Interrogate everything within ±${iffSpec.scanHalfDeg}° of the nose. Friend: ${iffSpec.friendCue.toLowerCase()}${iffK && iffNote ? ` (${iffNote})` : ''}`,
     onClick: () => interrogate(),
   }) : null;
@@ -216,13 +219,13 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
   // Radar.
   const modes = spec.radar.modes.filter(m => SEARCH_MODES.includes(m));
   const modeSeg = segmented<RadarModeId>({
-    id: 'sortie-mode', label: 'Radar mode', size: 's', value: 'rws', fill: true,
+    id: 'sortie-mode', ariaLabel: 'Radar mode', size: 's', value: 'rws', fill: true,
     options: modes.map(m => ({ value: m, label: spec.radar.modeLabels[m] ?? m.toUpperCase(), sub: m === 'rws' ? 'search' : m === 'tws' ? 'track' : 'closure', keys: m === 'tws' ? K.modeToggle?.keys ?? undefined : undefined })),
     onChange: m => setMode(m),
   });
-  const desBtn = button({ label: 'Designate / lock', keys: K.designate?.keys ?? undefined, title: K.designate?.dcsName, onClick: () => designateAtCursor() });
-  const stepBtn = button({ label: 'Step', title: STEP_FN[ac] ?? 'Next track becomes the primary', keys: K.modeToggle?.tap === 'step' ? `${K.modeToggle.keys ?? ''}` : K.unlock?.stepsInTws ? K.unlock.keys ?? undefined : undefined, onClick: () => step() });
-  const unlockBtn = button({ label: K.unlock?.stepsInTws ? 'Undesignate' : 'Unlock', keys: K.unlock?.keys ?? undefined, title: K.unlock?.dcsName, onClick: () => (K.unlock?.stepsInTws ? hornetUndesignate() : unlock()) });
+  const desBtn = button({ label: 'Designate / lock', size: 's', keys: K.designate?.keys ?? undefined, title: K.designate?.dcsName, onClick: () => designateAtCursor() });
+  const stepBtn = button({ label: 'Step', size: 's', title: STEP_FN[ac] ?? 'Next track becomes the primary', keys: K.modeToggle?.tap === 'step' ? `${K.modeToggle.keys ?? ''}` : K.unlock?.stepsInTws ? K.unlock.keys ?? undefined : undefined, onClick: () => step() });
+  const unlockBtn = button({ label: K.unlock?.stepsInTws ? 'Undesignate' : 'Unlock', size: 's', keys: K.unlock?.keys ?? undefined, title: K.unlock?.dcsName, onClick: () => (K.unlock?.stepsInTws ? hornetUndesignate() : unlock()) });
   const lockPriBtn = K.lockPrimary ? button({ label: 'STT on L&S', size: 's', keys: K.lockPrimary.keys ?? undefined, title: K.lockPrimary.dcsName, onClick: () => lockPrimary() }) : null;
   const rngDown = button({ label: '−', size: 's', ariaLabel: 'Shorter range scale', title: K.rangeIn?.keys ?? K.rangeIn?.dcsName, onClick: () => rangeStep(-1) });
   const rngUp = button({ label: '+', size: 's', ariaLabel: 'Longer range scale', title: K.rangeOut?.keys ?? K.rangeOut?.dcsName, onClick: () => rangeStep(1) });
@@ -243,21 +246,23 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
 
   // Flight.
   const cmdOut = h('p', { class: 'sortie-cmd' }, '');
-  const first = (k: string) => splitAlternatives(k)[0] ?? k;
-  const turnL = button({ label: '◄ Left', size: 's', keys: first(TK.left), title: `Turn left 30° (hold ${TK.left} to keep turning)`, onClick: () => nudgeHeading(-30) });
-  const turnR = button({ label: 'Right ►', size: 's', keys: first(TK.right), title: `Turn right 30° (hold ${TK.right})`, onClick: () => nudgeHeading(30) });
-  const climbB = button({ label: 'Climb', size: 's', keys: first(TK.climb), title: `Climb ${units === 'metric' ? '1500 m' : '5000 ft'} (hold ${TK.climb})`, onClick: () => nudgeAlt(1) });
-  const diveB = button({ label: 'Descend', size: 's', keys: first(TK.descend), title: `Descend ${units === 'metric' ? '1500 m' : '5000 ft'} (hold ${TK.descend})`, onClick: () => nudgeAlt(-1) });
-  const slowB = button({ label: 'Slower', size: 's', keys: TK.slower, title: `Slower (hold ${TK.slower})`, onClick: () => nudgeSpeed(-1) });
-  const fastB = button({ label: 'Faster', size: 's', keys: TK.faster, title: `Faster (hold ${TK.faster})`, onClick: () => nudgeSpeed(1) });
+  const turnL = button({ label: '◄', ariaLabel: 'Turn left', size: 's', title: `Turn left 30° (hold ${TK.left} to keep turning)`, onClick: () => nudgeHeading(-30) });
+  const turnR = button({ label: '►', ariaLabel: 'Turn right', size: 's', title: `Turn right 30° (hold ${TK.right})`, onClick: () => nudgeHeading(30) });
+  const climbB = button({ label: 'Climb', size: 's', title: `Climb ${units === 'metric' ? '1500 m' : '5000 ft'} (hold ${TK.climb})`, onClick: () => nudgeAlt(1) });
+  const diveB = button({ label: 'Dive', size: 's', title: `Descend ${units === 'metric' ? '1500 m' : '5000 ft'} (hold ${TK.descend})`, onClick: () => nudgeAlt(-1) });
+  const slowB = button({ label: 'Slow', size: 's', title: `Slower (hold ${TK.slower})`, onClick: () => nudgeSpeed(-1) });
+  const fastB = button({ label: 'Fast', size: 's', title: `Faster (hold ${TK.faster})`, onClick: () => nudgeSpeed(1) });
   const abT = toggle({ id: 'sortie-ab', label: 'Burner', size: 's', keys: TK.afterburner ?? undefined, onChange: v => { me.cmd.afterburner = v; } });
-  const aidDefs: { id: Exclude<Aid, null>; label: string; title: string }[] = [
-    { id: 'hot', label: 'Hot', title: 'Point at your primary target (or the nearest bandit)' },
+  const aidDefs: { id: Move; label: string; title: string }[] = [
+    { id: 'notch-l', label: 'Notch left', title: 'Turn left until the top RWR threat sits at 3 o\'clock, and descend' },
+    { id: 'notch-r', label: 'Notch right', title: 'Turn right until the top RWR threat sits at 9 o\'clock, and descend' },
+    { id: 'drag', label: 'Cold', title: 'Turn away from the top threat in burner and descend (drag)' },
     { id: 'crank', label: 'Crank', title: `Hold the target ${crankDeg()}° off the nose, inside the ±${spec.radar.gimbalAzDeg}° gimbal` },
-    { id: 'notch', label: 'Notch', title: 'Put the top RWR threat on the beam (3 or 9 o\'clock) and descend' },
-    { id: 'cold', label: 'Cold', title: 'Turn away from the top threat in burner and descend (drag)' },
+    { id: 'hot', label: 'Hot', title: 'Point at your primary target (or the nearest bandit)' },
   ];
-  const aidBtns = aidDefs.map(a => toggle({ id: `sortie-aid-${a.id}`, label: a.label, size: 's', title: a.title, onChange: v => setAid(v ? a.id : null) }));
+  const aidBtns = aidDefs.map(a => toggle({
+    id: `sortie-aid-${a.id}`, label: a.label, size: 's', keys: MOVE_KEYS[a.id], title: `${a.title} (trainer key ${MOVE_KEYS[a.id]})`, onChange: v => setAid(v ? a.id : null),
+  }));
 
   // 3D overlays.
   type Cam = 'tactical' | 'chase' | 'top';
@@ -290,14 +295,16 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
     },
   });
   const clockEl = h('div', { class: 'sortie-clock', role: 'status' }, '00:00');
+  /** One-column layout: the coach is behind the Controls tab, so the view carries his line. */
+  const coachCaption = h('p', { class: 'sortie-caption', 'aria-hidden': 'true' });
 
   // Key map help.
   const keysPanel = buildKeyHelp(ac, keymap);
 
   const n = enemyCount(setup.scenario);
   const mobileButtons = [
-    mobileAction(turnL.el, 'Left'), mobileAction(turnR.el, 'Right'), mobileAction(chaffBtn.el),
-    mobileAction(desBtn.el, 'Designate'), mobileAction(fireBtn.el),
+    mobileAction(turnL.el, 'Left'), mobileAction(turnR.el, 'Right'), mobileAction(aidBtns[0]!.el, 'Notch L'), mobileAction(aidBtns[1]!.el, 'Notch R'),
+    mobileAction(aidBtns[2]!.el, 'Cold'), mobileAction(chaffBtn.el), mobileAction(desBtn.el, 'Lock'), mobileAction(fireBtn.el),
   ];
   for (const action of mobileButtons) bag.add(() => action.destroy());
   const lab = labLayout({
@@ -312,45 +319,41 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
     instruments: [radarBezel.el, rwrBezel.el],
     strip: [stripOwn, stripMsl],
     console: [
-      consolePanel({ title: 'Coach', actions: hintsT.el, children: [coach.el, disclosure({ title: 'Events', content: log.el })] }).el,
+      // Coach, moves and countermeasures stand together: with a missile on you nothing is a scroll away.
       consolePanel({
-        title: 'Weapons', children: [
+        id: 'sortie-moves', title: 'Coach', actions: hintsT.el, children: [
+          coach.el,
+          h('div', { class: 'ui-placard sortie-moves__note' }, 'Moves · trainer keys'),
+          h('div', { class: 'sortie-aids', role: 'group', 'aria-label': 'Moves the autopilot flies' }, ...aidBtns.map(b => b.el)),
+          h('div', { class: 'sortie-cms' }, chaffBtn.el, flareBtn.el, decoyBtn?.el ?? null, abT.el),
+          h('div', { class: 'sortie-stick', role: 'group', 'aria-label': 'Steering' }, turnL.el, climbB.el, diveB.el, turnR.el, slowB.el, fastB.el),
+        ],
+      }).el,
+      consolePanel({
+        title: 'Radar and weapons', children: [
           fireBtn.el, fireWhy,
-          h('div', { class: 'sortie-row' }, wpnBtn.el, ...selectBtns.map(b => b.el)),
-          h('div', { class: 'sortie-row' }, chaffBtn.el, flareBtn.el, decoyBtn?.el ?? null, jamT?.el ?? null),
-          ownJam ? h('p', { class: 'sortie-note' }, `${ownJam.name}${jamKey ? ` · ${jamKey}: ${jamKeyNote()}` : ': click it here'}${ownJam.note && ownJam.trainerKey ? ` · ${ownJam.note}` : ''}`) : null,
-        ],
-      }).el,
-      consolePanel({
-        title: `Radar · ${spec.radar.name}`, actions: powerT.el, children: [
           modes.length > 1 ? modeSeg.el : callout({ kind: 'dcs', body: `The ${spec.short} has no TWS: you search in ${spec.radar.modeLabels.rws ?? 'RWS'} and lock (${spec.radar.modeLabels.stt ?? 'STT'}) to shoot.` }),
-          h('div', { class: 'sortie-row' }, desBtn.el, unlockBtn.el, spec.radar.tws && STEP_FN[ac] ? stepBtn.el : null, lockPriBtn?.el ?? null, iffBtn?.el ?? null),
-          h('p', { class: 'sortie-note', id: 'sortie-iff-note' }, iffLine),
-          h('div', { class: 'sortie-adj' }, placard('Range'), rngDown.el, rngOut, rngUp.el, pairKeys(K.rangeIn, K.rangeOut)),
-          h('div', { class: 'sortie-adj' }, placard('Antenna'), elDown.el, elOut, elUp.el, pairKeys(K.elevDown, K.elevUp)),
-          h('p', { class: 'sortie-note' }, 'Click a contact on the radar to designate it; click empty space to move the cursor.'),
-          audioT.el,
+          h('div', { class: 'sortie-row' }, desBtn.el, unlockBtn.el, wpnBtn.el, iffBtn?.el ?? null),
         ],
       }).el,
-      consolePanel({
-        title: 'Flight', children: [
-          cmdOut,
-          h('div', { class: 'sortie-stick' }, turnL.el, climbB.el, turnR.el, slowB.el, diveB.el, fastB.el),
-          h('div', { class: 'sortie-row' }, abT.el),
-          placard('Autopilot aids'),
-          h('div', { class: 'sortie-row sortie-aids' }, ...aidBtns.map(b => b.el)),
-        ],
-      }).el,
+      disclosure({ title: 'More radar and weapons', content: h('div', { class: 'sortie-drawer' },
+        h('div', { class: 'sortie-row' }, spec.radar.tws && STEP_FN[ac] ? stepBtn.el : null, lockPriBtn?.el ?? null, ...selectBtns.map(b => b.el)),
+        h('div', { class: 'sortie-row' }, powerT.el, jamT?.el ?? null, audioT.el),
+        h('div', { class: 'sortie-adj' }, placard('Range'), rngDown.el, rngOut, rngUp.el, pairKeys(K.rangeIn, K.rangeOut)),
+        h('div', { class: 'sortie-adj' }, placard('Antenna'), elDown.el, elOut, elUp.el, pairKeys(K.elevDown, K.elevUp)),
+        h('p', { class: 'sortie-note' }, 'Click a contact on the radar to designate it; click empty space to move the cursor.'),
+        h('p', { class: 'sortie-note', id: 'sortie-iff-note' }, iffLine),
+        ownJam ? h('p', { class: 'sortie-note' }, `${ownJam.name}${jamKey ? ` · ${jamKey}: ${jamKeyNote()}` : ': click it here'}${ownJam.note && ownJam.trainerKey ? ` · ${ownJam.note}` : ''}`) : null) }),
       keysPanel,
-      disclosure({ title: 'Accuracy notes', content: callout({
+      disclosure({ title: 'Events and notes', content: [log.el, callout({
         kind: 'simplified',
-        body: 'You fly a tactical autopilot: heading, altitude, speed. AI launch range, reactions and notch accuracy scale with skill (this trainer\'s choices; DCS sets launch range in the mission editor). The AI steers on a GCI picture. Missiles follow the game\'s launch tables, simplified.',
-      }) }),
+        body: 'You fly a tactical autopilot: heading, altitude, speed. Notch, Cold, Crank and Hot are trainer keys: in DCS you fly them with the stick. AI launch range, reactions and notch accuracy scale with skill (this trainer\'s choices; DCS sets launch range in the mission editor). The AI steers on a GCI picture. Missiles follow the game\'s launch tables, simplified.',
+      })] }),
     ],
   });
   lab.overlay('tl', h('div', { class: 'sortie-hud-row' }, camSeg.el, nextBtn.el));
   lab.overlay('tr', layerChips.el);
-  lab.overlay('bl', clockEl);
+  lab.overlay('bl', h('div', { class: 'sortie-bl' }, coachCaption, h('div', { class: 'sortie-hud-row' }, clockEl, cmdOut)));
   host.append(lab.el);
   bag.add(() => lab.el.remove());
   bag.add(() => lab.destroy());
@@ -630,25 +633,23 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
     for (const id of eng.enemyIds) { const b = world.get(id); if (b?.alive) { const d = b.pos.distanceTo(me.pos); if (d < bd) { bd = d; best = b; } } }
     return best;
   }
-  /** True bearing to the top threat: the RWR's priority contact, else the nearest bandit. */
-  function threatBearing(): number | null {
-    const c = me.rwr[0];
-    if (c) return wrap2Pi(me.heading + c.bearing);
+  const watch = new ThreatWatch(world, me);
+  /** What the Notch and Cold aids fly against: the RWR's threat (threat.ts), else the nearest bandit. */
+  function threat(): Direction | null {
     const b = nearestBandit();
-    return b ? bearingTo(me.pos, b.pos) : null;
+    return watch.top() ?? (b ? { bearing: bearingTo(me.pos, b.pos), elevation: elevationTo(me.pos, b.pos) } : null);
   }
   function setAid(a: Aid): void {
     aid = a;
     aidBtns.forEach((b, i) => b.set(aidDefs[i].id === a));
     if (!a || !me.alive) return;
     if (a === 'crank') { const t = aidTarget(); aidSide = t && relBearing(me.pos, me.heading, t.pos) > 0 ? -1 : 1; }
-    if (a === 'notch') {
-      const b = threatBearing();
-      if (b !== null) aidSide = Math.sin(me.heading - b) >= 0 ? 1 : -1;
+    if (a === 'notch-l' || a === 'notch-r') {
+      aidSide = a === 'notch-l' ? -1 : 1;      // threat.ts beamHeading: -1 ends with it at 3 o'clock
       me.cmd.altitude = Math.max(1500, Math.min(me.cmd.altitude, me.pos.y - 3000));
       me.cmd.afterburner = false; abT.set(false);
     }
-    if (a === 'cold') { me.cmd.afterburner = true; abT.set(true); me.cmd.altitude = Math.max(1500, me.pos.y - 1500); }
+    if (a === 'drag') { me.cmd.afterburner = true; abT.set(true); me.cmd.altitude = Math.max(1500, me.pos.y - 1500); }
     if (a === 'hot') me.cmd.altitude = Math.max(me.cmd.altitude, me.pos.y);
   }
   function flyAid(): void {
@@ -659,12 +660,13 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
       const b = bearingTo(me.pos, t.pos);
       me.cmd.heading = aid === 'hot' ? b : wrap2Pi(b + aidSide * crankDeg() * D2R);
     } else {
-      const b = threatBearing();
-      if (b === null) return;
-      me.cmd.heading = aid === 'cold' ? wrap2Pi(b + Math.PI) : wrap2Pi(b + aidSide * Math.PI / 2);
+      const b = threat();
+      if (!b) return;
+      me.cmd.heading = aid === 'drag' ? wrap2Pi(b.bearing + Math.PI) : beamHeading(me, b, aidSide);
     }
   }
   function applyStick(): void {
+    watch.update();
     if (!me.alive) return;
     if (stick.turn) me.cmd.heading = wrap2Pi(me.heading + stick.turn * 1.2);
     if (stick.climb) me.cmd.altitude = clamp(me.pos.y + stick.climb * 2500, 600, ceiling);
@@ -748,7 +750,10 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
   keyMap[TK.faster] = hold(() => { stick.speed = 1; stick.speedAt = performance.now(); }, () => { stick.speed = 0; });
   keyMap[TK.slower] = hold(() => { stick.speed = -1; stick.speedAt = performance.now(); }, () => { stick.speed = 0; });
   bag.on(window, 'keydown', (e: KeyboardEvent) => { if (stick.speed && !/^(Shift|Control|Alt|Meta)/.test(e.code)) stick.speed = 0; }, { capture: true });
-  if (TK.afterburner) keyMap[TK.afterburner] = () => abT.toggle(true);
+  if (TK.afterburner) keyMap[throttleSafe(TK.afterburner, keymap)] = () => abT.toggle(true);
+  aidDefs.forEach((a, i) => { keyMap[throttleSafe(MOVE_KEYS[a.id], keymap)] = () => { if (canAct()) aidBtns[i]!.toggle(true); }; });
+  keyMap[throttleSafe(CM_KEYS.chaff, keymap)] = () => dispense('chaff');
+  keyMap[throttleSafe(CM_KEYS.flare, keymap)] = () => dispense('flare');
   keyMap[TK.timeFaster] = () => { const i = TIME_SCALES.indexOf(timeScale); timeScale = TIME_SCALES[Math.min(TIME_SCALES.length - 1, i + 1)]; timeSeg.set(timeScale); };
   keyMap[TK.timeSlower] = () => { const i = TIME_SCALES.indexOf(timeScale); timeScale = TIME_SCALES[Math.max(0, i - 1)]; timeSeg.set(timeScale); };
   keyMap[TK.timeNormal] = () => { timeScale = 1; timeSeg.set(1); };
@@ -861,7 +866,7 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
     setText(rngOut, fmtRange(me.radar.rangeScale, units, 0));
     setText(elOut, `${(me.radar.elCenter * R2D).toFixed(0)}°`);
     powerT.set(me.radar.mode !== 'off');
-    setText(cmdOut, `CMD ${String(Math.round(((me.cmd.heading * R2D) % 360 + 360) % 360)).padStart(3, '0')}° · ${fmtAlt(me.cmd.altitude, units)} · ${fmtSpeed(me.cmd.speed, units)}${me.cmd.afterburner ? ' · AB' : ''}${aid ? ` · ${aid.toUpperCase()}` : ''}`);
+    setText(cmdOut, `CMD ${String(Math.round(((me.cmd.heading * R2D) % 360 + 360) % 360)).padStart(3, '0')}° · ${fmtAlt(me.cmd.altitude, units)} · ${fmtSpeed(me.cmd.speed, units)}${me.cmd.afterburner ? ' · AB' : ''}${aid ? ` · ${aidDefs.find(a => a.id === aid)!.label.toUpperCase()}` : ''}`);
     abT.set(me.cmd.afterburner);
     jamT?.set(me.jamming);
     // Burn-through on a jam lock: the radar measures range again and the lock turns into an ordinary STT.
@@ -894,7 +899,7 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
   }
 
   function updateHint(): void {
-    const r = me.rwr[0];
+    const r = me.rwr[0], lost = watch.lost();
     const pm = pic;
     const prim = pm?.stt ?? pm?.tracks.find(t => t.designation === 'primary') ?? null;
     const primTrack = prim ? pm?.tracks.find(t => t.targetId === prim.targetId) : undefined;
@@ -902,7 +907,7 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
     const state: HintState = {
       units, alive: me.alive,
       jet: { short: spec.short, hasTws: !!spec.radar.tws, twsLaunch: !!spec.radar.tws?.launchFromTws, autoStt: spec.radar.tws?.autoSttAtRmaxFraction ?? 0, gimbalDeg: spec.radar.gimbalAzDeg },
-      keys: { designate: K.designate?.keys ?? null, launch: K.launch?.keys ?? null, mode: K.modeToggle?.keys ?? null, chaff: (K.chaff ?? K.decoys)?.keys ?? null, launchHoldS: K.launch?.holdS },
+      keys: { designate: K.designate?.keys ?? null, launch: K.launch?.keys ?? null, mode: K.modeToggle?.keys ?? null, chaff: (K.chaff ?? K.decoys)?.keys ?? CM_KEYS.chaff, launchHoldS: K.launch?.holdS },
       radarMode: me.radar.mode,
       weapon: me.selectedWeapon ? { name: MISSILES[me.selectedWeapon].name, seeker: MISSILES[me.selectedWeapon].seeker, count: me.stores[me.selectedWeapon] ?? 0 } : null,
       missilesLeft: missilesLeft(me),
@@ -915,6 +920,7 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
         sam: world.samSites.get(r.emitterId)?.type ?? null,
         missile: r.missileType ? MISSILES[r.missileType].name : null, seeker: r.missileType ? (r.state === 'launch' && (r.missileType === 'aim54a' || r.missileType === 'aim54c') ? 'sarh' : MISSILES[r.missileType].seeker) : null,
       } : null,
+      lostMissile: lost ? { ago: lost.ago, bearing: wrapPi(lost.seen - me.heading) } : null,
       own: [...world.missiles.values()].filter((m: Missile) => m.alive && m.shooterId === me.id).map(m => {
         const t = world.get(m.targetId);
         return { label: mLabel(m.id), guidance: m.guidance, tta: m.timeToActive, tti: m.timeToImpact, target: contact(m.targetId), targetOffDeg: t ? Math.abs(relBearing(me.pos, me.heading, t.pos)) * R2D : null };
@@ -940,6 +946,9 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
     };
     const hint = flightHint(state);
     coach.set(hint.text, hint.why, hint.tone);
+    setText(coachCaption, hint.text);
+    setAttr(coachCaption, 'data-tone', hint.tone);
+    aidBtns.forEach((b, i) => b.el.classList.toggle('is-asked', hint.move === aidDefs[i]!.id && aid !== hint.move));
   }
 
   if (paused) say('Paused (reduced motion). Press Pause to start.', 'dim');
@@ -1010,8 +1019,11 @@ function buildKeyHelp(ac: FighterId, map: JetKeyMap): HTMLElement {
     jamHint(ac, map),
     iffHint(ac, map),
     placard('Trainer keys'),
+    keyHint({ label: 'Notch left / right', keys: `${MOVE_KEYS['notch-l']} / ${MOVE_KEYS['notch-r']}`, note: 'as in the Defense lesson; in DCS you fly them with the stick' }),
+    keyHint({ label: 'Cold / crank / hot', keys: `${MOVE_KEYS.drag} / ${MOVE_KEYS.crank} / ${MOVE_KEYS.hot}` }),
+    keyHint({ label: 'Chaff / flare', keys: `${CM_KEYS.chaff} / ${CM_KEYS.flare}`, note: 'beside the jet\'s own keys' }),
     keyHint({ label: 'Turn left / right (hold)', keys: `${tk.left} / ${tk.right}` }),
-    keyHint({ label: 'Climb / descend (hold)', keys: `${tk.climb} / ${tk.descend}` }),
+    keyHint({ label: 'Climb / descend (hold)', keys: `${tk.climb} / ${tk.descend}`, note: 'like the stick: pull back to climb' }),
     keyHint({ label: 'Faster / slower (hold)', keys: `${tk.faster} / ${tk.slower}` }),
     tk.afterburner ? keyHint({ label: 'Afterburner', keys: tk.afterburner }) : null,
     keyHint({ label: 'Time faster / slower / normal', keys: `${tk.timeFaster} / ${tk.timeSlower} / ${tk.timeNormal}`, note: 'DCS time keys' }),

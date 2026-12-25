@@ -29,6 +29,8 @@ export interface Pilot {
   crankSide: 1 | -1;
   /** Last true bearing to the reference (rad), used when the reference disappears. */
   lastBrg: number | null;
+  /** A pitch key is held (steerPitch). */
+  pitching: boolean;
 }
 
 /** Crank angle: threat 50° off the nose (inside every radar gimbal, as DCS pilots fly it). */
@@ -44,7 +46,7 @@ const DESCENT_STEP_M = 500;
 const CLIMB_STEP_M = 400;
 
 export function newPilot(ac: Aircraft): Pilot {
-  return { man: 'hold', hold: ac.heading, trim: 0, alt: ac.pos.y, thr: 'cruise', crankSide: 1, lastBrg: null };
+  return { man: 'hold', hold: ac.heading, trim: 0, alt: ac.pos.y, thr: 'cruise', crankSide: 1, lastBrg: null, pitching: false };
 }
 
 export const MANEUVER_LABEL: Record<Maneuver, string> = {
@@ -87,8 +89,11 @@ export function pressManeuver(p: Pilot, man: Maneuver, me: Aircraft, ref: Vector
  * sit off zero and the narrow close-in gate would let the seeker find you again.
  */
 export function beamAngle(me: Aircraft, ref: Vector3 | null): number {
-  if (!ref) return Math.PI / 2;
-  return Math.acos(clamp(-Math.tan(me.pitch) * Math.tan(elevationTo(me.pos, ref)), -0.7, 0.7));
+  return ref ? beamAngleAt(me.pitch, elevationTo(me.pos, ref)) : Math.PI / 2;
+}
+/** The same from your pitch and the threat's elevation (rad), as the RWR gives it. */
+export function beamAngleAt(pitch: number, elevation: number): number {
+  return Math.acos(clamp(-Math.tan(pitch) * Math.tan(elevation), -0.7, 0.7));
 }
 
 /** Heading the maneuver wants now (rad, 0..2π). */
@@ -137,6 +142,13 @@ export function trimHeading(p: Pilot, deltaRad: number): void {
 
 export function trimAltitude(p: Pilot, deltaM: number, ceilingM: number): void {
   p.alt = clamp(p.alt + deltaM, 300, ceilingM);
+}
+
+/** Held pitch keys, as in the Sortie: climb or descend from where you are while held, level off on release. `dir` 0: none held. */
+export function steerPitch(p: Pilot, me: Aircraft, dir: -1 | 0 | 1, ceilingM: number): void {
+  if (!dir && !p.pitching) return;
+  p.pitching = dir !== 0;
+  p.alt = clamp(me.pos.y + dir * 2500, 300, ceilingM);
 }
 
 export function stepThrottle(p: Pilot, dir: 1 | -1): void {

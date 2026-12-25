@@ -182,6 +182,18 @@ export function usedChords(map: JetKeyMap): Set<string> {
   return out;
 }
 
+/** The defensive moves the autopilot flies, the same in the Defense lesson and the Sortie. */
+export type Move = 'notch-l' | 'notch-r' | 'drag' | 'crank' | 'hot';
+/**
+ * Trainer keys of the moves (not DCS keys: there you fly them with the stick). One hand holds them: X and V notch left
+ * and right with C (chaff) between and B (burner) beside, then G go cold, H hot, J crank. No Z (the time keys use it
+ * with LShift and LCtrl, which are the throttle), no T, N or W (Ctrl + those belong to the browser). keys.test.ts
+ * checks that no jet uses any of them for something else.
+ */
+export const MOVE_KEYS: Readonly<Record<Move, string>> = { 'notch-l': 'X', 'notch-r': 'V', drag: 'G', hot: 'H', crank: 'J' };
+/** Trainer keys for chaff and flares, beside the jet's own. */
+export const CM_KEYS = { chaff: 'C', flare: 'F' } as const;
+
 export interface TrainerKeys {
   left: string; right: string; climb: string; descend: string;
   faster: string; slower: string; afterburner: string | null;
@@ -220,6 +232,20 @@ export function trainerKeys(map: JetKeyMap): TrainerKeys {
     map: fk('F10'),
     weaponView: fk('F6'),
   };
+}
+
+/** Chords for a trainer key that must also work with the throttle (LShift / LCtrl) held, less those the jet uses itself. */
+export function throttleSafe(key: string, map: JetKeyMap): string {
+  const used = usedChords(map);
+  return [key, `LShift+${key}`, `LCtrl+${key}`].filter((k, i) => i === 0 || !used.has(parseChord(k)?.text ?? k)).join(' / ');
+}
+
+const steerCache = new Map<FighterId, TrainerKeys>();
+/** The steering keys of a jet (cached: the drill coach quotes them ten times a second). */
+export function steerKeys(ac: FighterId): TrainerKeys {
+  let k = steerCache.get(ac);
+  if (!k) { k = trainerKeys(jetKeyMap(ac)); steerCache.set(ac, k); }
+  return k;
 }
 
 /**

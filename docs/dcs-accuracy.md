@@ -55,10 +55,15 @@ is in `docs/api/data.md` ("Uncertain values"); the research behind every fact is
 
 - **Flight**: you fly a tactical autopilot (commanded heading, altitude, speed), not a stick. All jets share the
   same handling limits apart from their performance numbers.
+  The move keys in Defense and Sortie (`X`/`V` notch, `G` cold, `J` crank, `H` hot, `B` burner) are trainer keys: in
+  DCS you fly those moves with the stick. Down (or `S`) pulls the nose up, like the stick.
 - **Missiles**: game mechanics (a speed-over-time curve, a turn-rate cap, steering to the intercept point) tuned
   to DCS outcomes. There is no kill probability: a missile that passes close enough kills.
 - **Notch and chaff**: modelled as DCS plays them (a radial-speed gate, chaff that works in or near the notch),
   with trainer-chosen timings and odds, because ED does not publish them.
+- **After a notch in the Sortie**: when the active missile you notch drops off your RWR, the coach holds the
+  defence for 12 s (trainer value) before it sends you back to the bandit, and the Notch and Cold aids keep flying
+  against that missile, as the Defense autopilot does.
 - **AI skill**: launch range, reaction time and notch accuracy per skill level are this trainer's choices shaped
   by documented DCS behaviour.
 - **Not modelled**: terrain masking, PRF choices (explained, not simulated), fuel, guns. The Sortie also uses a

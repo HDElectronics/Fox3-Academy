@@ -156,6 +156,8 @@ export function clearLessonPosition(): void {
   published = null;
   notify();
 }
+/** For a page without a picker whose lesson still counts to a number (the RWR quiz: 4 of 10 right). `null` withdraws it. */
+export function publishLessonPosition(owner: object, pos: LessonPosition | null): void { publish(owner, pos); }
 function publish(owner: object, pos: LessonPosition | null): void {
   if (!pos) { if (published?.owner !== owner) return; published = null; notify(); return; }
   const prev = published?.owner === owner ? published.pos : null;

@@ -38,9 +38,13 @@ import {
 import { MANEUVER_LABEL, THROTTLES, type Maneuver, type Throttle } from './pilot';
 import { aspectDeg, chaffOdds, chaffRange, radarGate, seekerGate, sttMemory, threatRef, type GateRead, type RefMode } from './gates';
 import { DopplerGauge, type GaugeRow } from './gauge';
-import type { Debrief } from './debrief';
+import { chaffCounts, type Debrief } from './debrief';
+import { splitAlternatives } from '../../ui/keys';
 import { DrillRunner } from './runner';
+import { coachNow } from './coachNow';
+import { DemoPilot, canDemo, type DemoPress } from './demo';
 import { cmKeys } from './cmkeys';
+import { MOVE_KEYS, jetKeyMap, steerKeys, throttleSafe } from '../sortie/keys';
 import { buildExplainer } from './explainer';
 import { isSamDrill } from './samRun';
 import { mountSamLab } from './samLab';
@@ -81,6 +85,10 @@ const factory: PageFactory = (): Page => {
     const units: Units = ctx.app.units;
     const rwrSpec = RWRS[spec.rwr];
     const cm = cmKeys(ac);
+    /** Steering keys, as in the Sortie: the arrows, plus A / D and W / S where the jet leaves them free. */
+    const TK = steerKeys(ac);
+    const first = (k: string) => splitAlternatives(k)[0] ?? k;
+const both = (k: string) => throttleSafe(k, jetKeyMap(ac));   // Shift / Ctrl held on the throttle must not block a move
     const reduced = Stage.prefersReducedMotion();
 
     // ------------------------------------------------------------------ state
@@ -99,6 +107,9 @@ const factory: PageFactory = (): Page => {
     let attempt = 0;
     /** This run came from a ?shot= pre-roll flown by the scripted defense: shown, never saved. */
     let scripted = false;
+    /** "Show me": the built-in pilot flies the drill; your keys wait and nothing is saved. */
+    let demo: DemoPilot | null = null;
+    let shownDrill: DrillId | null = null;
     let refMode: RefMode = 'auto';
     let camMode: 'chase' | 'tactical' = ctx.params.get('cam') === 'tactical' ? 'tactical' : 'chase';
     let camAim: { h: number; e: number } | null = null;
@@ -152,7 +163,6 @@ const factory: PageFactory = (): Page => {
       return true;
     };
     const goalEl = h('p', { class: 'dfn-goal' });
-    const cueEl = h('p', { class: 'dfn-cue' });
     const threatSel = select<MissileId>({
       id: 'dfn-threat-sel', label: 'Threat', value: setup.threat, options: [],
       onChange: v => applySetup(setupFor(setup.drill, ac, v, { aspect: setup.aspect, skill: setup.skill, method: setup.method, alt: setup.alt })),
@@ -194,15 +204,18 @@ const factory: PageFactory = (): Page => {
       rangeSl.el, zoneEl,
       h('div', { class: 'dfn-row2' }, aspectSel.el, altSel.el), altNote,
       skillSeg.el, h('div', { class: 'dfn-method' }, methodSeg.el, methodNote));
+    // A numbered drill comes set up: its form is folded, so the goal, the coach and the moves are read before Start.
+    const setupBox = disclosure({ id: 'dfn-setup', title: 'Change the shot', content: setupForm });
     const summaryText = h('span', { class: 'dfn-summary__text' });
     const summary = h('div', { class: 'dfn-summary', hidden: true },
       summaryText,
       button({ label: 'Change setup', variant: 'ghost', size: 's', onClick: () => resetToSetup() }).el);
     const startBtn = button({ id: 'dfn-start', label: 'Start', variant: 'primary', keys: 'Space', block: true, onClick: () => start() });
+    const showBtn = button({ id: 'dfn-show', label: 'Show me', title: 'Watch the drill flown right, then try it. Not saved', onClick: () => showMe() });
     const drillPanel = consolePanel({
       id: 'dfn-drill-panel', title: 'Drill',
       actions: picker.status,
-      children: [picker.el, goalEl, cueEl, setupForm, summary, startBtn.el],
+      children: [picker.el, goalEl, setupBox, summary, h('div', { class: 'dfn-startrow' }, startBtn.el, showBtn.el)],
     });
 
     // ------------------------------------------------------------------ DOM: defend panel
@@ -218,15 +231,15 @@ const factory: PageFactory = (): Page => {
       keys, lamp: true, block: true, class: 'dfn-man-btn', onClick: () => doManeuver(man),
     });
     const manButtons: [Maneuver, ReturnType<typeof button>][] = [
-      ['notch-l', manBtn('notch-l', 'threat at 3, low', '1')],
-      ['notch-r', manBtn('notch-r', 'threat at 9, low', '2')],
-      ['drag', manBtn('drag', 'threat at 6, AB', '3')],
-      ['crank', manBtn('crank', 'threat 50° off', '4')],
-      ['hot', manBtn('hot', 'nose on him', '5')],
+      ['notch-l', manBtn('notch-l', 'threat at 3, low', MOVE_KEYS['notch-l'])],
+      ['notch-r', manBtn('notch-r', 'threat at 9, low', MOVE_KEYS['notch-r'])],
+      ['drag', manBtn('drag', 'threat at 6, AB', MOVE_KEYS.drag)],
+      ['crank', manBtn('crank', 'threat 50° off', MOVE_KEYS.crank)],
+      ['hot', manBtn('hot', 'nose on him', MOVE_KEYS.hot)],
     ];
     // The cap shows the main key only (the count must stay readable); the letter backup is in the note below.
     const firstKey = (bind: string) => bind.split(' / ')[0];
-    const chaffBtn = button({ id: 'dfn-chaff', label: 'Chaff', keys: firstKey(cm.chaff.bind), block: true, class: 'dfn-cm', onClick: () => dropChaff() });
+    const chaffBtn = button({ id: 'dfn-chaff', label: 'Chaff', keys: firstKey(cm.chaff.bind), lamp: true, block: true, class: 'dfn-cm', onClick: () => dropChaff() });
     const flareBtn = button({ id: 'dfn-flare', label: 'Flare', keys: firstKey(cm.flare.bind), block: true, class: 'dfn-cm', onClick: () => dropFlare() });
     const cmPart = (what: string, k: typeof cm.chaff) => [
       `${what} `, k.dcsName ? `${k.dcsName}${k.dcsKey ? ' ' : ''}` : '', k.dcsKey ? kbd(k.dcsKey) : k.dcsName ? '' : 'has no default key',
@@ -241,16 +254,16 @@ const factory: PageFactory = (): Page => {
       backups.length === 2 ? [' Here ', kbd(backups[0]), ' and ', kbd(backups[1]), ' also work.'] : null);
     const thrSeg = segmented<Throttle>({
       id: 'dfn-thr', label: 'Throttle', value: 'cruise', fill: true, size: 's',
-      options: THROTTLES.map(t => ({ value: t, label: t === 'ab' ? 'AB' : t })),
+      options: THROTTLES.map(t => ({ value: t, label: t === 'ab' ? 'AB' : t, keys: t === 'ab' ? TK.afterburner ?? undefined : undefined })),
       onChange: v => { if (flying()) run.setThrottle(v); else thrSeg.set(run.pilot.thr); },
     });
     const altStep = units === 'metric' ? 500 : 1000 * M_PER_FT;
     const altStepTxt = units === 'metric' ? '500 m' : '1000 ft';
     const trimBtns = [
-      button({ label: 'Left 5°', size: 's', keys: 'A', onClick: () => { if (flying()) run.nudgeHeading(-5); } }),
-      button({ label: 'Right 5°', size: 's', keys: 'D', onClick: () => { if (flying()) run.nudgeHeading(5); } }),
-      button({ label: `Up ${altStepTxt}`, size: 's', keys: 'W', onClick: () => { if (flying()) run.nudgeAlt(altStep); } }),
-      button({ label: `Down ${altStepTxt}`, size: 's', keys: 'S', onClick: () => { if (flying()) run.nudgeAlt(-altStep); } }),
+      button({ label: 'Left 5°', size: 's', keys: first(TK.left), onClick: () => { if (flying()) run.nudgeHeading(-5); } }),
+      button({ label: 'Right 5°', size: 's', keys: first(TK.right), onClick: () => { if (flying()) run.nudgeHeading(5); } }),
+      button({ label: `Up ${altStepTxt}`, size: 's', keys: first(TK.climb), onClick: () => { if (flying()) run.nudgeAlt(altStep); } }),
+      button({ label: `Down ${altStepTxt}`, size: 's', keys: first(TK.descend), onClick: () => { if (flying()) run.nudgeAlt(-altStep); } }),
     ];
     const refSeg = segmented<RefMode>({
       id: 'dfn-ref', label: 'Maneuver against', value: 'auto', fill: true, size: 's',
@@ -265,15 +278,15 @@ const factory: PageFactory = (): Page => {
       id: 'dfn-fly-panel', title: 'Defend',
       children: [
         coach.el, lamps, lockedNote,
+        placard('Moves · trainer keys', { tag: 'div' }),
         h('div', { class: 'dfn-mans' }, manButtons.map(([, b]) => b.el)),
-        h('div', { class: 'dfn-cms' }, chaffBtn.el, flareBtn.el), cmNote,
+        h('div', { class: 'dfn-cms' }, chaffBtn.el, flareBtn.el),
         thrSeg.el,
-        h('div', { class: 'dfn-trim-wrap' }, placard('Fine steering'), h('div', { class: 'dfn-trim' }, trimBtns.map(b => b.el)),
+        disclosure({ title: 'Fine steering, chaff keys, target', content: h('div', { class: 'dfn-trim-wrap' }, h('div', { class: 'dfn-trim' }, trimBtns.map(b => b.el)),
           h('div', { class: 'dfn-hints' },
-            keyHint({ label: 'Hold to trim the heading', keys: 'A / D' }),
-            keyHint({ label: 'Hold to climb or descend', keys: 'W / S' }),
-            keyHint({ label: 'Throttle up or down a detent', keys: 'Shift / Ctrl' }))),
-        refSeg.el,
+            keyHint({ label: 'Hold to trim left / right', keys: `${TK.left} / ${TK.right}` }),
+            keyHint({ label: 'Hold to climb / descend, like the stick', keys: `${TK.climb} / ${TK.descend}` }),
+            keyHint({ label: 'Throttle up or down a detent', keys: 'Shift / Ctrl' })), cmNote, refSeg.el) }),
       ],
     });
 
@@ -301,6 +314,7 @@ const factory: PageFactory = (): Page => {
     const retryBtn = button({ id: 'dfn-retry', label: 'Retry', size: 's', keys: 'R', onClick: () => retry() });
     const debriefBtn = button({ id: 'dfn-debrief', label: 'Debrief', size: 's', onClick: () => { if (run.result) showResult(run.result); } });
     const startOverlay = button({ id: 'dfn-start-ov', label: 'Start', variant: 'primary', keys: 'Space', onClick: () => start() });
+    const showOverlay = button({ id: 'dfn-show-ov', label: 'Show me', title: 'Watch the drill flown right, then try it. Not saved', onClick: () => showMe() });
 
     const mobileButtons = [
       mobileAction(startOverlay.el), mobileAction(pauseBtn.el),
@@ -325,7 +339,7 @@ const factory: PageFactory = (): Page => {
     bag.add(() => lab.destroy());
     lab.overlay('tl', phasePill);
     lab.overlay('tr', camSeg.el, timeSeg.el);
-    lab.overlay('bl', startOverlay.el, pauseBtn.el, retryBtn.el, debriefBtn.el, ffToggle.el);
+    lab.overlay('bl', startOverlay.el, showOverlay.el, pauseBtn.el, retryBtn.el, debriefBtn.el, ffToggle.el);
 
     const explainer = buildExplainer({ ac, units });
     const page = h('div', { class: 'dfn-page' }, lab.el, explainer);
@@ -368,6 +382,7 @@ const factory: PageFactory = (): Page => {
       run.refMode = refMode;
       paused = false;
       scripted = false;
+      demo = null;
       camAim = null;
       thrSeg.set(run.pilot.thr);
       if (st) {
@@ -424,6 +439,24 @@ const factory: PageFactory = (): Page => {
       refreshLive();
     }
 
+    /** Fly this setup with the built-in pilot, live: coach, buttons and gauge as you would see them. */
+    function showMe(): void {
+      closeResult();
+      build();
+      scripted = true;
+      demo = new DemoPilot(firstKey(cm.chaff.bind) ?? 'C');
+      start();
+    }
+
+    /** Dip the button the demo pilot pressed, so the key can be read off it. */
+    function showPress(p: DemoPress): void {
+      const el = p.what === 'chaff' ? chaffBtn.el : manButtons.find(([m]) => m === p.what)?.[1].el;
+      if (!el) return;
+      el.classList.add('is-pressed');
+      const id = setTimeout(() => el.classList.remove('is-pressed'), 600);
+      bag.add(() => clearTimeout(id));
+    }
+
     function togglePause(): void {
       if (run.phase !== 'run') return;
       paused = !paused;
@@ -450,7 +483,7 @@ const factory: PageFactory = (): Page => {
     }
     bag.add(() => closeResult());
 
-    function flying(): boolean { return run.canFly() && !paused; }
+    function flying(): boolean { return run.canFly() && !paused && !demo; }
 
     function doManeuver(man: Maneuver): void {
       if (!flying()) return;
@@ -525,7 +558,31 @@ const factory: PageFactory = (): Page => {
       showResult(d);
     }
 
+    /** After "Show me": what the pilot pressed and when, then your turn. */
+    function showDemoResult(d: Debrief, pilot: DemoPilot): void {
+      closeResult();
+      const mm = run.metrics, t0 = mm.unlockT ?? 0;
+      const at = (t: number) => `+${Math.max(0, t - t0).toFixed(1)} s`;
+      const cue = DRILLS[setup.drill].cue === 'pitbull' ? 'the spike' : 'the launch';
+      result = modal({
+        id: 'dfn-result', title: d.survived ? 'That is the move' : 'Hit this time', tone: d.survived ? 'ok' : 'warning',
+        body: h('div', { class: 'dfn-result' },
+          h('p', { class: 'ui-placard dfn-result__drill' }, `Demo, not saved · Drill ${DRILLS[setup.drill].n} · ${DRILLS[setup.drill].title}`),
+          h('ol', { class: 'dfn-presses' },
+            pilot.presses.map(p => h('li', null, h('span', { class: 'dfn-presses__t' }, at(p.t)), kbd(p.key), h('span', null, p.text + (p.count > 1 ? `, ${p.count} bundles, one a second` : '')))),
+            mm.illumLostT !== null ? h('li', null, h('span', { class: 'dfn-presses__t' }, at(mm.illumLostT)), h('span', null, 'His radar has lost you: the missile goes dumb.')) : null,
+            mm.endT !== null ? h('li', null, h('span', { class: 'dfn-presses__t' }, at(mm.endT)), h('span', null, mm.illumLostT !== null && d.survived ? 'It passes you.' : d.why)) : null),
+          h('p', { class: 'dfn-note' }, `Times count from ${cue}, when your controls unlock.`)),
+        actions: [
+          { label: 'Show again', id: 'dfn-res-show', onClick: () => showMe() },
+          { label: 'Now you', id: 'dfn-res-retry', keys: 'R', primary: true, onClick: () => retry() },
+        ],
+        open: true,
+      });
+    }
+
     function showResult(d: Debrief): void {
+      if (demo) { showDemoResult(d, demo); return; }
       closeResult();
       const mm = run.metrics;
       const react = mm.reactT === null ? 'never'
@@ -547,7 +604,7 @@ const factory: PageFactory = (): Page => {
         ['You reacted', react],
         ['In his radar gate', `${mm.radarGateS.toFixed(1)} s`],
         ['In the seeker gate', `${mm.seekerGateS.toFixed(1)} s`],
-        ['Chaff', mm.chaffUsed ? `${mm.chaffUsed} used, ${mm.chaffGood} in the notch` : 'none'],
+        ['Chaff', !mm.chaffUsed ? 'none' : `${mm.chaffUsed} used${chaffCounts(mm) ? `, ${mm.chaffGood} could work` : ''}`],
         ['Closest pass', closest],
         ['Score', `${d.score} / 100`],
       ];
@@ -564,7 +621,8 @@ const factory: PageFactory = (): Page => {
         id: 'dfn-result', title: `${d.headline}${scripted ? ' (scripted demo, not saved)' : ''}`, body,
         tone: d.survived ? 'ok' : mm.result === 'hit' ? 'warning' : 'caution',
         actions: [
-          { label: 'Review', id: 'dfn-res-close' },
+          { label: 'Close', id: 'dfn-res-close' },
+          ...(!d.survived && canDemo(setup.drill) ? [{ label: 'Show me', id: 'dfn-res-show', onClick: () => showMe() }] : []),
           { label: 'Retry', id: 'dfn-res-retry', keys: 'R', primary: !d.passed, onClick: () => retry() },
           ...(nextId ? [{ label: `Next: ${defenseLabel(nextId)}`, id: 'dfn-res-next', keys: 'N', primary: d.passed, onClick: () => nextDrillGo() }] : []),
         ],
@@ -576,8 +634,8 @@ const factory: PageFactory = (): Page => {
     /** Things that change with the setup or phase (not per frame). */
     function refreshStatic(): void {
       picker.set(setup.drill === 'free' ? null : setup.drill);
+      if (setup.drill !== shownDrill) { shownDrill = setup.drill; setupBox.open = setup.drill === 'free'; }
       setText(goalEl, drillGoal(setup));
-      setText(cueEl, cueText(setup.drill));
       threatSel.setOptions(threatsFor(setup.drill).map(m => ({ value: m, label: missileLabel(m), group: MISSILES[m].seeker === 'sarh' ? 'Semi-active (SARH)' : 'Active (ARH)' })), setup.threat);
       shooterSel.setOptions(shootersFor(setup.threat, ac).map(s => ({ value: s, label: AIRCRAFT[s].short })), setup.shooter);
       const b = rangeBounds(setup, ac);
@@ -605,11 +663,12 @@ const factory: PageFactory = (): Page => {
           : `STT shot: you get his lock${sttLaunchWarns(setup.threat, setup.shooter) ? ' and a launch warning' : ', and here no launch warning until the spike (simplified: DCS behaviour not verified)'}.${!tws ? ` The ${sh.short} cannot fire it from TWS.` : ''}${phoenixStt ? ' A Phoenix from PD-STT stays SARH to impact: beam his radar. Inside 10 nm it launches active. Pitbull and Late drills use TWS.' : ''}`);
       const running = run.phase !== 'setup';
       lab.el.classList.toggle('is-running', running);
-      setupForm.hidden = running;
-      cueEl.hidden = running;
+      lab.el.classList.toggle('is-flying', run.phase === 'run');
+      setupBox.hidden = running;
       summary.hidden = !running;
       startBtn.el.hidden = running;
       startOverlay.el.hidden = running;
+      showBtn.el.hidden = showOverlay.el.hidden = running || !canDemo(setup.drill);
       setText(summaryText, `${MISSILES[setup.threat].name} from the ${sh.short} · ${fmtRange(setup.range, units)} · ${ASPECTS.find(a => a.value === setup.aspect)?.label ?? ''} · ${setup.skill}`);
     }
 
@@ -646,9 +705,11 @@ const factory: PageFactory = (): Page => {
 
       // Controls.
       const canFly = flying();
-      for (const [man, b] of manButtons) { b.setDisabled(!canFly); b.setLit(run.pilot.man === man); }
+      // In a demo the buttons stay lit up to read, but do not take your clicks (flying() is false).
+      const lit = canFly || (!!demo && run.canFly());
+      for (const [man, b] of manButtons) { b.setDisabled(!lit); b.setLit(run.pilot.man === man); }
       for (const b of trimBtns) b.setDisabled(!canFly);
-      chaffBtn.setDisabled(!canFly || me.chaff <= 0);
+      chaffBtn.setDisabled(!lit || me.chaff <= 0);
       flareBtn.setDisabled(!canFly || me.flares <= 0);
       chaffBtn.setLabel(`Chaff ${me.chaff}`);
       flareBtn.setLabel(`Flare ${me.flares}`);
@@ -659,6 +720,7 @@ const factory: PageFactory = (): Page => {
       pauseBtn.setLabel(paused ? 'Resume' : 'Pause');
       pauseBtn.el.hidden = run.phase !== 'run';
       retryBtn.el.hidden = run.phase === 'setup';
+      retryBtn.setLabel(demo ? 'Now you' : 'Retry');
       debriefBtn.el.hidden = run.phase !== 'end' || !run.result;
       ffToggle.el.hidden = DRILLS[setup.drill].cue === 'start' || run.phase === 'end' || (run.phase === 'run' && run.unlocked);
 
@@ -669,85 +731,14 @@ const factory: PageFactory = (): Page => {
           : paused ? 'Paused'
             : waiting ? `${mt.launchT === null ? 'Closing' : 'Missile in the air'} · ${fastForward ? `skipping ×${Math.max(3, timeScale)}` : tLaunch}`
               : `${tLaunch} · ${MANEUVER_LABEL[run.pilot.man]}`;
-      setText(phasePill, pill);
+      setText(phasePill, demo && run.phase === 'run' ? `Demo · ${pill}` : pill);
       setAttr(phasePill, 'data-tone', run.phase === 'end' ? (mt.result === 'miss' ? 'ok' : mt.result === 'hit' ? 'warning' : null) : run.unlocked && live ? 'hi' : null);
 
-      const [text, why, tone] = coachNow(m, rg, sg);
-      coach.set(text, why, tone);
+      const c = coachNow(run, paused);
+      coach.set(c.text, c.why, c.tone);
+      chaffBtn.setLit(c.chaff);
+      for (const [man, b] of manButtons) b.el.classList.toggle('is-asked', c.move === 'notch' ? man === 'notch-l' || man === 'notch-r' : man === c.move);
       gaugeBezel.setStatus(run.notchFlag ? 'in the gate' : 'keep the needle in the gate');
-    }
-
-    /** Still turning toward the maneuver heading (more than 12° to go)? */
-    function turning(): boolean {
-      const me = run.me;
-      const d = Math.abs(((me.cmd.heading - me.heading + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
-      return d > 12 * D2R;
-    }
-
-    function coachNow(m: Missile | null, rg: GateRead, sg: GateRead): [string, string, Tone | null] {
-      const name = MISSILES[setup.threat].name;
-      const sh = AIRCRAFT[setup.shooter].short;
-      const sarh = m ? m.guidance === 'sarh' || (m.phoenixLaunchMode === 'pd-stt' && m.guidance === 'ballistic') : MISSILES[setup.threat].seeker === 'sarh';
-      const spd = (mps: number) => fmtSpeed(mps, units);
-      const man = run.pilot.man;
-      const notching = man === 'notch-l' || man === 'notch-r';
-      const mt = run.metrics;
-      const me = run.me, shooter = run.shooter, world = run.world;
-      if (run.phase === 'setup') return [`Press Start. ${cueText(setup.drill)}`, drillGoal(setup), null];
-      if (run.phase === 'end') {
-        const why = run.result?.why ?? '';
-        return mt.result === 'miss' ? ['Defeated. Read the debrief, then retry or take the next drill.', why, 'ok']
-          : mt.result === 'hit' ? ['Hit. Read the debrief and try again.', why, 'warning']
-            : ['No shot this time.', mt.noShot ?? '', 'caution'];
-      }
-      if (!me.alive) return ['Hit.', '', 'warning'];
-      if (paused) return ['Paused. Press P to continue.', '', 'dim'];
-      const locked = shooter.alive && shooter.radar.mode === 'stt' && shooter.radar.stt.targetId === me.id;
-      if (!m) {
-        if (!run.unlocked) return [locked ? 'He has you locked. Hold hot: the drill starts at the launch.' : `Hold hot. The ${sh} is closing to ${fmtRange(setup.range, units)} to shoot.`, 'Watch your RWR: search first, then lock. A lock means a shot may be coming.', null];
-        return [locked ? 'He has you locked: a shot may be coming. You may beam him now.' : 'He is searching. Defend when you judge it right.', 'In the free drill your controls are live from the start.', null];
-      }
-      if (!run.unlocked) {
-        const d = DRILLS[setup.drill];
-        if (d.cue === 'pitbull') {
-          return [run.unlockAt !== null ? `Heads-down: ${Math.max(0, run.unlockAt - world.t).toFixed(1)} s until you look up.`
-            : run.drill.method === 'tws' ? 'Silence: a TWS shot gives no warning. Hold hot and watch the RWR.'
-              : sttLaunchWarns(setup.threat, setup.shooter) ? 'Lock and launch warning: the missile is coming. This drill starts at the spike: hold hot.'
-                : 'He holds a lock, and here no launch warning. Hold hot until the spike.',
-            d.delayS > 0 ? 'This drill makes you react late on purpose.' : 'The drill starts when its seeker goes active: pitbull.', null];
-        }
-        return ['Stand by.', '', null];
-      }
-      if (!m.alive) return ['Stand by for the debrief.', '', mt.result === 'miss' ? 'ok' : 'warning'];
-      if (m.guidance === 'ballistic') return ['The missile is dumb. Stay low; you can turn back hot (5).', sarh ? 'Without his illumination a SARH missile flies ballistic and ignores chaff.' : 'It has lost guidance and flies ballistic.', 'ok'];
-      if (setup.drill === 'drag' || man === 'drag') {
-        const ref = threatRef('auto', shooter, m);
-        const asp = ref ? aspectDeg(me, ref.pos) : 0;
-        if (man !== 'drag') return ['Turn cold now: press 3. Full burner, descend.', `A long ${name} shot runs out of energy chasing you. Every second hot gives it range back.`, 'warning'];
-        if (asp < 150) return ['Keep turning: put him at your 6 o\'clock.', 'Any angle off your tail lets it cut the corner.', 'caution'];
-        return ['Hold it cold: full burner, keep descending.', `It has to cover your run as well as the gap.${m.timeToImpact !== null ? ` Time to impact ${Math.round(m.timeToImpact)} s: growing is good.` : ''}`, 'hi'];
-      }
-      if (sarh) {
-        if (!notching) return ['Beam his radar now: press 1 or 2, then descend.', `The ${name} rides his lock. Put the ${sh} at 3 or 9 o'clock so your radial speed drops inside his ${spd(rg.gate)} gate.`, 'warning'];
-        if (!rg.applies) return ['Get below him: his radar needs ground behind you to lose you.', `The ${AIRCRAFT[setup.shooter].radar.name} only loses you in look-down.`, 'caution'];
-        if (!rg.inGate && turning()) return ['Keep the turn going: the beam is still ahead of you.', `You show him ${spd(Math.abs(rg.radial))}; his gate is ±${spd(rg.gate)}. Turns are slow up high.`, 'caution'];
-        if (!rg.inGate) return ['Trim with A / D: the needle is outside his gate.', `You show him ${spd(Math.abs(rg.radial))}; his gate is ±${spd(rg.gate)}.`, 'caution'];
-        const lost = shooter.radar.mode === 'stt' ? shooter.radar.stt.lostFor : 0;
-        return ['Hold the needle in the gate. Chaff now.', `His radar is in memory (${lost.toFixed(1)} of ${sttMemory(shooter)} s). When the lock breaks the missile briefly flies on memory, then goes dumb.`, 'hi'];
-      }
-      if (m.guidance !== 'active') {
-        return notching
-          ? ['Holding his radar in the notch: his track coasts and the missile flies on a stale point.', 'When it goes active, beam the missile itself.', 'hi']
-          : ['Missile on datalink. Notch his radar, or drag if you have the range.', `It goes active about ${fmtRange((MISSILES[setup.threat].pitbullKm ?? 15) * 1000, units)} from you.`, 'caution'];
-      }
-      if (!notching) return ['Spike. Beam the missile: press 1 or 2, get low, chaff.', `The ${name} seeker is on you. Put it at 3 or 9 o'clock and drop chaff in the notch.`, 'warning'];
-      if (!sg.inGate && turning()) return ['Keep the turn going: the beam is still ahead of you.', `You show it ${spd(Math.abs(sg.radial))}; its gate is ±${spd(sg.gate)} now.`, 'caution'];
-      if (!sg.lookDown) return ['You are above the missile: descend below it.', 'Looking up, its notch is less than half as wide. You need ground behind you.', 'caution'];
-      if (!sg.inGate) return ['Trim with A / D: the needle is outside its gate.', `You show it ${spd(Math.abs(sg.radial))}; its gate is ±${spd(sg.gate)} now.`, 'caution'];
-      if (m.seekerOn === null) return ['It lost you. Stay in the beam and keep dropping chaff.', 'Leave the gate while it can still see you and it finds you again.', 'ok'];
-      if (m.seekerOn !== me.id) return ['It took your chaff. Hold the beam.', 'The seeker is on a chaff cloud and flies on to it.', 'ok'];
-      if (chaffOdds(world, m, me) > 0) return ['In the gate. Chaff now, about one a second.', `Each bundle is a roll against its chaff factor (${MISSILES[setup.threat].chaffSusceptibility}).`, 'hi'];
-      return ['Hold the beam.', `Chaff counts once the missile is inside ${fmtRange(chaffRange(m), units)}; it is ${fmtRange(sg.range, units, 1)} out.`, 'hi'];
     }
 
     function gaugeRows(): GaugeRow[] {
@@ -801,6 +792,8 @@ const factory: PageFactory = (): Page => {
       if (dead) return;
       if (run.phase === 'run' && !paused && dt > 0) {
         const skip = !run.unlocked && fastForward && DRILLS[setup.drill].cue !== 'start';
+        const pressed = demo?.step(run);
+        if (pressed) showPress(pressed);
         run.tick(dt, dt * (skip ? Math.max(3, timeScale) : timeScale));
       }
       padlock(dt);
@@ -832,19 +825,20 @@ const factory: PageFactory = (): Page => {
       up: () => { run.held[k] = false; },
     });
     bag.add(bindKeys({
-      '1': () => doManeuver('notch-l'),
-      '2': () => doManeuver('notch-r'),
-      '3': () => doManeuver('drag'),
-      '4': () => doManeuver('crank'),
-      '5': () => doManeuver('hot'),
+      [both(MOVE_KEYS['notch-l'])]: () => doManeuver('notch-l'),
+      [both(MOVE_KEYS['notch-r'])]: () => doManeuver('notch-r'),
+      [both(MOVE_KEYS.drag)]: () => doManeuver('drag'),
+      [both(MOVE_KEYS.crank)]: () => doManeuver('crank'),
+      [both(MOVE_KEYS.hot)]: () => doManeuver('hot'),
       [cm.chaff.bind]: () => dropChaff(),
       [cm.flare.bind]: () => dropFlare(),
-      'A': hold('left', () => run.nudgeHeading(-1)),
-      'D': hold('right', () => run.nudgeHeading(1)),
-      'W': hold('up', () => run.nudgeAlt(100)),
-      'S': hold('down', () => run.nudgeAlt(-100)),
+      [TK.left]: hold('left', () => run.nudgeHeading(-1)),
+      [TK.right]: hold('right', () => run.nudgeHeading(1)),
+      [TK.climb]: hold('up', () => run.nudgeAlt(100)),
+      [TK.descend]: hold('down', () => run.nudgeAlt(-100)),
       'Shift': () => { if (flying()) { run.throttle(1); thrSeg.set(run.pilot.thr); } },
       'Ctrl': () => { if (flying()) { run.throttle(-1); thrSeg.set(run.pilot.thr); } },
+      ...(TK.afterburner ? { [both(TK.afterburner)]: () => { if (flying()) { run.setThrottle(run.pilot.thr === 'ab' ? 'mil' : 'ab'); thrSeg.set(run.pilot.thr); } } } : {}),
       'Space': () => { if (run.phase === 'setup') start(); else togglePause(); },
       'P': () => togglePause(),
       'R': { down: () => { if (run.phase !== 'setup') retry(); }, inModal: true },

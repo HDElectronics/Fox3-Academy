@@ -31,7 +31,7 @@ import {
   type ChecklistHandle, type SegmentedHandle, type SliderHandle, type KeyMap,
 } from '../../ui';
 import {
-  alt, azCenterLimitDeg, bugOnlyOptions, elCenterLimitDeg, elevationFor, frameTime, gateText, metresPerDegree,
+  alt, azCenterLimitDeg, bugOnlyOptions, elCenterLimitDeg, frameTime, gateText, metresPerDegree,
   patternHalfDeg, revisitTime, rng, rngToM, rngUnit, rngValue, scanFreedom, sdeg, seconds, twsPatterns,
 } from './geometry';
 import {
@@ -41,12 +41,13 @@ import {
 import { lockKeyOf } from './jamming';
 import { iffFacts } from './iff';
 import { dlFacts } from './datalink';
-import { labKeys, type LabKeys } from './labKeys';
+import { labKeys, stepKeys, type LabKeys } from './labKeys';
+import { lockKeyTarget, scanKeyMap, scanSteps, type ScanStep } from './scanKeys';
 import { SideView, type SideTarget } from './sideView';
 import { WhyPanel, type WhyData } from './whyPanel';
 import { buildExplainer, simplifiedLines } from './explainer';
 import {
-  PLAYER, buildLabWorld, buildSnap, coverageNow, needsRestart, readScan as readLabScan, updatePaints, type PaintRec,
+  PLAYER, buildLabWorld, buildSnap, coverageNow, needsRestart, readRange, readScan as readLabScan, updatePaints, type PaintRec,
 } from './labSim';
 
 type CamPreset = '34' | 'side' | 'top' | 'behind';
@@ -195,7 +196,7 @@ const factory: PageFactory = (): Page => {
     const jamLockBtn = button({
       label: 'Jam lock', size: 's', id: 'rl-jamlock', keys: lockKey?.text,
       title: 'Lock the strobe under the cursor, or click the strobe',
-      onClick: () => jamLock(jamStrobeId(true)),
+      onClick: () => jamLock(jamStrobeId()),
     });
     const jamRow = h('div', { class: 'ui-row rl-notchrow' }, normalLockBtn.el, jamLockBtn.el);
     const iffBtn = button({ label: ff.key ? 'Interrogate' : 'Interrogate (trainer)', size: 's', id: 'rl-iff', keys: ff.key ?? undefined, title: ff.buttonTitle, onClick: () => interrogateNow() });
@@ -253,6 +254,7 @@ const factory: PageFactory = (): Page => {
       disabled: bug.bars.includes(b) || twsNoBars(b),
       title: bug.bars.includes(b) ? 'Only in TWS with a bugged target' : twsNoBars(b) ? `Not offered in ${twsName}` : undefined,
     }));
+    const scan = scanSteps(ac, units, () => (freedom.width ? widthOpts().filter(o => !o.disabled).map(o => o.value) : []));
     let widthSeg: SegmentedHandle<number> | null = null;
     let widthSig = '', barsSig = '';
     let barsSeg: SegmentedHandle<number> | null = null;
@@ -284,8 +286,8 @@ const factory: PageFactory = (): Page => {
       onInput: v => { setElevation(v); },
     });
     const elKeyNote = keys.elev?.fallback ? ` (${keys.elev.text} is the FC3 default, offered as a lab shortcut: the ${spec.short} has no keyboard default)` : '';
-    const elUp = button({ label: ru ? 'ΔH +' : 'Up', size: 's', id: 'rl-el-up', keys: keys.elev?.a, title: (ru ? 'Height difference +500 m at the expected range' : 'Antenna up 0.5°') + elKeyNote, onClick: () => stepElevation(1) });
-    const elDown = button({ label: ru ? 'ΔH −' : 'Down', size: 's', id: 'rl-el-down', keys: keys.elev?.b, title: (ru ? 'Height difference −500 m at the expected range' : 'Antenna down 0.5°') + elKeyNote, onClick: () => stepElevation(-1) });
+    const elUp = button({ label: ru ? 'ΔH +' : 'Up', size: 's', id: 'rl-el-up', keys: keys.elev?.a, title: (ru ? 'Height difference +500 m at the expected range' : 'Antenna up 0.5°') + elKeyNote, onClick: () => press(scan.elevation(1)) });
+    const elDown = button({ label: ru ? 'ΔH −' : 'Down', size: 's', id: 'rl-el-down', keys: keys.elev?.b, title: (ru ? 'Height difference −500 m at the expected range' : 'Antenna down 0.5°') + elKeyNote, onClick: () => press(scan.elevation(-1)) });
     const raLine = h('p', { class: 'rl-note rl-ra' });
     const elBlock = h('div', { class: 'rl-elblock' }, elSlider.el, h('div', { class: 'ui-row' }, elUp.el, elDown.el), ru ? raLine : null);
 
@@ -296,8 +298,8 @@ const factory: PageFactory = (): Page => {
     });
     const cursorSlider = slider({
       id: 'rl-cursor', label: ru ? 'Expected range' : 'Cursor range', min: 1, max: 100, step: 1, value: 40, unit: rngUnit(units),
-      hint: h('span', { class: 'rl-hintkeys' }, ru && keys.expRange ? kbd(keys.expRange.text) : kbd('; / .'), !ru && keys.cursor.fallback ? ' FC3 keys,' : '', ru ? ' aims the scan; coverage follows the radar cursor' : ' coverage is read here'),
-      onInput: v => (ru ? setExpectedRange(rngToM(v, units)) : applyScan({ cursor: { az: me?.radar.cursor.az ?? 0, range: rngToM(v, units) } })),
+      hint: h('span', { class: 'rl-hintkeys' }, ru && keys.expRange ? kbd(keys.expRange.text) : kbd('; / .'), !ru && keys.cursor.fallback ? ' FC3 keys,' : '', ru ? ' aims the scan; coverage is read here' : ' coverage is read here'),
+      onInput: v => applyScan(ru ? { expectedRange: rngToM(v, units) } : { cursor: { az: me?.radar.cursor.az ?? 0, range: rngToM(v, units) } }),
     });
 
     const radarPanel = consolePanel({
@@ -310,9 +312,9 @@ const factory: PageFactory = (): Page => {
       rows: [
         { id: 'frame', label: 'Frame time' },
         { id: 'revisit', label: 'Worst revisit' },
-        { id: 'top', label: 'Coverage top', title: 'Top of the scan at the cursor range' },
-        { id: 'bot', label: 'Coverage bottom', title: 'Bottom of the scan at the cursor range' },
-        { id: 'deg', label: '1° at cursor' },
+        { id: 'top', label: 'Coverage top', title: `Top of the scan at the ${ru ? 'expected' : 'cursor'} range` },
+        { id: 'bot', label: 'Coverage bottom', title: `Bottom of the scan at the ${ru ? 'expected' : 'cursor'} range` },
+        { id: 'deg', label: ru ? '1° at range' : '1° at cursor' },
         { id: 'beam', label: 'Beam / bar step' },
         { id: 'height', label: 'Pattern height' },
         { id: 'det', label: 'Sees a fighter', title: `Head-on / tail-on detection range against the radar table's ${r.detectKm.referenceRcsM2 ?? 5} m² reference target (sources under Simplified here)` },
@@ -397,7 +399,7 @@ const factory: PageFactory = (): Page => {
       view = new WorldView(st, world, {
         units, observer: PLAYER, radarVolumeOf: PLAYER,
         // Phones: no coverage label in 3D (the side view and the readouts carry it), fewer tags to crowd.
-        radarVolume: { coverageAt: narrow ? [] : ['cursor'], units },
+        radarVolume: { coverageAt: narrow || ru ? [] : ['cursor'], units },
         layers: { bricks: true, tracks: true, notch: true, aircraftTrails: true },
         aircraftTrailSeconds: 25,
         minJetPx: narrow ? 26 : 40,
@@ -469,11 +471,8 @@ const factory: PageFactory = (): Page => {
       jamRow.hidden = id !== 'jam' || !!na;
       iffRow.hidden = id !== 'iff' || !!na;
       dlRow.hidden = id !== 'dl' || !!na;
-      const st = def.steps(ac, units, {
-        elev: keys.elev?.text ?? null, zone: keys.zone?.text ?? null, width: keys.width?.text ?? null,
-        cursor: keys.cursor.text, expRange: keys.expRange?.text ?? null, lock: lockKey?.text ?? null,
-      });
-      steps = checklist({ id: 'rl-steps-' + id, steps: st.map(s => ({ id: s.id, text: s.text, keys: s.keys })) });
+      const st = def.steps(ac, units, stepKeys(keys, lockKey?.text ?? null));
+      steps = checklist({ id: 'rl-steps-' + id, steps: st.map(s => ({ id: s.id, text: s.text, keys: s.keys, note: s.cursor ? ['Cursor onto it: ', kbd(s.cursor)] : undefined })) });
       stepsHost.replaceChildren(steps.el);
       log.clear();
       coachKey = '';
@@ -498,12 +497,10 @@ const factory: PageFactory = (): Page => {
       return 'OFF SCOPE';
     }
 
-    /** The strobe the lock acts on: under the cursor, else (button) the only one on the scope. */
-    function jamStrobeId(anyIfOne: boolean): EntityId | null {
-      const st = me?.radar;
-      if (!st) return null;
-      const list = st.strobes.map(x => ({ targetId: x.targetId, azDeg: x.az * R2D }));
-      return strobeNearCursor(list, st.cursor.az * R2D) ?? (anyIfOne && list.length === 1 ? list[0].targetId : null);
+    /** The strobe the Jam lock button acts on: under the cursor, else the only one on the scope. */
+    function jamStrobeId(): EntityId | null {
+      const list = me?.radar.strobes ?? [];
+      return (me && lockKeyTarget(world, me, 'jam', units)) ?? (list.length === 1 ? list[0].targetId : null);
     }
 
     function jamLock(id: EntityId | null): void {
@@ -556,15 +553,6 @@ const factory: PageFactory = (): Page => {
       const c = canLock(world, me, id, 'horizon', units);
       if (!c.ok || !world.lock(PLAYER, id)) toast(`Lock refused: ${c.reason || 'no lock'}`, { within: lab.view, tone: 'caution', ms: 3200 });
       updateUi(true);
-    }
-
-    /** The contact nearest the cursor azimuth on the scope (bricks and tracks), for the lock key. */
-    function contactNearCursorId(): EntityId | null {
-      if (!me) return null;
-      const pic = buildRadarPicture(world, PLAYER, { units });
-      if (!pic) return null;
-      const list = [...pic.bricks, ...pic.tracks].map(x => ({ targetId: x.targetId, azDeg: x.az * R2D }));
-      return strobeNearCursor(list, me.radar.cursor.az * R2D, 4);
     }
 
     function syncIffButtons(): void {
@@ -641,57 +629,8 @@ const factory: PageFactory = (): Page => {
 
     function setElevation(deg: number): void { applyScan({ elCenter: deg * D2R }); }
 
-    /** Russian jets step the height difference at the expected range (range-angle aiming); others step 0.5°. */
-    function stepElevation(dir: 1 | -1): void {
-      if (!me) return;
-      const st = me.radar;
-      if (ru) {
-        const R = Math.max(1000, st.expectedRange ?? st.cursor.range);
-        const dh = R * Math.tan(st.elCenter) + dir * 500;
-        applyScan({ elCenter: elevationFor(dh, R) * D2R });
-      } else {
-        applyScan({ elCenter: st.elCenter + dir * 0.5 * D2R });
-      }
-    }
-
-    /** FC3 Russian range-angle aiming: a new expected range keeps the entered height difference, so the tilt changes. */
-    function setExpectedRange(rangeM: number): void {
-      if (!me) return;
-      applyScan({ expectedRange: rangeM });
-    }
-
-    function stepZone(dir: 1 | -1): void {
-      if (!me) return;
-      const st = me.radar;
-      if (r.azCenterOptionsDeg) {
-        const positions = r.azCenterOptionsDeg;
-        const nearest = positions.reduce((best, value, i) => Math.abs(value - st.azCenter * R2D) < Math.abs(positions[best] - st.azCenter * R2D) ? i : best, 0);
-        applyScan({ azCenter: positions[Math.max(0, Math.min(positions.length - 1, nearest + dir))] * D2R });
-      }
-      else applyScan({ azCenter: st.azCenter + dir * 5 * D2R });
-    }
-
-    function stepWidth(dir: 1 | -1): void {
-      if (!widthSeg) return;
-      const opts = widthOpts().filter(o => !o.disabled).map(o => o.value).sort((a, b) => a - b);
-      const i = opts.indexOf(curAz());
-      const j = Math.max(0, Math.min(opts.length - 1, (i < 0 ? 0 : i) + dir));
-      if (opts[j] !== undefined) applyScan({ azHalf: opts[j] * D2R });
-    }
-
-    function stepRange(dir: 1 | -1): void {
-      if (!me) return;
-      const scales = r.rangeScalesKm.map(k => k * 1000);
-      const i = scales.indexOf(me.radar.rangeScale);
-      const j = Math.max(0, Math.min(scales.length - 1, (i < 0 ? 0 : i) + dir));
-      applyScan({ rangeScale: scales[j] });
-    }
-
-    function stepCursor(dRange: number, dAz: number): void {
-      if (!me) return;
-      const c = me.radar.cursor;
-      applyScan({ cursor: { az: c.az + dAz, range: Math.max(500, Math.min(me.radar.rangeScale, c.range + dRange)) } });
-    }
+    /** One press of a radar control (scanKeys.ts: the page, its keys and the tests share it). */
+    function press(step: ScanStep): void { if (me) applyScan(step(me.radar)); }
 
     function setMode2(): void {
       if (!r.tws || !r.modes.includes('tws')) return;
@@ -700,9 +639,12 @@ const factory: PageFactory = (): Page => {
       setMode(next);
     }
 
+    let covAt = 0;
     function syncControls(): void {
       const st = me?.radar;
       if (!st) return;
+      // The 3D coverage frame follows the cursor by itself; on the Russian HUDs it stands at the expected range.
+      if (ru && viewport.clientWidth >= 600 && covAt !== readRange(st)) { covAt = readRange(st); view?.setRadarVolume(PLAYER, { coverageAt: [covAt] }); }
       if (modeOpts.includes(st.mode as typeof modeOpts[number])) modeSeg.set(st.mode);
       // Rebuild a selector only when its options changed (a rebuild would steal keyboard focus from the group).
       if (widthSeg) {
@@ -780,21 +722,7 @@ const factory: PageFactory = (): Page => {
 
     // ---- keys --------------------------------------------------------------------------------------------
     const keyMap: KeyMap = {};
-    const pair = (p: { a: string; b: string } | null, fa: () => void, fb: () => void) => {
-      if (!p) return;
-      keyMap[p.a] = { down: fa, repeat: true };
-      keyMap[p.b] = { down: fb, repeat: true };
-    };
-    pair(keys.elev, () => stepElevation(1), () => stepElevation(-1));
-    pair(keys.zone, () => stepZone(-1), () => stepZone(1));
-    pair(keys.width, () => stepWidth(1), () => stepWidth(-1));
-    pair(keys.range, () => stepRange(-1), () => stepRange(1));
-    pair(keys.expRange, () => me && setExpectedRange((me.radar.expectedRange ?? me.radar.cursor.range) + 5000), () => me && setExpectedRange((me.radar.expectedRange ?? me.radar.cursor.range) - 5000));
-    const cursorStep = units === 'metric' ? 1000 : 1852;
-    keyMap[';'] = { down: () => stepCursor(cursorStep, 0), repeat: true };
-    keyMap['.'] = { down: () => stepCursor(-cursorStep, 0), repeat: true };
-    keyMap[','] = { down: () => stepCursor(0, -1 * D2R), repeat: true };
-    keyMap['/'] = { down: () => stepCursor(0, 1 * D2R), repeat: true };
+    for (const [chord, step] of Object.entries(scanKeyMap(keys, scan))) keyMap[chord] = { down: () => press(step), repeat: true };
     if (keys.mode) {
       if (keys.mode.hold) {
         let tm: ReturnType<typeof setTimeout> | null = null;
@@ -806,7 +734,7 @@ const factory: PageFactory = (): Page => {
       } else keyMap[keys.mode.key] = () => setMode2();
     }
     // The jet's lock key: a jam lock on the strobe under the cursor (jam exercise only).
-    if (lockKey && !keyMap[lockKey.chord]) keyMap[lockKey.chord] = () => { if (exId === 'jam') jamLock(jamStrobeId(false)); else if (exId === 'iff' || exId === 'dl') lockContact(contactNearCursorId()); };
+    if (lockKey && !keyMap[lockKey.chord]) keyMap[lockKey.chord] = () => { if (!me) return; const id = lockKeyTarget(world, me, exId, units); if (exId === 'jam') jamLock(id); else if (exId === 'iff' || exId === 'dl') lockContact(id); };
     // FC3 radar on / off (datalink exercise: the AWACS picture needs the radar on).
     if (df.radarOnFirst && df.radarChord && !keyMap[df.radarChord]) keyMap[df.radarChord] = () => { if (exId === 'dl') toggleRadar(); };
     // The jet's IFF key (data/iff.ts): interrogate. None on the Hornet (designate or lock interrogates) or the auto-IFF jets.
@@ -874,7 +802,7 @@ const factory: PageFactory = (): Page => {
       setText(covWhy, `Coverage ≈ range × tan(angle): at ${at} your ${(2 * patternHalfDeg(r, st.bars)).toFixed(1)}° pattern spans ${alt(cov.top - cov.bottom, units)} of altitude, and 1° of tilt moves it ${alt(metresPerDegree(cov.range), units)}.`);
       if (ru) {
         const R = Math.max(1000, st.expectedRange ?? st.cursor.range);
-        setText(raLine, `Range-angle: height difference ${dAltText(R * Math.tan(st.elCenter))} at expected range ${rng(R, units)}. Cursor coverage is at ${rng(st.cursor.range, units)}. In the jet you enter height difference and expected range; change that range and the tilt follows.`);
+        setText(raLine, `Range-angle: height difference ${dAltText(R * Math.tan(st.elCenter))} at expected range ${rng(R, units)}. In the jet you enter height difference and expected range; change that range and the tilt follows.`);
       }
     }
 
@@ -897,7 +825,9 @@ const factory: PageFactory = (): Page => {
         if (id) scriptManeuver(world, id, ev.command.maneuver, { refId: PLAYER });
       }
       // Live numbers change every tick: refresh the text on a phase change, else every 1.5 s (no flicker, calm live region).
-      const key = `${exId}|${ev.current}|${ev.done}|${ev.tone ?? ''}|${mem.phase ?? ''}`;
+      // Exercise 1 quotes the range and tilt you set: they follow the key press.
+      const set = exId === 'low' ? `${Math.round(snap.readRange / 1000)}|${snap.elCenterDeg.toFixed(1)}` : '';
+      const key = `${exId}|${ev.current}|${ev.done}|${ev.tone ?? ''}|${mem.phase ?? ''}|${set}`;
       if (key !== coachKey || world.t - coachAt > 1.5 || world.t < coachAt) {
         coachKey = key; coachAt = world.t;
         coach.set(ev.text, ev.why || null, ev.tone ?? null);
@@ -964,7 +894,7 @@ const factory: PageFactory = (): Page => {
       }
       side.draw({
         units, ownAlt: me.pos.y, rangeMax: st.rangeScale, bands, currentBar: st.bar, beamEl: st.beamEl, top: lim.top, bottom: lim.bottom,
-        cursorRange: st.cursor.range, detectUp: r.detectKm.headOn * 1000 * rcs, detectDown: r.detectKm.headOn * (r.detectKm.lookDownHeadOnFactor ?? r.detectKm.lookDownFactor) * 1000 * rcs,
+        readRange: readRange(st), detectUp: r.detectKm.headOn * 1000 * rcs, detectDown: r.detectKm.headOn * (r.detectKm.lookDownHeadOnFactor ?? r.detectKm.lookDownFactor) * 1000 * rcs,
         targets, radarOn: st.mode !== 'off',
       });
     }
@@ -1061,7 +991,7 @@ const factory: PageFactory = (): Page => {
     if (num('bars') !== null) ch.bars = num('bars') ?? undefined;
     if (num('azc') !== null) ch.azCenter = (num('azc') ?? 0) * D2R;
     if (num('el') !== null) ch.elCenter = (num('el') ?? 0) * D2R;
-    if (num('cursor') !== null && me) ch.cursor = { az: 0, range: rngToM(num('cursor') ?? 0, units) };
+    if (num('cursor') !== null && me) { const at = rngToM(num('cursor') ?? 0, units); ch.cursor = { az: 0, range: at }; if (ru) ch.expectedRange = at; }
     if (Object.keys(ch).length) applyScan(ch);
     const pre = Math.min(240, num('t') ?? 0);
     for (let s = 0; s < pre; s += 1 / 30) {

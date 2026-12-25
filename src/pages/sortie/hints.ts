@@ -1,7 +1,7 @@
 /**
  * In-flight coach: one "what to do now + why" line from a snapshot of the fight. Pure (the fly screen
  * builds the snapshot from the World and the radar picture). Priorities, highest first: a missile on
- * you, a launch or lock warning, supporting your own missile, being inside his Rne, the shot, the
+ * you (also just after it drops off the RWR), a launch or lock warning, supporting your own missile, being inside his Rne, the shot, the
  * approach, the search.
  */
 import type { RadarModeId, SamId, SeekerKind } from '../../data/types';
@@ -9,9 +9,15 @@ import { SAMS } from '../../data/sams';
 import { fmtAlt, fmtRange, clockCode, type Units } from '../../app/format';
 import { D2R } from '../../sim/math';
 import type { RadarPicture } from '../../sim/types';
+import { MOVE_KEYS, type Move } from './keys';
+import { LOST_HOLD_S } from './threat';
 
 export type HintTone = 'warning' | 'caution' | 'hi' | 'ok' | 'dim';
-export interface Hint { text: string; why: string; tone: HintTone }
+export interface Hint {
+  text: string; why: string; tone: HintTone;
+  /** The move to fly now: the page rings its button. */
+  move?: Move;
+}
 
 export interface HintState {
   units: Units;
@@ -30,6 +36,11 @@ export interface HintState {
   primary: { label: string; range: number; rmax: number | null; rne: number | null } | null;
   /** Top RWR contact (the display's priority threat). bearing rad rel nose (+ right), elevation rad. */
   rwr: { state: 'search' | 'lock' | 'launch' | 'missile'; bearing: number; elevation: number; emitter: string; missile: string | null; seeker: SeekerKind | null; /** The emitter is a SAM site of this class. */ sam?: SamId | null } | null;
+  /**
+   * An active missile was on you and dropped off the RWR less than LOST_HOLD_S ago: its seeker lost you, but it still
+   * flies and can find you again. `ago` s; bearing rad rel nose to where it was. From your own RWR, never truth.
+   */
+  lostMissile?: { ago: number; bearing: number } | null;
   /** Your missiles still flying, supported ones first. */
   own: { label: string; guidance: string; tta: number | null; tti: number | null; target: string; targetOffDeg: number | null }[];
   /** Bandits as the trainer GCI picture gives them (truth, not the datalink). bearing rad rel nose. */
@@ -69,6 +80,8 @@ export const IFF_RECENT_S = 15;
 
 const k = (keys: string | null) => (keys ? ` (${keys})` : '');
 const deg = (rad: number) => Math.abs(rad / D2R);
+/** The notch that needs the smaller turn: a threat on the right goes to 3 o'clock with a turn left. */
+const notchFor = (bearing: number): Move => (bearing >= 0 ? 'notch-l' : 'notch-r');
 const side = (bearing: number) => (bearing >= 0 ? 'right' : 'left');
 
 export function flightHint(s: HintState): Hint {
@@ -78,21 +91,31 @@ export function flightHint(s: HintState): Hint {
   const r = s.rwr;
   if (r?.state === 'missile') {
     const off = deg(r.bearing);
-    const beam = off >= 70 && off <= 110;
+    const beam = off >= 75 && off <= 105;     // 3 or 9 o'clock, as the clock code rounds
     const below = r.elevation < -2 * D2R;
     if (beam && !below) return { text: `Missile on the beam at ${clockCode(r.bearing)}. Now dive below it and keep chaff going${k(s.keys.chaff)}.`, why: 'The seeker loses you in the notch only with ground behind you: be lower than the missile.', tone: 'warning' };
     if (beam) return { text: `Good notch: missile at ${clockCode(r.bearing)}, you are below it. Hold the beam and chaff${k(s.keys.chaff)}.`, why: 'Zero closure plus ground clutter hides you from its Doppler seeker; chaff only works while you sit in the notch.', tone: 'warning' };
-    return { text: `Missile active at ${clockCode(r.bearing)}: turn to put it at ${r.bearing >= 0 ? '3' : '9'} o'clock, dive, chaff${k(s.keys.chaff)}. Or press NOTCH.`, why: 'An active seeker needs closure to see you. Beam it and it sees you as ground clutter.', tone: 'warning' };
+    return { text: `Missile active at ${clockCode(r.bearing)}: turn to put it at ${r.bearing >= 0 ? '3' : '9'} o'clock, dive, chaff${k(s.keys.chaff)}. ${MOVE_KEYS[notchFor(r.bearing)]} flies it: Notch ${r.bearing >= 0 ? 'left' : 'right'}.`, why: 'An active seeker needs closure to see you. Beam it and it sees you as ground clutter.', tone: 'warning', move: notchFor(r.bearing) };
+  }
+  if (s.lostMissile && r?.state !== 'launch') {
+    const b = s.lostMissile.bearing, off = deg(b), at = b >= 0 ? '3' : '9';
+    return {
+      text: off >= 50 && off <= 130
+        ? `It lost you. Hold the beam, stay low and keep chaffing${k(s.keys.chaff)}: it can find you again.`
+        : `It lost you, but it still flies. Put it back at ${at} o'clock (${MOVE_KEYS[notchFor(b)]}) and stay low.`,
+      why: `The RWR is quiet because its seeker is blind, not because it is gone. Turn in now and it sees you again. Give it ${Math.max(1, Math.ceil(LOST_HOLD_S - s.lostMissile.ago))} s more, then look for him.`,
+      tone: 'warning', move: notchFor(b),
+    };
   }
   if (r?.sam && (r.state === 'launch' || r.state === 'lock')) {
     const site = SAMS[r.sam].nato.split(' ')[0];
     const beam = r.bearing >= 0 ? '3' : '9';
-    if (r.state === 'launch') return { text: `${site} launch from ${clockCode(r.bearing)}: beam the site (put it at ${beam} o'clock), dive and chaff${k(s.keys.chaff)}.`, why: `A SAM rides the site's track to impact. Break the track (notch plus chaff, terrain) and it goes dumb.${r.sam === 'sa10' ? ' The SA-10 is the hardest to notch: get low and leave its ring.' : ''}`, tone: 'warning' };
-    return { text: `${site} lock at ${clockCode(r.bearing)}: you are inside its ring. Turn out of it, or beam the site and descend.`, why: `Its ring is about ${fmtRange(SAMS[r.sam].threatRingKm * 1000, s.units, 0)}. A launch follows the lock within seconds.`, tone: 'caution' };
+    if (r.state === 'launch') return { text: `${site} launch from ${clockCode(r.bearing)}: beam the site (${MOVE_KEYS[notchFor(r.bearing)]}: put it at ${beam} o'clock), dive and chaff${k(s.keys.chaff)}.`, why: `A SAM rides the site's track to impact. Break the track (notch plus chaff, terrain) and it goes dumb.${r.sam === 'sa10' ? ' The SA-10 is the hardest to notch: get low and leave its ring.' : ''}`, tone: 'warning', move: notchFor(r.bearing) };
+    return { text: `${site} lock at ${clockCode(r.bearing)}: you are inside its ring. Turn out of it (${MOVE_KEYS.drag}), or beam the site and descend.`, why: `Its ring is about ${fmtRange(SAMS[r.sam].threatRingKm * 1000, s.units, 0)}. A launch follows the lock within seconds.`, tone: 'caution', move: 'drag' };
   }
   if (r?.state === 'launch') {
-    if (r.seeker === 'sarh') return { text: `${r.emitter} launched ${r.missile ?? 'a missile'} from ${clockCode(r.bearing)}: notch HIS radar. Put him at ${r.bearing >= 0 ? '3' : '9'} o'clock, dive, chaff.`, why: 'A semi-active shot rides his lock. Break the lock and the missile goes dumb and ignores chaff.', tone: 'warning' };
-    return { text: `${r.emitter} launched ${r.missile ?? 'a missile'} from ${clockCode(r.bearing)}. Beam or turn cold now, before it goes active.`, why: 'Distance is life: every second cold or on the beam costs the missile energy.', tone: 'warning' };
+    if (r.seeker === 'sarh') return { text: `${r.emitter} launched ${r.missile ?? 'a missile'} from ${clockCode(r.bearing)}: notch HIS radar. Put him at ${r.bearing >= 0 ? '3' : '9'} o'clock (${MOVE_KEYS[notchFor(r.bearing)]}) and dive.`, why: 'A semi-active shot rides his lock. Break the lock and the missile goes dumb and ignores chaff.', tone: 'warning', move: notchFor(r.bearing) };
+    return { text: `${r.emitter} launched ${r.missile ?? 'a missile'} from ${clockCode(r.bearing)}. Beam (${MOVE_KEYS[notchFor(r.bearing)]}) or turn cold (${MOVE_KEYS.drag}) now, before it goes active.`, why: 'Distance is life: every second cold or on the beam costs the missile energy.', tone: 'warning', move: notchFor(r.bearing) };
   }
   const threatB = s.bandits.find(b => b.inRne && b.hot);
   if (r?.state === 'lock') {
@@ -104,7 +127,7 @@ export function flightHint(s: HintState): Hint {
         tone: 'caution',
       };
     }
-    if (threatB) return { text: `${r.emitter} has you locked and you are inside his Rne. Beam or turn cold now.`, why: `Inside ${R(threatB.rne ?? 0)} his missile runs you down even if you run.`, tone: 'caution' };
+    if (threatB) return { text: `${r.emitter} has you locked and you are inside his Rne. Beam (${MOVE_KEYS[notchFor(r.bearing)]}) or turn cold (${MOVE_KEYS.drag}) now.`, why: `Inside ${R(threatB.rne ?? 0)} his missile runs you down even if you run.`, tone: 'caution', move: notchFor(r.bearing) };
     return { text: `${r.emitter} has you locked at ${clockCode(r.bearing)}. A launch may follow.`, why: 'A lock (steady tone) is the step before a launch. Keep your shot timeline, be ready to beam.', tone: 'caution' };
   }
 
@@ -114,14 +137,14 @@ export function flightHint(s: HintState): Hint {
     const sarh = sup.guidance === 'sarh';
     const time = sarh ? (sup.tti !== null ? `impact in ${Math.round(sup.tti)} s` : 'hold the lock') : sup.tta !== null ? `active in ${Math.round(sup.tta)} s` : 'on datalink';
     if (off > s.jet.gimbalDeg - 8) return { text: `Easy: ${sup.target} is ${Math.round(off)}° off the nose, gimbal is ±${s.jet.gimbalDeg}°. Turn back toward him.`, why: `Past the gimbal the radar drops him and ${sup.label} loses ${sarh ? 'its illumination' : 'datalink'}.`, tone: 'caution' };
-    if (off < 25) return { text: `Crank: put ${sup.target} 40–50° off the nose. ${sup.label} ${time}.`, why: sarh ? 'A Fox 1 needs your lock to impact; cranking slows the closure while you hold it.' : 'Cranking keeps him in your scan while you fly less toward his missiles (bigger F-pole).', tone: 'hi' };
+    if (off < 25) return { text: `Crank (${MOVE_KEYS.crank}): put ${sup.target} 40–50° off the nose. ${sup.label} ${time}.`, why: sarh ? 'A Fox 1 needs your lock to impact; cranking slows the closure while you hold it.' : 'Cranking keeps him in your scan while you fly less toward his missiles (bigger F-pole).', tone: 'hi', move: 'crank' };
     return { text: `Good crank, hold it. ${sup.label} ${time}.`, why: sarh ? 'Keep the lock until impact: a Fox 1 goes dumb without it.' : 'Keep the track until pitbull; after that the missile needs nothing from you.', tone: 'ok' };
   }
   const act = s.own.find(m => m.guidance === 'active');
-  if (act && !threatB) return { text: `${act.label} is pitbull on ${act.target}: it needs nothing from you now. Pump cold or take the next target.`, why: 'Once its own seeker is on, turning away costs the missile nothing and keeps you out of his range.', tone: 'ok' };
+  if (act && !threatB) return { text: `${act.label} is pitbull on ${act.target}: it needs nothing from you now. Go cold (${MOVE_KEYS.drag}) or take the next target.`, why: 'Once its own seeker is on, turning away costs the missile nothing and keeps you out of his range.', tone: 'ok', move: 'drag' };
 
-  if (threatB && s.missilesLeft > 0 && !s.shootCue) return { text: `You are hot inside ${threatB.name}'s Rne (${R(threatB.rne ?? 0)}). Shoot or turn cold now.`, why: 'Inside his no-escape range a missile from him runs you down even if you turn and run.', tone: 'caution' };
-  if (s.missilesLeft === 0) return { text: 'Winchester: nothing left to shoot. Turn cold and extend.', why: 'With no missiles your only job is to survive: keep him behind you and outside his range.', tone: 'caution' };
+  if (threatB && s.missilesLeft > 0 && !s.shootCue) return { text: `You are hot inside ${threatB.name}'s Rne (${R(threatB.rne ?? 0)}). Shoot or turn cold (${MOVE_KEYS.drag}) now.`, why: 'Inside his no-escape range a missile from him runs you down even if you turn and run.', tone: 'caution', move: 'drag' };
+  if (s.missilesLeft === 0) return { text: `Winchester: nothing left to shoot. Turn cold (${MOVE_KEYS.drag}) and extend.`, why: 'With no missiles your only job is to survive: keep him behind you and outside his range.', tone: 'caution', move: 'drag' };
   if (!s.weapon) return { text: 'Select a missile.', why: 'The launch zone and the shoot cue need a selected weapon.', tone: 'dim' };
 
   const iff = s.iff;
@@ -187,9 +210,9 @@ export function flightHint(s: HintState): Hint {
   if (near) {
     const off = deg(near.bearing);
     return {
-      text: `GCI (trainer picture): ${near.name} ${off < 10 ? 'on the nose' : `${Math.round(off)}° ${side(near.bearing)}`}, ${R(near.range)}. ${off > 30 ? 'Turn toward him and search.' : 'Search: he will show in a frame or two.'}`,
+      text: `GCI (trainer picture): ${near.name} ${off < 10 ? 'on the nose' : `${Math.round(off)}° ${side(near.bearing)}`}, ${R(near.range)}. ${off > 30 ? `Turn toward him (${MOVE_KEYS.hot}) and search.` : 'Search: he will show in a frame or two.'}`,
       why: 'The radar only sees inside its scan: point the nose at him and check the bars cover his altitude.',
-      tone: 'dim',
+      tone: 'dim', ...(off > 30 ? { move: 'hot' as const } : {}),
     };
   }
   return { text: 'All bandits are down.', why: 'Splash. The debrief opens in a moment.', tone: 'ok' };

@@ -2,7 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { FIGHTER_ORDER } from '../../data/aircraft';
 import { parseKeyList } from '../../ui/keys';
 import { OWN_JAMMER } from '../../data/ecm';
-import { jammerKey, jetKeyMap, trainerKeys, usedChords } from './keys';
+import { PROCEDURES } from '../../data/procedures';
+import { CM_KEYS, MOVE_KEYS, iffKey, jammerKey, jetKeyMap, throttleSafe, trainerKeys, usedChords } from './keys';
 
 describe('own jammer key', () => {
   test('every fighter: the DCS jammer key never collides; F/A-18C (E = chaff) and J-11A (no jammer) get none', () => {
@@ -118,6 +119,22 @@ describe('jetKeyMap', () => {
     }
   });
 
+  test('the move keys are free in every jet: DCS binds, steering, jammer, IFF, and with the throttle held', () => {
+    const moves = [...Object.values(MOVE_KEYS), ...Object.values(CM_KEYS)];
+    expect(new Set(moves).size).toBe(moves.length);
+    for (const ac of FIGHTER_ORDER) {
+      const map = jetKeyMap(ac), taken = usedChords(map);
+      for (const v of Object.values(trainerKeys(map))) if (v) for (const c of parseKeyList(v)) taken.add(c.text);
+      for (const v of [jammerKey(map).key, iffKey(map).key]) if (v) for (const c of parseKeyList(v)) taken.add(c.text);
+      for (const k of moves) expect(taken.has(k), `${ac}: ${k}`).toBe(false);
+      expect(trainerKeys(map).afterburner, ac).toBe('B');
+      for (const k of Object.values(MOVE_KEYS)) {
+        // No jet has a DCS keyboard default on a move key at all, bound here or not.
+        for (const b of PROCEDURES[ac].binds) if (b.keyboard) expect(parseKeyList(b.keyboard).map(c => c.text), `${ac} ${b.action}`).not.toContain(k);
+        expect(throttleSafe(k, map)).toMatch(new RegExp(`^${k}( / |$)`));
+      }
+    }
+  });
   test('trainer steering keys avoid the jet keys', () => {
     expect(trainerKeys(jetKeyMap('su27')).left).toBe('Left');          // D is weapon cycle
     // DCS keyboard pitch: Down (S) pulls the nose up, Up (W) pushes it down.

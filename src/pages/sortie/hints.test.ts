@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { D2R } from '../../sim/math';
 import { flightHint, type HintState } from './hints';
+import { LOST_HOLD_S } from './threat';
 
 function state(p: Partial<HintState> = {}): HintState {
   return {
@@ -49,6 +50,20 @@ describe('flightHint', () => {
     expect(h.text).toMatch(/dive below it/);
   });
 
+  test('a missile that just dropped off the RWR: hold the defence, never turn back in', () => {
+    const lost = (ago: number, bearing: number) => ({ lostMissile: { ago, bearing: bearing * D2R } });
+    const beam = flightHint(state(lost(3, 88)));
+    expect(beam.text).toMatch(/^It lost you\. Hold the beam.*it can find you again/);
+    expect(beam.why).toMatch(new RegExp(`Give it ${LOST_HOLD_S - 3} s more`));
+    expect(flightHint(state(lost(3, -30))).text).toMatch(/Put it back at 9 o'clock/);
+    // It beats the shot, a lock and the search advice, but not a new missile or launch.
+    const primary = { label: 'Bandit-1', range: 26000, rmax: 50000, rne: 20000 };
+    const lock = { state: 'lock' as const, bearing: 0, elevation: 0, emitter: 'Bandit-1', missile: null, seeker: null };
+    for (const p of [{ primary, shootCue: true }, { primary }, { rwr: lock }, {}]) expect(flightHint(state({ ...lost(3, 88), ...p })).text).toMatch(/^It lost you/);
+    expect(flightHint(state({ ...lost(3, 88), rwr: { ...lock, state: 'launch', missile: 'R-27ER', seeker: 'sarh' } })).text).toMatch(/launched R-27ER/);
+    expect(flightHint(state({ ...lost(3, 88), rwr: { ...lock, state: 'missile', bearing: 1.5, missile: 'R-77', seeker: 'arh' } })).text).toMatch(/^Missile on the beam/);
+  });
+
   test('a SARH launch: notch his radar', () => {
     const h = flightHint(state({ rwr: { state: 'launch', bearing: -10 * D2R, elevation: 0, emitter: 'Bandit-1', missile: 'R-27ER', seeker: 'sarh' } }));
     expect(h.text).toMatch(/notch HIS radar.*9 o'clock/);
@@ -56,7 +71,7 @@ describe('flightHint', () => {
 
   test('supporting a Fox 3: crank, or ease off near the gimbal', () => {
     const own = (off: number) => [{ label: 'M1', guidance: 'datalink', tta: 18, tti: 40, target: 'Bandit-1', targetOffDeg: off }];
-    expect(flightHint(state({ own: own(5) })).text).toMatch(/^Crank: put Bandit-1 40–50° off the nose\. M1 active in 18 s/);
+    expect(flightHint(state({ own: own(5) })).text).toMatch(/^Crank \(J\): put Bandit-1 40–50° off the nose\. M1 active in 18 s/);
     expect(flightHint(state({ own: own(45) })).text).toMatch(/^Good crank/);
     expect(flightHint(state({ own: own(57) })).text).toMatch(/^Easy: Bandit-1 is 57° off the nose, gimbal is ±60°/);
   });

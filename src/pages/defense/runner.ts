@@ -14,7 +14,7 @@ import { D2R, M_PER_FT } from '../../sim/math';
 import { fmtRange, type Units } from '../../app/format';
 import { ASPECTS, DRILLS, altitudes, type Setup } from './drills';
 import {
-  MANEUVER_LABEL, applyPilot, newPilot, pressManeuver, stepThrottle, trimAltitude, trimHeading, type Maneuver, type Pilot, type Throttle,
+  MANEUVER_LABEL, applyPilot, newPilot, pressManeuver, stepThrottle, steerPitch, trimAltitude, trimHeading, type Maneuver, type Pilot, type Throttle,
 } from './pilot';
 import { aspectDeg, chaffOdds, radarGate, seekerGate, threatRef, type RefMode } from './gates';
 import { debrief, emptyMetrics, type Debrief, type RunMetrics } from './debrief';
@@ -169,7 +169,7 @@ export class DrillRunner {
     const p = this.pilot;
     if (this.canFly()) {
       if (this.held.left !== this.held.right) trimHeading(p, (this.held.right ? 1 : -1) * 20 * D2R * realDt);
-      if (this.held.up !== this.held.down) trimAltitude(p, (this.held.up ? 1 : -1) * 900 * realDt, AIRCRAFT[this.ac].perf.ceilingFt * M_PER_FT);
+      steerPitch(p, this.me, this.held.up === this.held.down ? 0 : this.held.up ? 1 : -1, AIRCRAFT[this.ac].perf.ceilingFt * M_PER_FT);
     } else if (!this.unlocked) {
       p.man = 'hold';
     }
@@ -193,6 +193,7 @@ export class DrillRunner {
     const inFlight = !!m && m.alive;
     if (inFlight && rg.on && rg.inGate) { mt.radarGateS += dt; this.radarHold += dt; } else this.radarHold = 0;
     if (inFlight && sg.on && sg.inGate) mt.seekerGateS += dt;
+    if (sg.inGate && this.canFly() && chaffOdds(this.world, m, this.me) > 0) mt.chaffWindowS += dt;
     if (inFlight && m && m.guidance === 'active' && !sg.lookDown) mt.lookUpS += dt;
     this.notchFlag = (sg.on && sg.inGate) || (rg.on && rg.inGate && inFlight);
     if (inFlight && m && mt.reactT !== null && m.guidance !== 'ballistic') {

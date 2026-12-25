@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { FIGHTER_ORDER, MISSILES } from '../../data';
+import { AIRCRAFT, FIGHTER_ORDER, MISSILES } from '../../data';
 import type { FighterId, MissileId } from '../../data/types';
 import { dlzTargetType, findRange } from '../../sim/dlz';
 import {
   ASPECT_DEG, PRESET_IDS, buildPreset, cueNames, defaultMissile, defaultSetup, dlzAt, flyShot, guidanceRuleFor, launchKey, missileChoices,
-  presetTitle, rangeSliderMax, roundRange, shooterTypeFor, targetTypeFor, toShotSetup, weaponStepKey, zonePlace,
+  nextPreset, presetQuestion, presetTitle, rangeSliderMax, roundRange, shooterTypeFor, targetTypeFor, toShotSetup, weaponStepKey, zonePlace, type PresetId,
 } from './model';
 import { hitsIfColdAtLaunch, presetTakeaway, reasonHeadline, summarize } from './lessons';
 import { rangeSearch } from './exact';
@@ -250,6 +250,29 @@ describe('review fixes', () => {
         const saysBeaten = /would have beaten/.test(sum.lesson);
         expect(saysBeaten).toBe(!hitsIfColdAtLaunch(shot));
       }
+    }
+  });
+});
+
+describe('the lesson: five comparisons', () => {
+  test('Next goes to the comparison after this one, then to the ones skipped, then stops', () => {
+    const done = new Set<PresetId>();
+    const next = (from: PresetId | null) => nextPreset(from, id => done.has(id));
+    expect(next(null)).toBe('high-fast');
+    done.add('hot-cold');
+    expect(next('hot-cold')).toBe('rmax-cold');
+    done.add('rmax-cold').add('rne').add('loft');
+    expect(next('loft')).toBe('high-fast');
+    done.add('high-fast');
+    expect(next('high-fast')).toBeNull();
+  });
+  test.each(FIGHTER_ORDER)('%s: every comparison asks a question, flies its shots and has an answer', ac => {
+    const u = AIRCRAFT[ac].units, base = defaultSetup(ac, u), cues = cueNames(ac, base.missile);
+    for (const id of PRESET_IDS) {
+      expect(presetQuestion(id, cues)).toMatch(/\?$/);
+      const shots = buildPreset(id, base, ac, u).shots.map(s => ({ s, result: flyShot(s.setup) }));
+      const answer = presetTakeaway(id, shots.map(({ s, result }) => ({ setup: s.setup, result, sum: summarize(s.setup, result, dlzAt(s.setup), cueNames(ac, s.setup.missile), u) })), u, cues);
+      expect(answer.length, `${ac} ${id}`).toBeGreaterThan(40);
     }
   });
 });

@@ -96,7 +96,8 @@ window. The chips flow and wrap like text, so eight or nine lessons take two or 
   ("Lesson 3 of 8, 2 done").
 - **Chrome.** Unless `publish: false`, the picker publishes `{ topic, noun, index, total, done, free }` for the shell,
   which prints it beside the lesson-path position ("LESSON 8/10 · HARM 3/8"). `watchLessonPosition(fn)`,
-  `lessonPosition()` and `clearLessonPosition()` are that hook; the shell imports only this module, never page code.
+  `lessonPosition()` and `clearLessonPosition()` are that hook; a page without a picker can publish a count with
+  `publishLessonPosition(owner, pos)` (the RWR quiz: "RWR QUIZ 4/10"); the shell imports only this module, never page code.
   **Call `destroy()` in unmount.**
 
 Pure rules, exported for tests and pages: `lessonHref(route, base, set, drop?)` (drops `ac`, `shot`, `t`, `progress`

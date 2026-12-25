@@ -175,11 +175,10 @@ function mountTws(ctx: PageContext, bag: ReturnType<typeof cleanup>): void {
   const sessionNote = h('p', { class: 'tws-hint' });
   const snapToggle = toggle({ id: 'tws-cursor-snap', label: 'DCS СНП cursor snap', value: false,
     onChange: value => { L.dcsCursorSnap = value; radar.setOptions({ manualCursor: L.freeLab && !value }); updateSession(); } });
-  const sessionPanel = consolePanel({ id: 'tws-practice', title: 'Practice mode', dense: true,
-    children: [sessionNote, snapToggle.el] });
+  const sessionPanel = h('div', { id: 'tws-practice', class: 'tws-page' }, sessionNote, snapToggle.el);
   function updateSession(): void {
     radarCv.setAttribute('aria-label', L.freeLab ? 'Your radar display. Click to position the cursor; use Designate or Lock to acquire a contact.' : 'Your radar display. Click a contact to designate or lock it.');
-    lessonPanel.el.hidden = L.freeLab;
+    lessonEl.hidden = L.freeLab;
     lab.el.dataset.session = L.freeLab ? 'practice' : 'learn';
     snapToggle.el.hidden = !L.freeLab || !L.cursorSnaps;
     sessionNote.textContent = L.freeLab
@@ -251,10 +250,8 @@ function mountTws(ctx: PageContext, bag: ReturnType<typeof cleanup>): void {
   const unlockBtn = button({ label: 'Unlock', keys: k('unlock'), title: binds.acts.unlock?.name ?? 'Back to search', onClick: () => { L.unlock(); syncControls(true); } });
   const actRow = h('div', { class: 'tws-actions' }, desBtn.el, ac === 'f15c' ? dropBtn.el : null, cycleAllowed() ? cycleBtn.el : null, spec.radar.tws ? sttBtn.el : null, unlockBtn.el);
 
-  const scanPanel = consolePanel({
-    id: 'tws-scan-panel', title: `Scan · ${spec.radar.name}`, dense: true,
-    children: [scanRow, centreSlider ? h('div', { class: 'tws-centre' }, centreSlider.el, autoTog?.el ?? null) : null, elSlider.el, coverEl, radarRead.el],
-  });
+  const scanPanel = h('div', { id: 'tws-scan-panel', class: 'tws-page' },
+    scanRow, centreSlider ? h('div', { class: 'tws-centre' }, centreSlider.el, autoTog?.el ?? null) : null, elSlider.el, coverEl, radarRead.el);
 
   const weaponSeg = segmented<MissileId>({
     id: 'tws-weapon', label: 'Weapon', value: L.me.selectedWeapon ?? spec.loadout[0].missile, size: 's', options: weaponOptions(),
@@ -287,10 +284,11 @@ function mountTws(ctx: PageContext, bag: ReturnType<typeof cleanup>): void {
 
   const progressEl = h('span', { class: 'tws-progress' }, '');
   const list = checklist({ id: 'tws-steps', steps: steps.map(s => ({ id: s.id, text: s.text, keys: s.keys, note: s.note })) });
-  const lessonPanel = consolePanel({ id: 'tws-lesson', title: `Lesson · ${spec.short}`, actions: progressEl, dense: true, children: [list.el] });
+  // Under the scope, above the coach (whose text changes height): the current step in full, the others as one row of numbers (ticked when done).
+  steps.forEach((s, i) => { list.el.children[i]?.setAttribute('title', s.text); });
+  const lessonEl = h('section', { id: 'tws-lesson', class: 'tws-lesson', 'aria-label': 'Lesson steps' }, placard('Lesson'), progressEl, list.el);
 
   const log = eventLog({ id: 'tws-log', max: 40, empty: 'Nothing yet. Switch modes, designate, shoot.' });
-  const logPanel = consolePanel({ id: 'tws-log-panel', title: 'Event log', dense: true, children: [log.el] });
 
   const keyRows: HTMLElement[] = [];
   const keyLabel: Partial<Record<PageAct, string>> = {
@@ -308,10 +306,8 @@ function mountTws(ctx: PageContext, bag: ReturnType<typeof cleanup>): void {
   if (binds.cursor) keyRows.push(keyHint({ label: 'Cursor (guided: step; free: slew)', keys: `${binds.cursor.up} ${binds.cursor.left} ${binds.cursor.down} ${binds.cursor.right}`, note: binds.cursor.source === 'page' ? 'page keys' : undefined }));
   keyRows.push(keyHint({ label: 'Free lab: heading / altitude', keys: 'Left Right Up Down', note: 'trainer commands, not DCS stick inputs' }));
   for (const [id, key] of Object.entries(binds.weaponKeys)) if (key) keyRows.push(keyHint({ label: `Select ${MISSILES[id as MissileId].name}`, keys: key }));
-  const keysPanel = consolePanel({
-    id: 'tws-keys', title: spec.module === 'fc3' ? 'Keys (FC3 defaults)' : 'Keys (HOTAS · keyboard)', dense: true,
-    children: [h('div', { class: 'tws-keys' }, keyRows), h('p', { class: 'tws-hint' }, 'From your jet\'s DCS bindings. Check your own controls page.')],
-  });
+  const keysPanel = h('div', { id: 'tws-keys', class: 'tws-page' }, placard(spec.module === 'fc3' ? 'FC3 defaults' : 'HOTAS · keyboard'),
+    h('div', { class: 'tws-keys' }, keyRows), h('p', { class: 'tws-hint' }, 'From your jet\'s DCS bindings. Check your own controls page.'));
   const simple = callout({ kind: 'simplified', body: h('ul', { class: 'tws-simple' }, intro.simplified.map(s => h('li', null, s))) });
 
   // The mobile controls invoke the same buttons as the console. A single sync path keeps
@@ -324,8 +320,28 @@ function mountTws(ctx: PageContext, bag: ReturnType<typeof cleanup>): void {
   const mobileStatus = h('p', { class: 'tws-mobile-status', role: 'status' });
   const mobileActions = h('div', { class: 'tws-mobile-actions' }, mobileNow,
     h('div', { class: 'tws-mobile-buttons' }, mobileDes.el, mobileLock.el, mobileUnlock.el, mobileFire.el), mobileStatus);
-  const banditExtras = disclosure({ id: 'tws-bandit-details', title: 'Bandit warnings · observer view',
-    content: [banditsBlock, rwrBezel.el] });
+  /** Everything the drill does not need at hand, in one panel: one page at a time. */
+  type More = 'scan' | 'warnings' | 'cursor' | 'layers' | 'log' | 'keys' | 'notes';
+  const morePages: Record<More, HTMLElement> = {
+    scan: scanPanel,
+    warnings: h('div', { class: 'tws-page', id: 'tws-bandit-details' }, banditsBlock, rwrBezel.el),
+    cursor: sessionPanel,
+    layers: h('div', { class: 'tws-page' }, layerChips.el, legend),
+    log: h('div', { class: 'tws-page' }, log.el),
+    keys: keysPanel,
+    notes: h('div', { class: 'tws-page' }, h('p', { class: 'tws-hint' }, intro.lede), weaponInfo, simple),
+  };
+  const showMore = (v: More) => { for (const [id, el] of Object.entries(morePages)) el.hidden = id !== v; };
+  const moreSeg = segmented<More>({
+    id: 'tws-more-page', ariaLabel: 'More: page', size: 's', value: 'scan', onChange: showMore,
+    options: [
+      { value: 'scan', label: 'Scan', title: 'Scan width, bars and antenna' }, { value: 'warnings', label: 'His RWR', title: 'What each bandit\'s RWR says' },
+      { value: 'cursor', label: 'Cursor', title: 'Cursor and trainer controls' }, { value: 'layers', label: 'Layers', title: '3D layers and legend' },
+      { value: 'log', label: 'Log', title: 'Event log' }, { value: 'keys', label: 'Keys', title: 'Keyboard controls' },
+      { value: 'notes', label: 'Notes', title: 'Lesson notes and accuracy' },
+    ],
+  });
+  showMore('scan');
 
   // ------------------------------------------------------------------ layout
   const lab = labLayout({
@@ -333,17 +349,10 @@ function mountTws(ctx: PageContext, bag: ReturnType<typeof cleanup>): void {
     // Learn or Practice is the top bar's choice (#/tws or #/tws?lab=free); the header names which one this is.
     header: { title: L.freeLab ? 'Free TWS lab' : 'Track while scan', meta: `${spec.short} · ${spec.radar.name}` },
     viewport: viewEl,
-    instruments: [radarBezel.el, coach.el],
-    strip: lessonPanel.el,
-    console: [cockpitPanel.el,
-      disclosure({ title: 'Scan settings', content: scanPanel.el }),
-      disclosure({ title: 'Cursor and trainer controls', content: sessionPanel.el }),
-      disclosure({ title: 'World layers and legend', content: [layerChips.el, legend] }),
-      banditExtras,
-      disclosure({ title: 'Event log', content: logPanel.el }),
-      disclosure({ title: 'Keyboard controls', content: keysPanel.el }),
-      disclosure({ title: 'Lesson notes and accuracy', content: [h('p', { class: 'tws-hint' }, intro.lede), weaponInfo, simple] }),
-    ],
+    instruments: [radarBezel.el, lessonEl, coach.el],
+    // Empty on a wide window, so the 3D view takes the height; on a narrow one the instruments move into it.
+    strip: h('div', { hidden: true }),
+    console: [cockpitPanel.el, disclosure({ id: 'tws-more', title: 'More: scan, his RWR, keys, notes', content: [moreSeg.el, ...Object.values(morePages)] })],
   });
   bag.add(() => lab.destroy());
   lab.overlay('tr', camSeg.el);
@@ -708,7 +717,7 @@ function mountTws(ctx: PageContext, bag: ReturnType<typeof cleanup>): void {
       if (d !== list.isDone(s.id)) list.setDone(s.id, d);
     }
     list.setCurrent(current);
-    setText(progressEl, `${done} / ${steps.length}`);
+    setText(progressEl, done === steps.length ? `${done} / ${steps.length} · done` : `${done} / ${steps.length}`);
     const currentStep = steps.find(s => s.id === current);
     setText(mobileNow, now - flashAt < FLASH_MS ? flashText : L.freeLab
       ? 'Practice · Select a contact in World or position the cursor in Displays.'
