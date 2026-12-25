@@ -138,6 +138,7 @@ notch right, drag cold, crank, hot, chaff, flare, plus fine steering. You get a 
 The moves are trainer keys, the same here and in the Sortie, and free in every jet: `X` notch left, `V` notch right, `G`
 cold, `J` crank, `H` hot, `B` burner, with `C` chaff and `F` flares beside the jet's own keys. Pitch works like the stick: Down
 (or `S`) pulls the nose up, Up (or `W`) pushes it down.
+**Change the shot** in the drill panel sets threat, shooter, range, aspect, altitude and skill; Free practice opens it.
 **Show me** (drills 1 to 3 and the SAM sites) flies the drill with a built-in pilot that only does what the coach says:
 watch the buttons it presses, then press Now you. A demo is never saved.
 

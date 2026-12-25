@@ -109,6 +109,7 @@ const both = (k: string) => throttleSafe(k, jetKeyMap(ac));   // Shift / Ctrl he
     let scripted = false;
     /** "Show me": the built-in pilot flies the drill; your keys wait and nothing is saved. */
     let demo: DemoPilot | null = null;
+    let shownDrill: DrillId | null = null;
     let refMode: RefMode = 'auto';
     let camMode: 'chase' | 'tactical' = ctx.params.get('cam') === 'tactical' ? 'tactical' : 'chase';
     let camAim: { h: number; e: number } | null = null;
@@ -162,7 +163,6 @@ const both = (k: string) => throttleSafe(k, jetKeyMap(ac));   // Shift / Ctrl he
       return true;
     };
     const goalEl = h('p', { class: 'dfn-goal' });
-    const cueEl = h('p', { class: 'dfn-cue' });
     const threatSel = select<MissileId>({
       id: 'dfn-threat-sel', label: 'Threat', value: setup.threat, options: [],
       onChange: v => applySetup(setupFor(setup.drill, ac, v, { aspect: setup.aspect, skill: setup.skill, method: setup.method, alt: setup.alt })),
@@ -204,6 +204,8 @@ const both = (k: string) => throttleSafe(k, jetKeyMap(ac));   // Shift / Ctrl he
       rangeSl.el, zoneEl,
       h('div', { class: 'dfn-row2' }, aspectSel.el, altSel.el), altNote,
       skillSeg.el, h('div', { class: 'dfn-method' }, methodSeg.el, methodNote));
+    // A numbered drill comes set up: its form is folded, so the goal, the coach and the moves are read before Start.
+    const setupBox = disclosure({ id: 'dfn-setup', title: 'Change the shot', content: setupForm });
     const summaryText = h('span', { class: 'dfn-summary__text' });
     const summary = h('div', { class: 'dfn-summary', hidden: true },
       summaryText,
@@ -213,7 +215,7 @@ const both = (k: string) => throttleSafe(k, jetKeyMap(ac));   // Shift / Ctrl he
     const drillPanel = consolePanel({
       id: 'dfn-drill-panel', title: 'Drill',
       actions: picker.status,
-      children: [picker.el, goalEl, cueEl, setupForm, summary, h('div', { class: 'dfn-startrow' }, startBtn.el, showBtn.el)],
+      children: [picker.el, goalEl, setupBox, summary, h('div', { class: 'dfn-startrow' }, startBtn.el, showBtn.el)],
     });
 
     // ------------------------------------------------------------------ DOM: defend panel
@@ -632,8 +634,8 @@ const both = (k: string) => throttleSafe(k, jetKeyMap(ac));   // Shift / Ctrl he
     /** Things that change with the setup or phase (not per frame). */
     function refreshStatic(): void {
       picker.set(setup.drill === 'free' ? null : setup.drill);
+      if (setup.drill !== shownDrill) { shownDrill = setup.drill; setupBox.open = setup.drill === 'free'; }
       setText(goalEl, drillGoal(setup));
-      setText(cueEl, cueText(setup.drill));
       threatSel.setOptions(threatsFor(setup.drill).map(m => ({ value: m, label: missileLabel(m), group: MISSILES[m].seeker === 'sarh' ? 'Semi-active (SARH)' : 'Active (ARH)' })), setup.threat);
       shooterSel.setOptions(shootersFor(setup.threat, ac).map(s => ({ value: s, label: AIRCRAFT[s].short })), setup.shooter);
       const b = rangeBounds(setup, ac);
@@ -662,8 +664,7 @@ const both = (k: string) => throttleSafe(k, jetKeyMap(ac));   // Shift / Ctrl he
       const running = run.phase !== 'setup';
       lab.el.classList.toggle('is-running', running);
       lab.el.classList.toggle('is-flying', run.phase === 'run');
-      setupForm.hidden = running;
-      cueEl.hidden = running;
+      setupBox.hidden = running;
       summary.hidden = !running;
       startBtn.el.hidden = running;
       startOverlay.el.hidden = running;

@@ -24,10 +24,8 @@
 /* ---- drill panel ---- */
 /* The drill list is the shared lesson picker (ui-lessons, picker.ts). */
 .dfn-goal { margin: 10px 0 2px; font-size: var(--fs-s); line-height: 1.45; color: var(--s-ink); }
-.dfn-cue {
-  margin: 0 0 8px; font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--s-label);
-}
-.dfn-setup { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.dfn-setup { display: flex; flex-direction: column; gap: 10px; margin: 0.625rem 0 0.25rem; }
+#dfn-setup { margin-bottom: 0.625rem; }
 .dfn-setup[hidden], .dfn-summary[hidden] { display: none; }
 .dfn-row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .dfn-row2 .ui-select, .dfn-row2 select { min-width: 0; width: 100%; }
