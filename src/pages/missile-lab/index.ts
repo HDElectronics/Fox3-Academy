@@ -238,7 +238,7 @@ const factory: PageFactory = (): Page => {
       const zoneText = h('p', { class: 'ml-zone-text', 'aria-live': 'polite' });
       const exactBtn = button({ id: 'ml-exact', label: 'Compute exactly', size: 's', onClick: () => computeExact(),
         title: 'Fly the missile many times at these exact conditions and bisect for Rmax and Rne' });
-      const exactOut = h('p', { class: 'ml-small ml-exact-out' });
+      const exactOut = h('p', { class: 'ml-small ml-exact-out', 'aria-live': 'polite' });
       const fireBtn = button({ id: 'ml-fire', label: 'Fire', variant: 'primary', size: 'l', block: true, keys: fireKey, onClick: () => fireCurrent() });
 
       const setupPanel = consolePanel({
@@ -255,7 +255,7 @@ const factory: PageFactory = (): Page => {
           manSeg.el,
           react.el,
           h('div', { class: 'ml-loft' }, loftSw.el, loftHint)] }),
-          h('div', { class: 'ml-range' }, rangeSl.el, zoneText, exactOut),
+          h('div', { class: 'ml-range' }, rangeSl.el, zoneText),
           fireBtn.el,
           realFireKey ? null : h('p', { class: 'ml-small' }, `Space fires here. The ${spec.short}'s trigger has no verified keyboard default in DCS: bind it yourself.`),
         ],
@@ -277,7 +277,7 @@ const factory: PageFactory = (): Page => {
         onChange: v => { dlzAxis = v; drawDlz(); } });
       const dlzBezel = screenBezel({ id: 'ml-dlz', label: 'Launch zone', aspect: '4 / 3', content: dlzCanvas });
       const dlzCaption = h('p', { class: 'ml-small' });
-      const dlzPanel = consolePanel({ id: 'ml-dlz-panel', title: `${jetCues.rmax} and ${jetCues.rne}`, children: [dlzSeg.el, dlzBezel.el, dlzCaption, h('div', { class: 'ml-exact' }, exactBtn.el, h('p', { class: 'ml-small' }, 'For your own shot, at its exact conditions. The answer shows under the launch range.'))] });
+      const dlzPanel = consolePanel({ id: 'ml-dlz-panel', title: `${jetCues.rmax} and ${jetCues.rne}`, children: [dlzSeg.el, dlzBezel.el, dlzCaption, h('div', { class: 'ml-exact' }, exactBtn.el, h('p', { class: 'ml-small' }, 'For your own shot, at its exact conditions.'), exactOut)] });
 
       // ------------------------------------------------------------------ cue explainer + simplified
       const cueBody = h('div', { class: 'ml-cues' });

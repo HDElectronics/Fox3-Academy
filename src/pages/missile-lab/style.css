@@ -93,7 +93,7 @@
 .ml-loft > .ui-switch[hidden], .ml-loft > [hidden] { display: none; }
 .ml-range { display: grid; gap: 6px; padding-top: 4px; border-top: 1px solid var(--s-rule); }
 .ml-exact { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.ml-exact-out { flex: 1 1 160px; }
+.ml-exact-out { flex: 1 1 100%; }
 .ml-exact-out:empty { display: none; }
 
 .ml-zone-text { margin: 0; font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.45; color: var(--s-ink); }
