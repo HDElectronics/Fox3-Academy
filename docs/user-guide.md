@@ -132,6 +132,8 @@ You are the target. Drills: break an R-27ER or AIM-7 by notching the shooter's r
 R-77 with notch and chaff at pitbull, drag a long shot out of energy, and see what a late defense costs. Your RWR,
 a Doppler gate gauge ("keep the needle in the gate") and missile readouts guide you. Buttons or keys: notch left,
 notch right, drag cold, crank, hot, chaff, flare, plus fine steering. You get a score and coaching after each run.
+**Show me** (drills 1 to 3 and the SAM sites) flies the drill with a built-in pilot that only does what the coach says:
+watch the buttons it presses, then press Now you. A demo is never saved.
 
 The **SA-10**, **SA-11** and **SA-15** drills put one SAM site ahead of you. The brief gives its threat ring,
 altitude band, RWR symbol and what defeats it in the game; the 3D view draws the ring and band. Your RWR goes

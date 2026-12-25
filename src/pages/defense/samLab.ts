@@ -85,11 +85,16 @@ export function mountSamLab(ctx: PageContext, bag: Cleanup, sam: SamId, isDead: 
     placard('What defeats it in the game'),
     h('ul', { class: 'sam-defeat' }, brief.defeat.map(d => h('li', null, d))),
     h('p', { class: 'dfn-note sam-nv' }, h('span', { class: 'ui-tag sam-tag' }, 'not verified'), ' ', brief.notVerified.join(' ')));
+  /** "Show me": the built-in pilot flies the drill; your keys wait and nothing is saved. */
+  let demo: { lastChaff: number } | null = null;
+  const canFly = () => run.canFly() && !demo;
+  const showBtn = button({ id: 'dfn-show', label: 'Show me', title: 'Watch the drill flown right, then try it. Not saved', onClick: () => showMe() });
+  const showOv = button({ id: 'dfn-show-ov', label: 'Show me', title: 'Watch the drill flown right, then try it. Not saved', onClick: () => showMe() });
   const startBtn = button({ id: 'dfn-start', label: 'Start', variant: 'primary', keys: 'Space', block: true, onClick: () => start() });
   const briefPanel = consolePanel({
     id: 'dfn-drill-panel', title: 'SAM drill', actions: picker.status,
     children: [picker.el,
-      briefEl, altSeg.el, ridgeSw.el, startBtn.el],
+      briefEl, altSeg.el, ridgeSw.el, h('div', { class: 'dfn-startrow' }, startBtn.el, showBtn.el)],
   });
 
   // ------------------------------------------------------------------ defend panel
@@ -113,15 +118,15 @@ export function mountSamLab(ctx: PageContext, bag: Cleanup, sam: SamId, isDead: 
   const thrSeg = segmented<Throttle>({
     id: 'dfn-thr', label: 'Throttle', value: 'cruise', fill: true, size: 's',
     options: THROTTLES.map(t => ({ value: t, label: t === 'ab' ? 'AB' : t })),
-    onChange: v => { if (run.canFly()) run.setThrottle(v); else thrSeg.set(run.pilot.thr); },
+    onChange: v => { if (canFly()) run.setThrottle(v); else thrSeg.set(run.pilot.thr); },
   });
   const altStep = units === 'metric' ? 500 : 1000 * M_PER_FT;
   const altStepTxt = units === 'metric' ? '500 m' : '1000 ft';
   const trimBtns = [
-    button({ label: 'Left 5°', size: 's', keys: 'A', onClick: () => run.nudgeHeading(-5) }),
-    button({ label: 'Right 5°', size: 's', keys: 'D', onClick: () => run.nudgeHeading(5) }),
-    button({ label: `Up ${altStepTxt}`, size: 's', keys: 'W', onClick: () => run.nudgeAlt(altStep) }),
-    button({ label: `Down ${altStepTxt}`, size: 's', keys: 'S', onClick: () => run.nudgeAlt(-altStep) }),
+    button({ label: 'Left 5°', size: 's', keys: 'A', onClick: () => { if (canFly()) run.nudgeHeading(-5); } }),
+    button({ label: 'Right 5°', size: 's', keys: 'D', onClick: () => { if (canFly()) run.nudgeHeading(5); } }),
+    button({ label: `Up ${altStepTxt}`, size: 's', keys: 'W', onClick: () => { if (canFly()) run.nudgeAlt(altStep); } }),
+    button({ label: `Down ${altStepTxt}`, size: 's', keys: 'S', onClick: () => { if (canFly()) run.nudgeAlt(-altStep); } }),
   ];
   const flyPanel = consolePanel({
     id: 'dfn-fly-panel', title: 'Defend',
@@ -196,7 +201,7 @@ export function mountSamLab(ctx: PageContext, bag: Cleanup, sam: SamId, isDead: 
   bag.add(() => lab.destroy());
   lab.overlay('tl', pill);
   lab.overlay('tr', camSeg.el, timeSeg.el);
-  lab.overlay('bl', startOv.el, pauseBtn.el, retryBtn.el, debriefBtn.el, ffToggle.el);
+  lab.overlay('bl', startOv.el, showOv.el, pauseBtn.el, retryBtn.el, debriefBtn.el, ffToggle.el);
   ctx.root.append(h('div', { class: 'dfn-page' }, lab.el));
 
   const rwrDisplay = new RwrDisplay(rwrCanvas, { rwr: spec.rwr });
@@ -225,6 +230,7 @@ export function mountSamLab(ctx: PageContext, bag: Cleanup, sam: SamId, isDead: 
     });
     paused = false;
     scripted = false;
+    demo = null;
     camAim = null;
     thrSeg.set(run.pilot.thr);
     if (st) {
@@ -247,10 +253,11 @@ export function mountSamLab(ctx: PageContext, bag: Cleanup, sam: SamId, isDead: 
     if (st && !st.running) st.resume();
     refresh();
   }
+  function showMe(): void { closeResult(); build(); scripted = true; demo = { lastChaff: -9 }; start(); }
   function togglePause(): void { if (run.phase === 'run') { paused = !paused; if (st && !paused && !st.running) st.resume(); refresh(); } }
   function retry(): void { attempt++; closeResult(); build(); start(); }
-  function doManeuver(m: Maneuver): void { if (run.maneuver(m)) refresh(); }
-  function dropChaff(): void { if (run.chaff()) refresh(); }
+  function doManeuver(m: Maneuver): void { if (canFly() && run.maneuver(m)) refresh(); }
+  function dropChaff(): void { if (canFly() && run.chaff()) refresh(); }
   function closeResult(): void { result?.close(); result = null; }
 
   function finished(m: SamMetrics): void {
@@ -277,16 +284,17 @@ export function mountSamLab(ctx: PageContext, bag: Cleanup, sam: SamId, isDead: 
       ['Score', `${d.score} / 100`],
     ];
     result = modal({
-      id: 'dfn-result', title: `${d.headline}${scripted ? ' (scripted demo, not saved)' : ''}`, tone: d.survived ? 'ok' : 'warning', within: viewport,
+      id: 'dfn-result', title: `${d.headline}${demo ? ' (demo, not saved)' : scripted ? ' (scripted demo, not saved)' : ''}`, tone: d.survived ? 'ok' : 'warning', within: viewport,
       body: h('div', { class: 'dfn-result' },
         h('p', { class: 'ui-placard dfn-result__drill' }, `SAM drill · ${samShort(sam)}`),
         h('p', { class: 'dfn-result__why' }, d.why),
         h('dl', { class: 'dfn-stats' }, stats.map(([k, v]) => fact(k, v))),
         h('div', { class: 'dfn-result__coach' }, h('span', { class: 'ui-placard' }, 'Debrief'), ...d.coaching.map(c => h('p', null, c)))),
       actions: [
-        { label: 'Review', id: 'dfn-res-close' },
-        { label: 'Retry', id: 'dfn-res-retry', keys: 'R', primary: !d.passed, onClick: () => retry() },
-        ...(nextSite ? [{ label: `Next: ${defenseLabel(nextSite)}`, id: 'dfn-res-next', primary: d.passed, onClick: () => ctx.navigate(defenseHref(nextSite, urlParams).slice(2)) }] : []),
+        { label: 'Close', id: 'dfn-res-close' },
+        ...(demo || !d.passed ? [{ label: demo ? 'Show again' : 'Show me', id: 'dfn-res-show', onClick: () => showMe() }] : []),
+        { label: demo ? 'Now you' : 'Retry', id: 'dfn-res-retry', keys: 'R', primary: !!demo || !d.passed, onClick: () => retry() },
+        ...(nextSite && !demo ? [{ label: `Next: ${defenseLabel(nextSite)}`, id: 'dfn-res-next', primary: d.passed, onClick: () => ctx.navigate(defenseHref(nextSite, urlParams).slice(2)) }] : []),
       ],
       open: true,
     });
@@ -322,6 +330,7 @@ export function mountSamLab(ctx: PageContext, bag: Cleanup, sam: SamId, isDead: 
     if (isDead()) return;
     if (run.phase === 'run' && !paused && dt > 0) {
       const skip = fastForward && run.metrics.trackT === null;
+      if (demo) run.autoDefend(demo);
       run.tick(dt, dt * (skip ? Math.max(4, timeScale) : timeScale));
     }
     padlock(dt);
@@ -361,9 +370,11 @@ export function mountSamLab(ctx: PageContext, bag: Cleanup, sam: SamId, isDead: 
       terrain: setup.terrain, lastLost: run.site.lastLost && run.world.t - run.site.lastLost.t < 5 ? run.site.lastLost.why : null,
     });
     coach.set(t, why, tone);
-    setText(pill, run.phase === 'setup' ? 'Ready' : run.phase === 'end' ? samDebrief(run.metrics).headline : paused ? 'Paused' : s === 'none' ? 'Clear' : s.toUpperCase());
+    setText(pill, (demo && run.phase === 'run' ? 'Demo · ' : '') + (run.phase === 'setup' ? 'Ready' : run.phase === 'end' ? samDebrief(run.metrics).headline : paused ? 'Paused' : s === 'none' ? 'Clear' : s.toUpperCase()));
     startBtn.el.hidden = run.phase !== 'setup';
     startOv.el.hidden = run.phase !== 'setup';
+    showBtn.el.hidden = showOv.el.hidden = run.phase !== 'setup';
+    retryBtn.setLabel(demo ? 'Now you' : 'Retry');
     pauseBtn.el.hidden = run.phase !== 'run';
     debriefBtn.el.hidden = run.phase !== 'end';
     for (const [m, b] of manButtons) { b.setDisabled(!run.canFly()); b.setLit(run.pilot.man === m); }
@@ -381,8 +392,8 @@ export function mountSamLab(ctx: PageContext, bag: Cleanup, sam: SamId, isDead: 
     'D': hold('right', () => run.nudgeHeading(1)),
     'W': hold('up', () => run.nudgeAlt(100)),
     'S': hold('down', () => run.nudgeAlt(-100)),
-    'Shift': () => { run.throttle(1); thrSeg.set(run.pilot.thr); },
-    'Ctrl': () => { run.throttle(-1); thrSeg.set(run.pilot.thr); },
+    'Shift': () => { if (!canFly()) return; run.throttle(1); thrSeg.set(run.pilot.thr); },
+    'Ctrl': () => { if (!canFly()) return; run.throttle(-1); thrSeg.set(run.pilot.thr); },
     'Space': () => { if (run.phase === 'setup') start(); else togglePause(); },
     'P': () => togglePause(),
     'R': { down: () => { if (run.phase !== 'setup') retry(); }, inModal: true },
@@ -391,7 +402,7 @@ export function mountSamLab(ctx: PageContext, bag: Cleanup, sam: SamId, isDead: 
   }));
   bag.on(window, 'blur', () => { run.held.left = run.held.right = run.held.up = run.held.down = false; });
   function hold(k: keyof SamRunner['held'], tap: () => void) {
-    return { down: () => { run.held[k] = true; tap(); }, up: () => { run.held[k] = false; } };
+    return { down: () => { if (demo) return; run.held[k] = true; tap(); }, up: () => { run.held[k] = false; } };
   }
 
   // ------------------------------------------------------------------ go

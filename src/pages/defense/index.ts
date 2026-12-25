@@ -41,6 +41,7 @@ import { DopplerGauge, type GaugeRow } from './gauge';
 import { chaffCounts, type Debrief } from './debrief';
 import { DrillRunner } from './runner';
 import { coachNow } from './coachNow';
+import { DemoPilot, canDemo, type DemoPress } from './demo';
 import { cmKeys } from './cmkeys';
 import { buildExplainer } from './explainer';
 import { isSamDrill } from './samRun';
@@ -100,6 +101,8 @@ const factory: PageFactory = (): Page => {
     let attempt = 0;
     /** This run came from a ?shot= pre-roll flown by the scripted defense: shown, never saved. */
     let scripted = false;
+    /** "Show me": the built-in pilot flies the drill; your keys wait and nothing is saved. */
+    let demo: DemoPilot | null = null;
     let refMode: RefMode = 'auto';
     let camMode: 'chase' | 'tactical' = ctx.params.get('cam') === 'tactical' ? 'tactical' : 'chase';
     let camAim: { h: number; e: number } | null = null;
@@ -200,10 +203,11 @@ const factory: PageFactory = (): Page => {
       summaryText,
       button({ label: 'Change setup', variant: 'ghost', size: 's', onClick: () => resetToSetup() }).el);
     const startBtn = button({ id: 'dfn-start', label: 'Start', variant: 'primary', keys: 'Space', block: true, onClick: () => start() });
+    const showBtn = button({ id: 'dfn-show', label: 'Show me', title: 'Watch the drill flown right, then try it. Not saved', onClick: () => showMe() });
     const drillPanel = consolePanel({
       id: 'dfn-drill-panel', title: 'Drill',
       actions: picker.status,
-      children: [picker.el, goalEl, cueEl, setupForm, summary, startBtn.el],
+      children: [picker.el, goalEl, cueEl, setupForm, summary, h('div', { class: 'dfn-startrow' }, startBtn.el, showBtn.el)],
     });
 
     // ------------------------------------------------------------------ DOM: defend panel
@@ -302,6 +306,7 @@ const factory: PageFactory = (): Page => {
     const retryBtn = button({ id: 'dfn-retry', label: 'Retry', size: 's', keys: 'R', onClick: () => retry() });
     const debriefBtn = button({ id: 'dfn-debrief', label: 'Debrief', size: 's', onClick: () => { if (run.result) showResult(run.result); } });
     const startOverlay = button({ id: 'dfn-start-ov', label: 'Start', variant: 'primary', keys: 'Space', onClick: () => start() });
+    const showOverlay = button({ id: 'dfn-show-ov', label: 'Show me', title: 'Watch the drill flown right, then try it. Not saved', onClick: () => showMe() });
 
     const mobileButtons = [
       mobileAction(startOverlay.el), mobileAction(pauseBtn.el),
@@ -326,7 +331,7 @@ const factory: PageFactory = (): Page => {
     bag.add(() => lab.destroy());
     lab.overlay('tl', phasePill);
     lab.overlay('tr', camSeg.el, timeSeg.el);
-    lab.overlay('bl', startOverlay.el, pauseBtn.el, retryBtn.el, debriefBtn.el, ffToggle.el);
+    lab.overlay('bl', startOverlay.el, showOverlay.el, pauseBtn.el, retryBtn.el, debriefBtn.el, ffToggle.el);
 
     const explainer = buildExplainer({ ac, units });
     const page = h('div', { class: 'dfn-page' }, lab.el, explainer);
@@ -369,6 +374,7 @@ const factory: PageFactory = (): Page => {
       run.refMode = refMode;
       paused = false;
       scripted = false;
+      demo = null;
       camAim = null;
       thrSeg.set(run.pilot.thr);
       if (st) {
@@ -425,6 +431,24 @@ const factory: PageFactory = (): Page => {
       refreshLive();
     }
 
+    /** Fly this setup with the built-in pilot, live: coach, buttons and gauge as you would see them. */
+    function showMe(): void {
+      closeResult();
+      build();
+      scripted = true;
+      demo = new DemoPilot(firstKey(cm.chaff.bind) ?? 'C');
+      start();
+    }
+
+    /** Dip the button the demo pilot pressed, so the key can be read off it. */
+    function showPress(p: DemoPress): void {
+      const el = p.what === 'chaff' ? chaffBtn.el : manButtons.find(([m]) => m === p.what)?.[1].el;
+      if (!el) return;
+      el.classList.add('is-pressed');
+      const id = setTimeout(() => el.classList.remove('is-pressed'), 600);
+      bag.add(() => clearTimeout(id));
+    }
+
     function togglePause(): void {
       if (run.phase !== 'run') return;
       paused = !paused;
@@ -451,7 +475,7 @@ const factory: PageFactory = (): Page => {
     }
     bag.add(() => closeResult());
 
-    function flying(): boolean { return run.canFly() && !paused; }
+    function flying(): boolean { return run.canFly() && !paused && !demo; }
 
     function doManeuver(man: Maneuver): void {
       if (!flying()) return;
@@ -526,7 +550,31 @@ const factory: PageFactory = (): Page => {
       showResult(d);
     }
 
+    /** After "Show me": what the pilot pressed and when, then your turn. */
+    function showDemoResult(d: Debrief, pilot: DemoPilot): void {
+      closeResult();
+      const mm = run.metrics, t0 = mm.unlockT ?? 0;
+      const at = (t: number) => `+${Math.max(0, t - t0).toFixed(1)} s`;
+      const cue = DRILLS[setup.drill].cue === 'pitbull' ? 'the spike' : 'the launch';
+      result = modal({
+        id: 'dfn-result', title: d.survived ? 'That is the move' : 'Hit this time', tone: d.survived ? 'ok' : 'warning',
+        body: h('div', { class: 'dfn-result' },
+          h('p', { class: 'ui-placard dfn-result__drill' }, `Demo, not saved · Drill ${DRILLS[setup.drill].n} · ${DRILLS[setup.drill].title}`),
+          h('ol', { class: 'dfn-presses' },
+            pilot.presses.map(p => h('li', null, h('span', { class: 'dfn-presses__t' }, at(p.t)), kbd(p.key), h('span', null, p.text + (p.count > 1 ? `, ${p.count} bundles, one a second` : '')))),
+            mm.illumLostT !== null ? h('li', null, h('span', { class: 'dfn-presses__t' }, at(mm.illumLostT)), h('span', null, 'His radar has lost you: the missile goes dumb.')) : null,
+            mm.endT !== null ? h('li', null, h('span', { class: 'dfn-presses__t' }, at(mm.endT)), h('span', null, mm.illumLostT !== null && d.survived ? 'It passes you.' : d.why)) : null),
+          h('p', { class: 'dfn-note' }, `Times count from ${cue}, when your controls unlock.`)),
+        actions: [
+          { label: 'Show again', id: 'dfn-res-show', onClick: () => showMe() },
+          { label: 'Now you', id: 'dfn-res-retry', keys: 'R', primary: true, onClick: () => retry() },
+        ],
+        open: true,
+      });
+    }
+
     function showResult(d: Debrief): void {
+      if (demo) { showDemoResult(d, demo); return; }
       closeResult();
       const mm = run.metrics;
       const react = mm.reactT === null ? 'never'
@@ -565,7 +613,8 @@ const factory: PageFactory = (): Page => {
         id: 'dfn-result', title: `${d.headline}${scripted ? ' (scripted demo, not saved)' : ''}`, body,
         tone: d.survived ? 'ok' : mm.result === 'hit' ? 'warning' : 'caution',
         actions: [
-          { label: 'Review', id: 'dfn-res-close' },
+          { label: 'Close', id: 'dfn-res-close' },
+          ...(!d.survived && canDemo(setup.drill) ? [{ label: 'Show me', id: 'dfn-res-show', onClick: () => showMe() }] : []),
           { label: 'Retry', id: 'dfn-res-retry', keys: 'R', primary: !d.passed, onClick: () => retry() },
           ...(nextId ? [{ label: `Next: ${defenseLabel(nextId)}`, id: 'dfn-res-next', keys: 'N', primary: d.passed, onClick: () => nextDrillGo() }] : []),
         ],
@@ -611,6 +660,7 @@ const factory: PageFactory = (): Page => {
       summary.hidden = !running;
       startBtn.el.hidden = running;
       startOverlay.el.hidden = running;
+      showBtn.el.hidden = showOverlay.el.hidden = running || !canDemo(setup.drill);
       setText(summaryText, `${MISSILES[setup.threat].name} from the ${sh.short} · ${fmtRange(setup.range, units)} · ${ASPECTS.find(a => a.value === setup.aspect)?.label ?? ''} · ${setup.skill}`);
     }
 
@@ -647,9 +697,11 @@ const factory: PageFactory = (): Page => {
 
       // Controls.
       const canFly = flying();
-      for (const [man, b] of manButtons) { b.setDisabled(!canFly); b.setLit(run.pilot.man === man); }
+      // In a demo the buttons stay lit up to read, but do not take your clicks (flying() is false).
+      const lit = canFly || (!!demo && run.canFly());
+      for (const [man, b] of manButtons) { b.setDisabled(!lit); b.setLit(run.pilot.man === man); }
       for (const b of trimBtns) b.setDisabled(!canFly);
-      chaffBtn.setDisabled(!canFly || me.chaff <= 0);
+      chaffBtn.setDisabled(!lit || me.chaff <= 0);
       flareBtn.setDisabled(!canFly || me.flares <= 0);
       chaffBtn.setLabel(`Chaff ${me.chaff}`);
       flareBtn.setLabel(`Flare ${me.flares}`);
@@ -660,6 +712,7 @@ const factory: PageFactory = (): Page => {
       pauseBtn.setLabel(paused ? 'Resume' : 'Pause');
       pauseBtn.el.hidden = run.phase !== 'run';
       retryBtn.el.hidden = run.phase === 'setup';
+      retryBtn.setLabel(demo ? 'Now you' : 'Retry');
       debriefBtn.el.hidden = run.phase !== 'end' || !run.result;
       ffToggle.el.hidden = DRILLS[setup.drill].cue === 'start' || run.phase === 'end' || (run.phase === 'run' && run.unlocked);
 
@@ -670,7 +723,7 @@ const factory: PageFactory = (): Page => {
           : paused ? 'Paused'
             : waiting ? `${mt.launchT === null ? 'Closing' : 'Missile in the air'} · ${fastForward ? `skipping ×${Math.max(3, timeScale)}` : tLaunch}`
               : `${tLaunch} · ${MANEUVER_LABEL[run.pilot.man]}`;
-      setText(phasePill, pill);
+      setText(phasePill, demo && run.phase === 'run' ? `Demo · ${pill}` : pill);
       setAttr(phasePill, 'data-tone', run.phase === 'end' ? (mt.result === 'miss' ? 'ok' : mt.result === 'hit' ? 'warning' : null) : run.unlocked && live ? 'hi' : null);
 
       const c = coachNow(run, paused);
@@ -730,6 +783,8 @@ const factory: PageFactory = (): Page => {
       if (dead) return;
       if (run.phase === 'run' && !paused && dt > 0) {
         const skip = !run.unlocked && fastForward && DRILLS[setup.drill].cue !== 'start';
+        const pressed = demo?.step(run);
+        if (pressed) showPress(pressed);
         run.tick(dt, dt * (skip ? Math.max(3, timeScale) : timeScale));
       }
       padlock(dt);

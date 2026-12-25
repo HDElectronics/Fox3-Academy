@@ -39,6 +39,16 @@
   font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.06em; text-transform: uppercase; color: var(--s-ink);
 }
 
+/* "Show me" beside Start; the press of the demo pilot. */
+.dfn-startrow { display: flex; gap: 6px; align-items: stretch; }
+.dfn-startrow > :first-child { flex: 1 1 auto; }
+.dfn-startrow > :last-child .ui-btn__legend { white-space: nowrap; }
+.dfn-lab .ui-btn.is-pressed { transform: translateY(2px); outline: 3px solid var(--caution); outline-offset: 1px; }
+.dfn-presses { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: var(--fs-m); line-height: 1.4; }
+.dfn-presses li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.dfn-presses li > :last-child { flex: 1 1 12em; }
+.dfn-presses__t { min-width: 4.6em; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--s-label); }
+
 /* ---- defend panel ---- */
 .dfn-lamps { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
 .dfn-locked {

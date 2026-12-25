@@ -18,6 +18,7 @@ import { missileModel } from '../../sim/missileModel';
 import { DRILLS, DRILL_ORDER, SCORED_DRILLS, defaultSetup, drillGoal, normalizeSetup, rangeBounds, setupFor, threatsFor, type DrillId } from './drills';
 import { DrillRunner } from './runner';
 import { coachNow } from './coachNow';
+import { DemoPilot, canDemo } from './demo';
 import { debrief, emptyMetrics, missText, type RunMetrics } from './debrief';
 import { chaffOdds, seekerGate, signedClosing } from './gates';
 import { newPilot, pilotHeading, pressManeuver } from './pilot';
@@ -205,22 +206,18 @@ describe('debrief', () => {
   });
 });
 
-/** Fly a drill on the coach's words alone: press the maneuver it names, drop chaff once a second while it asks for it. */
+/** Fly a drill on the coach's words alone, as the "Show me" pilot does: 0.8 s to react, chaff while it asks for it. */
 function obey(ac: FighterId, drill: DrillId, seed: number) {
   const r = new DrillRunner(ac, defaultSetup(drill, ac), AIRCRAFT[ac].units, seed);
+  const pilot = new DemoPilot('C', seed % 2 ? 'notch-l' : 'notch-r');
   r.start();
-  let lastChaff = -9;
   for (let i = 0; i < 30 * 220 && r.phase === 'run'; i++) {
     const c = coachNow(r);
     expect(/chaff now|dropping chaff/i.test(c.text), c.text).toBe(c.chaff);
-    if (r.canFly()) {
-      if (/press 1 or 2/.test(c.text)) r.maneuver(seed % 2 ? 'notch-l' : 'notch-r');
-      else if (/press 3/.test(c.text)) r.maneuver('drag');
-      if (c.chaff && r.world.t - lastChaff >= 1 && r.chaff()) lastChaff = r.world.t;
-    }
+    pilot.step(r);
     r.tick(1 / 30, 1 / 30);
   }
-  return r;
+  return Object.assign(r, { pilot });
 }
 
 describe('coach, score and sim agree', () => {
@@ -238,6 +235,13 @@ describe('coach, score and sim agree', () => {
   test.each(FIGHTER_ORDER)('%s: the late drill never blames the chaff the coach asked for', ac => {
     for (const seed of [1, 2, 3]) expect(obey(ac, 'late', seed).result!.coaching.join(' ')).not.toMatch(/could not work/);
   }, 60_000);
+  test('the demo pilot lists the keys it pressed, in order', () => {
+    const r = obey('su27', 'pitbull', 1);
+    expect(r.pilot.presses[0]).toMatchObject({ what: 'notch-l', key: '1', count: 1 });
+    expect(r.pilot.presses[0].t - (r.metrics.unlockT ?? 0)).toBeCloseTo(0.8, 0);
+    expect(r.pilot.presses.reduce((n, p) => n + (p.what === 'chaff' ? p.count : 0), 0)).toBe(r.metrics.chaffUsed);
+    expect(['lock', 'pitbull', 'drag', 'late', 'free'].map(d => canDemo(d as DrillId))).toEqual([true, true, true, false, false]);
+  });
   test('drill 1: chaff costs no points, and the coach never asks for it', () => {
     const r = new DrillRunner('f15c', defaultSetup('lock', 'f15c'), 'imperial', 1);
     r.start();
