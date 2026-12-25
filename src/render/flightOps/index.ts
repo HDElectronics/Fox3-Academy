@@ -1,5 +1,6 @@
 /** Flight-ops render kit: runway, carrier, approach overlay and the pattern/approach scene (metres, scaled by `root`). */
 export { RunwayMesh, runwayMarkings } from './runway';
+export { StepSmoother } from './stepSmoother';
 export type { RunwayOptions } from './runway';
 export { CarrierMesh, WAKE, deckOutline, landingLocal, landingPaint, lensCell, shipLocal, shipToLanding, wakeStrip } from './carrier';
 export type { DeckStrip } from './carrier';

@@ -645,6 +645,9 @@ metres, origin at the landing threshold centreline, x east, y up, z south, landi
   `skiJumpHeight(into)`, `skiJumpProfile(n)`, `catTracks(id)`, `launchPositions(id)` (runs from the launch data),
   `jbdRaise(launch, t)` (0..1 over `JBD.raiseS` from the start, down after the stroke), `stoppersUp(launch)`.
   Drawing values; the motion comes from the sim.
+- `StepSmoother`: the sim runs in fixed 1/60 s steps. `remember(state)` before each step and `at(state, k)` give the
+  state `k` of the way between the last two steps, which is what the page passes to `update()` and `cockpitPose()`, so
+  the picture moves evenly on 120, 144 and 165 Hz screens. The sim state, scoring and page numbers stay untouched.
 - `ApproachOverlay(stage.shared, palette, opts)`: translucent glide corridor from the aim point back
   `lengthM` (default 4 nm) with rails and 1 nm frames, the dashed glide-path line, the extended
   centreline, the aim-point ring. Corridor half-angles `vTolDeg` / `hTolDeg` (defaults 0.7° / 1.5°)
