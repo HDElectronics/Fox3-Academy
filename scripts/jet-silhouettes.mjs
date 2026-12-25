@@ -20,9 +20,11 @@ function readGlb(file) {
   const gltf = JSON.parse(b.subarray(20, 20 + jsonLen)), bin = b.subarray(28 + jsonLen);
   const accessor = i => {
     const a = gltf.accessors[i], v = gltf.bufferViews[a.bufferView], n = { SCALAR: 1, VEC3: 3 }[a.type];
-    const [size, read] = { 5121: [1, 'readUInt8'], 5123: [2, 'readUInt16LE'], 5125: [4, 'readUInt32LE'], 5126: [4, 'readFloatLE'] }[a.componentType];
+    // The rebuilt models store positions as normalized shorts (KHR_mesh_quantization); the node's scale undoes it.
+    const [size, read, unit] = { 5120: [1, 'readInt8', 127], 5121: [1, 'readUInt8', 255], 5122: [2, 'readInt16LE', 32767], 5123: [2, 'readUInt16LE', 65535], 5125: [4, 'readUInt32LE', 1], 5126: [4, 'readFloatLE', 1] }[a.componentType];
+    const div = a.normalized ? unit : 1;
     const at = (v.byteOffset ?? 0) + (a.byteOffset ?? 0), stride = v.byteStride ?? size * n, out = [];
-    for (let k = 0; k < a.count; k++) for (let c = 0; c < n; c++) out.push(bin[read](at + k * stride + c * size));
+    for (let k = 0; k < a.count; k++) for (let c = 0; c < n; c++) out.push(bin[read](at + k * stride + c * size) / div);
     return out;
   };
   return { gltf, accessor };
