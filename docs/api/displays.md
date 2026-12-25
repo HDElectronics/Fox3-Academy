@@ -383,7 +383,8 @@ clockwise), `hornetOsbAnchor(n, side)`, `drawHornetLegend(g, th, side, n, text, 
 - **Size the canvas with CSS** (`width: 100%; aspect-ratio: 1` or a bezel with `aspect`). The displays draw into
   the largest centred square; a canvas without a CSS size stays at its 300×150 default (pinned, it will not grow).
 - Text stops shrinking at 9 px. Below `FULL_LEGENDS_PX` (260 px) the MFD pages leave out the legends the trainer does not
-  model.
+  model, and altitudes beside contacts are spaced by `drawContactLabels` (`radar/common.ts`): the locked or primary
+  target keeps its place, a neighbour moves to the other side of its contact or waits for room.
 - Radar formats and scopes look best square; the SPO-15 panel too. DlzBar and MissileTimeline are strips.
 - Blinking (coast, launch, SHOOT, 2 Hz lock mark) uses real time, so it continues while the sim is paused.
 - Tentative tracks (`firm: false`) are drawn as raw hits; firm tracks get sticks / vectors.

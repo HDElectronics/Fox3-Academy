@@ -1,4 +1,4 @@
-/** [OWNER: displays] Pushbutton legends of the radar pages. */
+/** [OWNER: displays] Pushbutton legends of the radar pages, and numbers beside contacts that never print over each other. */
 import { describe, expect, it } from 'vitest';
 import type { FighterId } from '../../../data/types';
 import type { RadarPicture } from '../../../sim/types';
@@ -6,10 +6,15 @@ import type { Theme } from '../../theme';
 import { MissileClock } from '../glyphs';
 import { hornetOsbAnchor, type Osb } from '../hornet/ddi';
 import type { Gfx } from '../surface';
-import type { FrameCtx } from './common';
+import { drawContactLabels, type ContactLabel, type FrameCtx, type PicTrack } from './common';
 import { drawMfd, hornetLegends } from './mfd';
 
 const D = Math.PI / 180;
+const track = (patch: Partial<PicTrack> = {}): PicTrack => ({
+  targetId: 'c1', label: 'T1', az: 0, range: 74000, alt: 9000, relHeading: Math.PI, speed: 270, aspectDeg: 0,
+  closure: 500, firm: true, coasting: false, designation: null, designationIndex: -1, locked: false, friendly: false,
+  missiles: [], ...patch,
+});
 const picture = (aircraftType: FighterId, patch: Partial<RadarPicture> = {}): RadarPicture => ({
   t: 3, ownerId: 'own', aircraftType, units: 'imperial', ownHeading: 0,
   mode: 'rws', modeLabel: 'RWS', rangeScale: 148160, gimbalAz: 70 * D,
@@ -73,5 +78,35 @@ describe('Hornet radar page legends (ED F/A-18C guide figs. 82, 83 and the TWS f
     for (const s of ['RWS', '4B 1', '140°']) { expect(small).toContain(s); expect(large).toContain(s); }
     for (const s of ['SIL', 'ERASE', 'DATA', 'CHAN']) { expect(small).not.toContain(s); expect(large).toContain(s); }
     expect(render('jf17', 188).map(x => x.s)).not.toContain('SMS');
+  });
+});
+
+describe('numbers beside contacts', () => {
+  const overlaps = (t: { s: string; x: number; y: number }[], px: number) =>
+    t.some((a, i) => t.slice(i + 1).some(b => Math.abs(a.x - b.x) < ((a.s.length + b.s.length) / 2) * px * 0.65 && Math.abs(a.y - b.y) < px * 0.9));
+  const label = (text: string, x: number, prio: number): ContactLabel => ({ text, x, y: 95, cy: 100, prio, color: '#fff' });
+
+  it('moves a second number to the other side of its contact and drops a third', () => {
+    const { g, texts } = recorder(1.88);
+    drawContactLabels({ g }, [label('33', 104, 1), label('31', 100, 3), label('36', 96, 2)], 2.4);
+    expect(texts.map(t => t.s)).toEqual(['31', '36']);
+    expect(texts[0].y).toBe(95);
+    expect(texts[1].y).toBe(105);
+  });
+  it('keeps the four altitudes of a wall readable in the 188 px lesson screen', () => {
+    const tracks = [-9, -3, 3, 9].map((az, i) => track({ targetId: `c${i}`, az: az * D, alt: 9000 + i * 600, designation: i === 1 ? 'primary' : null, designationIndex: i === 1 ? 0 : -1 }));
+    for (const jet of ['f16c', 'jf17'] as const) {
+      const alts = render(jet, 188, { mode: 'tws', tracks }).filter(t => ['30', '31', '33', '35'].includes(t.s));
+      expect(alts.length).toBeGreaterThanOrEqual(2);
+      expect(alts.map(t => t.s)).toContain('31'); // the primary (9600 m) always keeps its number
+      expect(overlaps(alts, 9)).toBe(false);
+    }
+  });
+  it('replaces the cursor scan heights with the contact numbers when the cursor is on a contact', () => {
+    const t = track({ designation: 'primary', designationIndex: 0 });
+    const on = render('fa18c', 400, { mode: 'tws', tracks: [t], cursor: { az: t.az, range: t.range } }).map(x => x.s);
+    const away = render('fa18c', 400, { mode: 'tws', tracks: [t] }).map(x => x.s);
+    for (const s of ['49', '10']) { expect(away).toContain(s); expect(on).not.toContain(s); }
+    expect(on).toContain('30');
   });
 });
