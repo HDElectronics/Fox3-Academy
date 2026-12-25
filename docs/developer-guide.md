@@ -176,7 +176,7 @@ Cloudflare Pages; see [deployment](deployment.md).
   visit downloads only the shell and the opened page. Serve the whole folder from a normal static host;
   hashed chunk names can be cached long-term, `index.html` should not be. Inspect it with
   `npm run preview:web`. If a chunk fails to load (offline, or a redeploy removed an old chunk), the page
-  shows Retry and Reload app actions. Deployment accounts and personal URLs are not part of the source repository.
+  shows a Retry button that reloads the page in place once the site answers. Deployment accounts and personal URLs are not part of the source repository.
 
 ## Extending
 

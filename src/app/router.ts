@@ -118,12 +118,27 @@ export class Router {
 
   private showError(route: RouteDef, message: string) {
     this.outlet.dataset.page = route.path;
-    this.outlet.replaceChildren(h('div', { class: 'page-error', role: 'alert' },
-      h('p', null, message),
-      h('div', { class: 'page-error__actions' },
-        h('button', { type: 'button', class: 'ui-btn ui-btn--primary', onclick: () => this.resolve(true) }, 'Retry'),
-        h('button', { type: 'button', class: 'ui-btn', onclick: () => location.reload() }, 'Reload app'))));
+    const text = h('p', null, message);
+    const retry = h('button', { type: 'button', class: 'ui-btn ui-btn--primary', onclick: async () => {
+      retry.disabled = true;
+      if (!(await reloadApp())) text.textContent = 'Still no connection. ' + message;
+      retry.disabled = false;
+    } }, 'Retry');
+    this.outlet.replaceChildren(h('div', { class: 'page-error', role: 'alert' }, text, h('div', { class: 'page-error__actions' }, retry)));
   }
+}
+
+/**
+ * A page file that failed once stays failed until the document reloads (Chromium does not ask for it again), so trying
+ * again means reloading: the address and the saved progress bring the pilot back to the same page. Only once the site
+ * answers, or the browser's own offline page would take the app's place. False when it does not answer.
+ */
+async function reloadApp(): Promise<boolean> {
+  if (location.protocol.startsWith('http')) {
+    try { await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }); } catch { return false; }
+  }
+  location.reload();
+  return true;
 }
 
 /** Focus that was lost with the old page goes to the new page's title, so it is read out and Tab goes on from there. */
