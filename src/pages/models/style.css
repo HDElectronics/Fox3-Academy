@@ -1,5 +1,5 @@
 /* 3D models page (#/models). Tokens only. The 3D view is a review stage: the page ground, a phosphor scale grid. */
-.mdl-lab { --lab-console-w: clamp(320px, 27vw, 400px); }
+.mdl-lab { --lab-console-w: clamp(20rem, 27vw, 25rem); }
 .mdl-lab .ui-lab__view { background: var(--ground); }
 .mdl-viewport .r3-stage { background: var(--ground); }
 .mdl-viewport .r3-canvas { cursor: grab; }

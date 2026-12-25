@@ -53,6 +53,29 @@ describe('saved state across the Fox3 Academy rename', () => {
   });
 });
 
+describe('has the pilot picked a jet?', () => {
+  it('not on a first visit; yes once one is picked, the default one included', () => {
+    const storage = install();
+    const app = new AppStore();
+    expect(app.chosen).toBe(false);
+    app.setUnits('imperial');
+    expect(app.chosen).toBe(false);
+    const events: string[] = [];
+    app.subscribe((_, what) => events.push(what));
+    app.setAircraft('su27');
+    expect(app.chosen).toBe(true);
+    expect(events).toEqual(['aircraft']);
+    expect(storage.read(KEY).aircraft).toBe('su27');
+    expect(new AppStore().chosen).toBe(true);
+  });
+  it('yes for anybody with saved progress or a saved jet', () => {
+    install({ [KEY]: JSON.stringify({ progress: { 'tws:su27:done': true } }) });
+    expect(new AppStore().chosen).toBe(true);
+    install({ [LEGACY_KEY]: JSON.stringify({ aircraft: 'f15c' }) });
+    expect(new AppStore().chosen).toBe(true);
+  });
+});
+
 describe('two tabs on one storage', () => {
   it('keeps the lessons, jet and units each tab saved', () => {
     const storage = install();

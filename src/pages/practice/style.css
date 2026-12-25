@@ -1,19 +1,19 @@
 /* Practice hub. Same measure and header as the Reference page (.ui-doc): 1180 px, title in the display face. */
-.practice-hub { width: 100%; max-width: 1180px; margin: 0 auto; padding: var(--gap-5) 16px 64px; display: grid; gap: 28px; }
+.practice-hub { width: 100%; max-width: 73.75rem; margin: 0 auto; padding: var(--gap-5) 1rem 4rem; display: grid; gap: 1.75rem; }
 .practice-intro .ui-pagehead__title { font-size: var(--fs-xxl); line-height: 1.05; }
 .practice-card__kind, .practice-card__open { font-family: var(--font-mono); font-size: var(--fs-s); }
-.practice-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.practice-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .practice-grid > li { display: flex; min-width: 0; }
-.practice-card { width: 100%; display: grid; gap: 10px; align-content: start; padding: 24px; border: 1px solid var(--panel-line); border-radius: var(--r-2); background: var(--panel); color: var(--panel-ink); text-decoration: none; }
+.practice-card { width: 100%; display: grid; gap: 0.625rem; align-content: start; padding: 1.5rem; border: 1px solid var(--panel-line); border-radius: var(--r-2); background: var(--panel); color: var(--panel-ink); text-decoration: none; }
 .practice-card__kind { color: var(--panel-muted); text-transform: uppercase; letter-spacing: .08em; }
 .practice-card h2 { font-size: var(--fs-xl); }
 .practice-card p { margin: 0; max-width: 58ch; }
-.practice-card__open { color: var(--btn-on); margin-top: 12px; }
+.practice-card__open { color: var(--btn-on); margin-top: 0.75rem; }
 :root[data-cockpit="ru"] .practice-card__open { color: var(--panel-ink); text-decoration: underline; text-underline-offset: 3px; }
 .practice-card:hover { border-color: var(--btn-on); }
 .practice-note { margin: 0; font-size: var(--fs-s); color: var(--ground-muted); max-width: 86ch; }
 @media (max-width: 620px) {
-  .practice-hub { gap: 24px; }
+  .practice-hub { gap: 1.5rem; }
   .practice-grid { grid-template-columns: minmax(0, 1fr); }
-  .practice-card { padding: 20px; }
+  .practice-card { padding: 1.25rem; }
 }

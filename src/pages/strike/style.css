@@ -1,5 +1,5 @@
 /* [OWNER: page-strike] Shkval & Vikhr page. Tokens only. */
-.strk-lab { --lab-console-w: clamp(320px, 27vw, 392px); }
+.strk-lab { --lab-console-w: clamp(20rem, 27vw, 24.5rem); }
 .strk-viewport { background: var(--sky-top); }
 .strk-canvas { display: block; width: 100%; height: 100%; }
 .strk-tv canvas { cursor: crosshair; }
@@ -9,10 +9,10 @@
 }
 
 /* strip (the kit keeps each display at its aspect: a bezel grows no wider than its glass on desktop) */
-.ui-lab__strip > .ui-bezel.strk-tv { flex: 1.4 1 300px; }
-.ui-lab__strip > .ui-bezel.strk-hud { flex: 0.9 1 200px; }
-.ui-lab__strip > .ui-bezel.strk-rwr { flex: 0.7 1 160px; }
-.ui-lab__strip > .strk-ro { flex: 1 1 200px; min-width: 190px; max-width: 300px; gap: 4px; }
+.ui-lab__strip > .ui-bezel.strk-tv { flex: 1.4 1 18.75rem; }
+.ui-lab__strip > .ui-bezel.strk-hud { flex: 0.9 1 12.5rem; }
+.ui-lab__strip > .ui-bezel.strk-rwr { flex: 0.7 1 10rem; }
+.ui-lab__strip > .strk-ro { flex: 1 1 12.5rem; min-width: 11.875rem; max-width: 18.75rem; gap: 0.25rem; }
 .strk-ro .ui-readout__label { white-space: normal; overflow: visible; flex-shrink: 0; }
 .strk-ro .ui-readout__value {
   font-size: var(--fs-s); min-width: 0; white-space: normal; overflow-wrap: anywhere; text-align: right;

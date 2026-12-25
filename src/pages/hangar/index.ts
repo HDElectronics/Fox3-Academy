@@ -4,26 +4,30 @@
  * src/app/lessonPath.ts). Below, in titled sections (about.ts, loaded once the path is on screen): the 3D scan-volume
  * hero with the BVR data page, what the jet can and cannot do, its missiles, and what this app simplifies. Attack jets
  * get the path, then their own notes. This file must not import three.js (firstLoad.test.ts).
+ * On a first visit, and from the Change jet link (?pick=1), the jet picker takes the page's place (jetPicker.ts).
  * Query params: ?ac=<AircraftId> selects a jet once (then is removed from the URL);
  * ?shot=lessons|about|band|weapons|notes scrolls to a section (for screenshots).
  */
 import './style.css';
 import type { Page, PageContext, PageFactory } from '../../app/page';
 import { nextText } from '../../app/lessonPath';
+import { pickingJet } from '../../app/navigation';
 import { notSavingNote } from '../../app/notSaving';
 import { AIRCRAFT } from '../../data';
 import type { AircraftId, AircraftSpec, JetSpec } from '../../data/types';
 import { cleanup, cx, h, kbd } from '../../ui';
-import { continuePath, pathProgress, type PathProgress } from '../progress/model';
+import { continuePath, jetProgress, pathProgress, type PathProgress } from '../progress/model';
 import { aboutHeading, notesSection } from './notes';
 import { fighterSpecOf, pathSection } from './pathCards';
 import { REFERENCE_TITLE, headlineBind, moduleLabel, referenceLine, type ProgressReader } from './facts';
 
 const factory: PageFactory = (): Page => {
   const bag = cleanup();
+  let alive = true;
+  bag.add(() => { alive = false; });
 
   return {
-    mount(ctx: PageContext) {
+    mount(ctx: PageContext): void | Promise<void> {
       // ?ac=<id>: select that jet once. Strip it first so later top-bar changes are not undone on remount.
       const want = ctx.params.get('ac');
       if (want !== null) {
@@ -32,6 +36,9 @@ const factory: PageFactory = (): Page => {
           ctx.app.setAircraft(want as AircraftId);   // the router remounts this page with the new jet
           return;
         }
+      }
+      if (pickingJet({ path: 'hangar' }, ctx.params, ctx.app.chosen)) {
+        return import('./jetPicker').then(m => { if (alive) ctx.root.replaceChildren(m.jetPicker(ctx.app.chosen ? ctx.app.jet : null, id => pickJet(ctx, id))); });
       }
       const jet = ctx.app.jetSpec;
       const units = ctx.app.units;
@@ -43,7 +50,7 @@ const factory: PageFactory = (): Page => {
       // The two parts that show progress; rebuilt when another tab finishes a lesson.
       const pathParts = () => {
         const path = pathProgress(jet.id, get);
-        return [headSection(jet, path), pathSection(path, fighter, units, get, lead, referenceCard(jet, get))];
+        return [headSection(jet, path, jetProgress(jet.id, get)), pathSection(path, fighter, units, get, lead, referenceCard(jet, get))];
       };
       let parts = pathParts();
       const root = h('div', { class: 'hg', id: 'hangar' }, ctx.app.saving ? null : notSavingNote(), parts);
@@ -59,14 +66,11 @@ const factory: PageFactory = (): Page => {
         const shot = ctx.params.get('shot');
         const target = shot ? root.querySelector<HTMLElement>(`#hg-${CSS.escape(shot)}`) : null;
         if (target) target.scrollIntoView({ block: 'start' });
-        return !!target;
       };
       if (fighter) {
         // Radar facts, 3D view and missiles sit below the first screen and need three.js: the path does not wait for them.
         const about = aboutPlaceholder(fighter);
         root.append(about);
-        let alive = true;
-        bag.add(() => { alive = false; });
         import('./about').then(m => {
           if (!alive) return;
           const more = m.fighterAbout(fighter, units, path => ctx.navigate(path));
@@ -91,8 +95,15 @@ export default factory;
 
 // ============================================================================================ sections
 
+/** A tile of the jet picker. The pick drops ?pick=1 from this history entry, so Back does not return to the picker. */
+function pickJet(ctx: PageContext, id: AircraftId) {
+  replaceHashParams(p => p.delete('pick'));
+  if (id === ctx.app.jet && ctx.app.chosen) ctx.navigate('learn', { replace: true });
+  else ctx.app.setAircraft(id);
+}
+
 /** Who the jet is, how far the pilot is, and the one action that comes next. */
-function headSection(spec: JetSpec, p: PathProgress): HTMLElement {
+function headSection(spec: JetSpec, p: PathProgress, goals: { completed: number; total: number }): HTMLElement {
   const st = p.status;
   const nextStep = st.next.index !== null ? p.steps[st.next.index]! : null;
   const hint = nextStep
@@ -107,9 +118,9 @@ function headSection(spec: JetSpec, p: PathProgress): HTMLElement {
         h('span', null, spec.developer),
         h('span', { class: 'hg-badges__sep', 'aria-hidden': 'true' }, '·'),
         h('span', { class: 'hg-badges__cockpit' }, spec.cockpit === 'ru' ? 'Soviet-style cockpit' : 'Western cockpit')),
-      h('h1', { class: 'hg-name' }, spec.name),
+      h('div', { class: 'hg-jet' }, h('h1', { class: 'hg-name' }, spec.name), h('a', { class: 'hg-change', href: '#/learn?pick=1' }, 'Change jet')),
       h('p', { class: 'hg-meter' }, lamps,
-        h('span', { class: 'hg-meter__text' }, `${st.doneCount} of ${st.total} lessons done`),
+        h('span', { class: 'hg-meter__text' }, `${st.doneCount} of ${st.total} lessons, ${goals.completed} of ${goals.total} goals`),
         h('a', { class: 'hg-meter__log', href: '#/progress' }, 'Flight log, all jets'))),
     h('div', { class: 'hg-head__cta' },
       h('a', { class: 'ui-btn ui-btn--primary ui-btn--l hg-next', href: '#/' + continuePath(p), id: 'hg-next' },

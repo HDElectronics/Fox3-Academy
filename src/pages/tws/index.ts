@@ -168,7 +168,7 @@ function mountTws(ctx: PageContext, bag: ReturnType<typeof cleanup>): void {
     cardGrid);
 
   const rwrCv = h('canvas', { class: 'tws-rwr-cv', 'aria-label': 'The selected bandit\'s RWR, showing only your radar and missiles' });
-  const rwrBezel = screenBezel({ id: 'tws-hisrwr', label: 'His RWR', aspect: '1', content: rwrCv, status: '' });
+  const rwrBezel = screenBezel({ id: 'tws-hisrwr', label: 'His RWR', aspect: '1', content: rwrCv, status: '', enlarge: false });
 
   // ------------------------------------------------------------------ console
   const coach = coachBox({ id: 'tws-coach' });

@@ -2,9 +2,11 @@
 
 The **Flight log** (`#/progress`, linked from the Learn home) reads the existing browser-local results for every
 jet. It sits under Learn in the top bar but not on the Learn row, which is the lesson path. The route accepts
-fighter and attack aircraft; selecting the Su-25T never redirects it to a fighter gate. The jets keep
-one order and the selected one is marked. Each card links to its first incomplete goal and lists every available goal, grouped and numbered by
-lesson-path step, with an explicit Complete / Incomplete state. Completed goals remain available for practice.
+fighter and attack aircraft; selecting the Su-25T never redirects it to a fighter gate. The whole fleet comes first,
+one row per jet in a fixed order with the selected one marked: a lamp per lesson, lessons and goals done, best scores
+and the first incomplete goal. Under it the selected jet lists every goal, grouped and numbered by lesson-path step,
+with an explicit Done / To do state. Completed goals remain available for practice. The Learn home names the same goals
+on its cards (`goalName`), so any lesson is one click from there, and counts lessons and goals the same way.
 
 The totals count saved completion goals, not hours, attempts or proficiency. Reference-page visits and
 saved scenario settings do not count. A partial drill run can remain incomplete until that page awards its

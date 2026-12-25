@@ -61,7 +61,7 @@ See `docs/api/sim-physics.md`, "Tuning workflow".
 | Path | What lives there | API doc |
 |---|---|---|
 | `src/app/` | Shell: top bar, jet picker, hash router, `AppStore` (jet, units, progress in localStorage), unit formatting | this file |
-| `src/data/` | Aircraft, radars, missiles, RWRs, bindings, procedures, 108 sources | `docs/api/data.md` |
+| `src/data/` | Aircraft, radars, missiles, RWRs, bindings, procedures, 136 sources | `docs/api/data.md` |
 | `src/sim/` | `World` (fixed 60 Hz loop), flight, radar, RWR, launch rules, missile model, DLZ tables, AI, scenarios, ground units, Shkval, A-G weapons | `docs/api/sim-*.md` |
 | `src/render/` | three.js kit: `Stage`, sky and ground, procedural jets, `WorldView`, `RadarVolume`, `CameraRig`, `ReplayView` | `docs/api/render.md` |
 | `src/ui/` | Controls, panels, layouts, `bindKeys` | `docs/api/ui-kit.md` |

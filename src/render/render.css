@@ -51,7 +51,7 @@
   background: color-mix(in srgb, var(--screen) 58%, transparent);
   color: var(--tag-color, var(--friendly));
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 0.6875rem;
   line-height: 1.25;
   white-space: nowrap;
   text-shadow: 0 0 6px color-mix(in srgb, var(--tag-color, var(--friendly)) 45%, transparent);
@@ -64,7 +64,7 @@
 .r3-tag-body .r3-sub {
   display: block;
   color: color-mix(in srgb, var(--tag-color, var(--friendly)) 55%, var(--missile));
-  font-size: 10.5px;
+  font-size: 0.65625rem;
 }
 .r3-tag-body .r3-flag {
   margin-left: 6px;
@@ -78,7 +78,7 @@
   bottom: auto;
   top: 4px;
   padding: 1px 5px 1px 4px;
-  font-size: 10px;
+  font-size: 0.625rem;
   border-left-width: 1px;
   background: color-mix(in srgb, var(--screen) 40%, transparent);
 }
@@ -96,7 +96,7 @@
   border-left: 0;
   background: none;
   padding: 0;
-  font-size: 10px;
+  font-size: 0.625rem;
   text-shadow: 0 0 4px var(--screen), 0 0 8px color-mix(in srgb, var(--tag-color) 60%, transparent);
 }
 .r3-tag[data-dead="true"] .r3-tag-body { color: var(--warning); border-left-color: var(--warning); }
@@ -126,7 +126,7 @@
   left: 6px;
   top: -7px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 0.625rem;
   line-height: 1.2;
   white-space: nowrap;
   color: var(--note-color, var(--sym));
@@ -142,6 +142,6 @@
   text-shadow: none;
 }
 .r3-tag[data-kind="site"] .r3-tag-body {
-  font-size: 10px;
+  font-size: 0.625rem;
   background: color-mix(in srgb, var(--screen) 45%, transparent);
 }
