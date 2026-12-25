@@ -316,7 +316,8 @@ export function debrief(id: LessonId, m: MergeMetrics, c: DebriefContext): Debri
           : m.irMissWhy === 'kinematic' || m.irMissWhy === 'timeout' ? 'it ran out of energy before it reached him' : 'it lost him';
         coaching.push(`${m.irMissM !== null && m.irMissM < 1000 ? `It passed ${dist(m.irMissM)} from him` : 'It missed'}: ${why}. Shoot closer, or from nearer his tail.`);
       }
-      if (m.irFlared > 0) coaching.push('His flares decoyed it. Shoot closer, from nearer his tail, or when he is slow to flare; follow up with a second shot.');
+      if (m.irFlared > 0) coaching.push(m.irHits > 0 ? 'His flares took one shot, the other hit. Keep a second missile ready for the follow-up.'
+        : 'His flares decoyed it. Shoot closer, from nearer his tail, or when he is slow to flare; follow up with a second shot.');
       coaching.push(c.fc3 ? 'IRST and Fi0 shots give him no RWR warning. His only cue is the missile: shoot from his blind side.' : 'The IR missile gives no RWR launch warning, but your radar lock shows on his RWR.');
       break;
     }
