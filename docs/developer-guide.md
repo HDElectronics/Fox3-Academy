@@ -11,8 +11,9 @@ npm run dev        # http://localhost:5173
 npm run check      # typecheck + tests + both production builds
 ```
 
-Requirements: Node 20+ (built with Node 24), a browser with WebGL. For screenshots, Google Chrome at the default
-macOS path and either ImageMagick or Python 3 with Pillow (used by `scripts/shot.sh` to crop phone widths).
+Requirements: Node 20+ (built with Node 24), a browser with WebGL. For screenshots, Google Chrome or
+Chromium (found on macOS and Linux; `CHROME=/path/to/chrome` names another) and either ImageMagick or Python 3 with
+Pillow (used by `scripts/shot.sh` to crop phone widths).
 
 ## Parallel work with Worktrunk
 
