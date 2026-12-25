@@ -1,45 +1,21 @@
 /**
  * [OWNER: page-harm displays] HarmDdi: the F/A-18C stores page and HARM format on a DDI, drawn from a FormatView
- * (types.ts). Facts: docs/research/fa18c-harm.md (S1 = ED F/A-18C guide, figs. 202, 203, 210, 212, 214). DCS numbers
- * the DDI pushbuttons with the left column 1 (bottom) to 5 (top), the top row 6-10 left to right, the right column
- * 11 (top) to 15 (bottom) and the bottom row 16 (right) to 20 (left). Side legends are stacked vertical letters,
- * top and bottom legends horizontal.
+ * (types.ts). Facts: docs/research/fa18c-harm.md (S1 = ED F/A-18C guide, figs. 202, 203, 210, 212, 214). Pushbutton
+ * numbering and legend drawing are shared by every Hornet page: src/ui/displays/hornet/ddi.ts.
  *
  * Positions on the glass (legend spacing, the weapon block, the TOO scale, the PB timer block, the CLASS centre
  * text, the SCAN list and the stores wingform) are the trainer's layout in percent of the page, not measured art.
  * The hint ring and the bright/dim classes on the CLASS page are trainer aids, not in DCS.
  */
 import { MfcdPage } from '../../ui/displays/a10c/mfcd';
-import { nowS, type Align, type Gfx } from '../../ui/displays/surface';
+import { ALL_OSB, decorate, drawHornetLegend, drawHornetOsbTicks, hornetOsbAnchor, lineText, stackedText } from '../../ui/displays/hornet/ddi';
+import { nowS, type Gfx } from '../../ui/displays/surface';
 import type { Theme } from '../../ui/theme';
 import { CLASS_OSB, type FormatView, type HarmClass, type HarmMode, type Osb } from './types';
 
-export type OsbSide = 'left' | 'top' | 'right' | 'bottom';
-export interface OsbAnchor { x: number; y: number; side: OsbSide; align: Align }
-
-/** Legend centres along an edge, in % of the page side, for the five buttons of that edge (trainer layout). */
-const ALONG = [20, 35, 50, 65, 80];
-/** Inset of the legend anchor from the page edge (% of the side). */
-const INSET_SIDE = 3;
-const INSET_TB = 4.5;
 /** Picking: a band this deep (% of the side) along each edge, and how far along the edge a press may miss. */
 const PICK_BAND = 12;
 const PICK_ALONG = 9;
-
-/**
- * Where the legend of pushbutton `n` sits on a square page of side `s` (px), using the DCS Hornet numbering.
- * Left / right anchors are at the inner edge of the legend (align left / right); top / bottom at its centre.
- */
-export function hornetOsbAnchor(n: Osb, s: number): OsbAnchor {
-  if (!Number.isInteger(n) || n < 1 || n > 20) throw new RangeError(`OSB ${n} does not exist`);
-  const p = (pct: number) => (s * pct) / 100;
-  if (n <= 5) return { x: p(INSET_SIDE), y: p(ALONG[5 - n]), side: 'left', align: 'left' };
-  if (n <= 10) return { x: p(ALONG[n - 6]), y: p(INSET_TB), side: 'top', align: 'center' };
-  if (n <= 15) return { x: p(100 - INSET_SIDE), y: p(ALONG[n - 11]), side: 'right', align: 'right' };
-  return { x: p(ALONG[20 - n]), y: p(100 - INSET_TB), side: 'bottom', align: 'center' };
-}
-
-const ALL_OSB: Osb[] = Array.from({ length: 20 }, (_, i) => (i + 1) as Osb);
 
 /** The pushbutton under page point (x, y) inside the centred square of side `s`, or null away from the edges. */
 export function pickOsb(x: number, y: number, s: number): Osb | null {
@@ -83,80 +59,6 @@ export function reducedMotion(): boolean {
 export function hintAlpha(t = nowS()): number {
   if (reducedMotion()) return 1;
   return 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * Math.PI * 2 * 1.2));
-}
-
-// ------------------------------------------------------------------ shared legend drawing (also used by ew.ts)
-
-export interface LegendOpts {
-  boxed?: boolean;
-  crossed?: boolean;
-  dim?: boolean;
-  /** Font size in u (1 u = 1 % of the page side). */
-  size?: number;
-  /** Force horizontal text on a side button. */
-  horizontal?: boolean;
-}
-export interface Bounds { x0: number; y0: number; x1: number; y1: number }
-
-/** Write `text` stacked as vertical letters, column centred on x, block centred on y. Returns its bounds. */
-export function stackedText(g: Gfx, text: string, x: number, y: number): Bounds {
-  const px = parseFloat(g.ctx.font) || 10;
-  const chars = [...text];
-  const lh = px * 1.02;
-  const top = y - (chars.length * lh) / 2;
-  let w = 0;
-  chars.forEach((ch, i) => {
-    if (ch !== ' ') g.text(ch, x, top + lh * (i + 0.5), 'center', 'middle');
-    w = Math.max(w, g.measure(ch));
-  });
-  return { x0: x - w / 2, y0: top, x1: x + w / 2, y1: top + chars.length * lh };
-}
-
-/** Write horizontal text at (x, y) with the given alignment. Returns its bounds. */
-export function lineText(g: Gfx, text: string, x: number, y: number, align: Align): Bounds {
-  const px = parseFloat(g.ctx.font) || 10;
-  const w = g.measure(text);
-  const x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2;
-  g.text(text, x, y, align, 'middle');
-  return { x0, y0: y - px * 0.55, x1: x0 + w, y1: y + px * 0.55 };
-}
-
-/** Box and / or X over a legend's bounds. */
-export function decorate(g: Gfx, b: Bounds, boxed: boolean, crossed: boolean): void {
-  const p = 0.6 * g.u;
-  if (boxed) g.rect(b.x0 - p, b.y0 - p * 0.5, b.x1 - b.x0 + 2 * p, b.y1 - b.y0 + p);
-  if (crossed) g.segs([b.x0 - p, b.y0 - p * 0.5, b.x1 + p, b.y1 + p * 0.5, b.x0 - p, b.y1 + p * 0.5, b.x1 + p, b.y0 - p * 0.5]);
-}
-
-/** The legend of pushbutton `n`: stacked on the side columns, horizontal on the top and bottom rows. */
-export function drawHornetLegend(g: Gfx, th: Theme, s: number, n: Osb, text: string, o: LegendOpts = {}): Bounds {
-  const a = hornetOsbAnchor(n, s);
-  g.font(o.size ?? 3.2, 700, 8);
-  g.ink(o.dim ? th.symDim : th.sym, 1, 0.3, 1);
-  let b: Bounds;
-  if ((a.side === 'left' || a.side === 'right') && !o.horizontal) {
-    const cw = g.measure('M');
-    const x = a.side === 'left' ? a.x + cw / 2 : a.x - cw / 2;
-    b = stackedText(g, text, x, a.y);
-  } else {
-    b = lineText(g, text, a.x, a.y, a.align);
-  }
-  decorate(g, b, !!o.boxed, !!o.crossed);
-  return b;
-}
-
-/** Faint ticks at the page edge for all 20 pushbuttons. */
-export function drawHornetOsbTicks(g: Gfx, th: Theme, s: number): void {
-  const u = g.u, segs: number[] = [];
-  for (const n of ALL_OSB) {
-    const a = hornetOsbAnchor(n, s);
-    if (a.side === 'top') segs.push(a.x, 0, a.x, 1.2 * u);
-    else if (a.side === 'bottom') segs.push(a.x, s, a.x, s - 1.2 * u);
-    else if (a.side === 'left') segs.push(0, a.y, 1.2 * u, a.y);
-    else segs.push(s, a.y, s - 1.2 * u, a.y);
-  }
-  g.ink(th.symDim, 0, 0.3, 0.8);
-  g.segs(segs);
 }
 
 /** Trainer aid (not in DCS): a pulsing ring at the edge position of pushbutton `n`, in the caution colour. */

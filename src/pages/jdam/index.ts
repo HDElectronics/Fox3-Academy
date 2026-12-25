@@ -8,7 +8,7 @@ import { AtflirSession } from '../atflir/model';
 import { bindKeyboardHold } from '../atflir/hold';
 import { JdamSession, manualHudCue, pressStoresOsb } from './model';
 import { JdamStoresDdi } from './ddi';
-import { hornetOsbAnchor } from '../harm/ddi';
+import { hornetOsbAnchor } from '../../ui/displays/hornet/ddi';
 import type { Osb } from '../harm/types';
 import { JDAM_CAVEATS, JDAM_SOURCE, JDAM_TIMING } from '../../data/fa18cJdam';
 import { JDAM_ORDER, JDAM_LESSONS, jdamKey, jdamLesson } from './lessons';

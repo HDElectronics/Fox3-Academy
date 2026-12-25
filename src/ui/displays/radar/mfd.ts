@@ -1,8 +1,7 @@
 /**
  * [OWNER: displays] Western MFD B-scope: Hornet attack radar (DDI), Viper FCR, JF-17 radar page.
  * Per docs/research/hornet-viper.md and tomcat-thunder-mirage.md:
- *  - Hornet: OSB legends (mode at PB5, RAID PB9, NCTR PB15, bars '4B 1', azimuth '140', range with
- *    arrows), B-sweep line, elevation caret, HAFU trackfiles (bracket unknown / caret hostile /
+ *  - Hornet: legends at their DCS pushbuttons (HORNET_LEGENDS, ED guide pp. 162 and 174), framed picture, B-sweep line, elevation caret, HAFU trackfiles (bracket unknown / caret hostile /
  *    hemisphere friendly, rank inside, star = L&S, diamond = DT2, Mach left / altitude right of the
  *    L&S), DLZ RMAX/RNE/RMIN with Vc caret, SHOOT (steady in RMAX, flashing in RNE), fly-out pyramid
  *    with seconds to active then 'A', HUD-style 'xx ACT' -> 'xx TTG'.
@@ -19,8 +18,10 @@
  */
 import { D2R, R2D } from '../../../sim/math';
 import { mach } from '../../../sim/atmosphere';
+import type { RadarPicture } from '../../../sim/types';
 import { blinkOn } from '../surface';
 import { brick, caretRight, diamond, stick, star, triUp, xMark } from '../glyphs';
+import { drawHornetLegend, drawHornetOsbTicks, hornetOsbAnchor, type LegendOpts, type Osb as Pb } from '../hornet/ddi';
 import {
   aspectSide, aspectTens, bscopeToScreen, fmtAltK, fmtClosure, fmtRangeShort, fmtScale, hornetWeapon, mfdFamily, rangeUnit,
   screenToBscope, secs, speedVal, viperAzLegend, viperWeapon, type MfdFamily, type Rect,
@@ -32,7 +33,14 @@ import {
 
 const OSB_POS = [20, 35, 50, 65, 80];
 
-interface Osb { label: string; boxed?: boolean; crossed?: boolean; arrow?: 'up' | 'down' }
+/**
+ * Below this side (CSS px) a legend can no longer shrink with the page (text stops at about 9 px), so the ones the
+ * trainer does not model are left out instead of printing over the picture.
+ */
+export const FULL_LEGENDS_PX = 260;
+
+/** `off`: printed as in the jet but not modelled here (dropped on a small screen). */
+interface Osb { label: string; boxed?: boolean; crossed?: boolean; off?: boolean }
 
 export function drawMfd(f: FrameCtx): Mapping {
   const { g, th, pic, u } = f;
@@ -253,41 +261,81 @@ function weight(t: PicTrack): number {
 
 // ------------------------------------------------------------------ OSB legends
 
-function osbLayout(f: FrameCtx, fam: MfdFamily): { top: Osb[]; left: Osb[]; right: Osb[]; bottom: Osb[]; rangeSide: 'left' | 'right' } {
+export interface HornetLegend extends LegendOpts { pb: Pb; text: string }
+
+/**
+ * The Hornet radar page's legends by pushbutton (ED F/A-18C guide figs. 82, 83 and the TWS figure, pp. 162-174).
+ * `faint` = printed as in DCS but not modelled here. In STT DCS prints the way back (RWS) at PB5; the trainer prints STT.
+ */
+export function hornetLegends(pic: RadarPicture): HornetLegend[] {
+  const tws = pic.mode === 'tws', stt = pic.mode === 'stt';
+  const off = (pb: Pb, text: string, o: LegendOpts = {}): HornetLegend => ({ pb, text, faint: true, ...o });
+  return [
+    { pb: 5, text: pic.modeLabel || pic.mode.toUpperCase(), horizontal: true },
+    { pb: 6, text: `${pic.scan.bars}B ${pic.scan.bar + 1}` },
+    ...(stt ? [] : [{ pb: 19 as Pb, text: `${Math.round(pic.scan.azHalf * 2 * R2D)}°` }]),
+    off(1, 'INTL', { horizontal: true }),
+    ...(stt ? [] : [off(7, 'SIL')]),
+    off(8, tws ? 'HITS' : 'ERASE'),
+    ...(tws ? [off(9, 'RAID'), off(13, 'MAN', { boxed: true, horizontal: true })] : stt ? [] : [off(13, 'SET')]),
+    off(14, 'RSET'),
+    off(15, 'NCTR', { boxed: true }),
+    off(16, 'DATA'),
+    ...(tws ? [] : [off(17, 'CHAN')]),
+    off(20, tws ? 'EXP' : 'MODE'),
+  ];
+}
+
+function drawHornetLegends(f: FrameCtx): void {
+  const { g, th, u, pic, S } = f;
+  g.ctx.save();
+  g.ctx.translate(f.ox, f.oy);
+  drawHornetOsbTicks(g, th, S);
+  for (const l of hornetLegends(pic)) if (!l.faint || S >= FULL_LEGENDS_PX) drawHornetLegend(g, th, S, l.pb, l.text, { size: 2.6, ...l });
+  // TDC priority diamond with a dot, the range number under it, and the range arrows at PB11 / 12 (none in STT).
+  const x = 93.6 * u;
+  g.ink(th.sym, 0.7, 0.24);
+  diamond(g, x, 8 * u, 1.4 * u);
+  g.circle(x, 8 * u, 0.3 * u, true);
+  g.font(3, 700);
+  g.text(fmtScale(pic.rangeScale, f.units), x, 13.4 * u, 'center');
+  if (pic.mode !== 'stt') {
+    for (const [pb, d] of [[11, -1], [12, 1]] as const) {
+      const y = hornetOsbAnchor(pb, S).y, h = 2 * u, a = 0.9 * u;
+      g.segs([x, y - h, x, y + h, x, y + d * h, x - a, y + d * (h - a), x, y + d * h, x + a, y + d * (h - a)]);
+    }
+  }
+  g.ctx.restore();
+  g.reset();
+}
+
+function osbLayout(f: FrameCtx, fam: Exclude<MfdFamily, 'hornet'>): { top: Osb[]; left: Osb[]; right: Osb[]; bottom: Osb[]; rangeSide: 'left' | 'right' } {
   const { pic } = f;
   const mode = pic.modeLabel || pic.mode.toUpperCase();
-  const azTot = String(Math.round((pic.scan.azHalf * 2 * 180) / Math.PI));
   const bars = `${pic.scan.bars}B`;
   const e: Osb = { label: '' };
-  if (fam === 'hornet') {
-    return {
-      top: [{ label: 'SIL' }, { label: 'DATA' }, e, { label: 'RAID' }, e],
-      left: [e, e, e, e, { label: mode, boxed: false }],
-      right: [e, e, e, e, { label: 'NCTR' }],
-      bottom: [{ label: `${bars} ${pic.scan.bar + 1}` }, { label: azTot }, { label: 'MENU' }, { label: 'SET' }, { label: 'RSET' }],
-      rangeSide: 'right',
-    };
-  }
   if (fam === 'viper') {
     return {
-      top: [{ label: 'CRM' }, { label: mode }, { label: 'NORM' }, { label: 'OVRD' }, { label: 'CNTL' }],
+      top: [{ label: 'CRM' }, { label: mode }, { label: 'NORM', off: true }, { label: 'OVRD', off: true }, { label: 'CNTL', off: true }],
       left: [e, e, { label: viperAzLegend(pic.scan.azHalf) }, { label: bars }, e],
       right: [e, e, e, e, e],
-      bottom: [{ label: 'SWAP' }, { label: 'FCR', boxed: true }, { label: 'TEST' }, { label: 'SMS' }, { label: 'DCLT' }],
+      bottom: [{ label: 'SWAP', off: true }, { label: 'FCR', boxed: true, off: true }, { label: 'TEST', off: true }, { label: 'SMS', off: true }, { label: 'DCLT', off: true }],
       rangeSide: 'left',
     };
   }
   return {
-    top: [{ label: mode }, { label: 'STBY', crossed: true }, e, { label: 'IFF' }, { label: 'CNTL' }],
+    top: [{ label: mode }, { label: 'STBY', crossed: true, off: true }, e, { label: 'IFF', off: true }, { label: 'CNTL', off: true }],
     left: [e, e, { label: `±${Math.round((pic.scan.azHalf * 180) / Math.PI)}` }, { label: bars }, e],
     right: [e, e, e, e, e],
-    bottom: [{ label: 'HSD' }, { label: 'SMS' }, { label: 'RDR', boxed: true }, e, { label: 'DCLT' }],
+    bottom: [{ label: 'HSD', off: true }, { label: 'SMS', off: true }, { label: 'RDR', boxed: true, off: true }, e, { label: 'DCLT', off: true }],
     rangeSide: 'right',
   };
 }
 
 function drawOsbs(f: FrameCtx, fam: MfdFamily): void {
+  if (fam === 'hornet') { drawHornetLegends(f); return; }
   const { g, th, u, pic } = f;
+  const full = f.S >= FULL_LEGENDS_PX;
   const L = osbLayout(f, fam);
   // Button stubs on the glass edge (where the physical push-buttons sit).
   g.ink(th.screenLine, 0, 0.3, 1);
@@ -300,7 +348,7 @@ function drawOsbs(f: FrameCtx, fam: MfdFamily): void {
   g.ink(th.sym, 0.6, 0.22);
   g.font(2.7);
   const put = (o: Osb, x: number, y: number, align: 'left' | 'center' | 'right') => {
-    if (!o.label) return;
+    if (!o.label || (o.off && !full)) return;
     g.boxText(o.label, x, y, align, 0.5, !!o.boxed);
     if (o.crossed) { const w = g.measure(o.label); const x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2; g.line(x0 - 0.3 * u, y + 0.9 * u, x0 + w + 0.3 * u, y - 0.9 * u); }
   };
@@ -308,27 +356,18 @@ function drawOsbs(f: FrameCtx, fam: MfdFamily): void {
   L.bottom.forEach((o, i) => put(o, X(f, OSB_POS[i]), Y(f, 95.8), 'center'));
   L.left.forEach((o, i) => put(o, X(f, 2.4), Y(f, OSB_POS[i]), 'left'));
   L.right.forEach((o, i) => put(o, X(f, 97.6), Y(f, OSB_POS[i]), 'right'));
-  // Range scale with up/down arrows (removed in STT on the Hornet).
-  if (!(fam === 'hornet' && pic.mode === 'stt')) {
-    const left = L.rangeSide === 'left';
-    const x = left ? X(f, 4.6) : X(f, 95.4);
-    g.ink(th.sym, 0.7, 0.24);
-    triUp(g, x, Y(f, 18.6), 1.8 * u, false);
-    g.poly([x, Y(f, 36.6), x + 1.1 * u, Y(f, 34.4), x - 1.1 * u, Y(f, 34.4)], true, false);
-    g.font(3, 700);
-    g.text(fmtScale(pic.rangeScale, f.units), x, Y(f, 27.5), 'center');
-  }
+  // Range scale with up/down arrows.
+  const x = L.rangeSide === 'left' ? X(f, 4.6) : X(f, 95.4);
+  g.ink(th.sym, 0.7, 0.24);
+  triUp(g, x, Y(f, 18.6), 1.8 * u, false);
+  g.poly([x, Y(f, 36.6), x + 1.1 * u, Y(f, 34.4), x - 1.1 * u, Y(f, 34.4)], true, false);
+  g.font(3, 700);
+  g.text(fmtScale(pic.rangeScale, f.units), x, Y(f, 27.5), 'center');
   if (fam === 'jf17') {
     // SOI asterisk.
     g.ink(th.sym, 0.7, 0.26);
     const ax = X(f, 94), ay = Y(f, 9.5), r = 1.3 * u;
     g.segs([ax - r, ay, ax + r, ay, ax - r * 0.6, ay - r * 0.8, ax + r * 0.6, ay + r * 0.8, ax - r * 0.6, ay + r * 0.8, ax + r * 0.6, ay - r * 0.8]);
-  }
-  if (fam === 'hornet') {
-    // SOI: TDC-assigned diamond with a dot, top right.
-    g.ink(th.sym, 0.7, 0.24);
-    diamond(g, X(f, 93.5), Y(f, 9.3), 1.4 * u);
-    g.circle(X(f, 93.5), Y(f, 9.3), 0.3 * u, true);
   }
 }
 
@@ -342,18 +381,22 @@ function drawScales(f: FrameCtx, fam: MfdFamily, plot: Rect, map: (az: number, r
   const bx = map(pic.scan.beamAz, 0).x;
   const elY = (el: number) => y1 - plot.h * (0.5 + Math.max(-60, Math.min(60, el * R2D)) / 120);
   if (fam === 'hornet') {
-    // Range ticks at 1/4, 1/2, 3/4 on the right edge, scan-width brackets top and bottom, B-sweep line.
+    // Frame with the "dugout" strip along the top (where angle-only targets go), range ticks at 1/4, 1/2, 3/4,
+    // scan-width brackets top and bottom, B-sweep line.
+    g.ink(th.sym, 0.4, 0.2, 0.75);
+    g.rect(x0, y0, x1 - x0, y1 - y0);
+    g.line(x0, y0 + 2.9 * u, x1, y0 + 2.9 * u);
     g.ink(th.sym, 0.5, 0.22, 0.9);
     const s: number[] = [];
     for (let k = 1; k < 4; k++) { const y = y1 - (plot.h * k) / 4; s.push(x1, y, x1 - 1.4 * u, y); s.push(x0, y, x0 + 0.8 * u, y); }
-    s.push(pl, y0, pl, y0 + 1.6 * u, pr, y0, pr, y0 + 1.6 * u, pl, y1, pl, y1 - 1.6 * u, pr, y1, pr, y1 - 1.6 * u);
+    s.push(pl, y0 + 2.9 * u, pl, y0 + 4.5 * u, pr, y0 + 2.9 * u, pr, y0 + 4.5 * u, pl, y1, pl, y1 - 1.6 * u, pr, y1, pr, y1 - 1.6 * u);
     g.segs(s);
     g.ink(th.sym, 0.4, 0.2, 0.42);
-    g.line(bx, y0 + 2 * u, bx, y1 - 2 * u);
+    g.line(bx, y0 + 2.9 * u, bx, y1);
     // Horizon line and velocity vector (centre overlay).
     const cx = x0 + plot.w / 2, cy = y0 + plot.h * 0.52;
     g.ink(th.sym, 0.5, 0.22, 0.7);
-    g.segs([cx - 7 * u, cy, cx - 2 * u, cy, cx + 2 * u, cy, cx + 7 * u, cy]);
+    g.segs([cx - 7 * u, cy + u, cx - 7 * u, cy, cx - 7 * u, cy, cx - 2 * u, cy, cx + 2 * u, cy, cx + 7 * u, cy, cx + 7 * u, cy, cx + 7 * u, cy + u]);
     g.circle(cx, cy, 0.8 * u);
     g.segs([cx - 1.8 * u, cy, cx - 0.8 * u, cy, cx + 0.8 * u, cy, cx + 1.8 * u, cy, cx, cy - 0.8 * u, cx, cy - 1.8 * u]);
     // Elevation caret, left edge.
@@ -628,13 +671,13 @@ function drawTexts(f: FrameCtx, fam: MfdFamily, plot: Rect, prim: PicTrack | nul
     if (on) {
       g.ink(th.symHi, 1.3, 0.3);
       g.font(3.4, 700);
-      g.text(pic.cueLabel, cx, Y(f, 15.2));
+      g.text(pic.cueLabel, cx, Y(f, fam === 'hornet' ? 18.2 : 15.2));
     }
   }
   if (pic.stt?.lost) {
     g.ink(th.caution, 1, 0.3);
     g.font(2.8, 700);
-    g.text('MEM', cx, Y(f, 19));
+    g.text('MEM', cx, Y(f, fam === 'hornet' ? 22 : 19));
   }
 
   g.ink(th.sym, 0.6, 0.3);

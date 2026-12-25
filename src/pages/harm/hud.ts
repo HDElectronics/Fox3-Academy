@@ -9,7 +9,7 @@
  * the shapes of the PB release cues (bar, chevron, bar with dot).
  */
 import { Gfx, Surface } from '../../ui/displays/surface';
-import { decorate, lineText } from './ddi';
+import { decorate, lineText } from '../../ui/displays/hornet/ddi';
 import type { HudView } from './types';
 
 /** Half the HUD field of view across the canvas width (deg). */

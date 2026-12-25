@@ -1,6 +1,7 @@
 /** [OWNER: page-harm displays] HARM page displays: OSB geometry, timers, and draw smoke tests on a recording canvas. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HarmDdi, fmtTimer, hornetOsbAnchor, pickOsb, timerDiff } from './ddi';
+import { hornetOsbAnchor } from '../../ui/displays/hornet/ddi';
+import { HarmDdi, fmtTimer, pickOsb, timerDiff } from './ddi';
 import { EwPage, ewPoint } from './ew';
 import { HornetHud, hudHeading, hudPx } from './hud';
 import { CLASS_OSB, type EwView, type FormatView, type HudView, type Osb } from './types';

@@ -1,7 +1,7 @@
 /** Hornet STORES format. ED guide pp. 331–334; spacing is the trainer's simplified layout. */
 import { MfcdPage } from '../../ui/displays/a10c/mfcd';
 import type { Theme } from '../../ui/theme';
-import { drawHornetLegend, drawHornetOsbTicks } from '../harm/ddi';
+import { drawHornetLegend, drawHornetOsbTicks } from '../../ui/displays/hornet/ddi';
 import type { JdamSession } from './model';
 
 export interface JdamStoresView { session: JdamSession; fuzeMenu: boolean }

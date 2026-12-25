@@ -88,9 +88,11 @@ What each format draws (research files in `docs/research/`):
   right (Rmax triangle, Rpi and Rtr (or Rne) bars, Rmin, caret with closure), mode + bar, `G` speed, stores code
   `A4C`, range to PDT, counter `T tta tti` / `M tti` (AMRAAM) or `nn SEC` (SARH/IR).
   Shoot cue: `cueLabel` `'*'` draws a flashing star, `'▲'` a triangle (the F-15C has no SHOOT text).
-- **`mfd`** (`hornet-viper.md`, JF-17 in `tomcat-thunder-mirage.md`): OSB legends round the edge (mode, azimuth,
-  bars, range with arrows; Hornet SIL / DATA / RAID / NCTR / MENU…, Viper CRM / NORM / OVRD / CNTL / A6 / 4B / FCR,
-  JF-17 crossed STBY / IFF / CNTL / ±az / RDR / SOI `*`). Hornet: B-sweep line, horizon + velocity vector,
+- **`mfd`** (`hornet-viper.md`, JF-17 in `tomcat-thunder-mirage.md`): OSB legends round the edge (Viper CRM / NORM /
+  OVRD / CNTL / A6 / 4B / FCR, JF-17 crossed STBY / IFF / CNTL / ±az / RDR / SOI `*`). Hornet: each legend at its DCS
+  pushbutton (`hornetLegends(pic)`, ED guide pp. 162-174: mode PB5, bars PB6, azimuth PB19, range arrows PB11 / 12;
+  INTL, SIL, ERASE or HITS, RAID, SET or MAN, RSET, NCTR, DATA, CHAN, MODE or EXP are printed fainter because the
+  trainer does not model them), framed picture with the AOJ dugout strip, B-sweep line, horizon + velocity vector,
   elevation caret, HAFU trackfiles (bracket / caret / hemisphere, threat rank inside, L&S star with Mach left and
   altitude right, DT2 diamond, further designations `D3`…), fly-out pyramid on the steering line with seconds to
   active then `A`, `xx ACT` → `xx TTG`, SHOOT steady inside Rmax and flashing inside Rne, DLZ RMAX / RNE (thick) /
@@ -365,6 +367,12 @@ the locked box size, the shape and flash rate of the pointing cross, how the bre
 the AGM-65L synthetic view (circle, ticks, X and square sizes), the position of the staple, SENSOR, status and
 profile text, the range text beside the caret, the OSB 12–15 page legends, the wagon-wheel spokes and its range text.
 
+## Hornet DDI kit (`src/ui/displays/hornet/ddi.ts`)
+
+What every F/A-18C page shares, so one jet has one pushbutton numbering: `Osb` (1-20, left column 1 bottom to 5 top, then
+clockwise), `hornetOsbAnchor(n, side)`, `drawHornetLegend(g, th, side, n, text, { boxed, crossed, faint, horizontal, size })`,
+`drawHornetOsbTicks`, `stackedText`, `lineText`, `decorate`. Used by the radar page, the HARM pages and the stores pages.
+
 ## Also exported
 
 `rwrPriority`, `rwrTypeRank(contact)`, `isAirborne(contact)`, `rwrSymbolFor(spec, contact)`, `scopeRadius(rwrId, contact, rank)`, `spoLamps(bearing)`,
@@ -374,6 +382,8 @@ profile text, the range text beside the caret, the OSB 12–15 page legends, the
 
 - **Size the canvas with CSS** (`width: 100%; aspect-ratio: 1` or a bezel with `aspect`). The displays draw into
   the largest centred square; a canvas without a CSS size stays at its 300×150 default (pinned, it will not grow).
+- Text stops shrinking at 9 px. Below `FULL_LEGENDS_PX` (260 px) the MFD pages leave out the legends the trainer does not
+  model.
 - Radar formats and scopes look best square; the SPO-15 panel too. DlzBar and MissileTimeline are strips.
 - Blinking (coast, launch, SHOOT, 2 Hz lock mark) uses real time, so it continues while the sim is paused.
 - Tentative tracks (`firm: false`) are drawn as raw hits; firm tracks get sticks / vectors.
@@ -391,7 +401,8 @@ profile text, the range text beside the caret, the OSB 12–15 page legends, the
   2 Hz flashing lock mark. Contacts always show two dots (fighter RCS); no PRF labels (the sim has no PRF).
 - F-15C VSD shows the HUD's post-launch `T tta tti` / `M tti` counter (in DCS it is HUD-only); no NCTR print,
   no bearing to the PDT (the picture has no own heading unless you pass `ownHeading`).
-- Hornet threat rank is by range; Hornet / Viper / JF-17 OSB legends are placed plausibly, not verified per button.
+- Hornet threat rank is by range. In STT the Hornet page prints STT at PB5, where DCS prints the way back (RWS). The
+  Viper legends follow the ED figure (guide p. 394); the JF-17 ones are placed plausibly, not verified per button.
 - F-14 TID has no launch-zone vectors; the steering centroid is not drawn. The DDD `JET`
   strobe is not drawn (no DDD format).
 - Jam symbols: exact shape and size of the Hornet dugout and Viper chevrons are stylised; the Su-27 strobe's

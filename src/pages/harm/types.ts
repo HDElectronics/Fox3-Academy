@@ -7,6 +7,8 @@
  * the boresight / seeker centre, x + right, y + up.
  */
 
+import type { Osb } from '../../ui/displays/hornet/ddi';
+
 export type HarmMode = 'SP' | 'TOO' | 'PB';
 export type Pullup = 'AC' | 'HRM';
 export type MasterMode = 'NAV' | 'AA' | 'AG';
@@ -25,11 +27,8 @@ export type VehicleId =
 /** TOO class filters (S1 p371). */
 export type HarmClass = 'ALL' | 'FRD' | 'HOS' | 'FN' | 'HN' | 'F1' | 'F2' | 'H1' | 'H2' | 'FAA' | 'HAA' | 'FS' | 'HS' | 'UKN' | 'PRI';
 
-/**
- * DDI pushbutton numbering in DCS (S1 figs. 203, 210, 212, 214): left column 1 (bottom) to 5 (top), top row 6-10
- * left to right, right column 11 (top) to 15 (bottom), bottom row 16 (right) to 20 (left).
- */
-export type Osb = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20;
+/** DDI pushbutton 1-20, numbered as in DCS (shared by every Hornet page). */
+export type { Osb };
 
 /** Where each class sits on the CLASS sub-page (S1 fig. 212). */
 export const CLASS_OSB: Readonly<Record<HarmClass, Osb>> = {

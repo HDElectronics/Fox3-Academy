@@ -11,7 +11,8 @@ import { MfcdPage } from '../../ui/displays/a10c/mfcd';
 import { lamp } from '../../ui/panels';
 import { h } from '../../ui/dom';
 import type { Theme } from '../../ui/theme';
-import { decorate, drawHornetLegend, drawHornetOsbTicks, drawOsbHint, hornetOsbAnchor, lineText, pickOsb } from './ddi';
+import { decorate, drawHornetLegend, drawHornetOsbTicks, hornetOsbAnchor, lineText } from '../../ui/displays/hornet/ddi';
+import { drawOsbHint, pickOsb } from './ddi';
 import type { EwView, Osb } from './types';
 
 /** Ring radii in % of the page side (trainer layout). */
