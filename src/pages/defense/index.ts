@@ -318,7 +318,8 @@ const factory: PageFactory = (): Page => {
         lede: 'Read the warning. Defend. Review what worked.',
       },
       viewport,
-      strip: [rwrBezel.el, gaugeBezel.el, stripBlock],
+      instruments: [rwrBezel.el, stripBlock],
+      strip: gaugeBezel.el,
       console: [drillPanel.el, flyPanel.el, disclosure({ title: 'Events', content: logPanel.el }), disclosure({ title: 'Accuracy notes', content: simplified })],
     });
     bag.add(() => lab.destroy());

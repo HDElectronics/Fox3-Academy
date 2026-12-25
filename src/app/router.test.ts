@@ -197,7 +197,13 @@ describe('router deep links and remounts', () => {
     const actions = shown.args[3] as Fake;
     const retry = actions.args[2] as Fake;
     expect(retry.args[2]).toBe('Retry');
+    // Not a second import(): Chromium never asks again for a module that failed once. The page reloads in place.
+    const reload = vi.fn();
+    Object.assign(location, { protocol: 'https:', pathname: '/', reload });
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({}));
     await (retry.args[1]!.onclick as () => Promise<void>)();
-    expect(mounted).toHaveLength(1);
+    expect(reload).not.toHaveBeenCalled();   // still offline: the app stays, not the browser's offline page
+    await (retry.args[1]!.onclick as () => Promise<void>)();
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });

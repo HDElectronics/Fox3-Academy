@@ -25,6 +25,7 @@ const LIST = {
   edNewsSpo15: ['ED news, SPO-15LM development (12 Jul 2025)', 'https://www.digitalcombatsimulator.com/en/news/2025-07-12/'],
   edNewsMig29a: ['ED news, MiG-29A Fulcrum Early Access (19 Sep 2025)', 'https://www.digitalcombatsimulator.com/en/news/2025-09-19/'],
   edShopFulcrum: ['ED shop, DCS: MiG-29A Fulcrum', 'https://www.digitalcombatsimulator.com/en/shop/modules/fulcrum/'],
+  steamDcsWorld: ['Steam store page, DCS World Steam Edition (free Su-25T and TF-51D, read 26 Dec 2026)', 'https://store.steampowered.com/app/223750/DCS_World_Steam_Edition/'],
   edShopThunder: ['ED shop, DCS: JF-17 Thunder', 'https://www.digitalcombatsimulator.com/en/shop/modules/thunder/'],
   cl2_7_1: ['DCS 2.7.1.6430 Open Beta changelog (2021; stable 2.7.1.7139, 11 Jun 2021)', 'https://www.digitalcombatsimulator.com/en/news/changelog/openbeta/2.7.1.6430/'],
   cl2_7_14: ['DCS 2.7.14.24228 changelog (27 May 2022)', 'https://www.digitalcombatsimulator.com/en/news/changelog/release/2.7.14.24228/'],
@@ -192,7 +193,7 @@ const T: Record<SourceTopic, SourceKey[]> = {
   f14b: ['hbF14Manual', 'hbRadarGeneral', 'hbRadarInterface', 'hbAcm', 'hbAim54', 'hbAim7', 'hbJester', 'hbJesterBU', 'chucksF14', 'fawRio'],
   jf17: ['chucksJf17', 'edShopThunder', 'fawKlj7Search', 'fawKlj7Track', 'dmKlj7', 'dmSd10'],
   m2000c: ['chucksM2000', 'dmMirage', 'fseliteRazbam'],
-  su25t: ['edSu25tManual'],
+  su25t: ['edSu25tManual', 'steamDcsWorld'],
   a10c: ['edA10c2Manual', 'edA10c2Training', 'bindsA10cExport', 'bindsA10c2Clean', 'fA10cTrigger', 'edChangelogMirror'],
 
   r27r: ['dmNewMissiles', 'edSu27Manual', 'cl2_9_20', 'fawR27', 'cl2_9_27b'],

@@ -28,12 +28,21 @@ describe('Learn home path cards', () => {
     const harm = hornet.find(x => x.route === 'harm')!;
     expect(harm.stateText).toMatch(/^0 of \d+$/);
     expect(harm.path).toMatch(/^harm\?lesson=/);
-    expect(harm.foot).toMatch(/^Next: HARM: /);
-    const pattern = hornet.find(x => x.route === 'flight-ops')!;
-    expect(pattern.foot).toMatch(/^\d+ lessons on this page$/);
+    expect(harm.lessons[0]).toMatchObject({ name: 'Know the radars', done: false, next: true });
     const hog = cards('a10c');
     expect(hog.map(x => x.route)).toEqual(['tgp', 'cas']);
     expect(hog[0]!.state).toBe('next');
+  });
+  it('names every lesson behind a card, with its own link', () => {
+    const pattern = cards('fa18c', k => (k === 'flight-ops:fa18c:done' ? true : undefined)).find(x => x.route === 'flight-ops')!;
+    expect(pattern.lessons.map(l => l.name)).toEqual(['Pattern & landing', 'Runway takeoff', 'Carrier landing', 'Carrier launch', 'Air-to-air refuelling']);
+    expect(pattern.lessons.map(l => l.done)).toEqual([true, false, false, false, false]);
+    expect(pattern.lessons[1]!.next).toBe(true);
+    expect(pattern.lessons[2]!.path).toBe('flight-ops?mode=fly&start=caseI');
+    for (const id of AIRCRAFT_ORDER) for (const c of cards(id)) {
+      const step = pathProgress(id, none).steps[c.num - 1]!;
+      expect(c.lessons.length, `${id} ${c.route}`).toBe(step.total > 1 ? step.total : 0);
+    }
   });
   it('drops the jet prefix from route titles used as card lines', () => {
     expect(ownTitle('Su-25T: find, lock and lase')).toBe('Find, lock and lase');

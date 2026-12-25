@@ -43,7 +43,7 @@ import {
 | `AG_WEAPONS` / `AG_WEAPON_ORDER` | `Record<AgWeaponId, AgWeaponSpec>` / `AgWeaponId[]` | Su-25T air-to-ground stores: HUD label (9А4172, 25МЛ, 29Л, 29Т, 500Кр, С8, С13, АБ, ВПУ, 58), kind, guidance (`beam-riding`, `laser`, `tv`, `ballistic`, `anti-radiation`), needs lock / laser / emitter, hold-to-impact, pairable, gameplay `rangeKm` band (`rangeVerified: false` on all), pilot rule. |
 | `SU25T_LOADOUTS` / `SU25T_GUN_ROUNDS` | `AgLoadout[]` / `number` | Trainer loadouts by station (`vikhr`, `laser`, `tv`, `unguided`, `sead`); 200 cannon rounds per S1. |
 | `AG_CAVEATS` | `string[]` | Every unverified air-to-ground value (range bands, simplified laser heat/recovery, gun, stations, Shkval FOV and slew stops). |
-| `SOURCES` | `Source[]` | 130 deduplicated research sources, ids 1..n. |
+| `SOURCES` | `Source[]` | 136 deduplicated research sources, ids 1..n. |
 | `SOURCE_ID` | `Record<SourceKey, number>` | Stable key → id (e.g. `SOURCE_ID.edF15cManual`). |
 | `SOURCE_TOPICS` / `sourcesFor(topic)` | `Record<SourceTopic, number[]>` / `Source[]` | Topic = any `AircraftId`, `MissileId`, `RwrId`, or `'notch' 'chaff' 'rwr-logic' 'datalink' 'kinematics' 'ai' 'tactics' 'binds-fc3' 'fc3-tws' 'sam' 'cas'`. |
 | `NINE_LINE_FIELDS` / `NINE_LINE_REMARKS` | `NineLineFieldSpec[]` `{ line, id, label, hint }` / `NineLineRemarksSpec` | `src/data/cas.ts`. The nine lines in the order the DCS JTAC reads them (IP, heading and offset, distance, elevation MSL, target, UTM grid, mark, friendlies, egress), then remarks (weapon, weather, attack headings). `NineLineId` names each line. |

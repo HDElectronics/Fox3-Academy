@@ -168,7 +168,7 @@ function mountTws(ctx: PageContext, bag: ReturnType<typeof cleanup>): void {
     cardGrid);
 
   const rwrCv = h('canvas', { class: 'tws-rwr-cv', 'aria-label': 'The selected bandit\'s RWR, showing only your radar and missiles' });
-  const rwrBezel = screenBezel({ id: 'tws-hisrwr', label: 'His RWR', aspect: '1', content: rwrCv, status: '' });
+  const rwrBezel = screenBezel({ id: 'tws-hisrwr', label: 'His RWR', aspect: '1', content: rwrCv, status: '', enlarge: false });
 
   // ------------------------------------------------------------------ console
   const coach = coachBox({ id: 'tws-coach' });
@@ -324,7 +324,6 @@ function mountTws(ctx: PageContext, bag: ReturnType<typeof cleanup>): void {
   const mobileStatus = h('p', { class: 'tws-mobile-status', role: 'status' });
   const mobileActions = h('div', { class: 'tws-mobile-actions' }, mobileNow,
     h('div', { class: 'tws-mobile-buttons' }, mobileDes.el, mobileLock.el, mobileUnlock.el, mobileFire.el), mobileStatus);
-  const brief = h('div', { class: 'tws-brief' }, coach.el, lessonPanel.el);
   const banditExtras = disclosure({ id: 'tws-bandit-details', title: 'Bandit warnings · observer view',
     content: [banditsBlock, rwrBezel.el] });
 
@@ -334,7 +333,8 @@ function mountTws(ctx: PageContext, bag: ReturnType<typeof cleanup>): void {
     // Learn or Practice is the top bar's choice (#/tws or #/tws?lab=free); the header names which one this is.
     header: { title: L.freeLab ? 'Free TWS lab' : 'Track while scan', meta: `${spec.short} · ${spec.radar.name}` },
     viewport: viewEl,
-    strip: [radarBezel.el, brief],
+    instruments: [radarBezel.el, coach.el],
+    strip: lessonPanel.el,
     console: [cockpitPanel.el,
       disclosure({ title: 'Scan settings', content: scanPanel.el }),
       disclosure({ title: 'Cursor and trainer controls', content: sessionPanel.el }),

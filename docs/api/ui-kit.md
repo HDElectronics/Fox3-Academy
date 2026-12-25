@@ -37,6 +37,9 @@ Harness with every component in both skins: `/sandbox/ui.html?skin=ru|us&view=ki
   *glass* (bezels, coach, log: phosphor on black). Put controls inside a `consolePanel` or an element
   with class `ui-surface` to get panel ink. Page-local CSS can use the same variables:
   `--s-ink`, `--s-label`, `--s-title`, `--s-rule`.
+- **One size scale.** Lengths are in rem and the root size follows the window (`tokens.css`): 16 px up to 1700 px wide,
+  17 px at 1920x1080, 20 px at 2560x1440. Write new sizes in rem (px / 16) so they grow with the rest; keep px for
+  hairlines, shadows and media queries. Check a layout on a monitor with `npm run check:layout -- --width 2560`.
 - **Soviet paint (`ru`) has black ink on turquoise.** Never put `--caution`/`--sym` coloured text
   directly on a turquoise panel (1.8:1). Tones on panel readouts show as a lamp dot; coloured text
   belongs on glass or caps.
@@ -123,7 +126,7 @@ applyParams = next => {             // the page's update(params)
 |---|---|---|
 | `consolePanel({ title, id?, actions?, children?, dense?, fasteners? = true, class? })` | `{ el, body, setTitle }` | Painted side-console panel: placard title row (white on grey, black on turquoise), quarter-turn fasteners in the corners. Append more content to `body`. |
 | `disclosure({ title, content, open?, id? })` | `HTMLDetailsElement` | Native `<details>` for secondary controls or explanation. Keyboard and disclosure state come from the browser; it owns no listeners and needs no cleanup. |
-| `screenBezel({ label, id?, content?, corners?: { tl?, tr?, bl?, br? }, aspect?, status?, footer?, class? })` | `{ el, glass, setCorner(c, content), setLabel, setStatus }` | Black-glass display in a dark frame with a placard label (`'VSD'`, `'СПО-15'`) and optional status at the right of the label row. `content` (a `<canvas>` or an element with class `ui-fill`) is stretched to fill `glass`. `aspect` (CSS, e.g. `'4 / 3'`, `'1'`) fixes the glass shape; without it the container must give the glass a height. Corner readouts are phosphor mono text, `white-space: pre` (use `\n` for two lines). |
+| `screenBezel({ label, id?, content?, corners?: { tl?, tr?, bl?, br? }, aspect?, status?, footer?, enlarge?, class? })` | `{ el, glass, setCorner(c, content), setLabel, setStatus }` | Black-glass display in a dark frame with a placard label (`'VSD'`, `'СПО-15'`) and optional status at the right of the label row. `content` (a `<canvas>` or an element with class `ui-fill`) is stretched to fill `glass`. `aspect` (CSS, e.g. `'4 / 3'`, `'1'`) fixes the glass shape; without it the container must give the glass a height. Corner readouts are phosphor mono text, `white-space: pre` (use `\n` for two lines). A bezel with an `aspect` inside a lab has an **Enlarge** button at the right of its head (`enlarge.ts`; `enlarge: false` leaves it out): the same element moves over the 3D view and the strip, Escape or the button puts it back, and page keys keep working. |
 | `coachBox({ id?, title? = 'NOW', text?, why?, tone? })` | `{ el, set(text, why?, tone?), setTone(t), setTitle(text) }` | "What to do now + why". `role=status`, polite live region. Pass strings: `set()` skips identical text, and the lamp blinks once when the advice changes. Tone colours the bar and lamp: `caution`, `warning`, `ok`, `hi`, `dim` (default = lit-button colour). |
 | `checklist({ id?, steps: { id?, text, keys?, note? }[], done? })` | `{ el, setDone(step, done = true), isDone, setCurrent(step\|null), reset(), doneCount, total }` | Steps by id or index. Done = lit square with a tick (and "(done)" for screen readers); current = highlighted, `aria-current="step"`. |
 | `eventLog({ id?, max? = 40, title?, live? = false, empty? })` | `{ el, push(text, { t?, tone? }), clear(), size }` | Mono phosphor log, newest first, capped. `t` = sim seconds shown `mm:ss`. `live: true` announces lines (off by default: sim logs are chatty). Height via CSS `--log-h` (default 11.5em). |
@@ -138,7 +141,7 @@ Type: `Tone = 'caution' | 'warning' | 'ok' | 'hi' | 'dim'`.
 
 ## Layout (`layout.ts`)
 
-### `labLayout({ viewport, console, strip?, header?, id?, mobileOrder?, mobileTabs?, mobileActions?, class? })`
+### `labLayout({ viewport, console, strip?, instruments?, header?, id?, mobileOrder?, mobileTabs?, mobileActions?, class? })`
 → `{ el, view, console, strip, overlay(corner, ...children), focus(panel), destroy() }`
 
 One-screen tool. Desktop (> 900 px): compact header + 3D viewport + display strip on the left, the
@@ -159,9 +162,13 @@ include the device safe-area inset. **Call `destroy()` in unmount when `mobileTa
 remove the media-query listener and ResizeObserver. Layouts without `mobileTabs` install neither.
 
 - `viewport`: your 3D container (give it to `Stage`). It gets class `ui-fill` and fills the area.
+- `instruments`: the display the lesson is read from, in a column beside the 3D view (`--lab-main-w`, default
+  `clamp(18.125rem, min(26vw, 44vh), 40rem)`: a 340 px radar at 1440x900, 299 px at 1280x800). The first bezel takes the
+  column's width, a second one the height that is left, anything else its own height. Needs a `strip`; up to 900 px the
+  column's content comes first in the strip. TWS, Radar, Defense and Sortie use it.
 - `strip`: screen bezels (with `aspect`) sized to the strip height (`--lab-strip-h`,
-  `clamp(210px, 31vh, 320px)`; on tall windows, 1150 px and up, `clamp(210px, 34vh, 500px)`; on ultra-wide windows,
-  21:10 and wider, `clamp(210px, 38vh, 520px)`, so true-aspect displays grow into the width), plus optional data blocks. For readouts in the strip wrap them in
+  `clamp(13.125rem, 31vh, 20rem)`; on tall windows, 1150 px and up, `clamp(13.125rem, 34vh, 31.25rem)`; on ultra-wide
+  windows, 21:10 and wider, `clamp(13.125rem, 38vh, 32.5rem)`, so true-aspect displays grow into the width), plus optional data blocks. For readouts in the strip wrap them in
   `h('div', { class: 'ui-strip-block' }, placard('Own ship'), readouts(...).el)` rather than a nested
   console panel. Do not give strip bezels a `footer` (their glass height is computed without one).
   **A strip bezel with an `aspect` keeps it**: on desktop it grows no wider than its glass (`max-width:
@@ -176,7 +183,9 @@ remove the media-query listener and ResizeObserver. Layouts without `mobileTabs`
   view as well (`docs/api/render.md`, "Wide viewports"). The top bar and the lesson row keep their full-bleed paint but
   line their content up with the centred lab: the shell measures the mounted `.ui-lab` (`--chrome-inset`), and pages
   without a lab use the default lab's width.
-- Page CSS overrides: `--lab-console-w` (default `clamp(300px, 27vw, 380px)`), `--lab-strip-h`, `--lab-view-aspect`.
+- Big monitors (2200 px and wider): a console that would scroll is balanced over two columns (`has-wide-console`),
+  decided when the page opens and on a window resize, not when a fold-out opens.
+- Page CSS overrides: `--lab-console-w` (one column; default `clamp(18.75rem, 27vw, 23.75rem)`), `--lab-strip-h`, `--lab-view-aspect`.
   A `--lab-strip-h` that is not a length (the Sortie debrief's `auto`) must set `--lab-strip-est` to one as well,
   or the ultra-wide cap is invalid and the lab jumps to full width (`src/styles/labStrip.test.ts` checks this).
 

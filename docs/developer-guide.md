@@ -11,8 +11,9 @@ npm run dev        # http://localhost:5173
 npm run check      # typecheck + tests + both production builds
 ```
 
-Requirements: Node 20+ (built with Node 24), a browser with WebGL. For screenshots, Google Chrome at the default
-macOS path and either ImageMagick or Python 3 with Pillow (used by `scripts/shot.sh` to crop phone widths).
+Requirements: Node 20+ (built with Node 24), a browser with WebGL. For screenshots, Google Chrome or
+Chromium (found on macOS and Linux; `CHROME=/path/to/chrome` names another) and either ImageMagick or Python 3 with
+Pillow (used by `scripts/shot.sh` to crop phone widths).
 
 ## Parallel work with Worktrunk
 
@@ -54,7 +55,9 @@ The app is a single-page application with a hash router (`#/tws`, `#/sortie`, ..
 the top bar, keeps global state in `AppStore` (selected jet, units, lesson progress), and mounts one page at a
 time. Switching jets or units remounts the current page, so pages read the jet once on mount. A route with
 `liveUnits: true` (`src/app/routes.ts`; today Pattern & landing) stays mounted on a units switch and redraws its
-numbers from its own store subscription, so a flight in progress survives.
+numbers from its own store subscription, so a flight in progress survives. A new history entry opens at the top;
+Back, Forward and a reload return to where the entry was scrolled (`src/app/scrollMemory.ts`). Focus lost with the old
+page moves to the new page's `h1`.
 
 `src/app/navigation.ts` maps routes to Learn, Practice, Fly and Reference (`destinationFor`) and names the
 browser tab (`pageTitle`). `src/app/lessonPath.ts` holds the lesson path: `LESSON_LINKS` lists every Learn page
@@ -173,7 +176,11 @@ Cloudflare Pages; see [deployment](deployment.md).
   visit downloads only the shell and the opened page. Serve the whole folder from a normal static host;
   hashed chunk names can be cached long-term, `index.html` should not be. Inspect it with
   `npm run preview:web`. If a chunk fails to load (offline, or a redeploy removed an old chunk), the page
-  shows Retry and Reload app actions. Deployment accounts and personal URLs are not part of the source repository.
+  shows a Retry button that reloads the page in place once the site answers. Deployment accounts and personal URLs are not part of the source repository.
+
+Two pictures are made from the app itself; take them again when it looks different. The link preview:
+`scripts/shot.sh '/sandbox/social-card.html' public/og.png 1200 630 9000`. The jet outlines on the first-visit picker,
+traced from the shipped models: `node scripts/jet-silhouettes.mjs`.
 
 ## Extending
 

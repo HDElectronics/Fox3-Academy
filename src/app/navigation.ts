@@ -61,6 +61,10 @@ export function contextualLinks(destination: Destination, jet: AircraftId): read
   return fly ? [{ path: fly.path, label: 'Sortie' }] : [];
 }
 
+/** Learn shows the jet picker: on a first visit, or from its Change jet link. */
+export const pickingJet = (route: Pick<RouteDef, 'path'>, params: URLSearchParams, chosen: boolean): boolean =>
+  route.path === 'hangar' && (params.has('pick') || !chosen);
+
 /** Browser tab title: the page, the jet, the app. A practice lab is named as the Practice row names it. */
 export function pageTitle(route: Pick<RouteDef, 'path' | 'label'>, params: URLSearchParams, jet: AircraftId): string {
   const destination = destinationFor(route.path, params, jet);

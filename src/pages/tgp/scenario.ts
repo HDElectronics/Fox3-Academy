@@ -11,9 +11,9 @@ import { AG_WEAPONS } from '../../data/agWeapons';
 import { terrainHook } from '../../render/attack/terrainHook';
 import type { HeightField } from '../../render/terrain/heightmap';
 import { strikeField, TRUCKS_AT } from '../strike/scenario';
+import { BUDDY_CODE, type TgpLessonId } from './ids';
 
-export type TgpLessonId = 'soi' | 'pod' | 'laser' | 'mav' | 'lgb' | 'gun';
-export const TGP_LESSON_ORDER: TgpLessonId[] = ['soi', 'pod', 'laser', 'mav', 'lgb', 'gun'];
+export { BUDDY_CODE, TGP_LESSON_ORDER, type TgpLessonId } from './ids';
 
 export interface XZ { x: number; z: number }
 
@@ -23,9 +23,8 @@ export const COLUMN_AT = { x: 0, z: 0, headingRad: -Math.PI / 4, gapM: 45 } as c
 export { TRUCKS_AT };
 /** Steerpoint (the default SPI): 700 m south-west of the column, so the pod has to be slewed onto it. */
 export const STEERPOINT: XZ & { name: string } = { name: 'WP1', x: -500, z: 500 };
-/** Friendly unit that lases the trucks in the LSS lesson, and its code (trainer scenario). */
+/** Friendly unit that lases the trucks in the LSS lesson (trainer scenario). */
 export const BUDDY_AT: XZ = { x: 700, z: 650 };
-export const BUDDY_CODE = 1511;
 
 /** Start per lesson: range south of the column (m), height above the pad (m), speed (m/s). */
 export const START: Record<TgpLessonId, { rangeM: number; aglM: number; speed: number; loadout: string }> = {
