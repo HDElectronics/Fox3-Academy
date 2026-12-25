@@ -59,6 +59,9 @@ is in `docs/api/data.md` ("Uncertain values"); the research behind every fact is
   to DCS outcomes. There is no kill probability: a missile that passes close enough kills.
 - **Notch and chaff**: modelled as DCS plays them (a radial-speed gate, chaff that works in or near the notch),
   with trainer-chosen timings and odds, because ED does not publish them.
+- **After a notch in the Sortie**: when the active missile you notch drops off your RWR, the coach holds the
+  defence for 12 s (trainer value) before it sends you back to the bandit, and the Notch and Cold aids keep flying
+  against that missile, as the Defense autopilot does.
 - **AI skill**: launch range, reaction time and notch accuracy per skill level are this trainer's choices shaped
   by documented DCS behaviour.
 - **Not modelled**: terrain masking, PRF choices (explained, not simulated), fuel, guns. The Sortie also uses a

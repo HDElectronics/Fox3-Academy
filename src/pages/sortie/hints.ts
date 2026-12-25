@@ -1,7 +1,7 @@
 /**
  * In-flight coach: one "what to do now + why" line from a snapshot of the fight. Pure (the fly screen
  * builds the snapshot from the World and the radar picture). Priorities, highest first: a missile on
- * you, a launch or lock warning, supporting your own missile, being inside his Rne, the shot, the
+ * you (also just after it drops off the RWR), a launch or lock warning, supporting your own missile, being inside his Rne, the shot, the
  * approach, the search.
  */
 import type { RadarModeId, SamId, SeekerKind } from '../../data/types';
@@ -9,6 +9,7 @@ import { SAMS } from '../../data/sams';
 import { fmtAlt, fmtRange, clockCode, type Units } from '../../app/format';
 import { D2R } from '../../sim/math';
 import type { RadarPicture } from '../../sim/types';
+import { LOST_HOLD_S } from './threat';
 
 export type HintTone = 'warning' | 'caution' | 'hi' | 'ok' | 'dim';
 export interface Hint { text: string; why: string; tone: HintTone }
@@ -30,6 +31,11 @@ export interface HintState {
   primary: { label: string; range: number; rmax: number | null; rne: number | null } | null;
   /** Top RWR contact (the display's priority threat). bearing rad rel nose (+ right), elevation rad. */
   rwr: { state: 'search' | 'lock' | 'launch' | 'missile'; bearing: number; elevation: number; emitter: string; missile: string | null; seeker: SeekerKind | null; /** The emitter is a SAM site of this class. */ sam?: SamId | null } | null;
+  /**
+   * An active missile was on you and dropped off the RWR less than LOST_HOLD_S ago: its seeker lost you, but it still
+   * flies and can find you again. `ago` s; bearing rad rel nose to where it was. From your own RWR, never truth.
+   */
+  lostMissile?: { ago: number; bearing: number } | null;
   /** Your missiles still flying, supported ones first. */
   own: { label: string; guidance: string; tta: number | null; tti: number | null; target: string; targetOffDeg: number | null }[];
   /** Bandits as the trainer GCI picture gives them (truth, not the datalink). bearing rad rel nose. */
@@ -78,11 +84,21 @@ export function flightHint(s: HintState): Hint {
   const r = s.rwr;
   if (r?.state === 'missile') {
     const off = deg(r.bearing);
-    const beam = off >= 70 && off <= 110;
+    const beam = off >= 75 && off <= 105;     // 3 or 9 o'clock, as the clock code rounds
     const below = r.elevation < -2 * D2R;
     if (beam && !below) return { text: `Missile on the beam at ${clockCode(r.bearing)}. Now dive below it and keep chaff going${k(s.keys.chaff)}.`, why: 'The seeker loses you in the notch only with ground behind you: be lower than the missile.', tone: 'warning' };
     if (beam) return { text: `Good notch: missile at ${clockCode(r.bearing)}, you are below it. Hold the beam and chaff${k(s.keys.chaff)}.`, why: 'Zero closure plus ground clutter hides you from its Doppler seeker; chaff only works while you sit in the notch.', tone: 'warning' };
     return { text: `Missile active at ${clockCode(r.bearing)}: turn to put it at ${r.bearing >= 0 ? '3' : '9'} o'clock, dive, chaff${k(s.keys.chaff)}. Or press NOTCH.`, why: 'An active seeker needs closure to see you. Beam it and it sees you as ground clutter.', tone: 'warning' };
+  }
+  if (s.lostMissile && r?.state !== 'launch') {
+    const b = s.lostMissile.bearing, off = deg(b), at = b >= 0 ? '3' : '9';
+    return {
+      text: off >= 50 && off <= 130
+        ? `It lost you. Hold the beam, stay low and keep chaffing${k(s.keys.chaff)}: it can find you again.`
+        : `It lost you, but it still flies. Put it back at ${at} o'clock and stay low.`,
+      why: `The RWR is quiet because its seeker is blind, not because it is gone. Turn in now and it sees you again. Give it ${Math.max(1, Math.ceil(LOST_HOLD_S - s.lostMissile.ago))} s more, then look for him.`,
+      tone: 'warning',
+    };
   }
   if (r?.sam && (r.state === 'launch' || r.state === 'lock')) {
     const site = SAMS[r.sam].nato.split(' ')[0];

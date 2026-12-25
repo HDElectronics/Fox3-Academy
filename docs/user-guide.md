@@ -426,6 +426,9 @@ autopilot (turn, climb, speed keys), run your radar with your jet's keys, and us
 the debrief replays the fight in 3D with a timeline of launches, pitbulls and hits, per-shot stats (range vs
 Rmax, F-pole, how long the target was warned) and coaching on what went right and wrong.
 
+When you notch an active missile the RWR goes quiet while it still flies. The coach then says to hold the beam and
+counts down (12 s, trainer value) before it sends you back to the bandit; the Notch aid keeps beaming that missile.
+
 Under **SAM sites** the brief adds one or two SA-10, SA-11 or SA-15 sites on the bandits' side. They show in
 the 3D view with their rings, the coach calls their lock and launch, and the debrief notes a SAM kill or a
 broken track. Simplified: your AI wingman stays out of a ring once its RWR shows the site, and beams, descends and

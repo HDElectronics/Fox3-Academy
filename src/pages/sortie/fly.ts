@@ -19,7 +19,7 @@ import { dlzFor } from '../../sim/dlz';
 import { IFF } from '../../data/iff';
 import { canLock, identifiedFriend } from '../../sim/radar';
 import { canLaunch } from '../../sim/launch';
-import { D2R, R2D, bearingTo, clamp, relBearing, wrap2Pi, M_PER_FT, MPS_PER_KT } from '../../sim/math';
+import { D2R, R2D, bearingTo, clamp, elevationTo, relBearing, wrap2Pi, wrapPi, M_PER_FT, MPS_PER_KT } from '../../sim/math';
 import { speedFromMach } from '../../sim/atmosphere';
 import { Stage, WorldView, CameraRig } from '../../render';
 import { RadarDisplay, RwrDisplay, RwrAudio, MissileTimeline } from '../../ui/displays';
@@ -32,6 +32,7 @@ import { SortieRecorder, missilesLeft } from './recorder';
 import type { SortieResult } from './coach';
 import { reasonText } from './coach';
 import { datalinkLine, dlFrom, flightHint, type HintState } from './hints';
+import { ThreatWatch, beamHeading, beamSide, type Direction } from './threat';
 import { iffKey, jammerKey, trainerKeys, type ActionId, type JetKey, type JetKeyMap } from './keys';
 import { ScriptedPilot } from './autopilot';
 import { HoldAction } from './input';
@@ -630,12 +631,11 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
     for (const id of eng.enemyIds) { const b = world.get(id); if (b?.alive) { const d = b.pos.distanceTo(me.pos); if (d < bd) { bd = d; best = b; } } }
     return best;
   }
-  /** True bearing to the top threat: the RWR's priority contact, else the nearest bandit. */
-  function threatBearing(): number | null {
-    const c = me.rwr[0];
-    if (c) return wrap2Pi(me.heading + c.bearing);
+  const watch = new ThreatWatch(world, me);
+  /** What the Notch and Cold aids fly against: the RWR's threat (threat.ts), else the nearest bandit. */
+  function threat(): Direction | null {
     const b = nearestBandit();
-    return b ? bearingTo(me.pos, b.pos) : null;
+    return watch.top() ?? (b ? { bearing: bearingTo(me.pos, b.pos), elevation: elevationTo(me.pos, b.pos) } : null);
   }
   function setAid(a: Aid): void {
     aid = a;
@@ -643,8 +643,8 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
     if (!a || !me.alive) return;
     if (a === 'crank') { const t = aidTarget(); aidSide = t && relBearing(me.pos, me.heading, t.pos) > 0 ? -1 : 1; }
     if (a === 'notch') {
-      const b = threatBearing();
-      if (b !== null) aidSide = Math.sin(me.heading - b) >= 0 ? 1 : -1;
+      const b = threat();
+      if (b) aidSide = beamSide(me, b);
       me.cmd.altitude = Math.max(1500, Math.min(me.cmd.altitude, me.pos.y - 3000));
       me.cmd.afterburner = false; abT.set(false);
     }
@@ -659,12 +659,13 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
       const b = bearingTo(me.pos, t.pos);
       me.cmd.heading = aid === 'hot' ? b : wrap2Pi(b + aidSide * crankDeg() * D2R);
     } else {
-      const b = threatBearing();
-      if (b === null) return;
-      me.cmd.heading = aid === 'cold' ? wrap2Pi(b + Math.PI) : wrap2Pi(b + aidSide * Math.PI / 2);
+      const b = threat();
+      if (!b) return;
+      me.cmd.heading = aid === 'cold' ? wrap2Pi(b.bearing + Math.PI) : beamHeading(me, b, aidSide);
     }
   }
   function applyStick(): void {
+    watch.update();
     if (!me.alive) return;
     if (stick.turn) me.cmd.heading = wrap2Pi(me.heading + stick.turn * 1.2);
     if (stick.climb) me.cmd.altitude = clamp(me.pos.y + stick.climb * 2500, 600, ceiling);
@@ -893,7 +894,7 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
   }
 
   function updateHint(): void {
-    const r = me.rwr[0];
+    const r = me.rwr[0], lost = watch.lost();
     const pm = pic;
     const prim = pm?.stt ?? pm?.tracks.find(t => t.designation === 'primary') ?? null;
     const primTrack = prim ? pm?.tracks.find(t => t.targetId === prim.targetId) : undefined;
@@ -914,6 +915,7 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
         sam: world.samSites.get(r.emitterId)?.type ?? null,
         missile: r.missileType ? MISSILES[r.missileType].name : null, seeker: r.missileType ? (r.state === 'launch' && (r.missileType === 'aim54a' || r.missileType === 'aim54c') ? 'sarh' : MISSILES[r.missileType].seeker) : null,
       } : null,
+      lostMissile: lost ? { ago: lost.ago, bearing: wrapPi(lost.seen - me.heading) } : null,
       own: [...world.missiles.values()].filter((m: Missile) => m.alive && m.shooterId === me.id).map(m => {
         const t = world.get(m.targetId);
         return { label: mLabel(m.id), guidance: m.guidance, tta: m.timeToActive, tti: m.timeToImpact, target: contact(m.targetId), targetOffDeg: t ? Math.abs(relBearing(me.pos, me.heading, t.pos)) * R2D : null };

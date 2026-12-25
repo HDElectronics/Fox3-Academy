@@ -87,8 +87,11 @@ export function pressManeuver(p: Pilot, man: Maneuver, me: Aircraft, ref: Vector
  * sit off zero and the narrow close-in gate would let the seeker find you again.
  */
 export function beamAngle(me: Aircraft, ref: Vector3 | null): number {
-  if (!ref) return Math.PI / 2;
-  return Math.acos(clamp(-Math.tan(me.pitch) * Math.tan(elevationTo(me.pos, ref)), -0.7, 0.7));
+  return ref ? beamAngleAt(me.pitch, elevationTo(me.pos, ref)) : Math.PI / 2;
+}
+/** The same from your pitch and the threat's elevation (rad), as the RWR gives it. */
+export function beamAngleAt(pitch: number, elevation: number): number {
+  return Math.acos(clamp(-Math.tan(pitch) * Math.tan(elevation), -0.7, 0.7));
 }
 
 /** Heading the maneuver wants now (rad, 0..2π). */
