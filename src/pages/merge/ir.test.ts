@@ -1,11 +1,11 @@
 /** [OWNER: page-merge] Close-range lock and IR shot lesson: scoring, demo runs per jet, flares, free-fight IR shots. */
 import { describe, expect, it } from 'vitest';
 import type { FighterId } from '../../data/types';
-import { AIRCRAFT } from '../../data/aircraft';
+import { AIRCRAFT, FIGHTER_ORDER } from '../../data/aircraft';
 import { debrief, emptyMetrics, IR_LESSONS, LESSON_ORDER, SCORED_LESSONS, scoreLesson } from './lessons';
 import { MergeRun } from './runner';
 import { ACM } from '../../data/acm';
-import { acmPressLock, stepAcm, toggleUncage } from '../../sim/acm';
+import { acmPressLock, irShotCheck, stepAcm, toggleUncage } from '../../sim/acm';
 import { growlCoach, setMergeMode, setMergeWeapon, UNCAGE_KEY } from './controls';
 
 function run(ac: FighterId, s: number) {
@@ -93,6 +93,29 @@ describe('close-range lock and IR shot', () => {
       expect(r.bandit.flares).toBeLessThan(AIRCRAFT[r.bandit.type as FighterId].cms.flares);
       expect(m.irHits + m.irFlared + m.irMissed).toBeGreaterThanOrEqual(1);
     });
+
+  it.each(FIGHTER_ORDER)('%s: a shot in the zone at the turning bandit hits when he drops no flares, far or close', ac => {
+    for (const within of [3200, 2000]) {
+      const r = new MergeRun(ac, 'ir', 'turn', 7);
+      r.world.record = false;
+      r.autopilot = 'ir';
+      r.apHoldFire = true;
+      r.start();
+      for (let i = 0; i < 60 * 30 && r.phase === 'run'; i++) {
+        r.bandit.flares = 0;
+        if (r.metrics.irShots === 0) { const c = irShotCheck(r.world, r.me, r.acm!); if (c.inZone && c.range! < within) r.fireIr(); }
+        r.tick(1 / 30);
+      }
+      expect(r.metrics.irInZone, `${ac} inside ${within} m`).toBe(1);
+      expect(r.metrics.irHits, `${ac} inside ${within} m: ${r.metrics.irMissWhy}`).toBe(1);
+    }
+  });
+
+  it('says why a missile missed and by how much', () => {
+    const d = debrief('ir', { ...emptyMetrics(), lockS: 2, irShots: 1, irInZone: 1, irMissed: 1, irMissWhy: 'overshoot', irMissM: 42 },
+      { corner: '360 kt', minSpeed: '300 kt', irMissile: 'Magic II' });
+    expect(d.coaching.join(' ')).toContain('It passed 42 m from him: he turned inside it at the end of its run. Shoot closer');
+  });
 
   it('is deterministic', () => {
     expect(run('su27', 20).metrics).toEqual(run('su27', 20).metrics);
