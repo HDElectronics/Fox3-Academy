@@ -91,60 +91,90 @@
     "id": "su27",
     "category": "aircraft",
     "name": "Su-27S Flanker-B",
-    "source_sha256": "c4ccbe0008ccb2b1ff98c061f95de60510093185c39817e2c233e5567f3c8581",
-    "sha256": "ea1d7f283d94efb54ba863f2bc7e653be2d838ce4fc40fe34ef56fd1b28d9fa6",
-    "bytes": 367408,
+    "source_sha256": "f485a1d75fa63903ab8cb6b56f035983a5c7a4dc109f9475a62cfb2c51cedcb1",
+    "sha256": "1afcd2f228bfe61485dda2f5deb7601d096f57c3fc58433f8bfb645ade480da2",
+    "bytes": 255488,
     "references": [
-      "https://www.digitalcombatsimulator.com/en/products/flaming_cliffs/",
-      "https://www.digitalcombatsimulator.com/en/downloads/screenshots/283/"
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-27_3-view_line_drawing.svg",
+        "use": "US recognition drawing (public domain): plan, side and front outlines measured as a size reference; no lines or geometry imported"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Su-27_05.jpg",
+        "use": "US Department of Defense photo (public domain): fin, hump and marking placement"
+      },
+      {
+        "url": "https://www.digitalcombatsimulator.com/en/products/flaming_cliffs/",
+        "use": "DCS variant identity"
+      }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original approximate exterior review asset; proportions use Fox3 JET_DIMENSIONS, not validated survey measurements.",
-      "Closed canopy, retracted landing gear, no stores, simplified inlets, exhausts, access panels and antennas.",
-      "Neutral review paint, not an authentic service livery.",
-      "Primary source DCS overview establishes aircraft families; official image gallery access returned HTTP 403 during research. Silhouettes use existing original app geometry plus artist approximation."
-    ]
+      "Original artist approximation for a game tutorial; outlines follow a public Su-27 three-view fitted to the app length and 14.7 m span, not survey measurements.",
+      "Closed canopy with a plain pilot and seat outline, no cockpit detail, no stores, wingtip rails empty.",
+      "Camouflage, numbers and stars are generic, not a real aircraft. Panel lines are illustrative.",
+      "Gear, flaps and speedbrake move on single hinges to show their position; no real linkage or sequence."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "su33",
     "category": "aircraft",
     "name": "Su-33 Flanker-D",
-    "source_sha256": "7624b97b84e565f85c94d90aeb9df5089cfd37af77e9d3c803f7991670265567",
-    "sha256": "94430f04f869003e90ad9464fa5cc427a2fe02db08e10ab89c9bc2657d4f2656",
-    "bytes": 369880,
+    "source_sha256": "ec740ec64de56f2ce491d4fbfc2f77a581a928ed37645153df05fb02299c93b0",
+    "sha256": "08f4f67827c2b60d2b83b5b6efa5d410096ef86041ce1e4129d081a2e76bc663",
+    "bytes": 269980,
     "references": [
-      "https://www.digitalcombatsimulator.com/en/products/flaming_cliffs/",
-      "https://www.digitalcombatsimulator.com/en/downloads/screenshots/283/"
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-27_3-view_line_drawing.svg",
+        "use": "US recognition drawing (public domain): plan, side and front outlines measured as a size reference; no lines or geometry imported"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Su-27_05.jpg",
+        "use": "US Department of Defense photo (public domain): fin, hump and marking placement"
+      },
+      {
+        "url": "https://www.digitalcombatsimulator.com/en/products/flaming_cliffs/",
+        "use": "DCS variant identity"
+      }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original approximate exterior review asset; proportions use Fox3 JET_DIMENSIONS, not validated survey measurements.",
-      "Closed canopy, retracted landing gear, no stores, simplified inlets, exhausts, access panels and antennas.",
-      "Neutral review paint, not an authentic service livery.",
-      "Primary source DCS overview establishes aircraft families; official image gallery access returned HTTP 403 during research. Silhouettes use existing original app geometry plus artist approximation.",
-      "Canards, wing-fold seam and retracted hook indicated; exact naval wing and folding mechanisms simplified."
-    ]
+      "Original artist approximation for a game tutorial; outlines follow a public Su-27 three-view fitted to the app length and 14.7 m span, not survey measurements.",
+      "Closed canopy with a plain pilot and seat outline, no cockpit detail, no stores, wingtip rails empty.",
+      "Camouflage, numbers and stars are generic, not a real aircraft. Panel lines are illustrative.",
+      "Gear, flaps and speedbrake move on single hinges to show their position; no real linkage or sequence.",
+      "Su-33 cues: canards, wing fold line, tailhook, twin nose wheels, shorter tail cone; the wing outline is the Su-27 one."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "j11a",
     "category": "aircraft",
     "name": "J-11A",
-    "source_sha256": "ab2c48440307b287ca283135768bc34eb1c60c9cd635ed265ab252373527ce56",
-    "sha256": "fe5c8b61f5340068db58bf6abca4c709285be586ec6f3cfca81112ef864daf32",
-    "bytes": 367516,
+    "source_sha256": "a45bebedbc5e7f19c973fce2dd8afcf831fbdf6b22ba5c2b8fe3594f9e31d274",
+    "sha256": "aa9f5b7c06270037678aea73bcf937bd6a717281150d1c6e4b429b01769cbc98",
+    "bytes": 254548,
     "references": [
-      "https://www.digitalcombatsimulator.com/en/products/flaming_cliffs/",
-      "https://www.digitalcombatsimulator.com/en/downloads/screenshots/283/"
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-27_3-view_line_drawing.svg",
+        "use": "US recognition drawing (public domain): plan, side and front outlines measured as a size reference; no lines or geometry imported"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Su-27_05.jpg",
+        "use": "US Department of Defense photo (public domain): fin, hump and marking placement"
+      },
+      {
+        "url": "https://www.digitalcombatsimulator.com/en/products/flaming_cliffs/",
+        "use": "DCS variant identity"
+      }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original approximate exterior review asset; proportions use Fox3 JET_DIMENSIONS, not validated survey measurements.",
-      "Closed canopy, retracted landing gear, no stores, simplified inlets, exhausts, access panels and antennas.",
-      "Neutral review paint, not an authentic service livery.",
-      "Primary source DCS overview establishes aircraft families; official image gallery access returned HTTP 403 during research. Silhouettes use existing original app geometry plus artist approximation.",
-      "J-11A uses the closely related Su-27 external shell; subtle antenna and production-block differences not verified."
-    ]
+      "Original artist approximation for a game tutorial; outlines follow a public Su-27 three-view fitted to the app length and 14.7 m span, not survey measurements.",
+      "Closed canopy with a plain pilot and seat outline, no cockpit detail, no stores, wingtip rails empty.",
+      "Camouflage, numbers and stars are generic, not a real aircraft. Panel lines are illustrative.",
+      "Gear, flaps and speedbrake move on single hinges to show their position; no real linkage or sequence.",
+      "The J-11A uses the Su-27 outer shape in its own greys; antenna and production differences are not verified."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "mig29s",

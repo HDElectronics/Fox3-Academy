@@ -370,10 +370,10 @@ export const HOOK_DOWN_DEG = 35;
  * where every hinge sits on the real jet.
  */
 const flankerParts = (L: number, hook = false): PartsSpec => ({
-  L, groundY: -2.5, hook,
-  nose: { x: 0, y: -0.55, z: 6.2, wheelR: 0.33 },
+  L, groundY: -2.2, hook,
+  nose: { x: 0, y: -0.5, z: 7, wheelR: 0.34 },
   // Mains out of the wing roots outboard of the nacelles.
-  main: { x: 2.2, y: -0.42, z: 12.6, wheelR: 0.45 },
+  main: { x: 2.17, y: -0.42, z: 12.9, wheelR: 0.51 },
   // Flaperons on the inboard trailing edge.
   flap: { xi: 2.6, zi: 16.88, xo: 5.6, zo: 16.33, chord: 0.9, y: 0.02, maxDeg: 35 },
   // Large dorsal airbrake behind the canopy.
