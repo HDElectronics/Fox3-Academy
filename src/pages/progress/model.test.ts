@@ -11,7 +11,7 @@ import { aarProgressKey } from '../flight-ops/aarLesson';
 import { LESSON_ORDER, progressKey as strikeKey } from '../strike/lessons';
 import { SORTIE_PROGRESS } from '../strike/sortie';
 import { CAS_LESSON_ORDER } from '../cas/lessons';
-import { continuePath, fleetProgress, jetProgress, pathProgress, progressHref, progressTotals, previewProgress } from './model';
+import { continuePath, fleetProgress, goalName, jetProgress, pathProgress, progressHref, progressTotals, previewProgress } from './model';
 
 const read = (values: Record<string, number | boolean | string> = {}): ProgressReader => key => values[key];
 afterEach(() => vi.unstubAllGlobals());
@@ -103,8 +103,18 @@ describe('fleet progress', () => {
   it('does not invent a completion from a score and labels RWR and sortie scores in their own units', () => {
     const jet = jetProgress('jf17', read({ 'rwr:jf17:best': 14, 'sortie:jf17:best': 78 }));
     expect(jet.completed).toBe(0);
-    expect(jet.scores).toEqual([{ label: 'Best RWR run', value: '14 correct' }, { label: 'Best winning sortie', value: '78/100' }]);
+    expect(jet.scores).toEqual([{ label: 'Best RWR run', short: 'RWR', value: '14 correct' }, { label: 'Best winning sortie', short: 'Sortie', value: '78/100' }]);
     expect(jetProgress('f15c', read({ 'sortie:f15c:best': Infinity, 'rwr:f15c:best': -1 })).scores).toEqual([]);
+  });
+
+  it('names goals without their page, unique within the page', () => {
+    expect(goalName({ label: 'HARM: TOO: pick one radar out of two' })).toBe('TOO');
+    expect(goalName({ label: 'HARM: SP shot on an SA-6' })).toBe('SP shot');
+    expect(goalName({ label: 'Carrier landing' })).toBe('Carrier landing');
+    for (const jet of fleetProgress(read())) for (const step of pathProgress(jet.id, read()).steps) {
+      const names = step.goals.map(goalName);
+      expect(new Set(names).size, `${jet.id} ${step.link.label}`).toBe(names.length);
+    }
   });
 
   it('reads persisted progress without writing, changing aircraft, or completing another jet', () => {

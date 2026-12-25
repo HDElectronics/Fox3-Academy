@@ -14,7 +14,7 @@ import { notSavingNote } from '../../app/notSaving';
 import { AIRCRAFT } from '../../data';
 import type { AircraftId, AircraftSpec, JetSpec } from '../../data/types';
 import { cleanup, cx, h, kbd } from '../../ui';
-import { continuePath, pathProgress, type PathProgress } from '../progress/model';
+import { continuePath, jetProgress, pathProgress, type PathProgress } from '../progress/model';
 import { aboutHeading, notesSection } from './notes';
 import { fighterSpecOf, pathSection } from './pathCards';
 import { REFERENCE_TITLE, headlineBind, moduleLabel, referenceLine, type ProgressReader } from './facts';
@@ -43,7 +43,7 @@ const factory: PageFactory = (): Page => {
       // The two parts that show progress; rebuilt when another tab finishes a lesson.
       const pathParts = () => {
         const path = pathProgress(jet.id, get);
-        return [headSection(jet, path), pathSection(path, fighter, units, get, lead, referenceCard(jet, get))];
+        return [headSection(jet, path, jetProgress(jet.id, get)), pathSection(path, fighter, units, get, lead, referenceCard(jet, get))];
       };
       let parts = pathParts();
       const root = h('div', { class: 'hg', id: 'hangar' }, ctx.app.saving ? null : notSavingNote(), parts);
@@ -92,7 +92,7 @@ export default factory;
 // ============================================================================================ sections
 
 /** Who the jet is, how far the pilot is, and the one action that comes next. */
-function headSection(spec: JetSpec, p: PathProgress): HTMLElement {
+function headSection(spec: JetSpec, p: PathProgress, goals: { completed: number; total: number }): HTMLElement {
   const st = p.status;
   const nextStep = st.next.index !== null ? p.steps[st.next.index]! : null;
   const hint = nextStep
@@ -109,7 +109,7 @@ function headSection(spec: JetSpec, p: PathProgress): HTMLElement {
         h('span', { class: 'hg-badges__cockpit' }, spec.cockpit === 'ru' ? 'Soviet-style cockpit' : 'Western cockpit')),
       h('h1', { class: 'hg-name' }, spec.name),
       h('p', { class: 'hg-meter' }, lamps,
-        h('span', { class: 'hg-meter__text' }, `${st.doneCount} of ${st.total} lessons done`),
+        h('span', { class: 'hg-meter__text' }, `${st.doneCount} of ${st.total} lessons, ${goals.completed} of ${goals.total} goals`),
         h('a', { class: 'hg-meter__log', href: '#/progress' }, 'Flight log, all jets'))),
     h('div', { class: 'hg-head__cta' },
       h('a', { class: 'ui-btn ui-btn--primary ui-btn--l hg-next', href: '#/' + continuePath(p), id: 'hg-next' },

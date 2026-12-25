@@ -12,7 +12,8 @@ displays and the lesson steps, which a phone screen cannot show together.
 1. Pick your jet in the **Jet** menu (top right). The app repaints itself in that jet's cockpit colour:
    turquoise for Flankers and Fulcrums, grey for Western jets.
 2. Set units with the button next to it (km and m, or nm and ft). Russian jets start metric.
-3. Open **Learn** and follow the lesson path. The big button says what is next: **Start** before your first
+3. Open **Learn** and follow the lesson path. A card with several lessons lists them by name; click one to open
+   it directly. The big button says what is next: **Start** before your first
    lesson, **Continue** after it, **Fly a sortie** once every lesson is done. Each lesson remembers when you
    finish it for that jet (stored in your browser only).
 4. Open **Practice** for the manual TWS lab and the Radar, Missile and Defense practice labs.
@@ -106,10 +107,10 @@ after designation.
 
 ### Progress across jets
 
-Open **Flight log, all jets** on the Learn page to see saved completions for every aircraft. Your selected jet
-appears first, with its lessons grouped and numbered the way the lesson path numbers them.
-Each card shows completed goals, available lessons, saved RWR and winning Sortie best scores, and a
-**Continue** link to the next incomplete lesson. That link selects the matching jet automatically.
+Open **Flight log, all jets** on the Learn page to see saved completions for every aircraft: one row per jet with a
+lamp per lesson, the lessons and goals done, saved RWR and winning Sortie best scores, and a **Start** or
+**Continue** link to the next incomplete lesson. That link selects the matching jet automatically. Your selected jet
+is marked, and under the table its lessons are listed goal by goal, numbered the way the lesson path numbers them.
 Carrier and refuelling lessons appear only where supported; the Su-25T lists its strike lessons.
 Progress is stored in this browser and does not sync across devices. Reference visits and incomplete
 module drills do not count as completed goals.

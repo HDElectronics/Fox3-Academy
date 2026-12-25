@@ -48,7 +48,8 @@ export interface JetProgress {
   completed: number;
   total: number;
   next: ProgressGoal | null;
-  scores: { label: string; value: string }[];
+  /** `short` fits a table cell ('RWR'). */
+  scores: { label: string; short: string; value: string }[];
 }
 /** The fighter sortie's goal label. A one-goal page's goal takes the step's own label (Radar, TWS...). */
 const SORTIE_LABEL = 'BVR sortie';
@@ -56,6 +57,12 @@ const SORTIE_LABEL = 'BVR sortie';
 /** Include aircraft selection in links; the router consumes it once before mounting the lesson. */
 export function progressHref(path: string, aircraft: AircraftId): string {
   return '#/' + path + (path.includes('?') ? '&' : '?') + 'ac=' + aircraft;
+}
+
+/** A goal's short name where its page is named beside it: 'HARM: TOO: pick one radar...' is 'TOO' under HARM & SEAD. */
+export function goalName(goal: Pick<ProgressGoal, 'label'>): string {
+  const own = goal.label.replace(/^(HARM|ATFLIR|JDAM|CAS): /, '');
+  return own.split(/: | on (?:an|the) SA-/)[0]!;
 }
 
 const goal = (id: string, label: string, path: string, jet: AircraftId, done: boolean): ProgressGoal =>
@@ -132,8 +139,8 @@ export function jetProgress(id: AircraftId, get: ProgressReader): JetProgress {
     goals.push(goal('sortie', SORTIE_LABEL, 'sortie', id, path.fly.done));
     const rwr = get(`rwr:${id}:best`);
     const sortie = get(`sortie:${id}:best`);
-    if (typeof rwr === 'number' && Number.isFinite(rwr) && rwr >= 0) scores.push({ label: 'Best RWR run', value: `${Math.floor(rwr)} correct` });
-    if (typeof sortie === 'number' && Number.isFinite(sortie) && sortie >= 0 && sortie <= 100) scores.push({ label: 'Best winning sortie', value: `${Math.round(sortie)}/100` });
+    if (typeof rwr === 'number' && Number.isFinite(rwr) && rwr >= 0) scores.push({ label: 'Best RWR run', short: 'RWR', value: `${Math.floor(rwr)} correct` });
+    if (typeof sortie === 'number' && Number.isFinite(sortie) && sortie >= 0 && sortie <= 100) scores.push({ label: 'Best winning sortie', short: 'Sortie', value: `${Math.round(sortie)}/100` });
   }
   return { id, goals, completed: goals.filter(g => g.done).length, total: goals.length,
     next: goals.find(g => !g.done) ?? null, scores };
