@@ -728,6 +728,39 @@ export function describeShot(s: ShotRecord, inp: Pick<CoachInput, 'names' | 'pla
   };
 }
 
+// ───────────────────────────────────────────────────────────── replay moments
+
+/** What the replay shows for a moment about one missile: who must be in the picture, and the line that explains it. */
+export interface Moment {
+  /** Entities to keep in the picture; the first is you whenever you are part of the story. */
+  frame: EntityId[];
+  /** Line from you to the thing you had to react to or support, until `until` (s). */
+  line: { to: EntityId; kind: 'threat' | 'target'; until: number } | null;
+}
+
+/** The moment `t` seen from missile `id` (null: not a missile of this fight). Before the launch the shooter stands in for it. */
+export function momentOf(inp: Pick<CoachInput, 'shots' | 'playerId' | 'endT'>, id: EntityId | null, t: number): Moment | null {
+  const s = inp.shots.find(x => x.id === id);
+  if (!s) return null;
+  const until = s.endT ?? inp.endT;
+  if (s.targetId === inp.playerId) {
+    const it = t >= s.t ? s.id : s.shooterId;
+    return { frame: [inp.playerId, it], line: { to: it, kind: 'threat', until } };
+  }
+  const seen = [...(s.targetId ? [s.targetId] : []), ...(t >= s.t ? [s.id] : [])];
+  if (s.shooterId === inp.playerId) return { frame: [inp.playerId, ...seen], line: s.targetId ? { to: s.targetId, kind: 'target', until } : null };
+  return { frame: [...seen, s.shooterId], line: null };
+}
+
+/**
+ * Where a lost sortie's debrief opens: what the coach says about the missile that hit you, else the worst mistake, else
+ * the shoot-down itself. `items` worst first.
+ */
+export function openingItem(items: readonly CoachItem[]): CoachItem | null {
+  const timed = items.filter(i => i.t !== null), death = timed.find(i => i.id === 'death');
+  return timed.find(i => i !== death && !!death?.focus && i.focus === death.focus) ?? timed.find(i => i.kind === 'mistake') ?? timed[0] ?? null;
+}
+
 // ───────────────────────────────────────────────────────────── score
 
 const SKILL_MULT: Record<AiSkill, number> = { rookie: 0.7, regular: 1, veteran: 1.25, ace: 1.5 };

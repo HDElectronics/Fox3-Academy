@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { SimEvent } from '../../sim/types';
 import {
-  coachSortie, describeShot, firstReaction, sampleAt, scoreSortie,
+  coachSortie, describeShot, firstReaction, momentOf, openingItem, sampleAt, scoreSortie,
   type BanditSample, type CoachInput, type Sample, type ShotRecord, type ThreatSample,
 } from './coach';
 
@@ -211,5 +211,41 @@ describe('helpers', () => {
     expect(win.parts.find(p => p.label === 'Your kills')?.value).toBe(300);
     expect(win.score).toBeGreaterThan(600);
     expect(scoreSortie(inp, { outcome: 'win', reason: 'bandits-dead', t: 60 }, 'ace', '1v1').score).toBeGreaterThan(win.score);
+  });
+});
+
+// ───────────────────────────────────────── replay moments
+
+describe('what the replay shows for a moment', () => {
+  const atYou = shot({ id: 'R1', shooterId: 'bandit1', t: 50, endT: 80, outcome: 'hit', reason: null, warnedAt: 65, warnKind: 'missile' });
+  const mine = shot({ id: 'M9', shooterId: 'player', t: 20, endT: 55 });
+  const other = shot({ id: 'R2', shooterId: 'bandit2', targetId: 'wingman', t: 30 });
+  const inp = input({ shots: [atYou, mine, other], endT: 84 });
+  test('a missile at you: you are always in the picture, with a line to it; before the launch, to the shooter', () => {
+    expect(momentOf(inp, 'R1', 63)).toEqual({ frame: ['player', 'R1'], line: { to: 'R1', kind: 'threat', until: 80 } });
+    expect(momentOf(inp, 'R1', 48)).toEqual({ frame: ['player', 'bandit1'], line: { to: 'bandit1', kind: 'threat', until: 80 } });
+  });
+  test('your shot: you, the target and the missile, with a line to the target', () => {
+    expect(momentOf(inp, 'M9', 30)).toEqual({ frame: ['player', 'bandit1', 'M9'], line: { to: 'bandit1', kind: 'target', until: 55 } });
+  });
+  test('somebody else\'s shot, or no missile at all', () => {
+    expect(momentOf(inp, 'R2', 40)).toEqual({ frame: ['wingman', 'R2', 'bandit2'], line: null });
+    expect(momentOf(inp, 'bandit1', 40)).toBeNull();
+    expect(momentOf(inp, null, 40)).toBeNull();
+  });
+  test('a lost sortie opens on the worst mistake, not on the shoot-down', () => {
+    const samples = run(0, 80, t => ({ threats: t >= 50 ? [threat({ id: 'R1' })] : [] }));
+    const events: SimEvent[] = [
+      { t: 80, type: 'hit', missileId: 'R1', targetId: 'player' } as SimEvent, { t: 80, type: 'kill', targetId: 'player', by: 'bandit1' } as SimEvent,
+    ];
+    const items = coachSortie(input({ shots: [atYou], events, samples, endT: 84 }));
+    expect(openingItem(items)).toMatchObject({ title: 'No defence', t: 65, focus: 'R1' });
+    expect(openingItem([])).toBeNull();
+    // An earlier, worse-ranked mistake elsewhere does not hide the missile that hit you.
+    const early = shot({ id: 'M9', shooterId: 'player', t: 10, endT: 48, targetAspectDeg: 90, reason: 'notched' });
+    const silent = { ...atYou, missile: 'r73' as const, warnedAt: null, warnKind: null };
+    const two = coachSortie(input({ shots: [early, silent], events, samples, endT: 84 }));
+    expect(two.findIndex(i => i.title === 'Shot at a beaming target')).toBeLessThan(two.findIndex(i => i.title === 'No warning'));
+    expect(openingItem(two)).toMatchObject({ title: 'No warning', focus: 'R1' });
   });
 });

@@ -8,13 +8,18 @@ import type { FighterId, RadarModeId } from '../../data/types';
 import { AIRCRAFT } from '../../data/aircraft';
 import { MISSILES } from '../../data/missiles';
 import type { PageContext } from '../../app/page';
-import { fmtRange, fmtTime } from '../../app/format';
+import { clockCode, fmtRange, fmtTime } from '../../app/format';
+import { R2D, relBearing } from '../../sim/math';
 import type { EntityId, SimEvent } from '../../sim/types';
-import { Stage, ReplayView, CameraRig, rosterFromWorld } from '../../render';
+import { Vector3 } from 'three';
+import { CameraRig, LineBatch, Note, ReplayView, Stage, UNIT_PER_M, rosterFromWorld } from '../../render';
 import {
   h, setText, setAttr, cleanup, labLayout, consolePanel, segmented, select, button, chips, tabs, callout, placard, bindKeys, cx,
 } from '../../ui';
-import { coachSortie, describeShot, firstReaction, reasonText, scoreSortie, type CoachInput, type CoachItem, type ShotRecord } from './coach';
+import {
+  coachSortie, describeShot, firstReaction, momentOf, openingItem, reasonText, scoreSortie,
+  type CoachInput, type CoachItem, type Moment, type ShotRecord,
+} from './coach';
 import type { FlyOutcome } from './fly';
 import { enemyCount } from './setup';
 import { AcmiDownload, exportAcmi } from '../../export/acmi';
@@ -277,12 +282,38 @@ export function mountDebrief(host: HTMLElement, o: DebriefOptions): { dispose():
 
   // ───────────────────────────────────────── replay
   let stage: Stage | null = null, replay: ReplayView | null = null, rig: CameraRig | null = null;
+  /** The line of the moment on screen: from you to the missile (or your target), with its clock position. */
+  let line: Moment['line'] = null, lineEl: LineBatch | null = null, lineNote: Note | null = null;
+  const meAt = new Vector3(), itAt = new Vector3();
   try {
     stage = new Stage(viewEl, { ariaLabel: 'Replay of the engagement' });
     replay = new ReplayView(stage, { frames: world.recording, roster: rosterFromWorld(world), events: rec.events, units });
     rig = new CameraRig(stage, { source: replay, view: { headingDeg: 20, elevationDeg: 30, distance: setup.range } });
+    lineEl = new LineBatch(stage.shared, { capacity: 2 });
+    lineNote = new Note(stage.labels, '', stage.theme.symHi);
+    stage.scene.add(lineEl);
+    const el = lineEl, note = lineNote;
+    bag.add(replay.registerLabel(note, { priority: 1 }));
+    bag.add(() => { el.removeFromParent(); el.dispose(); note.dispose(); });
   } catch (e) { console.warn('Debrief: 3D view unavailable', e); }
   bag.add(() => stage?.dispose());
+
+  function drawLine(): void {
+    if (!lineEl || !lineNote || !stage || !replay) return;
+    lineEl.reset();
+    let text = '';
+    const h = replay.headingOf(eng.playerId);
+    if (line && !radarView && cur <= line.until && h !== null && replay.positionOf(eng.playerId, meAt) && replay.positionOf(line.to, itAt)) {
+      const c = line.kind === 'threat' ? stage.palette.warning : stage.palette.symHi, k = UNIT_PER_M;
+      lineEl.seg(meAt.x * k, meAt.y * k, meAt.z * k, itAt.x * k, itAt.y * k, itAt.z * k, c.r, c.g, c.b, 0.9, c.r, c.g, c.b, 0.9, 1.8, 9, 0, 0.6);
+      const off = relBearing(meAt, h, itAt), far = R(meAt.distanceTo(itAt));
+      text = line.kind === 'threat' ? `${clockCode(off)}, ${far}` : `${Math.round(Math.abs(off) * R2D)}° off your nose, ${far}`;
+      lineNote.obj.position.set((meAt.x + itAt.x) / 2 * k, (meAt.y + itAt.y) / 2 * k, (meAt.z + itAt.z) / 2 * k);
+    }
+    lineEl.commit();
+    lineNote.set(text);
+    lineNote.visible = !!text;
+  }
 
   function applyPerspective(): void {
     replay?.setRadarObserver(radarView ? eng.playerId : null);
@@ -295,6 +326,7 @@ export function mountDebrief(host: HTMLElement, o: DebriefOptions): { dispose():
   function applyCam(): void {
     if (!rig) return;
     const f = focus === 'all' ? null : focus;
+    line = null;
     if (cam === 'tactical') {
       rig.setMode('orbit');
       if (f) rig.focusOn(f, { distance: radarView ? Math.max(60000, setup.range * 1.8) : 22000 }); else rig.frame(ids, { padding: 1.15, headingDeg: 15, elevationDeg: 28 });
@@ -324,22 +356,32 @@ export function mountDebrief(host: HTMLElement, o: DebriefOptions): { dispose():
     playBtn.setLabel(p ? 'Pause' : 'Play');
     if (p && cur >= t1 - 0.01) setTime(t0);
   }
-  function jump(t: number, f: EntityId | null): void {
+  /** Show a moment: from 2 s before, at 1×, with you and the missile (or your target) in the picture. */
+  function jump(t: number, f: EntityId | null, instant = false): void {
     setTime(t - 2);
+    speed = 1; speedSeg.set(1);
+    if (!instant) setPlaying(true);
+    line = null;
     if (f && rig && !radarView) {
-      const isMissile = world.missiles.has(f);
       if (cam !== 'tactical') { cam = 'tactical'; camSeg.set('tactical'); rig.setMode('orbit'); }
-      rig.focusOn(f, { distance: isMissile ? 6000 : 20000 });
+      const moment = momentOf(inp, f, cur);
+      if (moment) {
+        line = moment.line;
+        replay?.syncNow();
+        // Look along your own nose, from above: 12 o'clock is up the screen and 3 o'clock to the right.
+        const nose = moment.frame.includes(inp.playerId) ? replay?.headingOf(inp.playerId) ?? null : null;
+        rig.frame(moment.frame, { padding: 1.5, minRadius: 1500, elevationDeg: 48, instant, ...(nose !== null ? { headingDeg: nose * R2D } : {}) });
+      } else rig.focusOn(f, { distance: 20000, instant });
       replay?.select(f);
-      if (!isMissile && ids.includes(f)) { focus = f; focusSel.set(f); }
+      if (ids.includes(f)) { focus = f; focusSel.set(f); } else { focus = 'all'; focusSel.set('all'); }
     }
   }
-  function highlight(id: string): void {
+  function highlight(id: string, scroll = true): void {
     const el = coachList.querySelector<HTMLElement>(`#ci-${CSS.escape(id)}`);
     if (!el) return;
     coachList.querySelectorAll('.is-hl').forEach(x => x.classList.remove('is-hl'));
     el.classList.add('is-hl');
-    el.scrollIntoView({ block: 'nearest' });
+    if (scroll) el.scrollIntoView({ block: 'nearest' });
   }
   bag.on(scrub, 'input', () => { cur = Number(scrub.value); replay?.setTime(cur); syncUi(); });
 
@@ -347,9 +389,13 @@ export function mountDebrief(host: HTMLElement, o: DebriefOptions): { dispose():
   setTime(o.startAt ?? (firstShot !== undefined ? firstShot - 10 : t0));
   applyPerspective();
   if (rig && o.startAt === undefined && !radarView) rig.frame(ids, { padding: 1.15, headingDeg: 15, elevationDeg: 28, instant: true });
+  // Shot down: open on the mistake that cost you the jet, not on the first launch.
+  const worst = result.outcome === 'loss' && o.startAt === undefined ? openingItem(items) : null;
+  if (worst && worst.t !== null) { jump(worst.t, worst.focus, true); highlight(worst.id, false); }
 
   let uiAcc = 0;
   const onFrame = (dt: number) => {
+    drawLine();
     if (dt <= 0 || !playing) return;
     cur = Math.min(t1, cur + dt * speed);
     replay?.setTime(cur);

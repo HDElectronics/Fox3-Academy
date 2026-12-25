@@ -425,6 +425,9 @@ drops chaff, scaled by skill (rookie to ace). The brief compares your launch zon
 autopilot (turn, climb, speed keys), run your radar with your jet's keys, and use time acceleration. Afterwards
 the debrief replays the fight in 3D with a timeline of launches, pitbulls and hits, per-shot stats (range vs
 Rmax, F-pole, how long the target was warned) and coaching on what went right and wrong.
+Press the time on a coaching card (or a marker) to see that moment at normal speed: you and the missile are both in
+the picture, seen along your nose, with a line that gives its clock position and range. After a loss the debrief opens
+on the missile that hit you.
 
 When you notch an active missile the RWR goes quiet while it still flies. The coach then says to hold the beam and
 counts down (12 s, trainer value) before it sends you back to the bandit; the Notch aid keeps beaming that missile.
