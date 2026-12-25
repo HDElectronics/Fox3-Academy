@@ -99,9 +99,9 @@ void main() {
   bool under = rd.y > 0.0 && h < 0.04;
   float lit = clamp(dot(nrm, uSunDir) * 0.78 + 0.22, 0.0, 1.0) * exp(-shade * 1.3) * mix(0.5, 1.0, sqrt(h));
   // Undersides are in shade, thin edges let the light through.
-  if (under) lit = mix(0.62, 0.12, smoothstep(0.1, 0.75, top));
+  if (under) lit = mix(0.72, 0.14, smoothstep(0.03, 0.6, top));
   vec3 col = mix(uCloudDark, uCloudLit, clamp(lit * 1.3, 0.0, 1.0));
-  float a = smoothstep(0.0, under ? 0.4 : 0.26, top) * fade * smoothstep(0.15, 1.2, hit);
+  float a = smoothstep(0.0, under ? 0.14 : 0.26, top) * fade * smoothstep(0.15, 1.2, hit);
   if (a < 0.02) discard;
   col = atmoApply(col, cameraPosition, pos);
   gl_FragColor = vec4(col, a);

@@ -564,7 +564,8 @@ metres, origin at the landing threshold centreline, x east, y up, z south, landi
   the Stage camera near plane to 0.5 m (cockpit view) and restores it on dispose.
 - `new FlightOpsScene(stage, aircraft: FlightOpsJetId, { camera?, side?, boostPx?, glideDeg?,
   aimPointM?, lengthM?, vTolDeg?, hTolDeg?, minHalfM? })`: switches the Environment to land without
-  the grid, with sparse cumulus at 2600 m and a light cloud shadow, adds the runway, the approach overlay and a `JetMesh`.
+  the grid, with sparse cumulus at 2600 m and a light cloud shadow, adds the runway with its airfield, the approach overlay and a `JetMesh`.
+  Budget at the ship or airfield: about 120 draw calls and 180 000 triangles with parked jets close by.
   - `update(state: FlightOpsState)`: places the jet (`pos.y` = wheel height above the runway, 0 = on
     the runway gear down), applies heading / pitch / bank and `setConfig(gearPos, flapPos,
     speedbrakePos, hookPos ?? 0)`; swaps the jet if `state.aircraft` changed.
@@ -620,9 +621,13 @@ metres, origin at the landing threshold centreline, x east, y up, z south, landi
   `update(aar, tip?)`, `toWorld(v)`, `toFrame(p)`, `dispose()`. Pure helpers: `TANKER_LAYOUT`, `tankerLocal(v)`,
   `rollPoint(v, bankRad)`, `hosePoints(pod, basket, n, sagM)`, `hoseMarkAt(bands, fromConeM)`, `bandStripes(band)`.
   Drawing values; no hose or boom mechanics.
-- `CarrierMesh(palette, shipId, targetWire = 3)`: low-poly ship in ship-local metres (origin at the ramp at
-  sea level, x starboard, −z forward) from `SHIPS` / `SHIP_HULL`: hull extruded from `deckOutline(id)`, deck,
-  island and mast, landing-area paint (caution edge lines, dashed centreline, ramp line, wires with the target
+- `CarrierMesh(palette, shipId, targetWire = 3, { atmosphere?, sun?, onReady? })`: the ship in ship-local metres
+  (origin at the ramp at sea level, x starboard, −z forward) from `SHIPS` / `SHIP_HULL`: the shape from
+  `carrierShape.ts` (`shipShape(id, outline)`: flared hull with a boot stripe, deck-edge walkways, lifts, stepped island
+  with windows, masts and radars, vehicles, ship number; recognition level, one mesh per colour, under 6000
+  triangles), a worn deck (plates, stains, tyre streaks down the landing area), parked jets (`parkingSpots(id)`, tested
+  clear of the landing area, the runs and the shooter camera), sun shadows of all of it on the deck
+  (`deckShadows`, needs `sun`), landing-area paint (caution edge lines, dashed centreline, ramp line, wires with the target
   wire in the ok token), the Kuznetsov ski-jump, and the landing aid on the port side abeam the wires: IFLOLS
   panel with green datum bars, the amber ball (red in the red low cells), red waveoff and green cut lights, or
   the Luna-3 colour light, and a foam wake astern on the sea (`flightOps:wake`: sea colour toward the missile
@@ -650,6 +655,18 @@ metres, origin at the landing threshold centreline, x east, y up, z south, landi
   than `minTrailSpacingM`, default 2 m, are skipped), `clearTrail()`, `setGeometry(opts)`,
   `setCorridorVisible(on)`. `glidePoint(d, glideDeg, aimPointM)` gives the glide-path point `d` m
   before the aim point.
+- `Airfield(palette, { lengthM, widthM, atmosphere?, sun?, parked, onReady? })` (`flightOps/airfield.ts`): what stands
+  around the runway: parallel taxiway, apron, hangars, buildings, control tower behind the Tower camera, fuel tanks,
+  windsock, distance boards, five parked jets and woods, with sun shadows. A made-up airfield; everything big is west
+  of the runway, off the side camera's view and the approach (tested). `FlightOpsScene` adds it to the runway.
+- `ParkedJets(aircraft, spots, palette, shadowMaterial | null, onReady?)`: one fleet jet drawn many times (instanced),
+  gear down. `setNear(on)`: the detailed exterior within `PARKED_DETAIL_M`, else (and for the shadows) the procedural
+  airframe.
+- `castShadow.ts`: hard sun shadows on one flat surface without a shadow map. `takesShadows(material, 'ground' | 'deck')`
+  marks a surface (stencil), `shadowMaterial(color, on)` draws only there and never twice, and
+  `flattenAlongSun(sun, y, lift)` is the matrix that presses a shape onto it. `FlightOpsScene` draws the lesson's jet a
+  second time so: its shadow falls on the deck, the runway, the fields or the sea along the sun ray and thins out by
+  300 m. Passes without a stencil buffer must hide these copies (`hudHidden()` does).
 - `RunwayMesh(palette, { lengthM?, widthM?, aimPointM?, atmosphere? })`: asphalt (default `RUNWAY` 2500 x 45 m),
   a mown-grass infield in the world's pasture tone (with `atmosphere`, all of it fades into the haze like the ground), and generic simplified paint (edge lines, threshold bars at both ends, centreline
   dashes, touchdown-zone bars, aiming-point blocks at the lesson's aim point); `setAimPoint(m)`.
@@ -682,8 +699,7 @@ straight, radius over 25 km). Symbology only: no ballistics; tracers fly straigh
 - `ContactShadows(capacity = 96)` (`contactShadows.ts`): an InstancedMesh of soft ground-aligned ellipses in metres
   (add under a 0.001-scaled root). `sync(groundUnits, sunDir)` for vehicles, or `put(i, x, y, z, heading,
   halfWidth, halfLength, alpha)` then `show(n)` for anything else; `SHADOW_LIFT_M` (0.35 m) keeps it clear of the
-  surface under the log depth buffer. Flight ops uses one under the true-size jet on the airfield: along the sun ray,
-  fading out by about 110 m above the runway (hidden at sea, behind a tanker and in the boosted side and tower views).
+  surface under the log depth buffer.
 - `LineBatch(stage.shared, { capacity?, depthTest?, additive?, renderOrder? })`: one draw call of
   screen-space thick lines. `reset()`, `seg(ax..bz, r,g,b,a, r2,g2,b2,a2, widthPx, dashPx, flowPxPerS,
   fill)`, `line(aUnits, bUnits, style)`, `polyline(points, style, closed?)`, `commit()`. Positions in

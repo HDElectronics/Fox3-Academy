@@ -13,6 +13,7 @@ import {
 } from 'three';
 import type { Stage } from './stage';
 import { ORDER } from './shared';
+import { takesShadows } from './castShadow';
 import { createAtmosphereUniforms, patchSurface, W_ATMOS, W_NOISE, type AtmosphereUniforms } from './atmosphere';
 import { bakeCloudMap, CLOUD_STEPS, CLOUD_THICK_KM, cloudFrag, CloudGovernor, cloudVert, startCloudLevel, type CloudLevel } from './clouds';
 
@@ -173,7 +174,7 @@ export class Environment {
       uGridKm: { value: opts.gridKm ?? 10 },
       uGridAlpha: { value: opts.grid === false ? 0 : GRID_ALPHA },
     };
-    const groundMat = new MeshStandardMaterial({ roughness: 0.96, metalness: 0 });
+    const groundMat = takesShadows(new MeshStandardMaterial({ roughness: 0.96, metalness: 0 }));
     patchSurface(groundMat, { kind: 'ground', atmosphere: atmo, grid: this.grid });
     this.ground = new Mesh(polarDisc(2000, 0.05, 26, 48), groundMat);
     this.ground.renderOrder = ORDER.ground;
