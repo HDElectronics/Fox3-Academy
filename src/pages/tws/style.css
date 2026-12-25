@@ -1,7 +1,7 @@
 /* [OWNER: page-tws] Track while scan. Colours only from tokens.css. */
 
 .tws {
-  --lab-console-w: clamp(290px, 25vw, 350px);
+  --lab-console-w: clamp(18.125rem, 25vw, 21.875rem);
   --tws-glass-ink: color-mix(in srgb, var(--sym) 82%, var(--missile));
 }
 
@@ -41,7 +41,7 @@
 .tws-clock .ui-seg { flex-wrap: nowrap; }
 .tws .ui-lab__hud--tr { flex-direction: column; align-items: flex-end; }
 .tws .ui-lab__hud--tr .ui-chips { justify-content: flex-end; }
-.tws .ui-lab__hud .ui-chip, .tws .ui-lab__hud .ui-seg__opt { --ui-cap-h: 28px; font-size: var(--fs-xs); padding-left: 8px; padding-right: 8px; }
+.tws .ui-lab__hud .ui-chip, .tws .ui-lab__hud .ui-seg__opt { --ui-cap-h: 1.75rem; font-size: var(--fs-xs); padding-left: 0.5rem; padding-right: 0.5rem; }
 .tws-nogl {
   position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; text-align: center;
   color: var(--ground-ink); background: var(--ground);
@@ -49,7 +49,7 @@
 
 /* ---------------------------------------------------------------- main display: radar and what to do now; strip: the steps */
 /* The steps set the strip's height; the estimate keeps the ultra-wide cap valid (labStrip.test.ts). */
-.ui-lab.has-strip.has-main.tws { --lab-strip-h: auto; --lab-strip-est: 200px; --lab-main-w: clamp(290px, min(38vw - 118px, 50vh), 720px); }
+.ui-lab.has-strip.has-main.tws { --lab-strip-h: auto; --lab-strip-est: 12.5rem; --lab-main-w: clamp(18.125rem, min(38vw - 7.375rem, 50vh), 45rem); }
 .tws .ui-lab__strip:not(:has(> :not([hidden]))) { display: none; }
 .tws-bandits {
   display: flex; flex-direction: column; gap: 6px; min-width: 0;
@@ -95,7 +95,7 @@
 }
 .tws-card__btns { display: flex; gap: 4px; }
 .tws-card__btns > * { flex: 1 1 0; min-width: 0; }
-.tws-card__btns .ui-btn { --ui-cap-h: 25px; padding: 0 6px 5px; font-size: 0.7rem; }
+.tws-card__btns .ui-btn { --ui-cap-h: 1.5625rem; padding: 0 0.375rem 0.3125rem; font-size: 0.7rem; }
 
 .tws-card[data-state="search"] .tws-card__lamp { background: var(--sym); box-shadow: 0 0 6px color-mix(in srgb, var(--sym) 60%, transparent); }
 .tws-card[data-state="search"] .tws-card__state { color: var(--sym); }
@@ -123,13 +123,13 @@
 .tws .tws-legend { grid-template-columns: auto; color: var(--sym); }
 .tws-mobile-actions { width: 100%; min-width: 0; display: grid; gap: 5px; }
 .tws-mobile-buttons { display: flex; gap: 5px; }
-.tws-mobile-buttons .ui-btn { flex: 1 1 0; min-width: 0; --ui-cap-h: 42px; padding: 0 6px 5px; font-size: var(--fs-xs); white-space: normal; text-align: center; }
+.tws-mobile-buttons .ui-btn { flex: 1 1 0; min-width: 0; --ui-cap-h: 2.625rem; padding: 0 0.375rem 0.3125rem; font-size: var(--fs-xs); white-space: normal; text-align: center; }
 .tws-mobile-now, .tws-mobile-status { margin: 0; font-size: var(--fs-xs); line-height: 1.35; }
 .tws-mobile-now { color: var(--s-ink); }
 .tws-mobile-status { font-family: var(--font-mono); color: var(--s-label); }
 .tws-mobile-status[data-ok="true"] { color: var(--ok); }
 .tws-scanrow { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: flex-start; }
-.tws-fixed__v { font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.06em; line-height: var(--ui-cap-h, 34px); }
+.tws-fixed__v { font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.06em; line-height: var(--ui-cap-h, 2.125rem); }
 .tws-centre { display: flex; align-items: flex-end; gap: 10px; }
 .tws-centre > .ui-slider, .tws-centre > :first-child { flex: 1; min-width: 0; }
 .tws-hint { margin: 0; font-size: var(--fs-xs); line-height: 1.45; color: var(--s-label); }
@@ -137,7 +137,7 @@
 .tws-firerow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
 .tws-firerow > .ui-btn { flex: 1 1 100%; min-width: 0; }
 .tws-firerow > .ui-lamp { flex: none; align-self: center; }
-.tws-actions .ui-btn { --ui-cap-h: 30px; padding-left: 9px; padding-right: 9px; font-size: var(--fs-xs); }
+.tws-actions .ui-btn { --ui-cap-h: 1.875rem; padding-left: 0.5625rem; padding-right: 0.5625rem; font-size: var(--fs-xs); }
 .tws-firewhy {
   margin: 0; min-height: 2.8em; font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.4; color: var(--s-ink);
   letter-spacing: 0.02em;
@@ -179,7 +179,7 @@
   .tws .ui-lab__hud { padding: 6px; }
   .tws-clock { gap: 4px; padding: 3px 4px 3px 7px; }
   .tws-clock__t { font-size: var(--fs-s); min-width: 3em; }
-  .tws .ui-lab__hud .ui-seg__opt, .tws .ui-lab__hud .ui-btn { --ui-cap-h: 26px; padding-left: 6px; padding-right: 6px; }
+  .tws .ui-lab__hud .ui-seg__opt, .tws .ui-lab__hud .ui-btn { --ui-cap-h: 1.625rem; padding-left: 0.375rem; padding-right: 0.375rem; }
 }
 @media (max-width: 420px) {
   .tws-cards { grid-template-columns: minmax(0, 1fr); }

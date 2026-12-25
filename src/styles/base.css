@@ -8,7 +8,7 @@ body {
   background: var(--ground);
   color: var(--ground-ink);
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.5;
 }
 #app { min-height: 100%; display: flex; flex-direction: column; }
@@ -22,7 +22,7 @@ button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--caution); outline-offset: 2px; box-shadow: 0 0 0 2px var(--ground); }
 kbd {
-  font-family: var(--font-mono); font-size: 0.8em; padding: 1px 6px; border-radius: var(--r-1);
+  font-family: var(--font-mono); font-size: 0.8em; padding: 1px 0.375rem; border-radius: var(--r-1);
   background: var(--btn); color: var(--btn-ink); border: 1px solid var(--btn-line); border-bottom-width: 2px; white-space: nowrap;
 }
 .mono { font-family: var(--font-mono); }
@@ -35,30 +35,30 @@ kbd {
 
 /* Shown only when the first Tab lands on it. The page title takes the focus after it, without a ring of its own. */
 .skip-link {
-  position: fixed; left: 12px; top: -60px; z-index: 30; padding: 9px 14px; border-radius: var(--r-1);
+  position: fixed; left: 0.75rem; top: -60px; z-index: 30; padding: 0.5625rem 0.875rem; border-radius: var(--r-1);
   background: var(--btn-on); color: var(--btn-on-ink); border: 1px solid var(--btn-on-ink); font-family: var(--font-mono); font-size: var(--fs-s); font-weight: 700;
 }
-.skip-link:focus { top: 8px; }
+.skip-link:focus { top: 0.5rem; }
 .outlet:focus, .outlet h1[tabindex="-1"]:focus { outline: none; box-shadow: none; }
 
 /* ---- top bar (instrument panel strip) ---- */
 .topbar {
   position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20;
   display: flex; align-items: center; gap: var(--gap-4);
-  min-height: var(--topbar-h); padding: 6px 16px;
+  min-height: var(--topbar-h); padding: 0.375rem 1rem;
   background: var(--panel); color: var(--panel-ink);
   border-bottom: 1px solid var(--panel-line);
 }
-.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; flex: none; }
+.brand { display: flex; align-items: center; gap: 0.625rem; text-decoration: none; flex: none; }
 .brand-mark {
-  display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r-1);
+  display: grid; place-items: center; width: 2.125rem; height: 2.125rem; border-radius: var(--r-1);
   background: var(--screen); color: var(--sym); font-family: var(--font-mono); font-weight: 700; font-size: 0.9rem;
 }
 .brand-name { font-family: var(--font-display); font-size: 1.05rem; white-space: nowrap; }
 .modnav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
 .modnav::-webkit-scrollbar { display: none; }
 .modnav a {
-  text-decoration: none; padding: 7px 11px; border-radius: var(--r-1);
+  text-decoration: none; padding: 0.4375rem 0.6875rem; border-radius: var(--r-1);
   font-family: var(--font-mono); font-size: var(--fs-s); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
   color: var(--panel-ink);
 }
@@ -68,15 +68,15 @@ kbd {
 .jet-label { font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.1em; text-transform: uppercase; color: var(--panel-muted); }
 .jet-select, .units-btn {
   background: var(--btn); color: var(--btn-ink); border: 1px solid var(--btn-line); border-radius: var(--r-1);
-  padding: 6px 8px; font-family: var(--font-mono); font-size: var(--fs-s);
+  padding: 0.375rem 0.5rem; font-family: var(--font-mono); font-size: var(--fs-s);
 }
 .units-btn { white-space: nowrap; }
 @media (max-width: 1200px) {
   .brand-name { display: none; }
-  .modnav a { padding: 7px 8px; letter-spacing: 0.04em; }
+  .modnav a { padding: 0.4375rem 0.5rem; letter-spacing: 0.04em; }
 }
 @media (max-width: 900px) {
-  .topbar { flex-wrap: wrap; gap: var(--gap-2); padding-block: 8px; }
+  .topbar { flex-wrap: wrap; gap: var(--gap-2); padding-block: 0.5rem; }
   .modnav { order: 3; flex-basis: 100%; }
   .brand-name { display: none; }
   .topbar-right { margin-left: auto; }
@@ -86,8 +86,8 @@ kbd {
    Learn, the labs on Practice, the page on Reference and Fly; it scrolls sideways when it does not fit. Right:
    position and the next step. */
 .context-nav {
-  --ctx-h: 44px;
-  display: flex; align-items: center; gap: var(--gap-3); height: var(--ctx-h); padding: 0 16px 0 12px;
+  --ctx-h: 2.75rem;
+  display: flex; align-items: center; gap: var(--gap-3); height: var(--ctx-h); padding: 0 1rem 0 0.75rem;
   background: var(--panel-2); color: var(--panel-ink); border-bottom: 1px solid var(--panel-line);
 }
 .context-nav__track {
@@ -95,13 +95,13 @@ kbd {
   overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
 }
 .context-nav__track::-webkit-scrollbar { display: none; }
-.context-nav__track[data-overflow="end"] { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
-.context-nav__track[data-overflow="start"] { mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
-.context-nav__track[data-overflow="both"] { mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
-.context-nav__links, .pathbar { display: flex; align-items: center; gap: 1px; margin: 0; padding: 0 4px 0 0; list-style: none; }
+.context-nav__track[data-overflow="end"] { mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
+.context-nav__track[data-overflow="start"] { mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent); }
+.context-nav__track[data-overflow="both"] { mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent); }
+.context-nav__links, .pathbar { display: flex; align-items: center; gap: 1px; margin: 0; padding: 0 0.25rem 0 0; list-style: none; }
 .context-nav__links > li, .pathbar > li { flex: none; display: flex; }
 .context-nav__links a, .pathbar__step {
-  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 7px; border-radius: var(--r-1);
+  display: inline-flex; align-items: center; gap: 0.375rem; height: 2rem; padding: 0 0.4375rem; border-radius: var(--r-1);
   font-family: var(--font-mono); font-size: var(--fs-xs); white-space: nowrap; text-decoration: none; color: var(--panel-ink);
   border: 1px solid transparent;
 }
@@ -113,9 +113,9 @@ kbd {
 .context-nav :focus-visible { outline-offset: -2px; box-shadow: inset 0 0 0 4px var(--screen); }
 
 /* Lesson path steps: number badge + label. Done = lit number, current = pressed cap, the step Next opens = ring. */
-.pathbar__item.is-group-start { margin-left: 4px; padding-left: 5px; border-left: 1px solid var(--panel-line); }
+.pathbar__item.is-group-start { margin-left: 0.25rem; padding-left: 0.3125rem; border-left: 1px solid var(--panel-line); }
 .pathbar__num {
-  display: grid; place-items: center; flex: none; width: 19px; height: 19px; border-radius: 2px;
+  display: grid; place-items: center; flex: none; width: 1.1875rem; height: 1.1875rem; border-radius: 2px;
   border: 1px solid currentColor; font-size: 0.68rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
   opacity: 0.8;
 }
@@ -132,17 +132,17 @@ kbd {
 /* Right end: position readout (glass window) and the next step (a cap that lights when the lesson is done). */
 .context-nav__status { flex: none; display: flex; align-items: center; gap: var(--gap-2); }
 .context-nav__status:empty { display: none; }
-.pathpos { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: var(--fs-xs); white-space: nowrap; }
+.pathpos { display: inline-flex; align-items: center; gap: 0.375rem; font-family: var(--font-mono); font-size: var(--fs-xs); white-space: nowrap; }
 .pathpos__cap { letter-spacing: 0.1em; text-transform: uppercase; color: color-mix(in srgb, var(--panel-muted) 55%, var(--panel-ink)); }
 .pathpos__glass {
-  min-width: 4.4ch; padding: 3px 6px; border-radius: 2px; text-align: center; font-variant-numeric: tabular-nums;
+  min-width: 4.4ch; padding: 3px 0.375rem; border-radius: 2px; text-align: center; font-variant-numeric: tabular-nums;
   background: var(--screen); color: color-mix(in srgb, var(--sym) 70%, var(--screen)); border: 1px solid var(--screen-line);
 }
 .pathpos__glass b { color: var(--sym); font-weight: 700; }
 /* The page's open sub-lesson (lesson picker): 'HARM 3/9' after the path position, set off by a hairline. */
 .pathpos--sub { padding-left: var(--gap-2); border-left: 1px solid var(--panel-line); }
 .pathnext {
-  display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: var(--r-1);
+  display: inline-flex; align-items: center; gap: 0.5rem; height: 2rem; padding: 0 0.75rem; border-radius: var(--r-1);
   font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.04em; white-space: nowrap; text-decoration: none;
   background: var(--btn); color: var(--btn-ink); border: 1px solid var(--ui-cap-line, var(--btn-line)); border-bottom-width: 2px;
 }
@@ -160,13 +160,13 @@ kbd {
    (--lab-console-w, a 2.6 : 1 view above a --lab-strip-h strip). On other windows the inset is 0 and this is 16 px. */
 @media (min-width: 901px) {
   :root {
-    --chrome-max: calc(var(--lab-console-w) + 3 * var(--lab-gap) + 2.6 * (max(560px, 100dvh - var(--shell-h, var(--topbar-h)))
-      - 4 * var(--lab-gap) - 54px - var(--lab-strip-h)));
+    --chrome-max: calc(2 * var(--lab-console-w) + 3 * var(--lab-gap) + 2.6 * (max(35rem, 100dvh - var(--shell-h, var(--topbar-h)))
+      - 4 * var(--lab-gap) - 3.375rem - var(--lab-strip-h)));
   }
-  .topbar { padding-inline: max(16px, var(--chrome-inset, (100% - var(--chrome-max)) / 2) + var(--lab-gap)); }
+  .topbar { padding-inline: max(1rem, var(--chrome-inset, (100% - var(--chrome-max)) / 2) + var(--lab-gap)); }
   .context-nav {
-    padding-inline: max(12px, var(--chrome-inset, (100% - var(--chrome-max)) / 2))
-      max(16px, var(--chrome-inset, (100% - var(--chrome-max)) / 2) + var(--lab-gap));
+    padding-inline: max(0.75rem, var(--chrome-inset, (100% - var(--chrome-max)) / 2))
+      max(1rem, var(--chrome-inset, (100% - var(--chrome-max)) / 2) + var(--lab-gap));
   }
 }
 /* Ten steps, two positions and a long Next do not fit one line below this width: the page's picker shows the sub-lesson. */
@@ -174,14 +174,14 @@ kbd {
   .context-nav[data-long="true"] .pathpos--sub { display: none; }
 }
 @media (max-width: 900px) {
-  .context-nav { padding: 0 8px 0 4px; gap: var(--gap-2); }
+  .context-nav { padding: 0 0.5rem 0 0.25rem; gap: var(--gap-2); }
   .pathpos__cap { display: none; }
   /* Without its caption a second '3/9' would read as the path position: the page's picker shows it instead. */
   .pathpos--sub { display: none; }
 }
 @media (max-width: 620px) {
   .modnav { justify-content: space-between; }
-  .modnav a { padding: 9px 7px; font-size: .75rem; letter-spacing: 0; }
+  .modnav a { padding: 0.5625rem 0.4375rem; font-size: .75rem; letter-spacing: 0; }
 }
 
 /* ---- page outlet ---- */
@@ -194,16 +194,16 @@ kbd {
 .page-error p { margin: 0 0 var(--gap-3); color: var(--warning); }
 .page-error__actions { display: flex; flex-wrap: wrap; gap: var(--gap-2); }
 /* Shown on Learn and the Flight log when the browser refuses to store progress (src/app/notSaving.ts). */
-.not-saving { margin: 0; padding: 12px 16px; border-left: 3px solid var(--caution); background: var(--screen); color: var(--btn-ink); font-size: var(--fs-s); }
+.not-saving { margin: 0; padding: 0.75rem 1rem; border-left: 3px solid var(--caution); background: var(--screen); color: var(--btn-ink); font-size: var(--fs-s); }
 /* Route role gate (src/app/roleGate.ts): the selected jet does not fit this page. */
 .role-gate { display: flex; justify-content: center; padding: var(--gap-6) var(--gap-4); }
-.role-gate > .ui-console { max-width: 560px; width: 100%; }
+.role-gate > .ui-console { max-width: 35rem; width: 100%; }
 .role-gate p { font-family: var(--font-body); margin: 0 0 var(--gap-3); }
 .role-gate__lead { font-weight: 600; }
 .role-gate__jets { display: flex; flex-wrap: wrap; gap: var(--gap-2); }
 /* Desktop-only gate (src/app/deviceGate.ts): phones see this panel instead of the app. */
 .phone-gate { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: var(--gap-4); }
-.phone-gate > .ui-console { max-width: 460px; width: 100%; padding: var(--gap-4); }
+.phone-gate > .ui-console { max-width: 28.75rem; width: 100%; padding: var(--gap-4); }
 .phone-gate__title { font-family: var(--font-display); margin: 0 0 var(--gap-3); }
 .phone-gate p { font-family: var(--font-body); margin: 0 0 var(--gap-3); }
 .phone-gate__lead { font-weight: 600; }

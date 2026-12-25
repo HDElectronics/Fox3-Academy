@@ -90,7 +90,7 @@ export function labLayout(o: LabLayoutOptions): LabLayoutHandle {
   o.viewport.classList.add('ui-fill');
   const huds: Partial<Record<HudCorner, HTMLElement>> = {};
   const view = h('div', { class: 'ui-lab__view' }, o.viewport);
-  const consoleEl = h('aside', { class: 'ui-lab__console', 'aria-label': 'Controls' }, o.console);
+  const consoleEl = h('aside', { class: 'ui-lab__console', 'aria-label': 'Controls' }, h('div', { class: 'ui-lab__console-in' }, o.console));
   const strip = h('section', { class: 'ui-lab__strip', 'aria-label': 'Displays' }, o.strip ?? null);
   const main = o.instruments ? h('section', { class: 'ui-lab__main', 'aria-label': 'Main display' }, o.instruments) : null;
   const hasStrip = o.strip !== undefined && o.strip !== null && o.strip !== false;
@@ -181,6 +181,22 @@ export function labLayout(o: LabLayoutOptions): LabLayoutHandle {
     narrow.addEventListener('change', place);
     cleanups.push(() => narrow.removeEventListener('change', place));
     place();
+  }
+  // Big monitors: a console that would scroll takes two columns. Decided when the page opens and when the window
+  // changes, not when a fold-out opens, so the 3D view does not change width under the pilot's hands.
+  if (typeof matchMedia === 'function') {
+    const big = matchMedia('(min-width: 2200px)');
+    let width = 0, height = 0;
+    const fit = () => {
+      if (!el.isConnected) { window.removeEventListener('resize', fit); return; }   // page gone, destroy() not called
+      if ((innerWidth === width && innerHeight === height)) return;
+      width = innerWidth; height = innerHeight;
+      el.classList.remove('has-wide-console');
+      if (big.matches && consoleEl.scrollHeight > consoleEl.clientHeight + 8) el.classList.add('has-wide-console');
+    };
+    requestAnimationFrame(fit);
+    window.addEventListener('resize', fit);
+    cleanups.push(() => window.removeEventListener('resize', fit));
   }
   if (o.mobileTabs && tabs) {
     for (const panel of available) {

@@ -10,7 +10,7 @@
  *
  *   npm run check:layout                         # every route, 1440x900 and 820x1180
  *   npm run check:layout -- --only sortie        # visits whose URL contains "sortie" (e.g. "ac=jf17", "shot=fly")
- *   npm run check:layout -- --width 820          # one width (1440 and 820 use their usual heights, others 900)
+ *   npm run check:layout -- --width 2560         # one width (820, 1440, 1920 and 2560 use their usual heights, others 900)
  *   npm run check:layout -- --jobs 2 --verbose   # fewer parallel browsers, one line per visit
  *   npm run check:layout -- --list               # print the visits and stop
  *   SHOT_PORT=5191 npm run check:layout          # dev server port, as scripts/shot.sh (default 5190)
@@ -40,6 +40,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Viewports: a laptop and a tablet / narrow window (AGENTS.md, "Visual checks"). */
 const VIEWPORTS = [{ width: 1440, height: 900 }, { width: 820, height: 1180 }];
+/** Monitors, checked with --width: the text and the panels grow with the window (src/styles/tokens.css). */
+const MONITORS = [{ width: 1920, height: 1080 }, { width: 2560, height: 1440 }];
 
 /**
  * Jets visited on every route that accepts them: both cockpit skins (su27 metric, Russian paint), the multi-target
@@ -170,7 +172,7 @@ function buildVisits() {
       for (const vp of VIEWPORTS) visits.push({ route: r.path, url, ...vp });
     }
   }
-  const widths = opt.width ? [{ width: opt.width, height: VIEWPORTS.find(v => v.width === opt.width)?.height ?? 900 }] : null;
+  const widths = opt.width ? [{ width: opt.width, height: [...VIEWPORTS, ...MONITORS].find(v => v.width === opt.width)?.height ?? 900 }] : null;
   let out = visits;
   if (widths) out = [...new Map(visits.map(v => [v.url, { ...v, ...widths[0] }])).values()];
   if (opt.only.length) out = out.filter(v => opt.only.some(s => v.url.includes(s)));
