@@ -18,15 +18,15 @@ from jetkit import Jet, blobs, mix, output_folder, sec, smooth  # noqa: E402
 GENERIC = 'Explicitly generic game target; not a named real vehicle.'
 COMMON = 'Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.'
 STILL = 'No moving wheels, tracks, turret or radar; no damage state.'
-OLIVE = (.215, .235, .145)
+OLIVE = (.185, .225, .140)
 
 
 def olive(kind, p, n):
     x, y, z = p
     c = mix((1, 1, 1), (.52, .60, .52), smooth(-.06, .06, blobs(p, 2.1, 1.1)))
-    c = mix(c, (.98, .82, .62), smooth(-.05, .05, blobs(p, 5.3, 1.3) - .30))
+    c = mix(c, (.88, .80, .62), smooth(-.05, .05, blobs(p, 5.3, 1.3) - .32))
     # Road dust near the ground, sun-worn top faces.
-    c = mix(c, (1, .93, .78), .55 * smooth(1.0, .1, z) * smooth(.75, .2, abs(n[2])))
+    c = mix(c, (1, .94, .80), .30 * smooth(.9, .1, z) * smooth(.75, .2, abs(n[2])))
     return mix(c, (1, 1, 1), .18 * smooth(.5, 1, n[2]))
 
 

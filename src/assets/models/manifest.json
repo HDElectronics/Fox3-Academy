@@ -973,8 +973,8 @@
     "id": "tank",
     "category": "ground",
     "name": "Generic main battle tank",
-    "source_sha256": "329dce378006b8459ad0f5dc119e81dd8c6f9422768c997615c1c5bd9c595c62",
-    "sha256": "eb4cd22dd7cd6226d3f699fee85edece9e45b26564f013c3ed50138791126057",
+    "source_sha256": "42e600939dea5c9705883d45613688805a8cbaf3ff61f6190589c33a1cb293b8",
+    "sha256": "d98769699a39ffb8c75880def662d8034a507083621c005a9ecb8df550071a03",
     "bytes": 142936,
     "references": [],
     "source_caveats": [
@@ -988,8 +988,8 @@
     "id": "apc",
     "category": "ground",
     "name": "Generic 8-wheel APC",
-    "source_sha256": "23d2b0c6451589fd61e9065e388489111c65c0ce5620fb5ea55cf945603f8f38",
-    "sha256": "6432f5fbe05c91fc31b1b2adaa88520397e902d1da5e3865a6e86a1df1db3666",
+    "source_sha256": "0176e9f93eecb48e47841b334624e01942034de7637d80fd855a9fe08a3d0054",
+    "sha256": "4025c0e34bea34e3311fefa57035f6ab9054d953c17f899713edf5f981545a39",
     "bytes": 103408,
     "references": [],
     "source_caveats": [
@@ -1003,8 +1003,8 @@
     "id": "truck",
     "category": "ground",
     "name": "Generic 6-wheel cargo truck",
-    "source_sha256": "75a9616d022a04f462ebbae04810da74013197c32eab393ca9281652170d241e",
-    "sha256": "d38895c6e4d78b4288275a198ff44938471e9ad137e778f2d54526973fbe9c40",
+    "source_sha256": "2c781e7f01a39bcdd6f3c9b3f932f97d8c2d1238680a6cb2730eac17ee30126a",
+    "sha256": "fc0c76a271a04debdb1278163a2626e6537f9375c462c5e6600c5c8c48dcff1d",
     "bytes": 86664,
     "references": [],
     "source_caveats": [
@@ -1048,8 +1048,8 @@
     "id": "sam-site",
     "category": "ground",
     "name": "Generic mobile SAM launcher",
-    "source_sha256": "71748260daf236b6fdb0871a5c02d62dc4fe11bcbcdb7e494cd30ac5a31a6bb5",
-    "sha256": "9a08ee95e0497b77d010337d21911754c4ab499bea1a3c71dbea009697776a05",
+    "source_sha256": "3390a78c39ca1933d1d3f41d8dd019bfb1a79a2f41e53d6a4481d25b409daf9b",
+    "sha256": "1eba11a6fa9e4947dca06b88e25e3bbf9b623dd2811c26cf1a6944e22f82b749",
     "bytes": 93196,
     "references": [],
     "source_caveats": [
@@ -1063,8 +1063,8 @@
     "id": "aaa",
     "category": "ground",
     "name": "Generic tracked anti-aircraft vehicle",
-    "source_sha256": "f0c73ec7a927c4dda82e3617df634bf422ae3615be3a6fa11e17569572454da1",
-    "sha256": "76c34974e963853ba3964092f036ac77970b91876101be2d4bada5c97c523142",
+    "source_sha256": "d065f5618349f2771ade8cd657cd52ef57f66ed4e03e8042f23e464d4eff11b5",
+    "sha256": "34ee734024e0b2d342649b26cb80c7632f1fe09bee347f526d836ca961368807",
     "bytes": 123208,
     "references": [
       {
@@ -1083,8 +1083,8 @@
     "id": "sa10",
     "category": "ground",
     "name": "SA-10 / S-300PS-family launcher",
-    "source_sha256": "a924389b5caf51a07b2628d3bd6d6b6c79527fb1d1a43b0eb829d50692321b47",
-    "sha256": "01887125b3052d4aac8797dfca44bbdbdb2d55267a5f88f182297391c45713a8",
+    "source_sha256": "e35bd9171946ac3a02ed3563ec87ac6cedea939a43121545cd6348e1f083943e",
+    "sha256": "2e12e5d40bf8a926a4bcea8a4a92fcee32432a6d0f06986c2f8bc35bc9c6744f",
     "bytes": 145788,
     "references": [
       {
@@ -1103,8 +1103,8 @@
     "id": "sa11",
     "category": "ground",
     "name": "SA-11 / Buk-M1-family TELAR",
-    "source_sha256": "56d5bb2db9ebbb4be955ce01ed825bdeb99debe35698d2a1de0df23b0096f0d4",
-    "sha256": "413030e002107a2b4e6083a270e292505858b93dc93f3d38b163dde8675a5c3a",
+    "source_sha256": "312d709597250b8661d773da735d342906da8752fcd58561abcd099c985d2871",
+    "sha256": "fa848a0d958a567cee618f10600ecbefe0efe473ba7715e7995b7d754b6493e7",
     "bytes": 156188,
     "references": [
       {
@@ -1123,8 +1123,8 @@
     "id": "sa15",
     "category": "ground",
     "name": "SA-15 / Tor-family vehicle",
-    "source_sha256": "3faef7516c14274202500a1678f5a55da34d052a1f03efb008e22acf2d1ef57f",
-    "sha256": "c328d47449dfff7ae1e28b0fd395b56b9dfa23ffc270411ee73d1491f766e940",
+    "source_sha256": "12e6a93d4617c5200c700a7a729bf2407ba4376ac906339a4de79e947066a2a0",
+    "sha256": "36fda9e6438468022b1d81f6f0547bb7a8422e1d6b5771d194fac4bc3009d929",
     "bytes": 127880,
     "references": [
       {
