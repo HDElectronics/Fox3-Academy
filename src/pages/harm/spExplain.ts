@@ -83,7 +83,7 @@ export function createSpExplainer(o: { reducedMotion: boolean; onClose?: () => v
   ew.append(svgEl('rect', { x: 0, y: 0, width: 240, height: 250, class: 'pbx-sky' }),
     svgEl('circle', { cx: EW_C[0], cy: EW_C[1], r: 90, class: 'spx-ring' }), svgEl('circle', { cx: EW_C[0], cy: EW_C[1], r: 50, class: 'spx-ring spx-ring--in' }),
     svgEl('path', { d: `M ${EW_C[0] - 5} ${EW_C[1]} H ${EW_C[0] + 5} M ${EW_C[0]} ${EW_C[1] - 5} V ${EW_C[1] + 5}`, class: 'spx-ring' }),
-    svgEl('text', { x: 120, y: 244, 'text-anchor': 'middle', class: 'pbx-sub' }, 'inner ring: locked you'));
+    svgEl('text', { x: 120, y: 244, 'text-anchor': 'middle', class: 'pbx-sub' }, 'outer ring: locked you'));
   const lamps = ['AI', 'CW'].map((l, i) => {
     const g = svgEl('g', { class: 'spx-lamp' });
     g.append(svgEl('rect', { x: 8 + i * 34, y: 8, width: 28, height: 16, rx: 2 }), svgEl('text', { x: 22 + i * 34, y: 20, 'text-anchor': 'middle' }, l));
@@ -132,7 +132,7 @@ export function createSpExplainer(o: { reducedMotion: boolean; onClose?: () => v
       setAttrs(beams[i]!, { x1: e.at[0], y1: e.at[1], x2: JET[0], y2: JET[1], class: `spx-beam${locked ? ' is-lock' : ''}`, opacity: off ? 0 : 1 });
       setAttrs(emG[i]!, { class: `pbx-em${e.key === 'sa6' && dead ? ' is-dead' : off ? ' is-ignored' : ''}` });
       const s = ewSym[i]!;
-      const r = locked ? 50 : 90;
+      const r = locked ? 90 : 50;
       const a = az(e.at);
       const x = EW_C[0] + Math.sin(a) * r, y = EW_C[1] - Math.cos(a) * r;
       setAttrs(s.t, { x, y: y + 4 });
