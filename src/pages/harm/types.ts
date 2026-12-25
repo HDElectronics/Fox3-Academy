@@ -96,7 +96,7 @@ export interface FormatView {
   hintOsb: Osb | null;
 }
 
-/** EW page (ALR-67 azimuth display) and the RWR lamps. Simplified: one ring, symbol at its bearing. */
+/** EW page (ALR-67 azimuth display) and the RWR lamps. Simplified: ring 0 searching, 1 locked, symbol at its bearing. */
 export interface EwView {
   emitters: {
     label: string;
@@ -115,37 +115,8 @@ export interface EwView {
 }
 
 /** HUD picture. */
-export interface HudView {
-  headingDeg: number;
-  pitchDeg: number;
-  altFt: number;
-  iasKt: number;
-  mach: number;
-  g: number;
-  /** Flight path marker, degrees from boresight. */
-  fpm: { xDeg: number; yDeg: number };
-  master: MasterMode;
-  masterArm: boolean;
-  /** 'HARM' written on the right side when a HARM is selected (S1 p365). */
-  harmLegend: boolean;
-  /** Pullback: HARM (ready), HARM-X (crossed out), PLBK (inhibited) (S1 pp366-367). */
-  pullback: null | 'HARM' | 'HARM-X' | 'PLBK';
-  /** EW symbols in the HUD when HUD EW is on. */
-  ew: { label: string; azDeg: number; boxed: boolean }[];
-  /** TOO line of sight to the designated emitter: a box, H-OFF above it once handed off (S1 p370). */
-  los: null | { xDeg: number; yDeg: number; hoff: boolean };
-  /** Steering to the selected waypoint or the designated TGT point (diamond when designated, S1 p122). */
-  steer: null | { name: string; distNm: number; xDeg: number; yDeg: number; tgt: boolean };
-  /** PB cues (S1 fig. 216). Release cues are elevation angles on the azimuth steering line. */
-  pb: null | {
-    aslXDeg: number;
-    inRange: 'A/C RNG' | 'HRM RNG' | null;
-    distNm: number;
-    acCueYDeg: number | null;
-    hrmCueYDeg: number | null;
-    minCueYDeg: number | null;
-  };
-}
+/** The HUD is shared by every Hornet lesson: src/ui/displays/hornet/hud.ts. */
+export type { HornetHudView as HudView } from '../../ui/displays/hornet/hud';
 
 /** UFC: five option windows with cueing colons, the scratchpad, the keypad. */
 export type UfcKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | 'CLR' | 'ENT' | 'OPT1' | 'OPT2' | 'OPT3' | 'OPT4' | 'OPT5';

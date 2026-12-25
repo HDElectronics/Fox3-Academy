@@ -5,7 +5,7 @@
  * trainer's layout in percent of the page, not measured art.
  */
 import type { Theme } from '../../theme';
-import type { Align, Gfx } from '../surface';
+import { fontPx, type Align, type Gfx } from '../surface';
 
 /**
  * DDI pushbutton numbering in DCS (ED F/A-18C guide figs. 82, 203, 210, 212, 214): left column 1 (bottom) to 5 (top), top row 6-10
@@ -53,7 +53,7 @@ export interface Bounds { x0: number; y0: number; x1: number; y1: number }
 
 /** Write `text` stacked as vertical letters, column centred on x, block centred on y. Returns its bounds. */
 export function stackedText(g: Gfx, text: string, x: number, y: number): Bounds {
-  const px = parseFloat(g.ctx.font) || 10;
+  const px = fontPx(g);
   const chars = [...text];
   const lh = px * 1.02;
   const top = y - (chars.length * lh) / 2;
@@ -67,7 +67,7 @@ export function stackedText(g: Gfx, text: string, x: number, y: number): Bounds 
 
 /** Write horizontal text at (x, y) with the given alignment. Returns its bounds. */
 export function lineText(g: Gfx, text: string, x: number, y: number, align: Align): Bounds {
-  const px = parseFloat(g.ctx.font) || 10;
+  const px = fontPx(g);
   const w = g.measure(text);
   const x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2;
   g.text(text, x, y, align, 'middle');

@@ -5,7 +5,7 @@
  * Surface and draws into the largest centred square. Label positions are the trainer's layout, not measured art.
  */
 import { VIDEO_EDGE, darkEdge } from '../glass';
-import { Gfx, Surface, type Align } from '../surface';
+import { Gfx, Surface, fontPx, type Align } from '../surface';
 import type { Theme } from '../../theme';
 
 export type OsbSide = 'top' | 'right' | 'bottom' | 'left';
@@ -33,7 +33,7 @@ export function drawOsb(g: Gfx, th: Theme, s: number, l: OsbLabel): void {
   const ink = l.dim ? th.symDim : th.sym;
   g.ink(ink, 0, 0.3, 1);
   if (style === 'inverse') {
-    const w = g.measure(l.text), px = parseFloat(g.ctx.font) || 10, p = 0.6 * u;
+    const w = g.measure(l.text), px = fontPx(g), p = 0.6 * u;
     const x0 = a.align === 'left' ? a.x : a.align === 'right' ? a.x - w : a.x - w / 2;
     g.rect(x0 - p, a.y - px * 0.62 - p * 0.4, w + p * 2, px * 1.24 + p * 0.8, true);
     g.ctx.fillStyle = th.screen;

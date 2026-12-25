@@ -8,8 +8,8 @@
  * The hint ring and the bright/dim classes on the CLASS page are trainer aids, not in DCS.
  */
 import { MfcdPage } from '../../ui/displays/a10c/mfcd';
-import { ALL_OSB, decorate, drawHornetLegend, drawHornetOsbTicks, hornetOsbAnchor, lineText, stackedText } from '../../ui/displays/hornet/ddi';
-import { nowS, type Gfx } from '../../ui/displays/surface';
+import { ALL_OSB, decorate, drawHornetLegend, drawHornetOsbTicks, hornetOsbAnchor, lineText, stackedText, type Bounds } from '../../ui/displays/hornet/ddi';
+import { fontPx, nowS, type Gfx } from '../../ui/displays/surface';
 import type { Theme } from '../../ui/theme';
 import { CLASS_OSB, type FormatView, type HarmClass, type HarmMode, type Osb } from './types';
 
@@ -205,12 +205,17 @@ export class HarmDdi extends MfcdPage<FormatView> {
     if (too.arrows.right) arrowHead(g, cx + e + 4 * u, cy, 1, 0, ah);
 
     // Emitters at their seeker-relative position; anything past the frame (beyond ±16°) is left to the arrows.
-    for (const t of too.targets) {
+    // Two radars of one site share a bearing: the boxed code keeps its place, the other is written beside it (trainer aid).
+    const drawn: Bounds[] = [];
+    for (const t of [...too.targets].sort((a, b) => Number(b.boxed) - Number(a.boxed))) {
       if (Math.abs(t.xDeg) > 16 || Math.abs(t.yDeg) > 16) continue;
-      const x = cx + t.xDeg * k, y = cy - t.yDeg * k;
       g.font(3.4, 700, 8);
       g.ink(th.sym, 1, 0.3, 1);
+      const y = cy - t.yDeg * k, w = g.measure(t.label), h = fontPx(g);
+      let x = cx + t.xDeg * k;
+      for (const o of drawn) if (x - w / 2 < o.x1 + u && x + w / 2 > o.x0 - u && Math.abs(y - (o.y0 + o.y1) / 2) < h) x = o.x1 + 1.8 * u + w / 2;
       const b = lineText(g, t.label, x, y, 'center');
+      drawn.push({ ...b });
       if (t.lockedYou) {
         const ly = b.y0 - 0.6 * u;
         g.line(b.x0, ly, b.x1, ly);

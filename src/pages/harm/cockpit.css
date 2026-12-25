@@ -4,6 +4,15 @@
 .harm-ddi-canvas { display: block; width: 100%; aspect-ratio: 1; background: var(--screen); }
 .harm-hud-canvas { display: block; width: 100%; height: 100%; background: transparent; pointer-events: none; }
 
+/* ---- stores page with pushbuttons over the drawn legends (ATFLIR, JDAM) */
+.hornet-stores { position: relative; background: var(--screen); }
+.hornet-stores .harm-ddi-canvas { width: 100%; height: 100%; }
+.hornet-osb { position: absolute; padding: 0; border: 0; background: transparent; cursor: pointer; color: var(--sym); }
+.hornet-osb--top { width: 14%; height: 12%; transform: translate(-50%, -37.5%); }
+.hornet-osb--left { width: 12%; height: 14%; transform: translate(-25%, -50%); }
+.hornet-osb:hover, .hornet-osb:focus-visible { outline: 1px solid var(--sym); outline-offset: -2px; }
+.hornet-osb:disabled { display: none; }
+
 /* ---- RWR lamps */
 .harm-lamps { display: flex; gap: var(--gap-1); flex-wrap: wrap; }
 .harm-lamps .ui-lamp { min-width: 48px; }

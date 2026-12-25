@@ -5,10 +5,11 @@ import { RWRS } from '../../data/rwr';
 import {
   aspectSide, aspectTens, bscopeToScreen, f15StoresCode, fmtScale, fmtVsdAlt, hitTest, isAirborne, missileDigits, niceCeil, planToScreen,
   ruWeaponLabel, rwrPriority, rwrSymbolFor, scopeRadius, screenToBscope, screenToPlan, spoLampPos, spoLamps, spoRingLit, spoRingPos, SPO_FWD_LAMPS,
-  SPO_PANEL, tidAltDigit,
+  SPO_PANEL, spreadOnRings, tidAltDigit,
   viperAzLegend, type Rect,
 } from './geometry';
 import { MissileClock } from './glyphs';
+import { fontPx } from './surface';
 import { ruModeLabel } from './radar/ruHud';
 
 const D = Math.PI / 180;
@@ -150,6 +151,14 @@ describe('RWR logic', () => {
     expect(last.x).toBeLessThan(SPO_PANEL.cx);
     expect([...SPO_PANEL.ringAngles].sort((a, b) => b - a)).toEqual([...SPO_PANEL.ringAngles]);
   });
+  it('spreads codes on one bearing along their ring, just clear of each other', () => {
+    const at = spreadOnRings([{ bearing: 0.2, radius: 80 }, { bearing: 0.2, radius: 80 }, { bearing: 0.2, radius: 80 }, { bearing: 2, radius: 40 }], 12);
+    expect(at[0].ang).toBe(0.2); // the most important one keeps its bearing
+    expect(at[3].ang).toBe(2);
+    for (const p of at.slice(0, 3)) expect(Math.hypot(p.x, p.y)).toBeCloseTo(80);
+    for (const p of at.slice(1, 3)) expect(Math.hypot(p.x - at[0].x, p.y - at[0].y)).toBeCloseTo(12);
+    expect(Math.hypot(at[1].x - at[2].x, at[1].y - at[2].y)).toBeGreaterThan(12);
+  });
   it('places lethality by ring, per RWR (not by range)', () => {
     const search = contact({ state: 'search', strength: 0.5 });
     const lock = contact({ state: 'lock', strength: 0.5 });
@@ -170,6 +179,10 @@ describe('RWR logic', () => {
 });
 
 describe('picking and misc', () => {
+  it('reads the size of a bold font, which parseFloat cannot', () => {
+    for (const font of ['14px mono', 'bold 14px mono', '700 14px mono']) expect(fontPx({ ctx: { font } })).toBe(14);
+    expect(fontPx({ ctx: { font: '' } }, 9)).toBe(9);
+  });
   it('prefers tracks over bricks when both are under the pointer', () => {
     const h = hitTest([
       { x: 10, y: 10, r: 12, id: 'brick', kind: 'brick', prio: 2 },

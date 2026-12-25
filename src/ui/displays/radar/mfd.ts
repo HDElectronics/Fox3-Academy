@@ -20,7 +20,7 @@
 import { D2R, R2D } from '../../../sim/math';
 import { mach } from '../../../sim/atmosphere';
 import type { RadarPicture } from '../../../sim/types';
-import { blinkOn } from '../surface';
+import { blinkOn, fontPx } from '../surface';
 import { brick, caretRight, diamond, stick, star, triUp, xMark } from '../glyphs';
 import { drawHornetLegend, drawHornetOsbTicks, hornetOsbAnchor, type LegendOpts, type Osb as Pb } from '../hornet/ddi';
 import {
@@ -141,7 +141,7 @@ export function drawMfd(f: FrameCtx): Mapping {
   }
   g.font(2.3);
   const top = fmtAltK(pic.altCoverage.top, f.units), bot = fmtAltK(pic.altCoverage.bottom, f.units);
-  const lineH = (parseFloat(g.ctx.font) || 9) * 0.5; // half a line: the two heights stay apart at any size
+  const lineH = fontPx(g, 9) * 0.5; // half a line: the two heights stay apart at any size
   if (!showCursor || cursorOnContact(f, cp)) {
     // No scan heights in STT, nor over a contact (the Hornet shows the contact's own numbers there, ED guide p. 158).
   } else if (fam === 'viper') {
@@ -370,7 +370,7 @@ function drawOsbs(f: FrameCtx, fam: MfdFamily): void {
     if (!o.label || (o.off && !full)) return;
     if (o.boxed && fam === 'viper') {
       // The page shown is a white plate with dark letters on the Viper.
-      const w = g.measure(o.label) + 1.2 * u, h = (parseFloat(g.ctx.font) || 9) * 1.25;
+      const w = g.measure(o.label) + 1.2 * u, h = fontPx(g, 9) * 1.25;
       g.rect(x - w / 2, y - h / 2, w, h, true);
       g.ink(th.screen, 0, 0.22);
       g.text(o.label, x, y, 'center');

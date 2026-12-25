@@ -36,11 +36,8 @@
 /* Same world-over-instruments composition as HARM & SEAD. */
 .atflir { --lab-console-w: clamp(320px, 26vw, 390px); --lab-strip-h: clamp(270px, 34vh, 350px); }
 .atflir .ui-lab__strip { grid-column: 1 / -1; }
-.atflir-stores { background: var(--screen); color: var(--sym); font: 14px var(--font-mono); display: flex; flex-direction: column; justify-content: space-between; padding: 10px; }
-.atflir-ddi-top, .atflir-ddi-bottom { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
-.atflir-ddi-top .ui-btn, .atflir-ddi-bottom .ui-btn { color: var(--sym); background: var(--screen); border-color: var(--screen-line); }
-.atflir-stores-readout { white-space: pre-line; text-align: center; line-height: 1.7; }
-.atflir-stores-bottom { text-align: center; font-size: 11px; }
+.atflir-ddi-bottom { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+.atflir-ddi-bottom .ui-btn { color: var(--sym); background: var(--screen); border-color: var(--screen-line); }
 .atflir-flir { display: flex; flex-direction: column; background: var(--screen); }
 .atflir-ddi-pod { position: relative; flex: 1; min-height: 0; }
 .atflir-ddi-pod .atflir-screen { border-radius: 2px; }
@@ -54,5 +51,4 @@
 @media (min-width: 901px) {
   .atflir.ui-lab.has-head.has-strip { grid-template-areas: 'head console' 'view console' 'strip strip'; }
 }
-.atflir .ui-bezel__glass > .atflir-flir,
-.atflir .ui-bezel__glass > .atflir-stores { display: flex; }
+.atflir .ui-bezel__glass > .atflir-flir { display: flex; }

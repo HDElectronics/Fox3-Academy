@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { jdamHudView, jdamStoresView } from './ddi';
 import { JdamSession, manualHudCue, pressStoresOsb } from './model';
 function ready(lesson: 'setup' | 'delivery' | 'troubleshoot' = 'delivery'): JdamSession {
   const session = new JdamSession(lesson);
@@ -148,5 +149,28 @@ describe('corrected target release check', () => {
     session.step(20);
     expect(session.phase).toBe('hit');
     expect(manualHudCue(session)).toBe('');
+  });
+});
+
+describe('JDAM on the shared Hornet displays', () => {
+  it('shows MAN delivery as the guide does: heading cue and range status, no steering line or release cue (p. 341)', () => {
+    const session = ready();
+    session.startRun();
+    session.step(3);
+    const v = jdamHudView(session);
+    expect(v.block).toEqual([manualHudCue(session), 'MAN', 'J-82 TOO']);
+    expect(v.headingCueDeg).toBe(0);
+    expect(v.asl).toBeUndefined();
+    session.designation = null;
+    expect(jdamHudView(session)).toMatchObject({ headingCueDeg: null, steer: null });
+  });
+  it('keeps MODE at PB5 and EFUZ at PB3, and swaps them for the fuze options', () => {
+    const session = ready();
+    const pbs = (menu: boolean) => Object.fromEntries(jdamStoresView(session, menu).legends.map(l => [l.pb, l.text]));
+    expect(pbs(false)).toEqual({ 3: 'EFUZ', 5: 'MODE', 6: 'J-82' });
+    expect(pbs(true)).toEqual({ 3: 'INST', 5: 'OFF', 6: 'J-82' });
+    expect(jdamStoresView(session, false).store).toMatchObject({ boxed: true, status: 'RDY' });
+    session.phase = 'flight';
+    expect(jdamStoresView(session, false).store).toBeNull();
   });
 });

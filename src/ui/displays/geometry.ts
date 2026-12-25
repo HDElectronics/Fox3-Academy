@@ -327,6 +327,27 @@ export function scopeRadius(rwr: RwrSpec['id'], c: RwrContact, rank: number): nu
   }
 }
 
+/**
+ * Codes on a round RWR, in priority order, so none prints on another: one that would land within `minD` of an earlier one
+ * slides along its own ring, left and right in growing steps (what the ALR-67 OFFSET button does, ED Hornet guide
+ * p. 414). The ring keeps its meaning; the bearing becomes approximate. Offsets are from the scope centre, y down.
+ */
+export function spreadOnRings(items: readonly { bearing: number; radius: number }[], minD: number): { x: number; y: number; ang: number }[] {
+  const placed: { x: number; y: number; ang: number }[] = [];
+  for (const { bearing, radius } of items) {
+    // The angle whose chord is minD: one step along the ring is just clear of the neighbour.
+    const step = Math.min(0.9, 2 * Math.asin(Math.min(1, minD / (2 * Math.max(1, radius)))));
+    let p = { x: 0, y: 0, ang: bearing };
+    for (let tries = 0; tries < 9; tries++) {
+      const ang = bearing + (tries === 0 ? 0 : Math.ceil(tries / 2) * step * (tries % 2 ? 1 : -1));
+      p = { x: Math.sin(ang) * radius, y: -Math.cos(ang) * radius, ang };
+      if (!placed.some(q => Math.hypot(q.x - p.x, q.y - p.y) < minD * 0.999)) break;
+    }
+    placed.push(p);
+  }
+  return placed;
+}
+
 // ---------------------------------------------------------------- hit-testing
 
 export interface HitItem {

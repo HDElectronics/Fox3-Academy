@@ -6,7 +6,7 @@ import { DL_COAST_S } from '../../../data/datalink';
 import type { EntityId, RadarPicture } from '../../../sim/types';
 import type { Theme } from '../../theme';
 import type { Gfx } from '../surface';
-import { blinkOn } from '../surface';
+import { blinkOn, fontPx } from '../surface';
 import type { HitItem, Pt, Units } from '../geometry';
 import type { MissileClock } from '../glyphs';
 
@@ -156,7 +156,7 @@ export const labelPrio = (t: PicTrack): number => (t.locked ? 4 : t.designation 
 export function drawContactLabels(f: Pick<FrameCtx, 'g'>, labels: readonly ContactLabel[], sizeU: number): void {
   const { g } = f;
   g.font(sizeU);
-  const h = (parseFloat(g.ctx.font) || 9) * 0.95;
+  const h = fontPx(g, 9) * 0.95;
   const used: { x0: number; y0: number; x1: number; y1: number }[] = [];
   for (const l of [...labels].sort((a, b) => b.prio - a.prio)) {
     const w = g.measure(l.text) + 2;

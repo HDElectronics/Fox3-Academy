@@ -205,7 +205,8 @@ lights gets the ring. `emitterType` may be any `RwrSymbol['emitter']` (`'awacs'`
   AI is limited to airborne locks/launches; SAM is steady for a surface lock and flashes for a surface launch
   (Hornet launch flashing is a shared Heatblur-backed approximation). CW follows the trainer's generic launch
   state and is not verified per emitter. Overlapping symbols
-  are spread along their ring (like ALR-67 OFFSET), so the band keeps its meaning.
+  are spread along their ring (`spreadOnRings`, like ALR-67 OFFSET), so the band keeps its meaning. The HARM lesson's EW
+  page uses the same function.
 
 ## RwrAudio (optional, off by default)
 
@@ -384,6 +385,16 @@ profile text, the range text beside the caret, the OSB 12–15 page legends, the
 What every F/A-18C page shares, so one jet has one pushbutton numbering: `Osb` (1-20, left column 1 bottom to 5 top, then
 clockwise), `hornetOsbAnchor(n, side)`, `drawHornetLegend(g, th, side, n, text, { boxed, crossed, faint, horizontal, size })`,
 `drawHornetOsbTicks`, `stackedText`, `lineText`, `decorate`. Used by the radar page, the HARM pages and the stores pages.
+
+`HornetHud` (`hornet/hud.ts`) is the one HUD of the Hornet weapon lessons, drawn from a `HornetHudView`: heading scale,
+speed and altitude boxes, G, Mach, master mode, ladder, flight path marker, TGT diamond, plus what a lesson adds: the HARM
+legends and pull-up cues, `block` (status, delivery mode, weapon; ED guide fig. 186), `headingCueDeg` (MAN delivery), `asl`
+(AUTO steering line and release cue, p. 310) and a trainer `note`. `scriptedPass(patch)` fills the flight numbers for a
+lesson that does not simulate the jet; such a page says so in its caveats.
+
+`HornetStoresDdi` (`hornet/storesDdi.ts`) is the stores page of the bomb lessons, drawn from a plain `HornetStoresView`
+(`jdamStoresView`, `lgbStoresView`): legends by pushbutton, wing outline, ARM / SAFE, the bomb on station 3 with its status
+or laser code.
 
 ## Also exported
 

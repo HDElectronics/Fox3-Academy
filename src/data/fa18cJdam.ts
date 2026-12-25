@@ -24,6 +24,7 @@ export const JDAM_CAVEATS = [
   'Manual review, not current-game verification: this lesson follows the ED guide dated 24 March 2024.',
   'The 8-second approach and 12-second bomb flight are arbitrary lesson timings. The aligned training pass does not calculate a DCS launch zone, flight dynamics or weapon performance.',
   'The Skip warmup training control advances the documented 150-second warmup immediately; it is not a Hornet cockpit control.',
+  'The jet is not simulated in this lesson: heading, speed, altitude, G and Mach on the HUD are fixed numbers of the scripted pass.',
   'The abbreviated cockpit practices one GBU-38, TOO and MAN release. PP missions, multi-station releases, alignment-quality details and other release modes are omitted.',
   'The manual gives inconsistent alignment-quality timing statements. This lesson models the documented 150-second warmup interlock, without asserting a GOOD quality threshold.',
   'The held release control releases immediately when the training prerequisites and IN RNG are satisfied. A current-DCS minimum button-hold duration has not been verified and is not simulated.',

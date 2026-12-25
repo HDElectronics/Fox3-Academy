@@ -358,7 +358,7 @@ and shown on the page:
   Returning radars stay on so the Live lesson can be completed with the four loaded HARMs.
 - TOO: only azimuth limits the 30° field of view; heights on the format are drawn at half the depression angle.
 - The EW page is a single ring; the pullback label's HUD position and several DDI layout details are trainer
-  layout (comments in `ddi.ts`, `ew.ts`, `hud.ts`).
+  layout (comments in `ddi.ts`, `ew.ts`, `src/ui/displays/hornet/hud.ts`).
 - Encyclopedia vehicle sizes and ranges (S2 in the research note) are not checked in game.
 
 ### HARM troubleshooting cases (`src/pages/harm/troubleshooting.ts`)
