@@ -106,7 +106,9 @@ void main() {
   col = atmoApply(col, cameraPosition, pos);
   gl_FragColor = vec4(col, a);
   // Depth of the cloud itself, not of the slab's face: a jet in front of the cloud stays in front.
+  #ifdef USE_LOGARITHMIC_DEPTH_BUFFER
   gl_FragDepth = log2(1.0 + (vFragDepth - 1.0) * hit / dFace) * logDepthBufFC * 0.5;
+  #endif
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }

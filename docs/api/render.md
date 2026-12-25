@@ -927,7 +927,11 @@ pod line of sight. These camera fields of view are teaching choices, not ATFLIR 
 
 `sensorFilter.ts` renders to a sized HDR target, then applies artistic grayscale IR/polarity and optional
 green phosphor, highlight softness, grain and vignette. Text stays in a separate canvas. Overview always
-uses unfiltered color. Resize includes DPR (capped 1.5); offscreen/hidden pages skip drawing, reduced-motion
+uses unfiltered color. `rangeWorld.ts` puts the overview into the shared world: an `Environment` (its constructor takes
+any `EnvironmentHost`, not only a Stage) with sky, fields, haze and clouds, the depot's sun with its shadow map, and
+`Woods` (`src/render/woods.ts`: instanced conifers, also used by the airfield) clear of fence and roads
+(`rangeTrees()`). The pod picture never sees it: it keeps the range's own ground, hills and light
+(`AtflirRange.setBareGround`). Resize includes DPR (capped 1.5); offscreen/hidden pages skip drawing, reduced-motion
 users get immediate camera changes and static grain. Unmount cancels RAF and disconnects observers,
 controls, context listeners and all owned GPU resources. No World simulation is run by this page.
 

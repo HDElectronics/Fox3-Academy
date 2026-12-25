@@ -127,6 +127,9 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+/** What the Environment needs from its view: a Stage, or a page's own renderer and scene (the ATFLIR and JDAM range). */
+export type EnvironmentHost = Pick<Stage, 'palette' | 'shared' | 'scene' | 'camera' | 'renderer' | 'canvas' | 'onFrame' | 'isOffscreen'>;
+
 export class Environment {
   readonly sunDirection = new Vector3();
   /** Shared world-shader uniforms (sky, haze, clouds, land colours); pass to TerrainMesh so it matches. */
@@ -145,9 +148,9 @@ export class Environment {
   private readonly governor: CloudGovernor;
   private surface: 'sea' | 'land';
   private off: () => void;
-  private stage: Stage;
+  private stage: EnvironmentHost;
 
-  constructor(stage: Stage, opts: EnvironmentOptions = {}) {
+  constructor(stage: EnvironmentHost, opts: EnvironmentOptions = {}) {
     this.stage = stage;
     const p = stage.palette;
     const az = ((opts.sunAzimuthDeg ?? 140) * Math.PI) / 180;
