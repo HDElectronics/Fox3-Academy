@@ -39,10 +39,12 @@ import { MANEUVER_LABEL, THROTTLES, type Maneuver, type Throttle } from './pilot
 import { aspectDeg, chaffOdds, chaffRange, radarGate, seekerGate, sttMemory, threatRef, type GateRead, type RefMode } from './gates';
 import { DopplerGauge, type GaugeRow } from './gauge';
 import { chaffCounts, type Debrief } from './debrief';
+import { splitAlternatives } from '../../ui/keys';
 import { DrillRunner } from './runner';
 import { coachNow } from './coachNow';
 import { DemoPilot, canDemo, type DemoPress } from './demo';
 import { cmKeys } from './cmkeys';
+import { MOVE_KEYS, jetKeyMap, steerKeys, throttleSafe } from '../sortie/keys';
 import { buildExplainer } from './explainer';
 import { isSamDrill } from './samRun';
 import { mountSamLab } from './samLab';
@@ -83,6 +85,10 @@ const factory: PageFactory = (): Page => {
     const units: Units = ctx.app.units;
     const rwrSpec = RWRS[spec.rwr];
     const cm = cmKeys(ac);
+    /** Steering keys, as in the Sortie: the arrows, plus A / D and W / S where the jet leaves them free. */
+    const TK = steerKeys(ac);
+    const first = (k: string) => splitAlternatives(k)[0] ?? k;
+const both = (k: string) => throttleSafe(k, jetKeyMap(ac));   // Shift / Ctrl held on the throttle must not block a move
     const reduced = Stage.prefersReducedMotion();
 
     // ------------------------------------------------------------------ state
@@ -223,11 +229,11 @@ const factory: PageFactory = (): Page => {
       keys, lamp: true, block: true, class: 'dfn-man-btn', onClick: () => doManeuver(man),
     });
     const manButtons: [Maneuver, ReturnType<typeof button>][] = [
-      ['notch-l', manBtn('notch-l', 'threat at 3, low', '1')],
-      ['notch-r', manBtn('notch-r', 'threat at 9, low', '2')],
-      ['drag', manBtn('drag', 'threat at 6, AB', '3')],
-      ['crank', manBtn('crank', 'threat 50° off', '4')],
-      ['hot', manBtn('hot', 'nose on him', '5')],
+      ['notch-l', manBtn('notch-l', 'threat at 3, low', MOVE_KEYS['notch-l'])],
+      ['notch-r', manBtn('notch-r', 'threat at 9, low', MOVE_KEYS['notch-r'])],
+      ['drag', manBtn('drag', 'threat at 6, AB', MOVE_KEYS.drag)],
+      ['crank', manBtn('crank', 'threat 50° off', MOVE_KEYS.crank)],
+      ['hot', manBtn('hot', 'nose on him', MOVE_KEYS.hot)],
     ];
     // The cap shows the main key only (the count must stay readable); the letter backup is in the note below.
     const firstKey = (bind: string) => bind.split(' / ')[0];
@@ -246,16 +252,16 @@ const factory: PageFactory = (): Page => {
       backups.length === 2 ? [' Here ', kbd(backups[0]), ' and ', kbd(backups[1]), ' also work.'] : null);
     const thrSeg = segmented<Throttle>({
       id: 'dfn-thr', label: 'Throttle', value: 'cruise', fill: true, size: 's',
-      options: THROTTLES.map(t => ({ value: t, label: t === 'ab' ? 'AB' : t })),
+      options: THROTTLES.map(t => ({ value: t, label: t === 'ab' ? 'AB' : t, keys: t === 'ab' ? TK.afterburner ?? undefined : undefined })),
       onChange: v => { if (flying()) run.setThrottle(v); else thrSeg.set(run.pilot.thr); },
     });
     const altStep = units === 'metric' ? 500 : 1000 * M_PER_FT;
     const altStepTxt = units === 'metric' ? '500 m' : '1000 ft';
     const trimBtns = [
-      button({ label: 'Left 5°', size: 's', keys: 'A', onClick: () => { if (flying()) run.nudgeHeading(-5); } }),
-      button({ label: 'Right 5°', size: 's', keys: 'D', onClick: () => { if (flying()) run.nudgeHeading(5); } }),
-      button({ label: `Up ${altStepTxt}`, size: 's', keys: 'W', onClick: () => { if (flying()) run.nudgeAlt(altStep); } }),
-      button({ label: `Down ${altStepTxt}`, size: 's', keys: 'S', onClick: () => { if (flying()) run.nudgeAlt(-altStep); } }),
+      button({ label: 'Left 5°', size: 's', keys: first(TK.left), onClick: () => { if (flying()) run.nudgeHeading(-5); } }),
+      button({ label: 'Right 5°', size: 's', keys: first(TK.right), onClick: () => { if (flying()) run.nudgeHeading(5); } }),
+      button({ label: `Up ${altStepTxt}`, size: 's', keys: first(TK.climb), onClick: () => { if (flying()) run.nudgeAlt(altStep); } }),
+      button({ label: `Down ${altStepTxt}`, size: 's', keys: first(TK.descend), onClick: () => { if (flying()) run.nudgeAlt(-altStep); } }),
     ];
     const refSeg = segmented<RefMode>({
       id: 'dfn-ref', label: 'Maneuver against', value: 'auto', fill: true, size: 's',
@@ -270,15 +276,15 @@ const factory: PageFactory = (): Page => {
       id: 'dfn-fly-panel', title: 'Defend',
       children: [
         coach.el, lamps, lockedNote,
+        placard('Moves · trainer keys', { tag: 'div' }),
         h('div', { class: 'dfn-mans' }, manButtons.map(([, b]) => b.el)),
-        h('div', { class: 'dfn-cms' }, chaffBtn.el, flareBtn.el), cmNote,
+        h('div', { class: 'dfn-cms' }, chaffBtn.el, flareBtn.el),
         thrSeg.el,
-        h('div', { class: 'dfn-trim-wrap' }, placard('Fine steering'), h('div', { class: 'dfn-trim' }, trimBtns.map(b => b.el)),
+        disclosure({ title: 'Fine steering, chaff keys, target', content: h('div', { class: 'dfn-trim-wrap' }, h('div', { class: 'dfn-trim' }, trimBtns.map(b => b.el)),
           h('div', { class: 'dfn-hints' },
-            keyHint({ label: 'Hold to trim the heading', keys: 'A / D' }),
-            keyHint({ label: 'Hold to climb or descend', keys: 'W / S' }),
-            keyHint({ label: 'Throttle up or down a detent', keys: 'Shift / Ctrl' }))),
-        refSeg.el,
+            keyHint({ label: 'Hold to trim left / right', keys: `${TK.left} / ${TK.right}` }),
+            keyHint({ label: 'Hold to climb / descend, like the stick', keys: `${TK.climb} / ${TK.descend}` }),
+            keyHint({ label: 'Throttle up or down a detent', keys: 'Shift / Ctrl' })), cmNote, refSeg.el) }),
       ],
     });
 
@@ -655,6 +661,7 @@ const factory: PageFactory = (): Page => {
           : `STT shot: you get his lock${sttLaunchWarns(setup.threat, setup.shooter) ? ' and a launch warning' : ', and here no launch warning until the spike (simplified: DCS behaviour not verified)'}.${!tws ? ` The ${sh.short} cannot fire it from TWS.` : ''}${phoenixStt ? ' A Phoenix from PD-STT stays SARH to impact: beam his radar. Inside 10 nm it launches active. Pitbull and Late drills use TWS.' : ''}`);
       const running = run.phase !== 'setup';
       lab.el.classList.toggle('is-running', running);
+      lab.el.classList.toggle('is-flying', run.phase === 'run');
       setupForm.hidden = running;
       cueEl.hidden = running;
       summary.hidden = !running;
@@ -729,6 +736,7 @@ const factory: PageFactory = (): Page => {
       const c = coachNow(run, paused);
       coach.set(c.text, c.why, c.tone);
       chaffBtn.setLit(c.chaff);
+      for (const [man, b] of manButtons) b.el.classList.toggle('is-asked', c.move === 'notch' ? man === 'notch-l' || man === 'notch-r' : man === c.move);
       gaugeBezel.setStatus(run.notchFlag ? 'in the gate' : 'keep the needle in the gate');
     }
 
@@ -815,19 +823,20 @@ const factory: PageFactory = (): Page => {
       up: () => { run.held[k] = false; },
     });
     bag.add(bindKeys({
-      '1': () => doManeuver('notch-l'),
-      '2': () => doManeuver('notch-r'),
-      '3': () => doManeuver('drag'),
-      '4': () => doManeuver('crank'),
-      '5': () => doManeuver('hot'),
+      [both(MOVE_KEYS['notch-l'])]: () => doManeuver('notch-l'),
+      [both(MOVE_KEYS['notch-r'])]: () => doManeuver('notch-r'),
+      [both(MOVE_KEYS.drag)]: () => doManeuver('drag'),
+      [both(MOVE_KEYS.crank)]: () => doManeuver('crank'),
+      [both(MOVE_KEYS.hot)]: () => doManeuver('hot'),
       [cm.chaff.bind]: () => dropChaff(),
       [cm.flare.bind]: () => dropFlare(),
-      'A': hold('left', () => run.nudgeHeading(-1)),
-      'D': hold('right', () => run.nudgeHeading(1)),
-      'W': hold('up', () => run.nudgeAlt(100)),
-      'S': hold('down', () => run.nudgeAlt(-100)),
+      [TK.left]: hold('left', () => run.nudgeHeading(-1)),
+      [TK.right]: hold('right', () => run.nudgeHeading(1)),
+      [TK.climb]: hold('up', () => run.nudgeAlt(100)),
+      [TK.descend]: hold('down', () => run.nudgeAlt(-100)),
       'Shift': () => { if (flying()) { run.throttle(1); thrSeg.set(run.pilot.thr); } },
       'Ctrl': () => { if (flying()) { run.throttle(-1); thrSeg.set(run.pilot.thr); } },
+      ...(TK.afterburner ? { [both(TK.afterburner)]: () => { if (flying()) { run.setThrottle(run.pilot.thr === 'ab' ? 'mil' : 'ab'); thrSeg.set(run.pilot.thr); } } } : {}),
       'Space': () => { if (run.phase === 'setup') start(); else togglePause(); },
       'P': () => togglePause(),
       'R': { down: () => { if (run.phase !== 'setup') retry(); }, inModal: true },

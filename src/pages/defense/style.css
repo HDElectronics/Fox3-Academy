@@ -49,7 +49,14 @@
 .dfn-presses li > :last-child { flex: 1 1 12em; }
 .dfn-presses__t { min-width: 4.6em; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--s-label); }
 
+/* While flying, the drill list and goal fold away (the summary keeps "Change setup"): the moves stay on the screen. */
+.dfn-lab.is-flying #dfn-lessons, .dfn-lab.is-flying .dfn-goal, .dfn-lab.is-flying .sam-setup { display: none; }
+.sam-setup { display: grid; gap: 0.875rem; }
+.dfn-lab.is-flying #dfn-drill-panel:has(.sam-setup) { display: none; }
+
 /* ---- defend panel ---- */
+/* The coach asks for this move now. */
+.dfn-man-btn.is-asked { outline: 2px solid var(--caution); outline-offset: 1px; }
 .dfn-lamps { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
 .dfn-locked {
   margin: 0 0 8px; padding: 6px 9px; border-radius: var(--r-1); background: var(--screen); color: var(--caution);
@@ -57,7 +64,7 @@
 }
 .dfn-locked[hidden] { display: none; }
 .dfn-mans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
-.dfn-mans > .dfn-man-btn:last-child { grid-column: 1 / -1; }
+.dfn-mans > .dfn-man-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .dfn-man-btn { --ui-cap-h: 2.875rem; justify-content: space-between; padding-inline: 0.625rem; min-width: 0; white-space: normal; }
 .dfn-man-btn .ui-btn__legend { min-width: 0; }
 .dfn-man { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; min-width: 0; }
@@ -171,8 +178,6 @@
   .dfn-lab .ui-lab__strip { order: 4; }
   .dfn-lab #dfn-log-panel { order: 5; }
   .dfn-lab .ui-lab__console-in > .ui-callout { order: 6; }
-  /* While flying, the drill list and goal fold away (the summary keeps "Change setup"). */
-  .dfn-lab.is-running #dfn-lessons, .dfn-lab.is-running .dfn-goal { display: none; }
   .ui-lab__strip > .ui-bezel.dfn-gauge { flex: 1 1 100%; min-width: 0; max-width: none; }
   .ui-lab__strip > .ui-bezel.dfn-gauge > .ui-bezel__glass { height: 13.75rem; }
   .ui-lab__strip > .dfn-readouts { max-width: none; flex: 1 1 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; }

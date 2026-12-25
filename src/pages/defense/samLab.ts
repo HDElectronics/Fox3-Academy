@@ -21,6 +21,8 @@ import { RwrDisplay } from '../../ui/displays';
 import { mobileAction } from '../../ui/mobileAction';
 import { MANEUVER_LABEL, THROTTLES, type Maneuver, type Throttle } from './pilot';
 import { cmKeys } from './cmkeys';
+import { MOVE_KEYS, jetKeyMap, steerKeys, throttleSafe } from '../sortie/keys';
+import { splitAlternatives } from '../../ui/keys';
 import { defenseHref, defenseLabel, defensePicker, nextDefenseLesson } from './picker';
 import {
   RIDGE_M, SAM_ALTS, SamRunner, samBrief, samCoach, samDebrief, samSetupFor, samShort,
@@ -36,6 +38,9 @@ export function mountSamLab(ctx: PageContext, bag: Cleanup, sam: SamId, isDead: 
   const spec = ctx.app.spec;
   const units: Units = ctx.app.units;
   const cm = cmKeys(ac);
+  const TK = steerKeys(ac);
+  const first = (k: string) => splitAlternatives(k)[0] ?? k;
+const both = (k: string) => throttleSafe(k, jetKeyMap(ac));   // Shift / Ctrl held on the throttle must not block a move
   const reduced = Stage.prefersReducedMotion();
 
   let setup: SamSetup = samSetupFor(sam);
@@ -94,7 +99,7 @@ export function mountSamLab(ctx: PageContext, bag: Cleanup, sam: SamId, isDead: 
   const briefPanel = consolePanel({
     id: 'dfn-drill-panel', title: 'SAM drill', actions: picker.status,
     children: [picker.el,
-      briefEl, altSeg.el, ridgeSw.el, h('div', { class: 'dfn-startrow' }, startBtn.el, showBtn.el)],
+      h('div', { class: 'sam-setup' }, briefEl, altSeg.el, ridgeSw.el), h('div', { class: 'dfn-startrow' }, startBtn.el, showBtn.el)],
   });
 
   // ------------------------------------------------------------------ defend panel
@@ -108,37 +113,38 @@ export function mountSamLab(ctx: PageContext, bag: Cleanup, sam: SamId, isDead: 
     keys, lamp: true, block: true, class: 'dfn-man-btn', onClick: () => doManeuver(man),
   });
   const manButtons: [Maneuver, ReturnType<typeof button>][] = [
-    ['notch-l', manBtn('notch-l', 'site at 3, low', '1')],
-    ['notch-r', manBtn('notch-r', 'site at 9, low', '2')],
-    ['drag', manBtn('drag', 'site at 6, AB', '3')],
-    ['hot', manBtn('hot', 'nose on the site', '5')],
+    ['notch-l', manBtn('notch-l', 'site at 3, low', MOVE_KEYS['notch-l'])],
+    ['notch-r', manBtn('notch-r', 'site at 9, low', MOVE_KEYS['notch-r'])],
+    ['drag', manBtn('drag', 'site at 6, AB', MOVE_KEYS.drag)],
+    ['hot', manBtn('hot', 'nose on the site', MOVE_KEYS.hot)],
   ];
   const firstKey = (b: string) => b.split(' / ')[0];
   const chaffBtn = button({ id: 'dfn-chaff', label: 'Chaff', keys: firstKey(cm.chaff.bind), block: true, class: 'dfn-cm', onClick: () => dropChaff() });
   const thrSeg = segmented<Throttle>({
     id: 'dfn-thr', label: 'Throttle', value: 'cruise', fill: true, size: 's',
-    options: THROTTLES.map(t => ({ value: t, label: t === 'ab' ? 'AB' : t })),
+    options: THROTTLES.map(t => ({ value: t, label: t === 'ab' ? 'AB' : t, keys: t === 'ab' ? TK.afterburner ?? undefined : undefined })),
     onChange: v => { if (canFly()) run.setThrottle(v); else thrSeg.set(run.pilot.thr); },
   });
   const altStep = units === 'metric' ? 500 : 1000 * M_PER_FT;
   const altStepTxt = units === 'metric' ? '500 m' : '1000 ft';
   const trimBtns = [
-    button({ label: 'Left 5°', size: 's', keys: 'A', onClick: () => { if (canFly()) run.nudgeHeading(-5); } }),
-    button({ label: 'Right 5°', size: 's', keys: 'D', onClick: () => { if (canFly()) run.nudgeHeading(5); } }),
-    button({ label: `Up ${altStepTxt}`, size: 's', keys: 'W', onClick: () => { if (canFly()) run.nudgeAlt(altStep); } }),
-    button({ label: `Down ${altStepTxt}`, size: 's', keys: 'S', onClick: () => { if (canFly()) run.nudgeAlt(-altStep); } }),
+    button({ label: 'Left 5°', size: 's', keys: first(TK.left), onClick: () => { if (canFly()) run.nudgeHeading(-5); } }),
+    button({ label: 'Right 5°', size: 's', keys: first(TK.right), onClick: () => { if (canFly()) run.nudgeHeading(5); } }),
+    button({ label: `Up ${altStepTxt}`, size: 's', keys: first(TK.climb), onClick: () => { if (canFly()) run.nudgeAlt(altStep); } }),
+    button({ label: `Down ${altStepTxt}`, size: 's', keys: first(TK.descend), onClick: () => { if (canFly()) run.nudgeAlt(-altStep); } }),
   ];
   const flyPanel = consolePanel({
     id: 'dfn-fly-panel', title: 'Defend',
     children: [
       coach.el, h('div', { class: 'dfn-lamps' }, lampSearch.el, lampLock.el, lampLaunch.el, lampNotch.el),
+      placard('Moves · trainer keys', { tag: 'div' }),
       h('div', { class: 'dfn-mans' }, manButtons.map(([, b]) => b.el)),
       h('div', { class: 'dfn-cms' }, chaffBtn.el),
       thrSeg.el,
-      h('div', { class: 'dfn-trim-wrap' }, placard('Fine steering'), h('div', { class: 'dfn-trim' }, trimBtns.map(b => b.el)),
+      disclosure({ title: 'Fine steering', content: h('div', { class: 'dfn-trim-wrap' }, h('div', { class: 'dfn-trim' }, trimBtns.map(b => b.el)),
         h('div', { class: 'dfn-hints' },
-          keyHint({ label: 'Hold to trim the heading', keys: 'A / D' }),
-          keyHint({ label: 'Hold to climb or descend', keys: 'W / S' }))),
+          keyHint({ label: 'Hold to trim left / right', keys: `${TK.left} / ${TK.right}` }),
+          keyHint({ label: 'Hold to climb / descend, like the stick', keys: `${TK.climb} / ${TK.descend}` }))) }),
     ],
   });
   const log = eventLog({ id: 'dfn-log', max: 40, empty: 'Press Start. Events show here.' });
@@ -162,7 +168,8 @@ export function mountSamLab(ctx: PageContext, bag: Cleanup, sam: SamId, isDead: 
     ],
   });
   const own = readouts({ id: 'dfn-own', variant: 'glass', rows: [{ id: 'alt', label: 'Altitude' }, { id: 'spd', label: 'Speed' }, { id: 'tti', label: 'SAMs in flight' }] });
-  const strip = h('div', { class: 'ui-strip-block dfn-readouts' }, h('div', null, placard('SAM site'), ro.el), h('div', null, placard('Own ship'), own.el));
+  const strip = h('div', { class: 'ui-strip-block dfn-readouts' }, h('div', null, placard('SAM site'), ro.el));
+  const ownBlock = h('div', { class: 'ui-strip-block dfn-readouts' }, h('div', null, placard('Own ship'), own.el));
 
   // ------------------------------------------------------------------ overlays
   const pill = h('div', { class: 'dfn-pill', role: 'status' });
@@ -193,7 +200,7 @@ export function mountSamLab(ctx: PageContext, bag: Cleanup, sam: SamId, isDead: 
       lede: 'Know the ring. Read the lock. Beam, chaff, get low.',
     },
     viewport,
-    instruments: rwrBezel.el,
+    instruments: [rwrBezel.el, ownBlock],
     strip,
     console: [briefPanel.el, flyPanel.el, disclosure({ title: 'Events', content: consolePanel({ id: 'dfn-log-panel', title: 'Events', children: [log.el] }).el }),
       disclosure({ title: 'Accuracy notes', content: notes })],
@@ -364,6 +371,7 @@ export function mountSamLab(ctx: PageContext, bag: Cleanup, sam: SamId, isDead: 
     own.set('spd', fmtSpeed(me.vel.length(), units));
     own.set('tti', String(run.inFlight().length));
     own.setTone('tti', run.inFlight().length ? 'warning' : null);
+    lab.el.classList.toggle('is-flying', run.phase === 'run');
     const [t, why, tone] = samCoach({
       sam, phase: run.phase, rwr: s, inNotch: n.inNotch, man: run.pilot.man, inRing: rng < ring,
       masked: setup.terrain && me.pos.y - run.site.pos.y < RIDGE_M,
@@ -383,15 +391,16 @@ export function mountSamLab(ctx: PageContext, bag: Cleanup, sam: SamId, isDead: 
   }
 
   bag.add(bindKeys({
-    '1': () => doManeuver('notch-l'),
-    '2': () => doManeuver('notch-r'),
-    '3': () => doManeuver('drag'),
-    '5': () => doManeuver('hot'),
+    [both(MOVE_KEYS['notch-l'])]: () => doManeuver('notch-l'),
+    [both(MOVE_KEYS['notch-r'])]: () => doManeuver('notch-r'),
+    [both(MOVE_KEYS.drag)]: () => doManeuver('drag'),
+    [both(MOVE_KEYS.hot)]: () => doManeuver('hot'),
     [cm.chaff.bind]: () => dropChaff(),
-    'A': hold('left', () => run.nudgeHeading(-1)),
-    'D': hold('right', () => run.nudgeHeading(1)),
-    'W': hold('up', () => run.nudgeAlt(100)),
-    'S': hold('down', () => run.nudgeAlt(-100)),
+    [TK.left]: hold('left', () => run.nudgeHeading(-1)),
+    [TK.right]: hold('right', () => run.nudgeHeading(1)),
+    [TK.climb]: hold('up', () => run.nudgeAlt(100)),
+    [TK.descend]: hold('down', () => run.nudgeAlt(-100)),
+    ...(TK.afterburner ? { [both(TK.afterburner)]: () => { if (!canFly()) return; run.setThrottle(run.pilot.thr === 'ab' ? 'mil' : 'ab'); thrSeg.set(run.pilot.thr); } } : {}),
     'Shift': () => { if (!canFly()) return; run.throttle(1); thrSeg.set(run.pilot.thr); },
     'Ctrl': () => { if (!canFly()) return; run.throttle(-1); thrSeg.set(run.pilot.thr); },
     'Space': () => { if (run.phase === 'setup') start(); else togglePause(); },

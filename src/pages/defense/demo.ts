@@ -6,13 +6,13 @@ import type { DrillId } from './drills';
 import { coachNow } from './coachNow';
 import { MANEUVER_LABEL, type Maneuver } from './pilot';
 import type { DrillRunner } from './runner';
+import { MOVE_KEYS } from '../sortie/keys';
 
 /** The late drill shows what being late costs, and free practice has no one right answer: no demo there. */
 export const canDemo = (drill: DrillId): boolean => drill === 'lock' || drill === 'pitbull' || drill === 'drag';
 
 /** Seconds from the coach's words to the press, and between chaff bundles. */
 const REACT_S = 0.8, CHAFF_EVERY_S = 1;
-const KEYS: Partial<Record<Maneuver, string>> = { 'notch-l': '1', 'notch-r': '2', drag: '3' };
 
 export interface DemoPress { t: number; what: Maneuver | 'chaff'; text: string; key: string }
 
@@ -27,11 +27,11 @@ export class DemoPilot {
   step(run: DrillRunner): DemoPress | null {
     if (!run.canFly()) return null;
     const c = coachNow(run), t = run.world.t;
-    const want: Maneuver | null = /press 1 or 2/.test(c.text) ? this.notch : /press 3/.test(c.text) ? 'drag' : null;
+    const want = c.move === 'notch' ? this.notch : c.move;
     if (!want) this.askedAt = null;
     else {
       this.askedAt ??= t;
-      if (t - this.askedAt >= REACT_S && run.maneuver(want)) return this.pressed({ t, what: want, text: MANEUVER_LABEL[want], key: KEYS[want] ?? '' });
+      if (t - this.askedAt >= REACT_S && run.maneuver(want)) return this.pressed({ t, what: want, text: MANEUVER_LABEL[want], key: MOVE_KEYS[want] });
     }
     if (c.chaff && t - this.lastChaff >= CHAFF_EVERY_S && run.chaff()) {
       this.lastChaff = t;

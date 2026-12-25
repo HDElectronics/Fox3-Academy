@@ -4,6 +4,7 @@
  * Game tutorial scope: what the RWR shows and which defences work in DCS (beam and chaff, terrain, leaving
  * the ring). Ring sizes and altitude bands come from src/data/sams.ts and are not verified in the Mission Editor.
  */
+import { MOVE_KEYS } from '../sortie/keys';
 import type { FighterId, SamId } from '../../data/types';
 import { AIRCRAFT } from '../../data/aircraft';
 import { SAMS, SAM_ORDER, samRwrSymbol } from '../../data/sams';
@@ -14,7 +15,7 @@ import { TRACK_FACTOR, samNotchDepth } from '../../sim/sam';
 import { D2R, M_PER_FT } from '../../sim/math';
 import { fmtAlt, fmtAltFine, fmtRange, type Units } from '../../app/format';
 import {
-  MANEUVER_LABEL, applyPilot, newPilot, pressManeuver, stepThrottle, trimAltitude, trimHeading, type Maneuver, type Pilot, type Throttle,
+  MANEUVER_LABEL, applyPilot, newPilot, pressManeuver, stepThrottle, steerPitch, trimAltitude, trimHeading, type Maneuver, type Pilot, type Throttle,
 } from './pilot';
 import type { Tone } from '../../ui/panels';
 
@@ -202,7 +203,7 @@ export class SamRunner {
     const p = this.pilot;
     if (this.canFly()) {
       if (this.held.left !== this.held.right) trimHeading(p, (this.held.right ? 1 : -1) * 20 * D2R * realDt);
-      if (this.held.up !== this.held.down) trimAltitude(p, (this.held.up ? 1 : -1) * 900 * realDt, AIRCRAFT[this.ac].perf.ceilingFt * M_PER_FT);
+      steerPitch(p, this.me, this.held.up === this.held.down ? 0 : this.held.up ? 1 : -1, AIRCRAFT[this.ac].perf.ceilingFt * M_PER_FT);
     }
     applyPilot(p, this.me, this.site.pos);
     if (simDt <= 0) return;
@@ -311,14 +312,14 @@ export function samCoach(c: SamCoachInput): [string, string, Tone | null] {
   const beaming = c.man === 'notch-l' || c.man === 'notch-r';
   switch (c.rwr) {
     case 'launch':
-      if (!beaming) return ['Launch. Beam the site now: press 1 or 2.', c.sam === 'sa10'
+      if (!beaming) return [`Launch. Beam the site now: press ${MOVE_KEYS['notch-l']} or ${MOVE_KEYS['notch-r']}.`, c.sam === 'sa10'
         ? 'The SA-10 is the hardest to notch. Beam, descend hard and use terrain, or turn out of the ring.'
         : 'The missile needs the site\'s radar on you until impact. Put the site at 3 or 9 o\'clock.', 'warning'];
-      if (!c.inNotch) return ['Keep beaming: your speed toward the site is still too high.', 'Hold the site on the 3/9 line. Fine-steer with A / D.', 'warning'];
+      if (!c.inNotch) return ['Keep beaming: your speed toward the site is still too high.', 'Hold the site on the 3/9 line. Fine-steer with the turn keys.', 'warning'];
       return ['In the notch. Chaff now: press C, one bundle a second.', c.terrain && !c.masked ? 'Keep descending too: below the ridge the site loses you.' : 'Chaff works only while you beam. Hold the notch until the track breaks.', 'caution'];
     case 'lock':
       return [`${name} lock. A launch can follow within seconds.`, c.inRing
-        ? 'Beam it now (1 or 2) and descend, or turn cold (3) if you are near the edge of the ring.'
+        ? `Beam it now (${MOVE_KEYS['notch-l']} or ${MOVE_KEYS['notch-r']}) and descend, or turn cold (${MOVE_KEYS.drag}) if you are near the edge of the ring.`
         : 'You are outside the ring: turn away and it cannot reach you.', 'caution'];
     case 'search':
       return [`${name} search on the RWR.`, c.inRing ? 'You are inside the ring. The lock comes next.' : 'Search alone is not a threat. Stay outside the ring, or go low.', null];

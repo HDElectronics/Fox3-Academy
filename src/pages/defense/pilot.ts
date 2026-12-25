@@ -29,6 +29,8 @@ export interface Pilot {
   crankSide: 1 | -1;
   /** Last true bearing to the reference (rad), used when the reference disappears. */
   lastBrg: number | null;
+  /** A pitch key is held (steerPitch). */
+  pitching: boolean;
 }
 
 /** Crank angle: threat 50° off the nose (inside every radar gimbal, as DCS pilots fly it). */
@@ -44,7 +46,7 @@ const DESCENT_STEP_M = 500;
 const CLIMB_STEP_M = 400;
 
 export function newPilot(ac: Aircraft): Pilot {
-  return { man: 'hold', hold: ac.heading, trim: 0, alt: ac.pos.y, thr: 'cruise', crankSide: 1, lastBrg: null };
+  return { man: 'hold', hold: ac.heading, trim: 0, alt: ac.pos.y, thr: 'cruise', crankSide: 1, lastBrg: null, pitching: false };
 }
 
 export const MANEUVER_LABEL: Record<Maneuver, string> = {
@@ -140,6 +142,13 @@ export function trimHeading(p: Pilot, deltaRad: number): void {
 
 export function trimAltitude(p: Pilot, deltaM: number, ceilingM: number): void {
   p.alt = clamp(p.alt + deltaM, 300, ceilingM);
+}
+
+/** Held pitch keys, as in the Sortie: climb or descend from where you are while held, level off on release. `dir` 0: none held. */
+export function steerPitch(p: Pilot, me: Aircraft, dir: -1 | 0 | 1, ceilingM: number): void {
+  if (!dir && !p.pitching) return;
+  p.pitching = dir !== 0;
+  p.alt = clamp(me.pos.y + dir * 2500, 300, ceilingM);
 }
 
 export function stepThrottle(p: Pilot, dir: 1 | -1): void {

@@ -19,10 +19,11 @@ import { DRILLS, DRILL_ORDER, SCORED_DRILLS, defaultSetup, drillGoal, normalizeS
 import { DrillRunner } from './runner';
 import { coachNow } from './coachNow';
 import { DemoPilot, canDemo } from './demo';
+import { MOVE_KEYS } from '../sortie/keys';
 import { debrief, emptyMetrics, missText, type RunMetrics } from './debrief';
 import { chaffOdds, seekerGate, signedClosing } from './gates';
 import { newPilot, pilotHeading, pressManeuver } from './pilot';
-import { RESERVED_KEYS, cmKeys } from './cmkeys';
+import { reservedKeys, cmKeys } from './cmkeys';
 import { beamWindowDeg } from './explainer';
 
 function fly(ac: FighterId, drill: DrillId, defend: boolean, seed = 1): DrillRunner {
@@ -237,7 +238,7 @@ describe('coach, score and sim agree', () => {
   }, 60_000);
   test('the demo pilot lists the keys it pressed, in order', () => {
     const r = obey('su27', 'pitbull', 1);
-    expect(r.pilot.presses[0]).toMatchObject({ what: 'notch-l', key: '1', count: 1 });
+    expect(r.pilot.presses[0]).toMatchObject({ what: 'notch-l', key: MOVE_KEYS['notch-l'], count: 1 });
     expect(r.pilot.presses[0].t - (r.metrics.unlockT ?? 0)).toBeCloseTo(0.8, 0);
     expect(r.pilot.presses.reduce((n, p) => n + (p.what === 'chaff' ? p.count : 0), 0)).toBe(r.metrics.chaffUsed);
     expect(['lock', 'pitbull', 'drag', 'late', 'free'].map(d => canDemo(d as DrillId))).toEqual([true, true, true, false, false]);
@@ -297,6 +298,18 @@ describe('gates and geometry', () => {
     }
   });
 
+  test('pitch keys work as in the Sortie: climb from where you are, level off on release', () => {
+    const r = new DrillRunner('su27', defaultSetup('free', 'su27'), 'metric', 1);
+    r.start();
+    const fly = (s: number) => { for (let i = 0; i < 30 * s; i++) r.tick(1 / 30, 1 / 30); return r.me.pos.y; };
+    const y0 = fly(1);
+    r.held.up = true; const y1 = fly(4); r.held.up = false;
+    expect(y1).toBeGreaterThan(y0 + 60);
+    r.held.down = true; fly(3); const y2 = fly(5); r.held.down = false;
+    expect(y2).toBeLessThan(y1);
+    fly(4);
+    expect(Math.abs(r.me.pos.y - fly(5))).toBeLessThan(60);
+  });
   test('beam window matches the research table (54 kt gate at 450 kt: about ±6.9°)', () => {
     expect(beamWindowDeg(54, 450)).toBeCloseTo(6.9, 1);
     expect(beamWindowDeg(113, 450)).toBeCloseTo(14.5, 1);
@@ -311,18 +324,17 @@ describe('countermeasure keys', () => {
       expect(alts.length).toBeGreaterThan(0);
       for (const a of alts) {
         expect(parseChord(a), `${ac}: ${a}`).not.toBeNull();
-        if (!['C', 'F'].includes(a.trim())) expect(RESERVED_KEYS).not.toContain(a.trim());
+        if (!['C', 'F'].includes(a.trim())) expect(reservedKeys(ac).has(parseChord(a)!.text), `${ac}: ${a}`).toBe(false);
       }
     }
   });
 
-  test('FC3 jets use Insert / Delete; the Hornet keeps E for chaff and explains D', () => {
+  test('FC3 jets use Insert / Delete; the Hornet keeps E for chaff and D for flares', () => {
     expect(cmKeys('su27').chaff).toMatchObject({ dcsKey: 'Insert', exact: true });
     expect(cmKeys('f15c').flare).toMatchObject({ dcsKey: 'Delete', exact: true });
     expect(cmKeys('fa18c').chaff).toMatchObject({ dcsKey: 'E', exact: true });
-    const fl = cmKeys('fa18c').flare;
-    expect(fl.exact).toBe(false);
-    expect(fl.note).toMatch(/steers/);
+    // D steers right only in the jets that leave it free, so the Hornet keeps its own key.
+    expect(cmKeys('fa18c').flare).toMatchObject({ dcsKey: 'D', exact: true });
   });
 });
 

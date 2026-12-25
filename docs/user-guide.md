@@ -134,13 +134,16 @@ You are the target. Drills: break an R-27ER or AIM-7 by notching the shooter's r
 R-77 with notch and chaff at pitbull, drag a long shot out of energy, and see what a late defense costs. Your RWR,
 a Doppler gate gauge ("keep the needle in the gate") and missile readouts guide you. Buttons or keys: notch left,
 notch right, drag cold, crank, hot, chaff, flare, plus fine steering. You get a score and coaching after each run.
+The moves are trainer keys, the same here and in the Sortie, and free in every jet: `X` notch left, `V` notch right, `G`
+cold, `J` crank, `H` hot, `B` burner, with `C` chaff and `F` flares beside the jet's own keys. Pitch works like the stick: Down
+(or `S`) pulls the nose up, Up (or `W`) pushes it down.
 **Show me** (drills 1 to 3 and the SAM sites) flies the drill with a built-in pilot that only does what the coach says:
 watch the buttons it presses, then press Now you. A demo is never saved.
 
 The **SA-10**, **SA-11** and **SA-15** drills put one SAM site ahead of you. The brief gives its threat ring,
 altitude band, RWR symbol and what defeats it in the game; the 3D view draws the ring and band. Your RWR goes
-search, lock, then launch. Beam the site (1 or 2) and drop chaff while you beam, get under the optional ridge,
-or turn out of the ring (3). The debrief says why the track broke or held. Pick your start altitude and the
+search, lock, then launch. Beam the site (`X` or `V`) and drop chaff while you beam, get under the optional ridge,
+or turn out of the ring (`G`). The debrief says why the track broke or held. Pick your start altitude and the
 ridge in the brief. Ring sizes and altitude bands are community figures from the game files, not verified in
 the Mission Editor.
 
@@ -428,8 +431,9 @@ names it, makes it the steerpoint, slaves the pod and POINT tracks.
 ### Sortie
 A full BVR fight: 1v1, 1v2, or 2v2 with an AI wingman, against AI that commits, locks, fires, cranks, notches and
 drops chaff, scaled by skill (rookie to ace). The brief compares your launch zone with his. You fly a tactical
-autopilot (turn, climb, speed keys), run your radar with your jet's keys, and use time acceleration. Afterwards
-the debrief replays the fight in 3D with a timeline of launches, pitbulls and hits, per-shot stats (range vs
+autopilot (turn, climb, speed keys, and the moves of the Defense lesson on the same keys), run your radar with your
+jet's keys, and use time acceleration. The coach rings the move to fly now; coach, moves and chaff stay on the screen.
+Afterwards the debrief replays the fight in 3D with a timeline of launches, pitbulls and hits, per-shot stats (range vs
 Rmax, F-pole, how long the target was warned) and coaching on what went right and wrong.
 Press the time on a coaching card (or a marker) to see that moment at normal speed: you and the missile are both in
 the picture, seen along your nose, with a line that gives its clock position and range. After a loss the debrief opens

@@ -286,7 +286,7 @@ export function headOnZone(missile: MissileId, shooter: FighterId, shooterAlt: n
 function threatLine(m: MissileId, shooter: FighterId, units: Units): string {
   const spec = MISSILES[m], radar = AIRCRAFT[shooter].radar;
   const pit = spec.pitbullKm ? fmtRange(spec.pitbullKm * 1000, units, 0) : null;
-  if (spec.seeker === 'sarh') return `${spec.name} (Fox 1): you get his lock, then a launch warning, and it needs his lock to impact. Notch his radar: beam him low with chaff and it goes dumb.`;
+  if (spec.seeker === 'sarh') return `${spec.name} (Fox 1): you get his lock, then a launch warning, and it needs his lock to impact. Notch his radar: beam him low, his lock breaks and it goes dumb.`;
   if (spec.seeker === 'ir') return `${spec.name} (Fox 2, IR): the RWR never shows it. Inside ${fmtRange(spec.ref.lowHeadOnKm * 1000, units, 0)} or so, flare early and stay out of his nose.`;
   if (radar.tws?.launchFromTws) return `${spec.name} (Fox 3) from TWS: no lock, no launch warning, nothing until it goes active${pit ? ` about ${pit} from you` : ''}. Keep your own timeline.`;
   if (radar.sttArhLaunchWarning) return `${spec.name} (Fox 3) from STT: you see his lock and a launch warning, then it goes active${pit ? ` about ${pit} out` : ''}.`;

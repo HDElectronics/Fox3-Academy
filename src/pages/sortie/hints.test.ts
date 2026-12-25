@@ -71,7 +71,7 @@ describe('flightHint', () => {
 
   test('supporting a Fox 3: crank, or ease off near the gimbal', () => {
     const own = (off: number) => [{ label: 'M1', guidance: 'datalink', tta: 18, tti: 40, target: 'Bandit-1', targetOffDeg: off }];
-    expect(flightHint(state({ own: own(5) })).text).toMatch(/^Crank: put Bandit-1 40–50° off the nose\. M1 active in 18 s/);
+    expect(flightHint(state({ own: own(5) })).text).toMatch(/^Crank \(J\): put Bandit-1 40–50° off the nose\. M1 active in 18 s/);
     expect(flightHint(state({ own: own(45) })).text).toMatch(/^Good crank/);
     expect(flightHint(state({ own: own(57) })).text).toMatch(/^Easy: Bandit-1 is 57° off the nose, gimbal is ±60°/);
   });
