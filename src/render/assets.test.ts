@@ -6,7 +6,7 @@ vi.mock('three/addons/loaders/GLTFLoader.js', () => ({
   GLTFLoader: class { loadAsync = mock.load; },
 }));
 vi.mock('./assetRegistry', () => ({ assetUrl: mock.url }));
-import { AssetVisual } from './assets';
+import { AssetVisual, TINT_FAR, TINT_NEAR, tintForSize } from './assets';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -26,7 +26,9 @@ function fixture() {
   dark.name = 'nozzle titanium';
   const nav = new MeshStandardMaterial({ color: new Color(0.8, 0.01, 0.01) });
   nav.name = 'port navigation lens';
-  const body = new Mesh(geometry, [paint, canopy, dark, nav]);
+  const mark = new MeshStandardMaterial({ color: new Color(0.35, 0.4, 0.45) });
+  mark.name = 'side marking';
+  const body = new Mesh(geometry, [paint, canopy, dark, nav, mark]);
   body.name = 'body';
   scene.add(body);
   const pivot = new Group();
@@ -197,7 +199,7 @@ describe('AssetVisual materials and transforms', () => {
     const a = visual(), b = visual();
     const tint = new Color(0.8, 0.1, 0.1);
     a.setTint(tint);
-    const expected = model.paint.color.clone().lerp(tint, 0.65);
+    const expected = model.paint.color.clone().lerp(tint, TINT_FAR);
     tint.setRGB(0, 1, 0);
     await flush();
     const mats = body(a).material as MeshStandardMaterial[];
@@ -208,6 +210,30 @@ describe('AssetVisual materials and transforms', () => {
     expect((body(b).material as MeshStandardMaterial[])[0].color).toEqual(model.paint.color);
     a.setTint(null);
     expect(mats[0].color).toEqual(model.paint.color);
+  });
+
+  it('shows its own paint when large on screen and the side colour when small, with the fin mark always in the side colour', async () => {
+    const near = (a: Color, b: Color) => a.toArray().forEach((v, i) => expect(v).toBeCloseTo(b.toArray()[i]!, 6));
+    expect(tintForSize(20)).toBe(TINT_FAR);
+    expect(tintForSize(55)).toBe(TINT_FAR);
+    expect(tintForSize(300)).toBeCloseTo(TINT_NEAR, 6);
+    for (let px = 40; px < 200; px += 5) expect(tintForSize(px + 5)).toBeLessThanOrEqual(tintForSize(px));
+    const model = fixture();
+    mock.load.mockResolvedValueOnce({ scene: model.scene });
+    const a = visual(), tint = new Color(0.1, 0.4, 0.9);
+    a.setTint(tint);
+    a.setTintMix(tintForSize(300)); // before loading
+    await flush();
+    const mats = body(a).material as MeshStandardMaterial[];
+    near(mats[0]!.color, model.paint.color.clone().lerp(tint, TINT_NEAR));
+    const mark = new Color(0.35, 0.4, 0.45).lerp(tint, TINT_FAR);
+    near(mats[4]!.color, mark);
+    a.setTintMix(tintForSize(30));
+    near(mats[0]!.color, model.paint.color.clone().lerp(tint, TINT_FAR));
+    a.setTintMix(Number.NaN);
+    near(mats[0]!.color, model.paint.color.clone().lerp(tint, TINT_FAR));
+    a.setTint(null);
+    near(mats[4]!.color, new Color(0.35, 0.4, 0.45));
   });
 
   it('borrows an early ghost override, restores current tint and never disposes the borrowed material', async () => {

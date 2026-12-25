@@ -13,7 +13,7 @@ import type { AircraftId, MissileId } from '../data/types';
 import { MISSILES } from '../data/missiles';
 import { ModelBuilder, S, Slot, SLOT_COUNT, type SlotId } from './modelBuilder';
 import { sideColor, type Palette, type VisualSide } from './palette';
-import { AssetVisual } from './assets';
+import { AssetVisual, tintForSize } from './assets';
 import { bindA10Rig } from './a10Rig';
 
 export interface JetModel {
@@ -783,6 +783,9 @@ export class JetMesh extends Group {
     this.asset.setMaterial(null);
     this.asset.setTint(side === 'neutral' ? null : sideColor(palette, side));
   }
+
+  /** Tell the jet how long it is on screen (px): a small jet wears its side colour, a large one its own paint. */
+  setScreenSize(px: number): void { this.asset.setTintMix(tintForSize(px)); }
 
   /** Apply one material to every part (shadows, ghosts). */
   setMaterial(m: Material): void {

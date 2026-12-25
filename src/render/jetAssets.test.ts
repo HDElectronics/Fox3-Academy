@@ -6,7 +6,7 @@ import type { Palette } from './palette';
 
 vi.mock('./assets', async () => {
   const { Box3, Group, Vector3 } = await import('three');
-  return { AssetVisual: class extends Group {
+  return { tintForSize: (px: number) => px, AssetVisual: class extends Group {
     ready = false;
     content: Group | null = null;
     bounds = new Box3(new Vector3(-9, -1, -10), new Vector3(9, 4, 10));
@@ -20,6 +20,7 @@ vi.mock('./assets', async () => {
       this.content = content; this.add(content); this.ready = true; this.opts.onReady?.();
     }
     setTint(tint: Color | null) { this.tint = tint; }
+    setTintMix() { /* covered in assets.test.ts */ }
     setMaterial(material: Material | null) { this.material = material; }
     override dispose() { this.disposed = true; this.clear(); }
   } };
