@@ -62,7 +62,7 @@ export interface AiConfig {
   commitRange: number;
   /** Max own missiles in the air per target. null = skill default. */
   maxInFlightPerTarget: number | null;
-  /** Launch at this fraction of Rmax. null = skill default (rookie 0.95 … ace near Rne). */
+  /** Launch at this fraction of Rmax. null = skill default (rookie 0.4 … ace 0.8). */
   launchFraction: number | null;
   /** Drill shooter: launch as soon as the range is ≤ this (m) and the launch rules allow. */
   fireAtRange: number | null;
@@ -121,8 +121,8 @@ export interface AiSkillProfile {
   reactS: [number, number];
   /** Max heading error when putting a threat on the beam, deg. */
   notchErrDeg: number;
-  /** Launch at this fraction of Rmax (ace: null = Rne + 20 % of the Rne..Rmax gap). */
-  launchFrac: number | null;
+  /** First launch at this fraction of Rmax; later shots at the same target press closer. A better pilot opens earlier. */
+  launchFrac: number;
   /** STT shooters lock at launch range × this (early locks warn the target). */
   lockLead: number;
   /** Crank angle after launch, deg off the target (limited by the radar gimbal). */
@@ -149,13 +149,20 @@ export interface AiSkillProfile {
   notchDescend: number;
   /** Seconds it waits before shooting the same target again after a missile at it failed. */
   reshootS: number;
+  /** Each earlier shot at the same (still alive) target that failed brings the next launch this much closer. */
+  reshootCloser: number;
 }
 
+/**
+ * Trainer choices, not DCS values (ED does not document how skill changes the AI). The ladder must get harder from
+ * rookie to ace: whoever shoots first puts the other on the defensive, so launchFrac rises with skill, and the notch
+ * error falls. scenarios "the levels get harder" test in tests/tune/skill-ladder.test.ts.
+ */
 export const AI_SKILLS: Readonly<Record<AiSkill, Readonly<AiSkillProfile>>> = Object.freeze({
-  rookie: { think: 0.2, reactS: [2.5, 4.5], notchErrDeg: 16, launchFrac: 0.95, lockLead: 1.35, crankDeg: 30, chaffBurst: 1, chaffEvery: 3, chaffPerThreat: 5, visualKm: 6, missileSpotKm: 5, maxG: 5, inFlightPerTarget: 1, pumpS: 30, memoryS: 20, energy: false, dragKm: 40, notchDescend: 1500, reshootS: 12 },
-  regular: { think: 0.15, reactS: [1.5, 2.8], notchErrDeg: 8, launchFrac: 0.85, lockLead: 1.15, crankDeg: 42, chaffBurst: 2, chaffEvery: 2.2, chaffPerThreat: 8, visualKm: 8, missileSpotKm: 8, maxG: 6, inFlightPerTarget: 1, pumpS: 24, memoryS: 30, energy: true, dragKm: 32, notchDescend: 2500, reshootS: 10 },
-  veteran: { think: 0.1, reactS: [0.8, 1.6], notchErrDeg: 4, launchFrac: 0.7, lockLead: 1.06, crankDeg: 50, chaffBurst: 3, chaffEvery: 1.6, chaffPerThreat: 10, visualKm: 10, missileSpotKm: 12, maxG: 7, inFlightPerTarget: 2, pumpS: 18, memoryS: 45, energy: true, dragKm: 28, notchDescend: 4000, reshootS: 8 },
-  ace: { think: 0.1, reactS: [0.4, 0.9], notchErrDeg: 2, launchFrac: null, lockLead: 1.02, crankDeg: 55, chaffBurst: 3, chaffEvery: 1.2, chaffPerThreat: 12, visualKm: 12, missileSpotKm: 15, maxG: 8, inFlightPerTarget: 2, pumpS: 12, memoryS: 60, energy: true, dragKm: 25, notchDescend: 5000, reshootS: 6 },
+  rookie: { think: 0.2, reactS: [2.5, 4.5], notchErrDeg: 28, launchFrac: 0.4, lockLead: 1.35, crankDeg: 30, chaffBurst: 1, chaffEvery: 3, chaffPerThreat: 5, visualKm: 6, missileSpotKm: 5, maxG: 5, inFlightPerTarget: 1, pumpS: 30, memoryS: 20, energy: false, dragKm: 40, notchDescend: 1500, reshootS: 12, reshootCloser: 0.8 },
+  regular: { think: 0.15, reactS: [1.5, 2.8], notchErrDeg: 14, launchFrac: 0.5, lockLead: 1.15, crankDeg: 42, chaffBurst: 2, chaffEvery: 2.2, chaffPerThreat: 8, visualKm: 8, missileSpotKm: 8, maxG: 6, inFlightPerTarget: 1, pumpS: 24, memoryS: 30, energy: true, dragKm: 32, notchDescend: 2500, reshootS: 10, reshootCloser: 0.8 },
+  veteran: { think: 0.1, reactS: [0.8, 1.6], notchErrDeg: 4, launchFrac: 0.7, lockLead: 1.06, crankDeg: 50, chaffBurst: 3, chaffEvery: 1.6, chaffPerThreat: 10, visualKm: 10, missileSpotKm: 12, maxG: 7, inFlightPerTarget: 2, pumpS: 18, memoryS: 45, energy: true, dragKm: 28, notchDescend: 4000, reshootS: 8, reshootCloser: 0.8 },
+  ace: { think: 0.1, reactS: [0.4, 0.9], notchErrDeg: 2, launchFrac: 0.8, lockLead: 1.02, crankDeg: 55, chaffBurst: 3, chaffEvery: 1.2, chaffPerThreat: 12, visualKm: 12, missileSpotKm: 15, maxG: 8, inFlightPerTarget: 2, pumpS: 12, memoryS: 60, energy: true, dragKm: 25, notchDescend: 5000, reshootS: 6, reshootCloser: 0.9 },
 });
 
 /** Read-only view of what an AI is doing (for pages and coaching). */
@@ -814,21 +821,18 @@ function methodFor(ac: Aircraft, b: Brain, missile: MissileId): Method {
   return twsOk ? 'tws' : 'stt';
 }
 
-/** Each earlier shot at the same (still alive) target that failed brings the next launch this much closer. */
-const RESHOOT_CLOSER = 0.8;
-
 function shootRange(ac: Aircraft, b: Brain, dlz: Dlz, targetId: EntityId): number {
   if (b.cfg.fireAtRange != null) return b.cfg.fireAtRange;
   const sk = skillOf(ac);
   const f = b.cfg.launchFraction ?? sk.launchFrac;
-  const ace = dlz.rne + 0.2 * (dlz.rmax - dlz.rne);
-  let r = f != null ? f * dlz.rmax : ace;
-  // Long shots that were dragged or notched: press closer next time, down to the ace's range (the fight
+  const close = dlz.rne + 0.2 * (dlz.rmax - dlz.rne);
+  let r = f * dlz.rmax;
+  // Long shots that were dragged or notched: press closer next time, down to just outside Rne (the fight
   // converges instead of trading Rmax shots forever). A fixed launchFraction is left alone.
-  if (b.cfg.launchFraction == null && r > ace) {
+  if (b.cfg.launchFraction == null && r > close) {
     let failed = 0;
     for (const s of b.mem.fired) if (s.targetId === targetId && s.ended !== null) failed++;
-    if (failed) r = Math.max(ace, r * Math.pow(RESHOOT_CLOSER, failed));
+    if (failed) r = Math.max(close, r * Math.pow(sk.reshootCloser, failed));
   }
   r *= b.mem.jitter;
   return clamp(r, dlz.rmin * 1.3, dlz.rmax);

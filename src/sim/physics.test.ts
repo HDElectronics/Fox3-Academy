@@ -12,7 +12,7 @@ import { AIRCRAFT } from '../data/aircraft';
 import { availableG, stepAircraft } from './flight';
 import { createMissile, notchState, stepMissile } from './missile';
 import { CHAFF_LIFE_S, DISPENSE_INTERVAL_S, dropChaff, dropFlare, stepCountermeasures } from './countermeasures';
-import { dlzFor, dlzTargetType, findRange, platformsFor, simulateShot, type ShotSetup } from './dlz';
+import { dlzFor, dlzTargetType, findRange, platformsFor, shotHits, simulateShot, type ShotSetup } from './dlz';
 import { irAcquisitionRange } from './launch';
 import { missileModel } from './missileModel';
 import { mach, speedFromMach } from './atmosphere';
@@ -457,6 +457,17 @@ describe('launch zones', () => {
     expect(dlzTargetType('r77')).toBe('f15c');
     expect(dlzTargetType('aim120c')).toBe('su27');
     expect(AIRCRAFT[platformsFor('aim54c').shooter].missiles).toContain('aim54c');
+  });
+
+  it.each(['r73', 'aim9x', 'magic2', 'aim9m'] as const)('the drawn %s Rmax is what the missile really flies from the rear quarter', id => {
+    for (const [alt, aspectDeg] of [[1000, 150], [4500, 120], [4500, 150]] as const) {
+      const v = speedFromMach(0.85, alt), h = Math.PI + aspectDeg * D2R;
+      const drawn = dlzFor(new Vector3(0, alt, 0), new Vector3(0, 0, -v), new Vector3(0, alt, -8000),
+        new Vector3(Math.sin(h) * v, 0, -Math.cos(h) * v), id).rmax;
+      const shot = (k: number) => shotHits({ missile: id, shooterAlt: alt, shooterMach: 0.85, targetAlt: alt, targetMach: 0.85, aspectDeg, range: k * drawn, maneuver: 'none' });
+      expect(shot(0.9).hit, `${alt} m, ${aspectDeg} deg, 0.9 of ${Math.round(drawn)} m`).toBe(true);
+      expect(shot(1.12).hit, `${alt} m, ${aspectDeg} deg, 1.12 of ${Math.round(drawn)} m`).toBe(false);
+    }
   });
 
   it('dlzFor is ordered, grows with altitude and shrinks against a cold target', () => {

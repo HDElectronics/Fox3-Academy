@@ -49,6 +49,8 @@ export interface BanditState {
   mode: BanditMode;
   /** Altitude the level modes hold (m). */
   alt0: number;
+  /** Speed the turning modes hold (m/s); null: full afterburner all the way. */
+  speed0: number | null;
   /** Turn direction, +1 right, −1 left. */
   dir: 1 | -1;
   nextReverse: number;
@@ -68,6 +70,8 @@ export interface BanditState {
 export interface BanditOptions {
   /** Enemy jet type (fighting AI circle choice). */
   enemyType?: string;
+  /** Turning modes: burner only to keep the start speed (IR lesson). With it on all the time he goes supersonic in the turn. */
+  holdSpeed?: boolean;
   /** Seeded generator (fighting AI); defaults to a fixed sequence. */
   rand?: () => number;
 }
@@ -76,7 +80,7 @@ export function newBandit(mode: BanditMode, ac: Aircraft, dir: 1 | -1 = 1, o: Ba
   let k = 0;
   const rand = o.rand ?? (() => ((k = (k * 16807 + 11) % 2147483647) / 2147483647));
   return {
-    mode, alt0: ac.pos.y, dir, nextReverse: REVERSE_S, burst: 0, pause: 0.5, aim: new Vector3().copy(ac.vel).normalize(),
+    mode, alt0: ac.pos.y, speed0: o.holdSpeed ? ac.vel.length() : null, dir, nextReverse: REVERSE_S, burst: 0, pause: 0.5, aim: new Vector3().copy(ac.vel).normalize(),
     passed: false, rand, aiMode: null,
     ai: isAiMode(mode) ? newBfmAi(ac, o.enemyType ?? 'su27', mode, rand) : null,
   };
@@ -131,7 +135,8 @@ export function banditStep(s: BanditState, bandit: Aircraft, player: Aircraft | 
       const bank = s.dir * Math.acos(1 / TURN_G);
       // Roll through wings level on a reversal before pulling again.
       const rolling = Math.abs(bank - bandit.roll) > 0.5;
-      return { bfm: { bank, g: rolling ? 1 : levelAt(bandit, bandit.roll, s.alt0), throttle: 'ab' }, trigger: false };
+      const throttle = s.speed0 === null || bandit.vel.length() < s.speed0 ? 'ab' : 'mil';
+      return { bfm: { bank, g: rolling ? 1 : levelAt(bandit, bandit.roll, s.alt0), throttle }, trigger: false };
     }
     case 'guns': {
       if (!player || !player.alive) return { bfm: { bank: 0, g: levelAt(bandit, 0, s.alt0), throttle: 'mil' }, trigger: false };

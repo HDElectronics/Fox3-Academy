@@ -34,7 +34,7 @@ ROTATE_RATE_DEG = 5, ROTATE_MIN_VR = 0.8, LIFTOFF_MARGIN_KT = 5, LATE_LIFTOFF_KT
 - Speed: thrust (idle → MIL, afterburner bonus) minus drag (base, gear, flaps, speed brake, induced ∝ n²)
   minus g·sin γ. Gear 6 s, flaps 4 s full travel, speed brake 2 s, throttle lag 0.8 s.
 - Touchdown at y ≤ 0 records `s.touchdown`. Crash reasons: "Gear up at touchdown", "Hard landing"
-  (sink > 4.5 m/s), "Short of the runway", "Off the runway" (also leaving the runway on rollout). Otherwise
+  (sink > `HARD_LANDING_MS` 6 m/s, trainer value), "Short of the runway", "Off the runway" (also leaving the runway on rollout). Otherwise
   `rollout` with wheel braking at low throttle, then `stopped`. Liftoff: above 0.95 × approach speed with
   back stick.
 - F-16C: no flap selector; flaps follow the gear and the flap actions do nothing.
@@ -95,7 +95,9 @@ the gear down, down to 0.1 nm. Gates appear as they are reached: initial (±100 
 ±0.75, started past the threshold), downwind (±50 ft) and abeam (±0.2 nm, configured) checked abeam the aim
 point, ninety (gear down, AoA in band), groove (≥ 60 % on speed, glide RMS ≤ 0.7°, lineup RMS ≤ 1°, graded
 at touchdown), touchdown (in the zone, no crash). Total = 56 × passed-gate fraction + glide (14) + lineup (10)
-+ on-speed fraction (10) + zone (10); a crash scores 0. The verdict is a short pilot-vocabulary line.
++ on-speed fraction (10) + zone (10); a crash scores 0. Sink above `FIRM_LANDING_MS` (4.5 m/s, trainer value) still passes the
+touchdown gate but costs 5 points, and the note and verdict name it; a hard-landing crash names the sink and the limit.
+The verdict is a short pilot-vocabulary line.
 
 ## Takeoff (#24)
 

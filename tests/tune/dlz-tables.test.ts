@@ -3,7 +3,7 @@
  * shooter altitude × shooter Mach × target aspect × target altitude offset and binary-searches
  *   Rmax: target keeps flying straight at 900 km/h,
  *   Rne:  target turns cold at launch and runs with afterburner,
- * for every missile (fine grid for radar missiles, coarse for IR), then writes src/sim/dlzTables.ts.
+ * for every missile (one grid for radar missiles, one for IR: DLZ_GRID), then writes src/sim/dlzTables.ts.
  *
  *   TUNE=1 npx vitest run tests/tune/dlz-tables.test.ts            # all missiles
  *   TUNE=1 MISSILES=aim120c,r77 npx vitest run tests/tune/dlz-tables.test.ts   # only some (others kept)
@@ -21,12 +21,15 @@ import { soundSpeed } from '../../src/sim/atmosphere';
 
 const OUT = fileURLToPath(new URL('../../src/sim/dlzTables.ts', import.meta.url));
 const ENABLED = process.env.TUNE === '1';
+/** Radar missiles fly with a coarse step; heat-seekers with the sim's own, or their last tight turn fails early. */
 const DT = 1 / 30;
+const DT_IR = 1 / 60;
 const TOL = 0.012;
 
 function generate(id: MissileId): DlzTable {
   const grid = MISSILES[id].seeker === 'ir' ? DLZ_GRID.ir : DLZ_GRID.radar;
   const vt = DLZ_GRID.refTargetSpeed;
+  const dt = MISSILES[id].seeker === 'ir' ? DT_IR : DT;
   const rmaxKm: number[] = [], rneKm: number[] = [], tofMax: number[] = [], tofNe: number[] = [];
   let guessMax: number | undefined, guessNe: number | undefined;
   for (const alt of grid.alts) {
@@ -35,8 +38,8 @@ function generate(id: MissileId): DlzTable {
         for (const off of grid.offsets) {
           const targetAlt = gridTargetAlt(alt, off);
           const base = { missile: id, shooterAlt: alt, shooterMach: mach, targetAlt, targetMach: vt / soundSpeed(targetAlt), aspectDeg };
-          const a = findRange(base, 'rmax', { dt: DT, tol: TOL, guess: guessMax });
-          const b = findRange(base, 'rne', { dt: DT, tol: TOL, guess: guessNe ?? (a.range ? a.range * 0.4 : undefined) });
+          const a = findRange(base, 'rmax', { dt, tol: TOL, guess: guessMax });
+          const b = findRange(base, 'rne', { dt, tol: TOL, guess: guessNe ?? (a.range ? a.range * 0.4 : undefined) });
           guessMax = a.range || undefined;
           guessNe = b.range || undefined;
           rmaxKm.push(Math.round(a.range / 10) / 100);

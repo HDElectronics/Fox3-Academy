@@ -32,7 +32,7 @@ import type { AircraftId } from '../../data/types';
 import { AIRCRAFT } from '../../data/aircraft';
 import { FLIGHT_OPS, FLIGHT_OPS_CAVEATS } from '../../data/flightOps';
 import {
-  ApproachEvaluator, FLIGHT_OPS_DT, aimPointM, aoaCue, applyAction, approachGeometry, configWarnings, createFlightOpsState,
+  ApproachEvaluator, FIRM_LANDING_MS, FLIGHT_OPS_DT, HARD_LANDING_MS, aimPointM, aoaCue, applyAction, approachGeometry, configWarnings, createFlightOpsState,
   TakeoffEvaluator, demoLeg, demoPilot, hasNavStart, initNav, rotateAtKt, stepFlightOps, takeoffFlapIndex, type ApproachScore, type TakeoffScore, type FlightOpsInput, type FlightOpsJetId,
   type FlightOpsState, type GateResult, type Sourced,
   CarrierEvaluator, carrierGeometry, landingToWorld, type CarrierScore,
@@ -55,9 +55,9 @@ import {
 import { BallDisplay, HudDisplay, HUD_VFOV_DEG, IndexerDisplay, NavDisplay, TraceDisplay, hudBoresight, hudHeightM, type TracePoint } from './displays';
 import { carrierCaption, lessonSteps, legCaption } from './lesson';
 import {
-  FLIGHT_OPS_JETS, GLIDE_TOL_DEG, LINEUP_TOL_DEG, PASS_SCORE, altFtText, altVal, aoaText, currentStep, errLevel, flapControl,
+  FLARE_COACH_M, FLIGHT_OPS_JETS, GLIDE_TOL_DEG, LINEUP_TOL_DEG, PASS_SCORE, altFtText, altVal, aoaText, currentStep, errLevel, flapControl,
   gatesForStart, isFlightOpsJet, kt, ktText, lessonPassed, navMilestones, navPicture, placeGates, plannedGates, spdUnit, spdVal,
-  stepOrder, stepsDone, stepsSkippedBy, altUnit, landingConfigured, overspeedTitle, progressKey, takeoffChecklist, takeoffItems, takeoffItemsNow, throttleMaxKey,
+  stepOrder, stepsDone, stepsSkippedBy, altUnit, landingConfigured, overspeedTitle, progressKey, sinkText, takeoffChecklist, takeoffItems, takeoffItemsNow, throttleMaxKey,
   type FlownPoint, type LessonKind, type NavMilestones, type TakeoffItem,
   ballPicture, ballPrompt, carrierPlannedGates, pointAt, carrierStarts, gradeCard, toLandingOverlay, type CarrierStart,
   TIME_SCALES, timeHold, timeHoldText, type TimeScale,
@@ -1071,6 +1071,12 @@ const factory: PageFactory = (): Page => {
         if (s.phase === 'roll' && kt(s.speed) >= rotateAtKt(d) - 3) { coach.set(`Pull: rotate at ${ktText(rotateAtKt(d), u)}.`, `Down arrow; nose to ${lo}–${hi}°.`, 'ok'); return; }
       }
       const g = approachGeometry(s, d);
+      if (!tev && s.phase === 'air' && s.gearDown && s.pos.y < FLARE_COACH_M && g.rangeM < 600) {
+        const fast = s.vs < -FIRM_LANDING_MS;
+        coach.set(`Sink ${sinkText(s.vs, u)}. ${fast ? 'Ease the nose up.' : 'Hold it to the touchdown.'}`,
+          `Firm above ${sinkText(FIRM_LANDING_MS, u)}, a crash above ${sinkText(HARD_LANDING_MS, u)} (trainer limits).`, fast ? 'caution' : 'ok');
+        return;
+      }
       if (!tev && g.onFinal && s.gearDown) {
         const cue = aoaCue(s, d);
         const glide = g.glideErrDeg > GLIDE_TOL_DEG ? 'High: push the marker below the line.' : g.glideErrDeg < -GLIDE_TOL_DEG ? 'Low: raise the marker above the line.' : 'On glide path: marker on the line.';
@@ -1248,7 +1254,7 @@ const factory: PageFactory = (): Page => {
       startBtn.setDisabled(false);
       const pct = (v: number | null) => (v === null ? 'n/a' : `${Math.round(v * 100)} %`);
       const deg = (v: number | null) => (v === null ? 'n/a' : `${v.toFixed(2)}°`);
-      const zone = sco.touchdownInZone === null ? 'n/a' : sco.touchdownInZone ? 'In the zone' : 'Outside the zone';
+      const zone = sco.touchdownInZone === null ? 'n/a' : s.phase === 'crashed' ? 'Crashed' : sco.touchdownInZone ? 'In the zone' : 'Outside the zone';
       debriefBody.replaceChildren(
         h('div', { class: 'fo-score' },
           h('span', { class: 'fo-score__n' }, String(sco.total ?? 0)), h('span', { class: 'fo-score__of' }, '/ 100'),

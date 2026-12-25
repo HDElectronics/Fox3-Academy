@@ -12,7 +12,7 @@ import { configureAi, aiStatus, type AiConfig } from '../../src/sim/ai';
 import { cruiseFor } from '../../src/sim/scenarios';
 import { dlzFor } from '../../src/sim/dlz';
 import { missileModel } from '../../src/sim/missileModel';
-import { R2D, relBearing } from '../../src/sim/math';
+import { R2D, closureRate, relBearing } from '../../src/sim/math';
 
 export interface ShotRecord {
   t: number;
@@ -128,6 +128,8 @@ export function runDuel(blueType: FighterId, redType: FighterId, skill: AiSkill,
     }
   });
   const seconds = o.seconds ?? 360;
+  const home = (a: Aircraft, o2: Aircraft) => a.ai?.state === 'rtb' && !Object.values(a.stores).some(n => (n ?? 0) > 0)
+    && a.pos.distanceTo(o2.pos) > 15_000 && closureRate(a.pos, a.vel, o2.pos, o2.vel) < 0;
   const dt = o.dt ?? 0.1;
   const lastStateChange = new Map<EntityId, number>();
   let prevState = new Map<EntityId, string>();
@@ -184,6 +186,8 @@ export function runDuel(blueType: FighterId, redType: FighterId, skill: AiSkill,
     if (!alive('blue') || !alive('red')) { if (!flying) { endT = w.t; break; } }
     else if (!flying && !armed(blue) && !armed(red)) { endT = w.t; break; }
     else if (!flying && blue.ai?.state === 'rtb' && red.ai?.state === 'rtb') { endT = w.t; break; }
+    // One side is out of missiles, going home and out of the other's reach: the fight is over too.
+    else if (!flying && (home(blue, red) || home(red, blue))) { endT = w.t; break; }
   }
   res.endT = endT;
   const bA = blue.alive, rA = red.alive;

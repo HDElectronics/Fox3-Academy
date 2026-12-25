@@ -487,7 +487,7 @@ describe('MiG-29S two-target AI', () => {
       pos: { x: 0, y: 9000, z: 0 }, heading: 0, speed: 280, stores: { r77: 4 }, radarMode: 'tws' });
     const targets = [-800, 800].map(x => w.spawnAircraft({ side: 'red', type: 'f15c', controller: 'script',
       pos: { x, y: 9000, z: -40000 }, heading: Math.PI, speed: 280, stores: {}, jamming }));
-    configureAi(w, me.id, { gci: true, evade: false, shots });
+    configureAi(w, me.id, { gci: true, evade: false, shots, launchFraction: 0.85 });
     // Fresh sensor observations isolate the AI decision from scan timing.
     me.radar.tracks = targets.map((t, i) => ({ targetId: t.id, label: `T${i + 1}`, pos: t.pos.clone(),
       vel: t.vel.clone(), firstHit: 0, lastHit: 0, hits: 2, firm: true, coasting: false }));

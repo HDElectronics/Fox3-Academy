@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { World } from './world';
 import type { Aircraft } from './types';
 import type { FighterId } from '../data/types';
-import { BFM_SKILL, bfmAiStep, chooseCircle, newBfmAi, overshootRisk, pursuitFor, steerBfm, type BfmAiState, type BfmSkill } from './bfmAi';
+import { BFM_SKILL, BFM_SKILLS, bfmAiStep, chooseCircle, newBfmAi, overshootRisk, pursuitFor, steerBfm, type BfmAiState, type BfmSkill } from './bfmAi';
 import { gunSolution } from './guns';
 import { D2R } from './math';
 
@@ -115,6 +115,29 @@ describe('fighting AI', () => {
     run(d, 40, levelTurn(d.me, 4), true, () => { if (gunSolution(d.ai, d.me).inSolution) sol += DT; });
     expect(sol).toBeGreaterThan(1.5);
     expect(d.me.gun.hits + d.ai.gun.hits).toBeGreaterThan(0);
+  });
+
+  it.each(BFM_SKILLS)('%s shoots down a jet that only holds a steady 2 g or 3 g turn, and its bank stays still while it aims', skill => {
+    for (const g of [2, 3]) {
+      const d = duel(7, skill, [450, -7000, Math.PI, 257], [0, 0, 0, 257], 'su27', 'f15c');
+      let guns = 0, rolled = 0, prev = d.ai.roll;
+      run(d, 60, () => { d.me.cmd.bfm = { bank: Math.acos(1 / g), g, throttle: 'mil' }; }, true, () => {
+        guns = d.s.mode === 'guns' && d.me.alive ? guns + DT : 0;
+        if (guns > 3) rolled += Math.abs(Math.atan2(Math.sin(d.ai.roll - prev), Math.cos(d.ai.roll - prev)));
+        prev = d.ai.roll;
+      });
+      expect(d.me.alive, `${skill} at ${g} g`).toBe(false);
+      // The Veteran used to roll at 150 degrees a second for as long as it aimed.
+      expect(rolled / D2R, `${skill} at ${g} g`).toBeLessThan(120);
+    }
+  });
+
+  it.each(BFM_SKILLS)('%s runs down a jet that flies straight on without burner', skill => {
+    const d = duel(7, skill, [0, 4000, 0, 230], [0, 0, 0, 240], 'su27', 'f15c');
+    let burner = 0;
+    run(d, 110, () => { d.me.cmd.bfm = { bank: 0, g: 1, throttle: 'mil' }; }, true, () => { if (d.ai.cmd.bfm!.throttle === 'ab') burner += DT; });
+    expect(burner).toBeGreaterThan(10);
+    expect(d.me.alive).toBe(false);
   });
 
   it('flies a high yo-yo on an overshoot and climbs out of plane', () => {

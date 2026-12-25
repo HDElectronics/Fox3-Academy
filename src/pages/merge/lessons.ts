@@ -5,6 +5,7 @@
  * fight, no overshoot on a yo-yo, hits / time in solution / rounds, hits taken. Trainer scoring, simplified.
  */
 import type { Circle } from '../../sim/bfmAi';
+import type { MissReason } from '../../sim/types';
 import type { BanditMode } from './bandit';
 import type { Pursuit } from './bfm';
 
@@ -116,6 +117,9 @@ export interface MergeMetrics {
   irHits: number;
   irFlared: number;
   irMissed: number;
+  /** Last missile that missed without a flare: why, and how close it passed (m). */
+  irMissWhy: MissReason | null;
+  irMissM: number | null;
 }
 
 export function emptyMetrics(): MergeMetrics {
@@ -126,7 +130,7 @@ export function emptyMetrics(): MergeMetrics {
     passT: null, passRange: Infinity, leadTurnDeg: 0, vertical: null, circleFlown: null, circleAdvised: null,
     secondPassT: null, anglesDeg: 0, myAtaDeg: 180, aotDeg: 180, rangeM: Infinity, overshoots: 0, heldS: 0, climbM: 0,
     outOfPlane: false, recoveredS: 0, aiMoves: {},
-    acmMode: null, lockS: null, irShots: 0, irInZone: 0, irOffDeg: null, irRangeM: null, irHits: 0, irFlared: 0, irMissed: 0,
+    acmMode: null, lockS: null, irShots: 0, irInZone: 0, irOffDeg: null, irRangeM: null, irHits: 0, irFlared: 0, irMissed: 0, irMissWhy: null, irMissM: null,
   };
 }
 
@@ -307,7 +311,13 @@ export function debrief(id: LessonId, m: MergeMetrics, c: DebriefContext): Debri
       else if (m.lockS > 5) coaching.push('Faster lock: put him in the mode area first, then select it. The vertical scan wants him in the strip: roll your lift vector onto him.');
       if (m.irShots === 0) coaching.push(c.fc3 ? 'Fire when ПР shows.' : `Get the growl, uncage${c.uncageKey ? ` (${c.uncageKey})` : ''}, wait for the high tone, then fire.`);
       else if (m.irInZone < m.irShots) coaching.push(c.fc3 ? `Wait for ПР: the ${msl} seeker has not locked, or he is out of range or too far off the nose.` : `Fire on the high tone, inside range and the off-boresight limit. Without the tone the ${msl} guides on whatever heat it sees.`);
-      if (m.irFlared > 0) coaching.push('His flares decoyed it. Shoot closer, from nearer his tail, or when he is slow to flare; follow up with a second shot.');
+      if (m.irMissWhy) {
+        const why = m.irMissWhy === 'overshoot' ? 'he turned inside it at the end of its run'
+          : m.irMissWhy === 'kinematic' || m.irMissWhy === 'timeout' ? 'it ran out of energy before it reached him' : 'it lost him';
+        coaching.push(`${m.irMissM !== null && m.irMissM < 1000 ? `It passed ${dist(m.irMissM)} from him` : 'It missed'}: ${why}. Shoot closer, or from nearer his tail.`);
+      }
+      if (m.irFlared > 0) coaching.push(m.irHits > 0 ? 'His flares took one shot, the other hit. Keep a second missile ready for the follow-up.'
+        : 'His flares decoyed it. Shoot closer, from nearer his tail, or when he is slow to flare; follow up with a second shot.');
       coaching.push(c.fc3 ? 'IRST and Fi0 shots give him no RWR warning. His only cue is the missile: shoot from his blind side.' : 'The IR missile gives no RWR launch warning, but your radar lock shows on his RWR.');
       break;
     }
