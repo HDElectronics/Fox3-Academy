@@ -242,6 +242,16 @@ One row per missile on a shared "seconds from now" axis: label `M1 > T2`, guidan
 `ACT`, `SARH`, `IR`), dashed supported phase to the `A nn` pitbull tick, solid active phase to `T nn` (flashes in
 the last 5 s); SARH rows are amber dashed (hold the lock).
 
+## The glass and the video behind symbology (`src/ui/displays/glass.ts`)
+
+Green symbology on a bright sky or on pale ground is nearly as light as what is behind it. Every HUD that shows the world
+(`GunSightDisplay`, `Su25tHud`, `A10cHud`, the landing HUD) draws its symbology first, on a cleared canvas, then calls
+`behindGlass(ctx, th, w, h, dpr, world)`, which slides in behind it a dark edge round every stroke, a tint
+(`GLASS_TINT`, half) and the world picture. Overlay HUDs over the 3D view call `darkEdge` alone. The sensor pages (IT-23M,
+A-10C TGP and Maverick) do the same with the untinted video and a narrower `VIDEO_EDGE`, so the gate does not black out the
+target in it. A page on `MfcdPage` gets this by returning its picture from `video()`. Do not put a tint or a halo in a
+display of its own. Tests: `glass.test.ts`.
+
 ## It23mDisplay (Su-25T IT-23M)
 
 ```ts
@@ -310,9 +320,9 @@ tad.toPage(clientX, clientY) → { x, y, s }             // page px inside the c
   the pipper and the solution cue `releaseCue` of the way down. CCRP: ASL offset by `errRad`, the reticle below
   the boresight, time to release inside 20 s and the solution cue in the last 6 s (`CCRP_TTR_SHOW_S`,
   `CCRP_CUE_S`). SPI diamond (dashed when clamped to the glass). `belowMinAlt`: X over the reticle.
-  `overlay: true` clears the canvas and adds a dark edge (canvas `drop-shadow` in the `--screen` colour).
+  `overlay: true` leaves the canvas transparent and adds the dark edge (`glass.ts`).
   With `view.mav` (a Maverick profile): the wagon-wheel reticle (circle with six spokes) at `mav.los`, dashed when
-  clamped to the glass, nothing when `los` is null (caged); the range (nm) below it; a filled centre when `locked`;
+  clamped to the glass, nothing when `los` is null (caged); the range (nm) beside it; a filled centre when `locked`;
   an X over the reticle (the boresight without `los`) when `tooClose`; the DLZ staple at the right (see the MAV page).
   Nothing Maverick is drawn when `mav` is absent or null.
 - **A10cMavPage** (research §6): `profile: null` reads `SENSOR` where the DLZ goes (no staple). With a profile:

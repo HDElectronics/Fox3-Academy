@@ -6,6 +6,7 @@
  * the laser is on (flashing while it cools), slant range in km at the bottom, the launch-authorised cue ПР above it
  * and the time of flight lower right. Positions of the items follow S1's description; exact glyphs are simplified.
  */
+import { VIDEO_EDGE, darkEdge } from './glass';
 import { Gfx, Surface, blinkOn } from './surface';
 import { FRAME_MIN_FRACTION } from '../../sim/shkval';
 
@@ -112,14 +113,24 @@ export class It23mDisplay {
       g.text('Shkval off  [O]', W / 2, H / 2);
       return;
     }
-    if (this.last.img) {
-      ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(this.last.img, 0, 0, W, H);
-    }
-    // Symbology: phosphor ink with a dark halo so it reads on light and dark ground.
-    const sym = th.sym;
-    const halo = () => { ctx.shadowColor = th.screen; ctx.shadowBlur = 3 * sf.dpr; };
-    g.ink(sym, 0, 0.35, 1); halo();
+    // Symbology first, then a dark edge and the picture behind it, so it reads on light and dark ground.
+    ctx.clearRect(0, 0, W, H);
+    this.paint(s, W, H, u);
+    g.reset();
+    const img = this.last.img;
+    if (img) darkEdge(ctx, th, W, H, sf.dpr, VIDEO_EDGE);
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.imageSmoothingEnabled = true;
+    if (img) ctx.drawImage(img, 0, 0, W, H);
+    ctx.fillStyle = th.screen;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+
+  private paint(s: It23mState, W: number, H: number, u: number): void {
+    const g = this.g;
+    g.ink(this.surf.theme.sym, 0, 0.35, 1);
 
     // Azimuth scale (top).
     const ax0 = W * 0.22, ax1 = W * 0.78, ay = H * 0.07;

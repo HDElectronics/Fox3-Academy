@@ -13,7 +13,7 @@
  * 3D view. Layout, the SPI diamond, the TTR number format, the
  * wagon-wheel spokes and the staple position are simplified (not verified).
  */
-import { alpha } from '../../theme';
+import { behindGlass, darkEdge } from '../glass';
 import { Gfx, Surface, blinkOn } from '../surface';
 import type { A10cHudView } from './types';
 import { drawMavStaple, fmtMavRange, mavStaple } from './mavPage';
@@ -30,8 +30,6 @@ export interface A10cHudOptions {
 /** CCRP: time to release first shows at about 20 s; the solution cue slides down the ASL in the last 6 s (§5). */
 export const CCRP_TTR_SHOW_S = 20;
 export const CCRP_CUE_S = 6;
-/** Tint over a world picture drawn under the HUD (0 none). */
-export const A10C_HUD_TINT = 0.3;
 
 /** Time-to-release text: whole seconds, shown only inside CCRP_TTR_SHOW_S. */
 export function fmtTtr(ttrS: number): string {
@@ -88,20 +86,16 @@ export class A10cHud {
     const u = Math.min(W, H) / 100;
     g.setup(sf.dpr, u, 0.8, th);
     g.reset();
-    if (this.o.overlay) ctx.clearRect(0, 0, W, H);
-    else {
-      ctx.fillStyle = th.screen;
-      ctx.fillRect(0, 0, W, H);
-      if (this.world) {
-        ctx.drawImage(this.world, 0, 0, W, H);
-        ctx.fillStyle = alpha(th.screen, A10C_HUD_TINT);
-        ctx.fillRect(0, 0, W, H);
-      }
-    }
-    const v = this.last;
-    if (!v) return;
-    // Over a bright 3D view the symbology needs a dark edge to stay readable.
-    if (this.o.overlay) ctx.filter = `drop-shadow(0 0 ${(1.2 * u).toFixed(1)}px ${th.screen})`;
+    ctx.clearRect(0, 0, W, H);
+    if (this.last) this.paint(this.last, W, H, u);
+    g.reset();
+    if (this.o.overlay) darkEdge(ctx, th, W, H, sf.dpr);
+    else behindGlass(ctx, th, W, H, sf.dpr, this.world);
+  }
+
+  /** The symbology alone, on a clear canvas. */
+  private paint(v: A10cHudView, W: number, H: number, u: number): void {
+    const g = this.g, th = this.surf.theme, ctx = this.surf.ctx;
     const ppr = W / ((this.o.fovDeg * Math.PI) / 180);
     const ppd = ppr * (Math.PI / 180);
     const cx = W / 2, cy = H * this.o.boreY;
@@ -119,7 +113,7 @@ export class A10cHud {
     for (let p = -30; p <= 30; p += 5) {
       const y = (pitchDeg - p) * ppd;
       if (Math.abs(y) > H * 0.6) continue;
-      if (p === 0) { g.dash(null); g.segs([-W * 0.36, y, -W * 0.05, y, W * 0.05, y, W * 0.36, y]); continue; }
+      if (p === 0) { g.dash(null); g.segs([-W * 0.3, y, -W * 0.05, y, W * 0.05, y, W * 0.3, y]); continue; } // clear of the speed and height
       const half = W * 0.12, gap = W * 0.05, tick = (p > 0 ? 1 : -1) * 1.4 * u;
       g.dash(p < 0 ? [1.4, 1] : null);
       g.segs([-half, y, -gap, y, gap, y, half, y]);
@@ -239,7 +233,7 @@ export class A10cHud {
         g.segs(spokes);
         g.circle(p.x, p.y, (m.locked ? 0.9 : 0.35) * u, true);
         const rt = fmtMavRange(m.rangeM, 'imperial');
-        if (rt) { g.font(3.2, 700, 8); g.text(rt, p.x, p.y + r + 2.2 * u); }
+        if (rt) { g.font(3.2, 700, 8); g.text(rt, p.x + r + 1.4 * u, p.y, 'left'); }
       }
       if (m.tooClose) {
         const a = 2.8 * u;
@@ -259,7 +253,5 @@ export class A10cHud {
       g.lw(0.45);
       g.segs([q.x - a, q.y - a, q.x + a, q.y + a, q.x - a, q.y + a, q.x + a, q.y - a]);
     }
-    ctx.filter = 'none';
-    g.reset();
   }
 }

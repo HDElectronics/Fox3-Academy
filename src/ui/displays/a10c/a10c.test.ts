@@ -2,10 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { A10cHudView, CduView, MsgPageView, TadView, TgpPageView } from './types';
 import { A10cHud, ccrpCueFraction, fmtTtr, headingTapeLabel, hudPoint } from './hud';
-import { A10cTgpPage, coverSource, fmtTgpRange, fovText, lssOsbLabel, lssText, trackText } from './tgpPage';
+import { A10cTgpPage, fmtTgpRange, fovText, lssOsbLabel, lssText, trackText } from './tgpPage';
 import { A10cTadPage, bearingRange, fmtBrgRng, hookedPoint, tadProject } from './tadPage';
 import { A10cMsgPage, msgOsbLabels } from './msgPage';
-import { osbAnchor } from './mfcd';
+import { coverSource, osbAnchor } from './mfcd';
 import { A10cCduScreen, cduGrid, cduRowCentre, CDU_ASPECT, CDU_COLS, CDU_PAD_Y, CDU_ROWS, CDU_VECTOR_GLYPHS } from './cduScreen';
 
 const NM = 1852;

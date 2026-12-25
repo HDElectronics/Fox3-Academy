@@ -4,6 +4,7 @@
  * left, 16–20 up the left), the green SOI "container" box (docs/research/a10c.md §2) and a base class that owns the
  * Surface and draws into the largest centred square. Label positions are the trainer's layout, not measured art.
  */
+import { VIDEO_EDGE, darkEdge } from '../glass';
 import { Gfx, Surface, type Align } from '../surface';
 import type { Theme } from '../../theme';
 
@@ -63,6 +64,22 @@ export function drawSoiBox(g: Gfx, th: Theme, s: number): void {
   g.rect(i, i, s - 2 * i, s - 2 * i);
 }
 
+/** Source rectangle that covers a square page with an image of any aspect (centre crop). */
+export function coverSource(iw: number, ih: number): { sx: number; sy: number; sw: number; sh: number } {
+  if (!(iw > 0 && ih > 0)) return { sx: 0, sy: 0, sw: iw, sh: ih };
+  const side = Math.min(iw, ih);
+  return { sx: (iw - side) / 2, sy: (ih - side) / 2, sw: side, sh: side };
+}
+
+/** Pixel size of any canvas image source (0 when unknown). */
+function imageSize(img: CanvasImageSource): { w: number; h: number } {
+  const i = img as { videoWidth?: number; videoHeight?: number; naturalWidth?: number; naturalHeight?: number; width?: number | { baseVal?: { value: number } }; height?: number | { baseVal?: { value: number } } };
+  const num = (v: unknown) => (typeof v === 'number' ? v : 0);
+  const w = num(i.videoWidth) || num(i.naturalWidth) || num(i.width);
+  const h = num(i.videoHeight) || num(i.naturalHeight) || num(i.height);
+  return { w, h };
+}
+
 /** Canvas owner for a square MFCD page: begin a frame, fill the glass, translate into the centred square. */
 export abstract class MfcdPage<V> {
   readonly canvas: HTMLCanvasElement;
@@ -88,6 +105,9 @@ export abstract class MfcdPage<V> {
     return { x: p.x - (this.surf.w - s) / 2, y: p.y - (this.surf.h - s) / 2, s };
   }
 
+  /** Sensor video behind the symbology (centre-cropped square), or null for a page on dark glass. */
+  protected video(): CanvasImageSource | null { return null; }
+
   protected render(): void {
     const sf = this.surf;
     if (!sf.begin()) return;
@@ -95,8 +115,9 @@ export abstract class MfcdPage<V> {
     const s = Math.min(W, H);
     g.setup(sf.dpr, s / 100, 0.5, th);
     g.reset();
-    ctx.fillStyle = th.screen;
-    ctx.fillRect(0, 0, W, H);
+    const video = this.video();
+    if (video) ctx.clearRect(0, 0, W, H);
+    else { ctx.fillStyle = th.screen; ctx.fillRect(0, 0, W, H); }
     ctx.save();
     ctx.translate((W - s) / 2, (H - s) / 2);
     ctx.beginPath();
@@ -104,6 +125,18 @@ export abstract class MfcdPage<V> {
     ctx.clip();
     this.paint(s, th);
     g.reset();
+    ctx.restore();
+    if (!video) return;
+    // Bright ground behind green letters: a dark edge round them, then the video, both behind what was drawn.
+    darkEdge(ctx, th, W, H, sf.dpr, VIDEO_EDGE);
+    const { w, h } = imageSize(video), src = coverSource(w, h), x = (W - s) / 2, y = (H - s) / 2;
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.imageSmoothingEnabled = true;
+    if (src.sw > 0 && src.sh > 0) ctx.drawImage(video, src.sx, src.sy, src.sw, src.sh, x, y, s, s);
+    else ctx.drawImage(video, x, y, s, s);
+    ctx.fillStyle = th.screen;
+    ctx.fillRect(0, 0, W, H);
     ctx.restore();
   }
 

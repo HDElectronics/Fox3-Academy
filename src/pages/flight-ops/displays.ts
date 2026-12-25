@@ -2,6 +2,7 @@
  * [OWNER: page-flight-ops] Canvas displays for the pattern and landing page: a simplified HUD, the AoA
  * indexer and a top-down pattern trace. Colours from design tokens (readTheme via Surface), mono font.
  */
+import { behindGlass } from '../../ui/displays/glass';
 import { Surface } from '../../ui/displays/surface';
 import { alpha } from '../../ui/theme';
 import {
@@ -108,8 +109,6 @@ export class BallDisplay {
 
 /** Vertical field of view the HUD glass spans (deg): the ladder scale and the see-through view's field of view. */
 export const HUD_VFOV_DEG = 26;
-/** Tint over the see-through world so the symbology stays readable (fraction of the display glass colour). */
-export const HUD_WORLD_TINT = 0.35;
 /** Flight path marker height on the HUD (0 top, 1 bottom). */
 export const HUD_FPM_Y = 0.52;
 
@@ -175,14 +174,16 @@ export class HudDisplay {
     const s = this.s;
     if (!s.begin()) return;
     const { ctx, w, h, theme: th } = s;
+    ctx.clearRect(0, 0, w, h);
+    this.paint(st);
+    ctx.shadowBlur = 0;
+    behindGlass(ctx, th, w, h, s.dpr, world);
+  }
+
+  /** The symbology alone, on a clear canvas. */
+  private paint(st: FlightOpsState): void {
+    const { ctx, w, h, theme: th } = this.s;
     const d = this.d;
-    ctx.fillStyle = th.screen;
-    ctx.fillRect(0, 0, w, h);
-    if (world) {
-      ctx.drawImage(world, 0, 0, w, h);
-      ctx.fillStyle = alpha(th.screen, HUD_WORLD_TINT);
-      ctx.fillRect(0, 0, w, h);
-    }
     const k = h / HUD_VFOV_DEG;             // px per degree
     const cx = w / 2;
     const fy = h * HUD_FPM_Y;               // flight path marker, kept near the middle

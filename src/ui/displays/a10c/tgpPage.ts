@@ -46,22 +46,9 @@ export function fovText(fov: TgpPageView['fov'], lss: TgpPageView['lss']): strin
 /** Track mode text next to the crosshair. */
 export const trackText = (t: TgpPageView['track']): string => (t === 'area' ? 'AREA' : t === 'point' ? 'POINT' : t === 'inr' ? 'INR' : '');
 
-/** Source rectangle that covers a square page with an image of any aspect (centre crop). */
-export function coverSource(iw: number, ih: number): { sx: number; sy: number; sw: number; sh: number } {
-  if (!(iw > 0 && ih > 0)) return { sx: 0, sy: 0, sw: iw, sh: ih };
-  const side = Math.min(iw, ih);
-  return { sx: (iw - side) / 2, sy: (ih - side) / 2, sw: side, sh: side };
-}
-
-function imageSize(img: CanvasImageSource): { w: number; h: number } {
-  const i = img as { videoWidth?: number; videoHeight?: number; naturalWidth?: number; naturalHeight?: number; width?: number | { baseVal?: { value: number } }; height?: number | { baseVal?: { value: number } } };
-  const num = (v: unknown) => (typeof v === 'number' ? v : 0);
-  const w = num(i.videoWidth) || num(i.naturalWidth) || num(i.width);
-  const h = num(i.videoHeight) || num(i.naturalHeight) || num(i.height);
-  return { w, h };
-}
-
 export class A10cTgpPage extends MfcdPage<TgpPageView> {
+  protected override video(): CanvasImageSource | null { return this.view?.on ? this.view.image : null; }
+
   protected paint(s: number, th: Theme): void {
     const v = this.view;
     const g = this.g, ctx = this.surf.ctx, u = g.u, cx = s / 2, cy = s / 2;
@@ -81,22 +68,14 @@ export class A10cTgpPage extends MfcdPage<TgpPageView> {
       return;
     }
 
-    // Video (or NO VIDEO on a dark field).
-    if (v.image) {
-      const { w, h } = imageSize(v.image);
-      const src = coverSource(w, h);
-      ctx.imageSmoothingEnabled = true;
-      if (src.sw > 0 && src.sh > 0) ctx.drawImage(v.image, src.sx, src.sy, src.sw, src.sh, 0, 0, s, s);
-      else ctx.drawImage(v.image, 0, 0, s, s);
-    } else {
+    // The video goes in behind (video()); without one, NO VIDEO on a dark field.
+    if (!v.image) {
       ctx.fillStyle = th.screen2;
       ctx.fillRect(0, 0, s, s);
     }
     drawOsbTicks(g, th, s);
 
-    // Symbology in the phosphor colour with a dark halo so it reads on bright ground.
-    const halo = () => { ctx.shadowColor = th.screen; ctx.shadowBlur = 3 * this.surf.dpr; };
-    g.ink(th.sym, 0, 0.35, 1); halo();
+    g.ink(th.sym, 0, 0.35, 1);
 
     // Crosshair: lines from the page edge to a gap round the centre; LSS search opens the gate across the display.
     const searching = v.lss === 'search' || v.lss === 'detect' || v.lss === 'lost';
@@ -120,20 +99,19 @@ export class A10cTgpPage extends MfcdPage<TgpPageView> {
       // NO VIDEO on a plate so the crosshair does not run through it.
       g.font(4, 700, 9);
       const w = g.measure('NO VIDEO') + 3 * u, y = s * 0.33;
-      ctx.shadowBlur = 0;
       ctx.fillStyle = th.screen2;
       ctx.fillRect(cx - w / 2, y - 3 * u, w, 6 * u);
       g.ink(th.symDim, 0, 0.3, 1);
       g.text('NO VIDEO', cx, y);
-      g.ink(th.sym, 0, 0.35, 1); halo();
+      g.ink(th.sym, 0, 0.35, 1);
     }
     // Track mode text next to the crosshair.
-    g.font(3.2, 700, 8); halo();
+    g.font(3.2, 700, 8);
     const tt = trackText(v.track);
     if (tt) g.text(tt, cx + gap + 1.5 * u, cy - 3 * u, 'left');
 
     // Top line: FOV upper left, video mode upper right.
-    g.font(3.4, 700, 8); halo();
+    g.font(3.4, 700, 8);
     g.text(fovText(v.fov, v.lss), s * 0.1, s * 0.13, 'left');
     if (v.zoom != null) g.text(`${v.zoom}Z`, s * 0.1, s * 0.18, 'left');
     g.text('CCD', s * 0.9, s * 0.13, 'right');
@@ -141,17 +119,17 @@ export class A10cTgpPage extends MfcdPage<TgpPageView> {
 
     // LSS state lower centre.
     const lt = lssText(v.lss);
-    if (lt) { g.font(3.8, 700, 9); halo(); g.text(lt, cx, s * 0.78); }
+    if (lt) { g.font(3.8, 700, 9); g.text(lt, cx, s * 0.78); }
 
     // Laser status and code lower left; SPI above them.
-    g.font(3.6, 700, 9); halo();
+    g.font(3.6, 700, 9);
     if (!v.laserFiring || blinkOn(2, v.t)) g.text('L', s * 0.1, s * 0.84, 'left');
-    g.font(3.2, 400, 8); halo();
+    g.font(3.2, 400, 8);
     g.text(String(v.laserCode), s * 0.1, s * 0.89, 'left');
-    if (v.isSpi) { g.font(3.2, 700, 8); halo(); g.text('SPI', s * 0.1, s * 0.78, 'left'); }
+    if (v.isSpi) { g.font(3.2, 700, 8); g.text('SPI', s * 0.1, s * 0.78, 'left'); }
     // Range field lower right.
     const rt = fmtTgpRange(v.rangeM, v.rangeSource, v.units);
-    if (rt) { g.font(3.6, 700, 9); halo(); g.text(rt, s * 0.9, s * 0.84, 'right'); }
+    if (rt) { g.font(3.6, 700, 9); g.text(rt, s * 0.9, s * 0.84, 'right'); }
     g.reset();
 
     // OSB legends.
@@ -159,7 +137,7 @@ export class A10cTgpPage extends MfcdPage<TgpPageView> {
     for (const l of osbs) drawOsb(g, th, s, l);
     const o6 = { x: s * 0.97, y: s * 0.2 };
     g.font(2.8, 400, 8);
-    g.ink(th.symDim, 0, 0.3, 1);
+    g.ink(v.image ? th.sym : th.symDim, 0, 0.3, 1);
     g.text(String(v.lssCode), o6.x, o6.y + 4 * u, 'right');
     this.soi(s, th, v.soi);
   }
