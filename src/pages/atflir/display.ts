@@ -172,7 +172,14 @@ export class PodView {
     c.strokeStyle = t.sym; c.fillStyle = t.sym;
     c.shadowColor = t.screen; c.shadowBlur = 4; c.lineWidth = 1.25;
     c.font = `14px ${t.fontMono}`; c.textAlign = 'left';
-    const text = (v: string, x: number, y: number) => c.fillText(v, x, y);
+    const text = (v: string, x: number, y: number) => {
+      if (this.isOverview) { // a dark plate: the range view has bright sky and concrete behind its labels
+        const m = c.measureText(v), left = c.textAlign === 'center' ? x - m.width / 2 : x;
+        c.save(); c.shadowBlur = 0; c.globalAlpha = .8; c.fillStyle = t.screen;
+        c.fillRect(left - 5, y - m.actualBoundingBoxAscent - 4, m.width + 10, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent + 8); c.restore();
+      }
+      c.fillText(v, x, y);
+    };
     if (this.isOverview) {
       text('TRAINING RANGE', 24, 34);
       c.font = `11px ${t.fontMono}`; text('Bomb enlarged ×4 · illustrative path / impact', 24, 54);
