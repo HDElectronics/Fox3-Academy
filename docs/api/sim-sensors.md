@@ -409,3 +409,5 @@ by the sim API; it does not assert an additional verified DCS input limit.
 
 Radar Lab presets carry optional `expectedRangeM` separately from `cursorM`. Older presets initialize the
 FC3 expected range from their cursor range; scene restarts save and restore both inputs independently.
+The lab reads the scan coverage (side view, readouts, 3D frame, exercise 1) at the expected range on these jets and
+at the cursor on the others (`readRange` in `radar-lab/labSim.ts`).

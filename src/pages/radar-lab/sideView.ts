@@ -29,7 +29,8 @@ export interface SideViewData {
   beamEl: number;
   top: number;
   bottom: number;
-  cursorRange: number;
+  /** Where the coverage is read (m), drawn as the dashed line. */
+  readRange: number;
   /** Reference-fighter detection ranges (m): hot look-up, hot look-down. */
   detectUp: number;
   detectDown: number;
@@ -195,12 +196,12 @@ export class SideView {
       g.fillText('LOOK-DOWN', xd + (g.textAlign === 'left' ? 3 : -3), Y(0) - 2);
     }
 
-    // Cursor: the range where the coverage numbers are read.
+    // The range where the coverage numbers are read.
     const taken: Rect[] = [];
-    if (d.radarOn && d.cursorRange > 0 && d.cursorRange <= d.rangeMax) {
-      const xc = Math.round(X(d.cursorRange)) + 0.5;
-      const covT = d.ownAlt + d.cursorRange * Math.tan(clampEl(d.top));
-      const covB = d.ownAlt + d.cursorRange * Math.tan(clampEl(d.bottom));
+    if (d.radarOn && d.readRange > 0 && d.readRange <= d.rangeMax) {
+      const xc = Math.round(X(d.readRange)) + 0.5;
+      const covT = d.ownAlt + d.readRange * Math.tan(clampEl(d.top));
+      const covB = d.ownAlt + d.readRange * Math.tan(clampEl(d.bottom));
       g.strokeStyle = alpha(T.symHi, 0.9);
       g.setLineDash([4, 3]);
       g.beginPath(); g.moveTo(xc, P.t); g.lineTo(xc, Y(0)); g.stroke();

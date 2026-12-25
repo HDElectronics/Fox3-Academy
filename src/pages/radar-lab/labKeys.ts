@@ -8,6 +8,7 @@ import { AIRCRAFT } from '../../data/aircraft';
 import { PROCEDURES } from '../../data/procedures';
 import type { FighterId, KeyBind } from '../../data/types';
 import { parseChord, splitAlternatives } from '../../ui/keys';
+import type { StepKeys } from './exercises';
 
 export interface KeyPair {
   /** First alternative: up / left / wider / zoom in / farther. */
@@ -91,4 +92,12 @@ export function labKeys(ac: FighterId): LabKeys {
     out.mode = { key: 'RAlt+I', text: FC3_DEFAULT.mode, hold: false, fallback: true };
   }
   return out;
+}
+
+/** The key texts the exercise steps show for these keys. */
+export function stepKeys(k: LabKeys, lock: string | null): StepKeys {
+  return {
+    elev: k.elev?.text ?? null, zone: k.zone?.text ?? null, width: k.width?.text ?? null,
+    cursor: k.cursor.text, expRange: k.expRange?.text ?? null, lock,
+  };
 }

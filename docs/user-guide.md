@@ -61,7 +61,8 @@ its lessons you have done.
 The scan volume in 3D. Change azimuth width, bars, antenna elevation and range and watch what the radar can
 see. Click any jet (in 3D, on your radar display, or in the side view) and the **Why** panel says why it is or
 is not on your scope: outside the azimuth, above or below the bars, beyond detection range, or in the Doppler
-notch. The side view shows the altitude your bars cover at the cursor range, the number that tells you where to
+notch. The side view shows the altitude your bars cover at the cursor range (on the Russian jets at the expected
+range you set), the number that tells you where to
 point the antenna. Five exercises walk through the classic ways to lose a contact.
 
 Exercise 6, **Jammer and burn-through**, puts a jamming bandit in front of you. A jammer shows only a bearing
