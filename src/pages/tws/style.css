@@ -118,7 +118,7 @@
 #tws-lesson .ui-step { font-size: var(--fs-xs); }
 @media (min-width: 901px) { #tws-lesson .ui-steps { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } }
 #tws-lesson .ui-step:not([aria-current="step"]) .ui-step__note { display: none; }
-.tws #tws-hisrwr { width: min(100%, 300px); margin: 10px auto 0; }
+.tws #tws-hisrwr { width: min(100%, 18.75rem); margin: 0.625rem auto 0; }
 .tws #tws-hisrwr .ui-bezel__glass { width: 100%; }
 .tws .tws-legend { grid-template-columns: auto; color: var(--sym); }
 .tws-mobile-actions { width: 100%; min-width: 0; display: grid; gap: 5px; }
