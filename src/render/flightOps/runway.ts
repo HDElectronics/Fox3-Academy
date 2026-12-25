@@ -7,7 +7,8 @@
 import { BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial } from 'three';
 import { RUNWAY } from '../../sim/flightOps/types';
 import type { Palette } from '../palette';
-import { patchHaze, type AtmosphereUniforms } from '../atmosphere';
+import { patchHaze, W_NOISE, type AtmosphereUniforms } from '../atmosphere';
+import { takesShadows } from '../castShadow';
 
 export interface RunwayOptions {
   lengthM?: number;
@@ -70,6 +71,24 @@ export function runwayMarkings(L: number, W: number, A: number): [number, number
   return out;
 }
 
+/** Mown grass: lighter and darker patches and faint mowing stripes, so the field does not read as one flat colour. */
+function patchTurf(m: MeshStandardMaterial): void {
+  const inner = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (shader, renderer) => {
+    inner.call(m, shader, renderer);
+    shader.vertexShader = 'varying vec2 vTurf;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTurf = position.xz;');
+    shader.fragmentShader = `varying vec2 vTurf;\n${shader.fragmentShader.includes('float wNoise(') ? '' : W_NOISE}\n` + shader.fragmentShader.replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
+{
+  float tPx = length(fwidth(vTurf));
+  float tMow = sin(vTurf.x * 0.42) * 0.045 * (1.0 - smoothstep(2.0, 7.0, tPx));
+  float tPatch = (wFbm3(vTurf * 0.009) - 0.5) * 0.5 + (wNoise(vTurf * 0.11) - 0.5) * 0.12 * (1.0 - smoothstep(2.0, 9.0, tPx)) + (wNoise(vTurf * 1.7) - 0.5) * 0.14 * (1.0 - smoothstep(0.15, 0.6, tPx));
+  diffuseColor.rgb *= 1.0 + tMow + tPatch;
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.22, 1.08, 0.8), clamp(tPatch * 1.6, 0.0, 0.5));
+}`);
+  };
+  m.customProgramCacheKey = () => 'turf-v1:' + key;
+}
+
 /** Runway, markings and a surrounding infield, built in metres. */
 export class RunwayMesh extends Group {
   readonly lengthM: number;
@@ -93,8 +112,11 @@ export class RunwayMesh extends Group {
     const grass = new MeshStandardMaterial({ color: palette.fieldB.clone().lerp(palette.fieldA, 0.5).multiplyScalar(1.06), roughness: 1, metalness: 0, side: DoubleSide });
     this.mats = [asphalt, paint, grass];
     if (opts.atmosphere) for (const m of this.mats) patchHaze(m, opts.atmosphere);
+    for (const m of this.mats) takesShadows(m);
+    patchTurf(grass);
+    // The mown field reaches past the taxiway and apron on the west side (airfield.ts).
     // Heights keep each layer clear of the environment ground (log depth, no polygon offset).
-    this.infield = new Mesh(quads([[-220, 220, -L - 600, 600]], 0.06), grass);
+    this.infield = new Mesh(quads([[-470, 300, -L - 600, 600]], 0.06), grass);
     this.surface = new Mesh(quads([[-W / 2, W / 2, -L - 60, 60]], 0.16), asphalt);
     this.paint = new Mesh(quads(runwayMarkings(L, W, this.aim), 0.26), paint);
     this.add(this.infield, this.surface, this.paint);

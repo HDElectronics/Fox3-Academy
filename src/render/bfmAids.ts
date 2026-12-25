@@ -5,12 +5,12 @@
  * line of sight and the player's velocity vector coloured lead / pure / lag, and sparks on `gun-hit`.
  * Every layer toggles at runtime. Positions in, like the rest of the kit, are sim metres.
  */
-import { CircleGeometry, Color, DoubleSide, Mesh, MeshBasicMaterial, Quaternion, Vector3, type Object3D } from 'three';
+import { Color, DoubleSide, Mesh, Quaternion, RingGeometry, ShaderMaterial, Vector3, type Object3D } from 'three';
 import type { Stage } from './stage';
 import { FramePriority } from './stage';
 import { LineBatch } from './lines';
 import { Shape, SymbolLayer } from './symbols';
-import { ORDER } from './shared';
+import { FRAG_END, FRAG_PRELUDE, ORDER, VERT_END, VERT_PRELUDE } from './shared';
 import { UNIT_PER_M } from './units';
 import type { World } from '../sim/world';
 import type { Aircraft, EntityId, SimEvent } from '../sim/types';
@@ -51,6 +51,37 @@ const CIRCLE_SEGS = 72;
 /** Skip turn circles wider than this (nearly straight flight). */
 const MAX_CIRCLE_M = 25_000;
 
+/**
+ * Plane of motion: a narrow band inside the bandit's turn circle that fades inward, with short spokes every 30°.
+ * The rest of the circle stays empty, so the plane never tints the sky, sea and clouds seen through it; the band
+ * also fades out close to the eye, where it would fill the view when you fly on his circle.
+ */
+export const PLANE_BAND = { width: 0.09, alpha: 0.3, spokes: 12, spokeLength: 0.07, nearKm: 0.25, farKm: 0.9 } as const;
+
+const bandVert = /* glsl */ `
+${VERT_PRELUDE}
+varying float vRim;
+varying float vDist;
+void main() {
+  vRim = length(position.xy);
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vDist = length(mv.xyz);
+  gl_Position = projectionMatrix * mv;
+  ${VERT_END}
+}`;
+const bandFrag = /* glsl */ `
+${FRAG_PRELUDE}
+uniform vec3 uColor;
+varying float vRim;
+varying float vDist;
+void main() {
+  float k = clamp((vRim - ${(1 - PLANE_BAND.width).toFixed(3)}) / ${PLANE_BAND.width.toFixed(3)}, 0.0, 1.0);
+  float a = ${PLANE_BAND.alpha.toFixed(2)} * k * k * smoothstep(${PLANE_BAND.nearKm.toFixed(2)}, ${PLANE_BAND.farKm.toFixed(2)}, vDist);
+  if (a < 0.004) discard;
+  gl_FragColor = vec4(uColor, a);
+  ${FRAG_END}
+}`;
+
 interface Tracer { t0: number; px: number; py: number; pz: number; vx: number; vy: number; vz: number; mine: boolean }
 interface Spark { t0: number; target: EntityId; n: number }
 
@@ -86,7 +117,7 @@ export class BfmAids {
   private lines: LineBatch;
   private overlayLines: LineBatch;
   private glow: SymbolLayer;
-  private disc: Mesh<CircleGeometry, MeshBasicMaterial>;
+  private disc: Mesh<RingGeometry, ShaderMaterial>;
   private tracers: Tracer[] = [];
   private sparks: Spark[] = [];
   private offWorld: () => void = () => {};
@@ -107,8 +138,9 @@ export class BfmAids {
     this.lines = new LineBatch(sh, { capacity: 512 });
     this.overlayLines = new LineBatch(sh, { capacity: 64, depthTest: false, renderOrder: ORDER.overlay });
     this.glow = new SymbolLayer(sh, { capacity: 256, additive: true, renderOrder: ORDER.points + 1 });
-    this.disc = new Mesh(new CircleGeometry(1, 64), new MeshBasicMaterial({
-      color: p.hostile.clone(), transparent: true, opacity: 0.1, side: DoubleSide, depthWrite: false, toneMapped: false,
+    this.disc = new Mesh(new RingGeometry(1 - PLANE_BAND.width, 1, 96, 1), new ShaderMaterial({
+      uniforms: { uColor: { value: p.hostile.clone() } }, vertexShader: bandVert, fragmentShader: bandFrag,
+      transparent: true, side: DoubleSide, depthWrite: false, toneMapped: false,
     }));
     this.disc.renderOrder = ORDER.volume;
     this.disc.visible = false;
@@ -223,7 +255,7 @@ export class BfmAids {
       }
     }
 
-    // ---- bandit's plane of motion: a translucent disc on its 3D turn circle
+    // ---- bandit's plane of motion: a fading band and short spokes on his 3D turn circle
     this.disc.visible = false;
     if (L.planeOfMotion && bandit && bandit.alive) {
       const tc = turnCircle(bandit);
@@ -240,6 +272,13 @@ export class BfmAids {
           _a.copy(tc.centre).addScaledVector(tc.n, -tc.radius * Math.cos(th)).addScaledVector(tc.u, tc.radius * Math.sin(th));
           if (i > 0) lines.seg(p0x * k, p0y * k, p0z * k, _a.x * k, _a.y * k, _a.z * k, col.r, col.g, col.b, 0.5, col.r, col.g, col.b, 0.5, 1.2, 10, 0, 0.5);
           p0x = _a.x; p0y = _a.y; p0z = _a.z;
+        }
+        for (let i = 0; i < PLANE_BAND.spokes; i++) {
+          const th = (i + 0.5) / PLANE_BAND.spokes * Math.PI * 2;
+          _u.copy(tc.n).multiplyScalar(-Math.cos(th)).addScaledVector(tc.u, Math.sin(th));
+          _a.copy(tc.centre).addScaledVector(_u, tc.radius);
+          _b.copy(tc.centre).addScaledVector(_u, tc.radius * (1 - PLANE_BAND.spokeLength));
+          lines.seg(_a.x * k, _a.y * k, _a.z * k, _b.x * k, _b.y * k, _b.z * k, col.r, col.g, col.b, 0.5, col.r, col.g, col.b, 0.05, 1.2);
         }
       }
     }

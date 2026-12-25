@@ -183,6 +183,8 @@ export interface Aircraft {
   pitch: number;
   roll: number;
   g: number;
+  /** Afterburner lit this tick (thrust above military power): for the picture and the recording only. */
+  burner?: boolean;
   /** Scenario-level jammer flag for documented mode restrictions; no EW propagation model. */
   jamming: boolean;
   alive: boolean;
@@ -655,6 +657,8 @@ export interface RecordFrame {
     designated: EntityId[];
     /** Gun firing at this sample (absent in older recordings). */
     firing?: boolean;
+    /** Afterburner lit at this sample (absent in older recordings). */
+    burner?: boolean;
     /** Optional for older recordings and synthetic Missile Lab replays. */
     radarContacts?: RecordedRadarContacts;
   }[];

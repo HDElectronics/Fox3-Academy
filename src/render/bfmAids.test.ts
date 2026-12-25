@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { World } from '../sim/world';
 import { G0 } from '../sim/math';
-import { turnCircle } from './bfmAids';
+import { PLANE_BAND, turnCircle } from './bfmAids';
 
 describe('turnCircle', () => {
   it('is null in straight and level flight', () => {
@@ -24,5 +24,15 @@ describe('turnCircle', () => {
     expect(tc.radius).toBeLessThan(expected * 1.2);
     const normal = tc.u.clone().cross(tc.n);
     expect(Math.abs(normal.y)).toBeGreaterThan(0.8);
+  });
+});
+
+describe('plane of motion', () => {
+  it('leaves most of the circle clear, so it cannot tint the view', () => {
+    // Share of the circle's area that is painted at all (the band fades to nothing at its inner edge).
+    expect(1 - (1 - PLANE_BAND.width) ** 2).toBeLessThan(0.2);
+    expect(PLANE_BAND.spokeLength).toBeLessThanOrEqual(PLANE_BAND.width);
+    // On his circle in trail the band is a few hundred metres away at most: faded out.
+    expect(PLANE_BAND.nearKm).toBeGreaterThan(0.15);
   });
 });

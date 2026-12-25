@@ -25,7 +25,7 @@ export {
 } from './jets';
 export type { JetModel, JetConfig, JetPart, JetParts, JetPartDrive } from './jets';
 export {
-  FlightOpsScene, RunwayMesh, runwayMarkings, ApproachOverlay, glidePoint, CarrierMesh, deckOutline, landingLocal, landingPaint,
+  FlightOpsScene, RunwayMesh, runwayMarkings, StepSmoother, ApproachOverlay, glidePoint, CarrierMesh, deckOutline, landingLocal, landingPaint,
   lensCell, shipLocal, shipToLanding, wakeStrip, LSO_EYE, CARRIER_CORRIDOR_M, DECK_EYE, WING_EYE, RECEIVER_EYE,
   LaunchDeck, TankerMesh, TANKER_LAYOUT, bandStripes, hoseMarkAt, hosePoints, rollPoint, tankerLocal,
 } from './flightOps';

@@ -457,6 +457,7 @@ export class World {
         radar: { azCenter: r.azCenter, azHalf: r.azHalf, elCenter: r.elCenter, bars: r.bars, beamAz: r.beamAz, beamEl: r.beamEl },
         designated: r.designated.slice(),
         firing: a.gun.firing,
+        burner: a.burner,
         radarContacts: {
           bricks: r.bricks.map(b => ({ targetId: b.targetId, t: b.t, pos: [b.pos.x, b.pos.y, b.pos.z] })),
           tracks: r.tracks.map(tr => ({

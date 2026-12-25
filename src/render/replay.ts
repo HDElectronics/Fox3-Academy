@@ -55,6 +55,7 @@ interface AcTrack {
   p: Float32Array;
   h: Float32Array; pi: Float32Array; ro: Float32Array;
   alive: Uint8Array;
+  burner: Uint8Array;
   mode: RadarModeId[];
   stt: (EntityId | null)[];
   diedAt: number | null;
@@ -170,14 +171,14 @@ export class ReplayView extends TacticalScene {
     this.frames = frames;
     this.t0 = frames.length ? frames[0].t : 0;
     this.t1 = frames.length ? frames[frames.length - 1].t : 0;
-    const acA = new Map<EntityId, { t: number[]; p: number[]; h: number[]; pi: number[]; ro: number[]; alive: number[]; mode: RadarModeId[]; stt: (EntityId | null)[] }>();
+    const acA = new Map<EntityId, { t: number[]; p: number[]; h: number[]; pi: number[]; ro: number[]; alive: number[]; burner: number[]; mode: RadarModeId[]; stt: (EntityId | null)[] }>();
     const mA = new Map<EntityId, { t: number[]; p: number[]; g: MissileGuidance[]; alive: number[] }>();
     for (const f of frames) {
       for (const a of f.aircraft) {
         let r = acA.get(a.id);
-        if (!r) { r = { t: [], p: [], h: [], pi: [], ro: [], alive: [], mode: [], stt: [] }; acA.set(a.id, r); }
+        if (!r) { r = { t: [], p: [], h: [], pi: [], ro: [], alive: [], burner: [], mode: [], stt: [] }; acA.set(a.id, r); }
         r.t.push(f.t); r.p.push(a.pos[0], a.pos[1], a.pos[2]); r.h.push(a.heading); r.pi.push(a.pitch); r.ro.push(a.roll);
-        r.alive.push(a.alive ? 1 : 0); r.mode.push(a.radarMode); r.stt.push(a.sttTarget);
+        r.alive.push(a.alive ? 1 : 0); r.burner.push(a.burner ? 1 : 0); r.mode.push(a.radarMode); r.stt.push(a.sttTarget);
       }
       for (const m of f.missiles) {
         let r = mA.get(m.id);
@@ -207,7 +208,7 @@ export class ReplayView extends TacticalScene {
       };
       this.acs.push({
         id, info, t: Float64Array.from(r.t), p: Float32Array.from(r.p), h: Float32Array.from(r.h), pi: Float32Array.from(r.pi),
-        ro: Float32Array.from(r.ro), alive: Uint8Array.from(r.alive), mode: r.mode, stt: r.stt, diedAt, like, present: false, filled: false,
+        ro: Float32Array.from(r.ro), alive: Uint8Array.from(r.alive), burner: Uint8Array.from(r.burner), mode: r.mode, stt: r.stt, diedAt, like, present: false, filled: false,
       });
     }
     this.msls = [];
@@ -239,7 +240,13 @@ export class ReplayView extends TacticalScene {
     // Explosions: kills (big, at the aircraft) and missile hits (small, at the missile's last position).
     this.acById.clear();
     for (const a of this.acs) this.acById.set(a.id, a);
-    for (const a of this.acs) if (a.diedAt !== null) { this.posAt(a.t, a.p, a.diedAt, this.tmp); this.addExplosion(this.tmp, a.diedAt, true); }
+    for (const a of this.acs) if (a.diedAt !== null) {
+      // Velocity at the hit from the two samples before it.
+      const k = Math.max(0, Math.min(a.t.length - 2, sampleIndex(a.t, a.diedAt) - 1)), dt = a.t.length > 1 ? Math.max(1e-6, a.t[k + 1] - a.t[k]) : Infinity;
+      const v = (i: number) => (Number.isFinite(dt) ? (a.p[(k + 1) * 3 + i] - a.p[k * 3 + i]) / dt : 0);
+      this.posAt(a.t, a.p, a.diedAt, this.tmp);
+      this.addExplosion(this.tmp, a.diedAt, true, { x: v(0), y: v(1), z: v(2) });
+    }
     for (const m of this.msls) {
       const hit = m.info.result?.kind === 'hit' || events.some(e => e.type === 'hit' && e.missileId === m.id);
       if (hit && m.deathT !== null) { this.posAt(m.t, m.p, m.deathT, this.tmp); this.addExplosion(this.tmp, m.deathT, false); }
@@ -289,6 +296,7 @@ export class ReplayView extends TacticalScene {
       } else L.vel.set(0, 0, 0);
       L.alive = a.diedAt === null || x < a.diedAt;
       L.diedAt = L.alive ? null : a.diedAt;
+      L.burner = a.burner[k] === 1;
       this.listAc.push(L);
     }
     for (const m of this.msls) {

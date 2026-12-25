@@ -46,7 +46,7 @@ import {
 } from './aarLesson';
 import { AarGaugeDisplay, PositionDisplay } from './aarDisplays';
 import { SHIPS } from '../../data/ships';
-import { FlightOpsScene, ForwardView, Stage, isWebGLAvailable, type FlightOpsCamera } from '../../render';
+import { FlightOpsScene, ForwardView, Stage, StepSmoother, isWebGLAvailable, type FlightOpsCamera } from '../../render';
 import { Quaternion, Vector3 } from 'three';
 import {
   h, cleanup, labLayout, consolePanel, screenBezel, segmented, button, coachBox, checklist, readouts, callout, placard, lamp,
@@ -170,6 +170,8 @@ const factory: PageFactory = (): Page => {
     let tev: TakeoffEvaluator | null = null;
     let toDone = new Set<TakeoffItem>();
     let started = false, paused = false, finished = false, configured = false;
+    /** The 3D view is drawn between the sim's last two steps (smooth on 120 and 144 Hz screens). */
+    const between = new StepSmoother();
     let acc = 0, steps = 0, onSpeedRun = 0, uiClock = 0, gatesSeen = -1;
     /** Time acceleration (trainer): drops back to 1× whenever timeHold() says precise flying starts. */
     let timeScale: TimeScale = 1, timeNote = '', timeNoteAt = -1e9;
@@ -715,7 +717,7 @@ const factory: PageFactory = (): Page => {
       input.afterburner = false; input.brakes = false;
       toBlock.hidden = start !== 'takeoff';
       idxBezel.el.hidden = start === 'takeoff' || atLaunch() || atAar();   // the checklist strip takes the indexer's place on the runway
-      track = []; flown = []; score = null; finished = false; configured = false; onSpeedRun = 0; acc = 0; steps = 0; gatesSeen = -1;
+      track = []; flown = []; score = null; finished = false; configured = false; onSpeedRun = 0; acc = 0; between.clear(); steps = 0; gatesSeen = -1;
       scripted = false;
       navMs = { steering: false, intercept: false, onGlideRunS: 0 };
       lastCall = s.nav?.call ?? null; callAt = -1e9; navKey = '';
@@ -885,14 +887,15 @@ const factory: PageFactory = (): Page => {
       if (dt > 0 && started && !paused) {
         acc = Math.min(acc + dt * timeScale, 0.25 * timeScale);
         while (acc >= FLIGHT_OPS_DT) {
-          acc -= FLIGHT_OPS_DT; tick();
+          acc -= FLIGHT_OPS_DT; between.remember(s); tick();
           const why = timeScale > 1 ? timeHold(s, hudHeightM(s)) : null;
           if (why) { timeScale = 1; timeSeg.set(1); acc = Math.min(acc, FLIGHT_OPS_DT); timeNote = `Time back to 1×: ${timeHoldText(why, units())}`; timeNoteAt = s.t; }
         }
       }
-      sc?.update(s);
+      const drawn = between.at(s, acc / FLIGHT_OPS_DT);
+      sc?.update(drawn);
       if (hudCam && sc) {
-        sc.cockpitPose(s, hudPos, hudQ);
+        sc.cockpitPose(drawn, hudPos, hudQ);
         hudCam.fitTo(hudCanvas);   // the picture fills the glass: same shape, or it is stretched
         hudCam.render(hudPos, hudQ, HUD_VFOV_DEG, 0.5, hudBoresight(s));
       }

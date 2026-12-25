@@ -15,6 +15,8 @@ export interface DeclutterLabel {
   bounds(): LabelBounds;
   place(x: number, y: number): void;
   setLayoutVisible(visible: boolean): void;
+  /** Line from the labelled thing (CSS px from the anchor) to the label's edge, or null for none. */
+  lead?(from: { x: number; y: number } | null, to?: { x: number; y: number }): void;
 }
 
 /** Measure the painted child, including CSS centering, independently of the CSS2D anchor transform. */
@@ -85,17 +87,37 @@ export interface LabelCandidate extends LabelBounds {
   maxMove?: number;
   /** Last frame's placement offset; spots near it are preferred so labels do not flicker between sides. */
   prev?: { x: number; y: number };
+  /** Where the labelled thing is on screen. With it, "near" means near that point on any side, not near the preferred spot. */
+  anchor?: { x: number; y: number };
 }
 export interface LabelPlacement { x: number; y: number; visible: boolean }
 
 /** A spot within this many px of last frame's wins unless another is this much closer to home (hysteresis). */
-const STICKY_PX = 8;
+const STICKY_PX = 18;
+/** Room kept around a jet or missile when a label looks for a new spot; a label already there may stay until it touches. */
+const CLEAR_PX = 6;
+/** A spot this close to last frame's is the same spot (sub-pixel motion of the neighbours it leans on). */
+const HOLD_PX = 1.5;
+/** With an anchor, how much each px away from the preferred spot costs on top of the distance to the anchor. */
+const SIDE_COST = 0.15;
+/** Cost (px) of a spot nearer to another jet than to the tag's own. */
+const WRONG_JET_COST = 30;
+/** Covering a jet costs more than any move: it happens only when no spot in reach is free of labels and jets. */
+const COVER_COST = 1000;
 
-/** Place near the preferred anchor, inside the viewport, without overlapping earlier priority labels.
+/** Nearest point of a box to a point. */
+export function nearestOnBox(b: LabelBounds, x: number, y: number): { x: number; y: number } {
+  return { x: Math.max(b.left, Math.min(x, b.left + b.width)), y: Math.max(b.top, Math.min(y, b.top + b.height)) };
+}
+const gapTo = (left: number, top: number, w: number, h: number, a: { x: number; y: number }) =>
+  Math.hypot(Math.max(left - a.x, 0, a.x - left - w), Math.max(top - a.y, 0, a.y - top - h));
+
+/** Place near the preferred anchor, inside the viewport, without overlapping earlier priority labels, and clear of
+ * the boxes in `keepClear` (the jets and missiles themselves) whenever any spot in reach is.
  * When local space is exhausted, hide lower-priority text rather than obscuring another label.
- * Pure and O(n²) in visible labels; cheap enough to run every frame.
+ * Pure and cheap enough to run every frame.
  */
-export function layoutLabels(labels: readonly LabelCandidate[], width: number, height: number): LabelPlacement[] {
+export function layoutLabels(labels: readonly LabelCandidate[], width: number, height: number, keepClear: readonly LabelBounds[] = []): LabelPlacement[] {
   const margin = 6, gap = 4, layoutMove = width < 600 ? 100 : 160;
   const placed: LabelBounds[] = [];
   const result = labels.map(() => ({ x: 0, y: 0, visible: false }));
@@ -104,6 +126,8 @@ export function layoutLabels(labels: readonly LabelCandidate[], width: number, h
   for (const { label: l, index } of order) {
     if (l.width > width - 2 * margin || l.height > height - 2 * margin) continue;
     const maxMove = Math.min(layoutMove, l.maxMove ?? layoutMove);
+    const near = keepClear.filter(o => o.left < l.left + 2 * l.width + maxMove && o.left + o.width > l.left - l.width - maxMove
+      && o.top < l.top + l.height + maxMove && o.top + o.height > l.top - maxMove);
     const xs = [clamp(l.left, margin, width - margin - l.width)];
     const ys = [clamp(l.top, margin, height - margin - l.height)];
     const prevLeft = l.prev ? l.left + l.prev.x : NaN, prevTop = l.prev ? l.top + l.prev.y : NaN;
@@ -112,13 +136,28 @@ export function layoutLabels(labels: readonly LabelCandidate[], width: number, h
       xs.push(p.left - gap - l.width, p.left + p.width + gap);
       ys.push(p.top - gap - l.height, p.top + p.height + gap);
     }
+    for (const o of near) {
+      xs.push(o.left - CLEAR_PX - l.width, o.left + o.width + CLEAR_PX);
+      ys.push(o.top - CLEAR_PX - l.height, o.top + o.height + CLEAR_PX);
+    }
+    const home = l.anchor ? gapTo(l.left, l.top, l.width, l.height, l.anchor) : 0;
     let best: LabelBounds | null = null, distance = Infinity;
     for (const left of xs) for (const top of ys) {
       if (left < margin || top < margin || left + l.width > width - margin || top + l.height > height - margin) continue;
-      const move = Math.hypot(left - l.left, top - l.top);
-      const d = Math.hypot(left - prevLeft, top - prevTop) <= STICKY_PX ? move - STICKY_PX : move;
+      const moved = Math.hypot(left - l.left, top - l.top);
+      const move = l.anchor ? Math.max(0, gapTo(left, top, l.width, l.height, l.anchor) - home) + moved * SIDE_COST : moved;
+      const shift = Math.hypot(left - prevLeft, top - prevTop);
+      let d = shift <= STICKY_PX ? move - STICKY_PX : move;
       if (move > maxMove || d >= distance) continue;
       if (placed.some(p => left < p.left + p.width + gap && left + l.width + gap > p.left && top < p.top + p.height + gap && top + l.height + gap > p.top)) continue;
+      const room = shift <= HOLD_PX ? 0 : CLEAR_PX - 1;
+      for (const o of near) if (left < o.left + o.width + room && left + l.width + room > o.left && top < o.top + o.height + room && top + l.height + room > o.top) d += COVER_COST;
+      // A tag closer to another jet than to its own reads as that jet's tag.
+      if (l.anchor && d < distance) {
+        const own = gapTo(left, top, l.width, l.height, l.anchor);
+        for (const o of near) if (gapTo(left, top, l.width, l.height, { x: o.left + o.width / 2, y: o.top + o.height / 2 }) + 3 < own) { d += WRONG_JET_COST; break; }
+      }
+      if (d >= distance) continue;
       best = { left, top, width: l.width, height: l.height }; distance = d;
     }
     if (best) {
@@ -140,6 +179,8 @@ export class Tag implements DeclutterLabel {
   private subEl: HTMLSpanElement;
   private body: HTMLDivElement;
   private layout: LabelLayout;
+  private leadEl: HTMLElement;
+  private leadKey = '';
   private state = { title: '', type: '', flag: '', sub: '', side: '', dead: false, selected: false, opacity: 1, visible: true };
   /** Approximate size in CSS px (from text length), for decluttering. */
   width = 60;
@@ -159,7 +200,10 @@ export class Tag implements DeclutterLabel {
     this.subEl = document.createElement('span');
     this.subEl.className = 'r3-sub';
     body.append(this.titleEl, this.typeEl, this.flagEl, this.subEl);
-    el.appendChild(body);
+    this.leadEl = document.createElement('i');
+    this.leadEl.className = 'r3-lead';
+    this.leadEl.hidden = true;
+    el.append(this.leadEl, body);
     this.el = el;
     this.body = body;
     this.layout = new LabelLayout(el, body);
@@ -183,7 +227,15 @@ export class Tag implements DeclutterLabel {
 
   /** Offset in CSS pixels; preserves the stylesheet's anchor alignment. */
   place(x: number, y: number): void { this.layout.place(x, y); }
-  setLayoutVisible(visible: boolean): void { this.layout.show(visible); }
+  setLayoutVisible(visible: boolean): void { this.layout.show(visible); if (!visible) this.lead(null); }
+  lead(from: { x: number; y: number } | null, to?: { x: number; y: number }): void {
+    const len = from && to ? Math.hypot(to.x - from.x, to.y - from.y) : 0;
+    const key = from && to && len >= 1 ? `translate(${from.x.toFixed(1)}px, ${from.y.toFixed(1)}px) rotate(${Math.atan2(to.y - from.y, to.x - from.x).toFixed(3)}rad) scaleX(${len.toFixed(1)})` : '';
+    if (key === this.leadKey) return;
+    this.leadKey = key;
+    this.leadEl.hidden = !key;
+    if (key) this.leadEl.style.transform = key;
+  }
   bounds(): LabelBounds {
     if (this.el.dataset.kind === 'track') return this.layout.bounds({ left: 12, top: 8 - this.height, width: this.width, height: this.height });
     const missile = this.el.dataset.kind === 'missile';

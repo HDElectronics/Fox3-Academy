@@ -9,11 +9,13 @@
  */
 import {
   BackSide, BufferGeometry, Color, DirectionalLight, DoubleSide, Float32BufferAttribute, HemisphereLight, Mesh,
-  MeshStandardMaterial, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Vector3, type WebGLRenderTarget,
+  MeshStandardMaterial, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Vector3, type WebGLRenderer, type WebGLRenderTarget,
 } from 'three';
 import type { Stage } from './stage';
-import { FRAG_END, FRAG_PRELUDE, ORDER, VERT_END, VERT_PRELUDE } from './shared';
-import { createAtmosphereUniforms, patchSurface, W_ATMOS, W_CLOUD, W_NOISE, type AtmosphereUniforms } from './atmosphere';
+import { ORDER } from './shared';
+import { takesShadows } from './castShadow';
+import { createAtmosphereUniforms, patchSurface, W_ATMOS, W_NOISE, type AtmosphereUniforms } from './atmosphere';
+import { bakeCloudMap, CLOUD_STEPS, CLOUD_THICK_KM, cloudFrag, CloudGovernor, cloudVert, startCloudLevel, type CloudLevel } from './clouds';
 
 export interface EnvironmentOptions {
   /** 'sea' (default: open water with a coastline) or 'land' (fields, woods and lakes). */
@@ -35,12 +37,27 @@ export interface EnvironmentOptions {
 }
 
 export interface CloudOptions {
-  /** Cloud-deck altitude in metres. Default 2200. */
+  /** Altitude of the cloud base in metres; the tops reach about 900 m higher (CLOUD_THICK_KM). Default 2200. */
   altitudeM?: number;
   /** 0..1, default 0.3. */
   coverage?: number;
   /** How much the deck's shadow darkens the ground, 0..1. Default 0.42. */
   shadow?: number;
+}
+
+/** Cloud detail the last page settled on, so the next page does not start slow again (per page load, not stored). */
+let settledClouds: CloudLevel | null = null;
+
+/** Both faces of the cloud slab: the disc at height 0 and again at `height`. */
+export function slabFaces(radius: number, inner: number, rings: number, segments: number, height: number): BufferGeometry {
+  const g = polarDisc(radius, inner, rings, segments);
+  const p = Array.from(g.getAttribute('position').array), n = p.length / 3, idx = Array.from(g.index!.array);
+  g.dispose();
+  const out = new BufferGeometry();
+  out.setAttribute('position', new Float32BufferAttribute([...p, ...p.map((v, i) => (i % 3 === 1 ? height : v))], 3));
+  out.setIndex([...idx, ...idx.map(i => i + n)]);
+  out.computeBoundingSphere();
+  return out;
 }
 
 /** Disc in the xz plane, rings growing geometrically from `inner` to `radius` (km): dense near the eye, cheap far out. */
@@ -110,50 +127,8 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-const surfaceVert = /* glsl */ `
-${VERT_PRELUDE}
-varying vec3 vWorld;
-void main() {
-  vec4 w = modelMatrix * vec4(position, 1.0);
-  vWorld = w.xyz;
-  gl_Position = projectionMatrix * viewMatrix * w;
-  ${VERT_END}
-}`;
-
-const cloudFrag = /* glsl */ `
-${FRAG_PRELUDE}
-${W_NOISE}
-${W_ATMOS}
-${W_CLOUD}
-uniform vec3 uCloudLit;
-uniform vec3 uCloudDark;
-varying vec3 vWorld;
-void main() {
-  vec2 p = vWorld.xz;
-  float dist = length(cameraPosition - vWorld);
-  float fade = smoothstep(0.4, 2.0, dist) * (1.0 - smoothstep(200.0, 290.0, dist));
-  vec2 q = wCloudQ(p);
-  float cb = wCloudBase(q);
-  // Clear sky: the puff detail adds at most 0.2, so skip it early.
-  if (fade <= 0.0 || cb + 0.2 < wCloudThr()) discard;
-  float n = cb + wFbm3(q * 0.55 + 7.0) * 0.2;
-  // Crisper cauliflower edges on the near clouds.
-  float cNear = 1.0 - smoothstep(20.0, 45.0, dist);
-  if (cNear > 0.0) n += ((wNoise(q * 2.4 + 3.0) - 0.5) * 0.06 + (wNoise(q * 6.5 + 1.0) - 0.5) * 0.035) * cNear;
-  float th = wCloudThr();
-  float a = smoothstep(th, th + mix(0.06, 0.035, cNear), n) * fade;
-  if (a < 0.02) discard;
-  // Sun side of each puff brighter, lee side in the blue-grey shade; thick cores read white from above.
-  float ns = wCloudField(p + normalize(uSunDir.xz + 1e-4) * 0.7);
-  float lit = clamp(0.58 + (n - ns) * 8.0, 0.0, 1.0);
-  float thick = smoothstep(th, th + 0.2, n);
-  vec3 top = mix(uCloudDark, uCloudLit, clamp(lit * 0.75 + thick * 0.4, 0.0, 1.0));
-  vec3 base = mix(uCloudDark, uCloudLit * 0.7, (1.0 - thick) * 0.6 + lit * 0.15);
-  vec3 col = cameraPosition.y > vWorld.y ? top : base;
-  col = atmoApply(col, cameraPosition, vWorld);
-  gl_FragColor = vec4(col, a * 0.94);
-  ${FRAG_END}
-}`;
+/** What the Environment needs from its view: a Stage, or a page's own renderer and scene (the ATFLIR and JDAM range). */
+export type EnvironmentHost = Pick<Stage, 'palette' | 'shared' | 'scene' | 'camera' | 'renderer' | 'canvas' | 'onFrame' | 'isOffscreen'>;
 
 export class Environment {
   readonly sunDirection = new Vector3();
@@ -169,11 +144,13 @@ export class Environment {
   private readonly captureSky: Mesh<SphereGeometry, ShaderMaterial>;
   private pmrem: PMREMGenerator | null = null;
   private envMap: WebGLRenderTarget | null = null;
+  private cloudMap: WebGLRenderTarget | null = null;
+  private readonly governor: CloudGovernor;
   private surface: 'sea' | 'land';
   private off: () => void;
-  private stage: Stage;
+  private stage: EnvironmentHost;
 
-  constructor(stage: Stage, opts: EnvironmentOptions = {}) {
+  constructor(stage: EnvironmentHost, opts: EnvironmentOptions = {}) {
     this.stage = stage;
     const p = stage.palette;
     const az = ((opts.sunAzimuthDeg ?? 140) * Math.PI) / 180;
@@ -200,7 +177,7 @@ export class Environment {
       uGridKm: { value: opts.gridKm ?? 10 },
       uGridAlpha: { value: opts.grid === false ? 0 : GRID_ALPHA },
     };
-    const groundMat = new MeshStandardMaterial({ roughness: 0.96, metalness: 0 });
+    const groundMat = takesShadows(new MeshStandardMaterial({ roughness: 0.96, metalness: 0 }));
     patchSurface(groundMat, { kind: 'ground', atmosphere: atmo, grid: this.grid });
     this.ground = new Mesh(polarDisc(2000, 0.05, 26, 48), groundMat);
     this.ground.renderOrder = ORDER.ground;
@@ -208,15 +185,18 @@ export class Environment {
     stage.scene.add(this.ground);
 
     // Cumulus deck.
+    this.governor = new CloudGovernor(settledClouds ?? startCloudLevel(rendererName(stage.renderer)));
     this.clouds = new Mesh(
-      polarDisc(300, 0.05, 20, 48),
+      slabFaces(300, 0.05, 20, 48, CLOUD_THICK_KM),
       new ShaderMaterial({
         uniforms: {
           ...atmo,
           uCloudLit: { value: p.cloudLit.clone().multiply(p.sunlight).multiplyScalar(1.08) },
           uCloudDark: { value: p.cloudShade.clone() },
+          uCloudThick: { value: CLOUD_THICK_KM },
         },
-        vertexShader: surfaceVert, fragmentShader: cloudFrag,
+        defines: { CLOUD_STEPS: CLOUD_STEPS[this.governor.level] },
+        vertexShader: cloudVert, fragmentShader: cloudFrag,
         transparent: true, depthWrite: false, side: DoubleSide,
       }),
     );
@@ -232,6 +212,7 @@ export class Environment {
     this.sun.position.copy(this.sunDirection);
     stage.scene.add(this.hemi, this.sun, this.sun.target);
 
+    this.bakeClouds();
     this.capture = new Scene();
     this.captureSky = new Mesh(new SphereGeometry(50, 32, 16), skyMaterial(true));
     this.capture.add(this.captureSky);
@@ -239,15 +220,36 @@ export class Environment {
     // A restored WebGL context comes back with an empty environment map: capture it again.
     stage.canvas.addEventListener('webglcontextrestored', this.onRestored);
 
-    this.off = stage.onFrame(() => this.update(), { priority: 400, always: true });
+    this.off = stage.onFrame(dt => { this.watchClouds(dt); this.update(); }, { priority: 400, always: true });
   }
 
   private readonly onRestored = () => {
     // The old generator and map died with the lost context; disposing them would touch dead GL objects.
     this.pmrem = null;
     this.envMap = null;
+    this.cloudMap = null;
+    this.bakeClouds();
     this.updateEnvMap();
   };
+
+  private bakeClouds(): void {
+    try {
+      this.cloudMap = bakeCloudMap(this.stage.renderer, this.stage.camera);
+      this.atmosphere.uCloudMap.value = this.cloudMap.texture;
+    } catch (e) {
+      console.warn('render: cloud pattern unavailable', e);
+    }
+  }
+
+  /** Clouds get simpler on a machine that cannot keep up (clouds.ts). */
+  private watchClouds(dt: number): void {
+    if (!this.clouds.visible || this.stage.isOffscreen) return;
+    const level = this.governor.frame(dt), steps = CLOUD_STEPS[level], m = this.clouds.material;
+    if (m.defines!.CLOUD_STEPS === steps) return;
+    settledClouds = level;
+    m.defines!.CLOUD_STEPS = steps;
+    m.needsUpdate = true;
+  }
 
   /** Re-capture the sky (and the ground colour below it) into the scene's environment map. */
   private updateEnvMap(): void {
@@ -304,9 +306,16 @@ export class Environment {
     if (this.stage.scene.environment === this.envMap?.texture) this.stage.scene.environment = null;
     this.envMap?.dispose(); this.envMap = null;
     this.pmrem?.dispose(); this.pmrem = null;
+    this.cloudMap?.dispose(); this.cloudMap = null;
     this.hemi.removeFromParent(); this.sun.removeFromParent(); this.sun.target.removeFromParent();
     this.sun.dispose(); this.hemi.dispose();
   }
+}
+
+/** Name of the graphics card, or '' when the browser hides it. */
+function rendererName(r: WebGLRenderer): string {
+  const gl = r.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
+  return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
 }
 
 const GRID_ALPHA = 0.16;
