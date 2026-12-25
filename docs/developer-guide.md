@@ -120,8 +120,9 @@ Conventions: x east, y up, z south (north is −z); metres, seconds, radians; `w
 draws a World the way Tacview does: jets scaled up to stay visible at 100 km, labels, altitude drop lines,
 missile trails, datalink and illumination lines, seeker cones, chaff, explosions, and optional observer layers
 (what one jet's radar believes vs the truth, its scan volume). `CameraRig` offers orbit, chase with a padlock,
-top-down and cockpit views. `ReplayView` renders recorded frames for the Sortie debrief. Jets are procedural
-low-poly models built in code; there are no external assets.
+top-down and cockpit views. `ReplayView` renders recorded frames for the Sortie debrief. Jets are files
+built with this repository's Blender scripts ([asset library](assets/README.md)); a low-poly stand-in built in code
+shows until the file has loaded.
 
 ## UI kit and displays (`src/ui`)
 
