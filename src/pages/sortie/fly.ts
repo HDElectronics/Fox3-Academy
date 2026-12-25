@@ -301,7 +301,7 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
   ];
   for (const action of mobileButtons) bag.add(() => action.destroy());
   const lab = labLayout({
-    id: 'sortie-fly', class: 'sortie-lab', mobileTabs: true,
+    id: 'sortie-fly', class: 'sortie-lab sortie-lab--fly', mobileTabs: true,
     mobileActions: mobileButtons.map(action => action.el),
     header: {
       title: 'Sortie',
@@ -309,7 +309,8 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
       actions: h('div', { class: 'sortie-head-actions' }, timeSeg.el, pauseT.el, endBtn.el, briefBtn.el),
     },
     viewport: viewEl,
-    strip: [radarBezel.el, rwrBezel.el, stripOwn, stripMsl],
+    instruments: [radarBezel.el, rwrBezel.el],
+    strip: [stripOwn, stripMsl],
     console: [
       consolePanel({ title: 'Coach', actions: hintsT.el, children: [coach.el, disclosure({ title: 'Events', content: log.el })] }).el,
       consolePanel({

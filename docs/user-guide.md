@@ -39,6 +39,10 @@ and you can share or bookmark it. After a lesson the debrief offers **Next** wit
 Where a page has free practice (Radar, Defense, Merge & guns), it is the quieter link after the numbers: it
 opens the Practice version of the page, and the numbered lessons beside it take you back.
 
+In TWS, Radar, Defense and the Sortie the radar (or the RWR) stands beside the 3D view. Any cockpit screen in a lesson
+can be shown large with the corner button at the top right of its frame; Escape puts it back, and the radar and weapon
+keys keep working meanwhile.
+
 The 3D world remains the main lab surface. On narrow screens (tablets, small windows), **World**, **Displays** and **Controls** tabs show
 one workspace at a time; switching tabs keeps the current simulation. The bottom action bar keeps the
 main controls available. Expand settings, event logs and accuracy notes when needed.

@@ -11,12 +11,12 @@
   background: var(--screen); color: var(--sym); font-family: var(--font-mono); font-size: var(--fs-s);
 }
 
-/* ---- strip ---- */
+/* ---- main display (RWR, readouts) and strip (the gate) ---- */
 .ui-lab__strip > .ui-bezel.dfn-gauge { flex: 1.25 1 340px; min-width: 300px; }
 .ui-lab__strip > .ui-bezel.dfn-gauge > .ui-bezel__glass { min-width: 0; }
 .dfn-gauge .ui-bezel__status, .dfn-rwr .ui-bezel__status { font-size: 0.66rem; }
 .dfn-rwr .ui-switch { --ui-cap-h: 20px; font-size: 0.66rem; }
-.ui-lab__strip > .dfn-readouts { flex: 1 1 250px; min-width: 230px; max-width: 360px; gap: 6px; }
+.ui-lab__strip > .dfn-readouts { flex: 1 1 250px; min-width: 230px; gap: 6px; }
 .dfn-readouts > div { display: flex; flex-direction: column; gap: 4px; }
 .dfn-readouts .ui-readout { padding: 3px 0; }
 .dfn-readouts .ui-readout__value { font-size: var(--fs-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }

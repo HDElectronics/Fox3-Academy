@@ -6,6 +6,7 @@
 import { h, append, setText, setAttr, cx, srOnly, type Child } from './dom';
 import { kbd, restorableFocus } from './keys';
 import { button } from './controls';
+import { enlargeButton } from './enlarge';
 
 export type Tone = 'caution' | 'warning' | 'ok' | 'hi' | 'dim';
 
@@ -80,6 +81,8 @@ export interface ScreenBezelOptions {
   status?: Child;
   /** Row under the glass (e.g. soft keys / small controls). */
   footer?: Child;
+  /** The Enlarge button (screens with an `aspect`, inside a lab). Default true. */
+  enlarge?: boolean;
   class?: string;
 }
 export interface ScreenBezelHandle {
@@ -103,12 +106,14 @@ export function screenBezel(o: ScreenBezelOptions): ScreenBezelHandle {
   };
   const glass = h('div', { class: 'ui-bezel__glass' }, o.content ?? null, Object.values(corners));
   if (o.aspect) { glass.style.setProperty('--bezel-aspect', o.aspect); glass.classList.add('has-aspect'); }
+  const head = h('figcaption', { class: 'ui-bezel__head' }, label, status);
   const el = h('figure', {
     class: cx('ui-bezel', o.class), id: o.id, 'aria-labelledby': o.id ? o.id + '-label' : undefined,
   },
-  h('figcaption', { class: 'ui-bezel__head' }, label, status),
+  head,
   glass,
   o.footer ? h('div', { class: 'ui-bezel__foot' }, o.footer) : null);
+  if (o.aspect && o.enlarge !== false) head.append(enlargeButton(el, () => label.textContent ?? 'screen'));
   const setCorner = (c: Corner, content: Child) => {
     const node = corners[c];
     if (typeof content === 'string' || typeof content === 'number') setText(node, String(content));

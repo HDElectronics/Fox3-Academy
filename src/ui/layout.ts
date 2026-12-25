@@ -38,6 +38,11 @@ export interface LabLayoutOptions {
   console: Child;
   /** Bottom strip: screen bezels (radar, RWR) and small readout panels. */
   strip?: Child;
+  /**
+   * The display the lesson is read from, large, in a column beside the 3D view (and one or two small things under it).
+   * Needs a strip: on narrow windows the column's content comes first in it.
+   */
+  instruments?: Child;
   /** Compact page header over the viewport (title in the display face). */
   header?: PageHeaderOptions;
   id?: string;
@@ -78,7 +83,8 @@ export function labTabTarget(key: string, index: number, length: number): number
 
 /**
  * One-screen tool layout. Desktop (> 900 px): header + 3D viewport + display strip on the left, the
- * side console full height on the right; the page itself does not scroll. ≤ 900 px: one column.
+ * side console full height on the right; the page itself does not scroll. With `instruments`, a third column at the
+ * left holds the main display at a readable size. ≤ 900 px: one column.
  */
 export function labLayout(o: LabLayoutOptions): LabLayoutHandle {
   o.viewport.classList.add('ui-fill');
@@ -86,6 +92,7 @@ export function labLayout(o: LabLayoutOptions): LabLayoutHandle {
   const view = h('div', { class: 'ui-lab__view' }, o.viewport);
   const consoleEl = h('aside', { class: 'ui-lab__console', 'aria-label': 'Controls' }, o.console);
   const strip = h('section', { class: 'ui-lab__strip', 'aria-label': 'Displays' }, o.strip ?? null);
+  const main = o.instruments ? h('section', { class: 'ui-lab__main', 'aria-label': 'Main display' }, o.instruments) : null;
   const hasStrip = o.strip !== undefined && o.strip !== null && o.strip !== false;
   const head = o.header ? pageHeader({ ...o.header, compact: true, class: cx('ui-lab__head', o.header.class) }) : null;
   const uid = o.id ?? `ui-lab-${++labId}`;
@@ -109,9 +116,9 @@ export function labLayout(o: LabLayoutOptions): LabLayoutHandle {
     : null;
   tabs?.style.setProperty('--lab-mobile-tab-count', String(available.length));
   const el = h('div', {
-    class: cx('ui-lab', head && 'has-head', hasStrip && 'has-strip', o.mobileTabs && 'has-mobile-tabs', actions && 'has-mobile-actions', o.class), id: o.id,
+    class: cx('ui-lab', head && 'has-head', hasStrip && 'has-strip', main && 'has-main', o.mobileTabs && 'has-mobile-tabs', actions && 'has-mobile-actions', o.class), id: o.id,
     dataset: { mobile: o.mobileOrder ?? 'strip-first' },
-  }, head, tabs, view, hasStrip ? strip : null, consoleEl, actions);
+  }, head, tabs, main, view, hasStrip ? strip : null, consoleEl, actions);
 
   let selected: LabPanel = 'world';
   let mobile = false;
@@ -167,6 +174,14 @@ export function labLayout(o: LabLayoutOptions): LabLayoutHandle {
     else refreshVisiblePanel();
   };
 
+  if (main) {
+    const instruments = [...main.childNodes];
+    const narrow = matchMedia('(max-width: 900px)');
+    const place = () => { main.hidden = narrow.matches; if (narrow.matches) strip.prepend(...instruments); else main.append(...instruments); };
+    narrow.addEventListener('change', place);
+    cleanups.push(() => narrow.removeEventListener('change', place));
+    place();
+  }
   if (o.mobileTabs && tabs) {
     for (const panel of available) {
       const button = tabButtons.get(panel)!;
