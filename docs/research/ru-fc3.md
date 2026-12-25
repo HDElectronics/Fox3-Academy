@@ -109,16 +109,17 @@ Where this file says "manual", it means the Eagle Dynamics (ED) FC3-era manuals:
 
 ### ИЛС (HUD), BVR radar page. The default HUD colour is green; target the stylised version at that.
 
+- **Top** (same figures): indicated airspeed at the left (`790И`), a heading scale in tens of degrees with an index triangle in the middle, altitude at the right.
 - **Left edge**: a vertical **range scale**. The selected scale value is printed at the top; change it with = and −.
   - Beneath the scale value is the **PRF/aspect label**: `ППС`, `ЗПС` or `АВТ`.
-  - Further down the left side is the sensor-active label: `ИЗЛ` for the radar transmitting, or `Т` for the IRST on the Su-27. The MiG-29 manual writes `ТП`.
+  - Further down the left side is the sensor-active label: `ИЗЛ` for the radar transmitting, or `Т` for the IRST on the Su-27. The MiG-29 manual writes `ТП`, and its figures print `РЛ` where the Su-27 prints `ИЗЛ`.
 - **Picture area**: a B-scope in azimuth versus range. Contacts are short horizontal rows of dots (1–4 dots by RCS). A friendly IFF return shows as a double row.
-  - The **radar cursor** (target designator) is a pair of short vertical bars. On the MiG-29 its strobe is 8° wide.
+  - The **radar cursor** (target designator) is a hollow flat box on all three jets (ED Su-27 manual figs. 48 and 50, pp. 51 and 54; Su-33 figs. 56 and 58, pp. 79 and 82; MiG-29 figs. 38 and 39, pp. 43 and 46). An earlier version of this note called it a pair of bars: that is the F-15C's. On the MiG-29 its strobe is 8° wide.
   - In TWS the cursor snaps to and follows the designated track.
 - **Right edge**: a fixed **elevation scale**, ±60°. Inward ticks mark the top and bottom of the scale and the horizon; outward ticks mark the HUD field of view.
   - A moving **elevation-coverage bar** beside it shows where the scan is pointing.
   - Next to the bar is the entered **expected relative altitude** in km.
-- **Bottom**: the **azimuth-coverage bar**, which has 3 positions (left, centre, right). Under it is the entered **expected target range** in km.
+- **Bottom**: the **azimuth-coverage bar**, a short line on its own (no axis, no beam mark) with 3 positions (left, centre, right). Centred under it is the entered **expected target range** in km.
 - **Lower left**: the mode label, one of `ОБЗ ДВБ`, `СНП ДВБ` or `АТК ДВБ`. The MiG-29S also shows `СНП2`.
 - **Lower right**: the selected weapon, under the elevation scale. Documented examples are `27ЭР` and `77`. By the same pattern the others are probably `27Р`, `27Т`, `27ЭТ`, `73` and `60`.
 - **STT (`АТК ДВБ`)**:
@@ -154,11 +155,12 @@ Where this file says "manual", it means the Eagle Dynamics (ED) FC3-era manuals:
 - **Top arc**: 8 large azimuth lamps with the angle printed inside: 10, 30, 50 and 90° on each side. The primary threat's lamp lights yellow (large).
   - Secondary threats light small **green** lamps. ED's example shows two green lamps for a threat between 10° and 30°.
 - **Bottom**: 2 large rear-quadrant lamps (left rear and right rear) marked with triangles. Accuracy is poor behind you.
-- **Centre**: an aircraft silhouette sitting on the "light strip", a circular ring of yellow **signal-power** lamps that roughly shows the threat's range.
-  - Two yellow half-circles, **В** (above) and **Н** (below), show the primary threat's height. Both lit means co-altitude, within about 15°.
-  - A **large red circle** under or behind the silhouette is the lock lamp: steady for a lock, flashing for a launch.
-- **Bottom row**: 6 rectangular threat-type lamps: `П З Х Н F С`. The primary threat type is lit yellow and secondary types green.
-- The number of lamps in the power ring and whether there are separate type rows for primary and secondary threats are not confirmed; see Uncertain.
+- **Centre**: an aircraft silhouette inside the "light strip", a circular ring of yellow **signal-power** segments that roughly shows the threat's range. The ED figure (Su-27 fig. 38, p. 41; MiG-29 fig. 30, p. 32; Su-33 fig. 42, p. 65) draws 13 segments, open at the bottom, with an own-aircraft mark at the lower left; the lit part starts at the lower right and runs over the nose toward that mark.
+  - Two yellow half-circles, **В** (above) and **Н** (below), sit in the middle of the silhouette and show the primary threat's height. Both lit means co-altitude, within about 15°.
+  - A **large red circle** behind the silhouette, filling most of the ring, is the lock lamp: steady for a lock, flashing for a launch.
+- **Bottom row**: 6 threat-type lamps, each above its letter: `П З Х Н F С`. The lamp above the letter lights yellow for the primary threat; the letters of the types present light green (same figure).
+- The figure also marks a "Power light" over the nose and does not explain it; the trainer leaves it out.
+- The segment count and the fill direction are read from the ED figure, not from the current game; see Uncertain.
 
 ## Controls (FC3 default keyboard; names as in the DCS controls menu)
 
@@ -247,7 +249,7 @@ Follow steps 1–7 above with `77` selected; launch is from STT. Keep the lock u
 - **HUD cue after launch**: no documented time-to-impact, time-to-active or "А" cue. The only documented cue is the 2 Hz flashing lock symbol. A TTI counter may exist but is not verified.
 - **R-77 if lock is dropped before 15 km**: whether the missile continues inertially, goes active on its own or is lost is not verified.
 - **Is R-77 from STT shown as a launch?** Community consensus is that the target sees a lock and possibly a launch indication; the exact FC3 logic is not verified.
-- **SPO-15 hardware details**: the number of power-ring lamps (candidate 15) and whether there are separate type rows for primary and secondary threats. The HDD colours (green monochrome is likely).
+- **SPO-15 hardware details**: the number of power-ring segments (the ED figure draws 13) and which way the ring fills. The HDD colours (green monochrome is likely).
 - **Unlock key**: Backspace is inferred from mod copies of the FC3 bindings; not verified in a stock FC3 input file.
 - **J-11A ECM**: the datamine shows no jammer (no L005 pod and no internal ECM); not checked in game.
 - **Su-33 station counts** were inferred from counts of launcher CLSIDs.

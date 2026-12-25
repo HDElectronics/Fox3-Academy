@@ -6,7 +6,7 @@
  */
 import { h, type Child } from '../../ui/dom';
 import { screenBezel, callout } from '../../ui/panels';
-import { RadarDisplay } from '../../ui/displays';
+import { RadarDisplay, highlightNote } from '../../ui/displays';
 import { World } from '../../sim/world';
 import { twsDrill } from '../../sim/scenarios';
 import { buildRadarPicture } from '../../sim/picture';
@@ -14,17 +14,18 @@ import { radarRules } from '../../sim/radar';
 import type { FighterId, DisplayFormat } from '../../data/types';
 import type { FighterRefCtx } from './common';
 
-interface Legend { label: string; lines: string[]; simplified?: string }
+interface Legend { label: string; lines: string[]; simplified: string }
 
 const RU_HUD: Legend = {
   label: 'ИЛС',
   lines: [
     'Left scale: Rmax, Rtr and Rmin ticks with a caret for his range. ПР when you may fire.',
-    'Contacts are rows of dots: more dots for a bigger target, two for a fighter. In СНП the cursor bars snap onto the track you designate.',
+    'Contacts are rows of dots: more dots for a bigger target, two for a fighter. The radar cursor is the flat box; in СНП it snaps onto the track you designate.',
     'STT: a circle (a diamond on the MiG-29) with his aspect line; it flashes at 2 Hz once your missile is away.',
-    'Legends: ИЗЛ while you radiate, the mode (ОБЗ, СНП or АТК ДВБ), the missile selected and how many are left.',
+    'Top: speed, heading in tens of degrees and altitude. Bottom: the bar shows where the scan looks, with your set range under it.',
+    'Legends: ИЗЛ (РЛ on the MiG-29) while you radiate, the mode (ОБЗ, СНП or АТК ДВБ), the missile selected and how many are left.',
   ],
-  simplified: 'The missile counter on the ИЛС is a trainer addition: DCS shows only the flashing lock mark. Every contact is drawn with two dots, and no PRF legend is drawn.',
+  simplified: 'The missile counter on the ИЛС is a trainer addition: DCS shows only the flashing lock mark. Every contact is drawn with two dots, no hemisphere (PRF) legend is drawn, and the speed is true airspeed where the jet shows indicated.',
 };
 
 const LEGENDS: Record<Exclude<DisplayFormat, 'mfd' | 'ru-hud'>, Legend> & Partial<Record<FighterId, Legend>> = {
@@ -68,17 +69,17 @@ const LEGENDS: Record<Exclude<DisplayFormat, 'mfd' | 'ru-hud'>, Legend> & Partia
       'Fly-out pyramid on the steering line: seconds to active, then A.',
       'SHOOT is steady inside RMAX and flashes inside RNE.',
     ],
-    simplified: 'Threat rank is by range; pushbutton legends are placed plausibly, not checked button by button.',
+    simplified: 'Threat rank is by range. The faint legends (SIL, HITS, RAID, NCTR and the like) are printed where DCS has them but do nothing here.',
   },
   f16c: {
     label: 'FCR',
     lines: [
       'B-scope with scan-limit lines and a cursor that shows the altitude band the scan covers at its range.',
-      'Search squares; tracks are "tanks" pointing along his track. The bug is circled, the others dashed with their order.',
+      'White squares are search returns. A yellow "tank" is a track, pointing along his track; it turns white once you pick it. The bug is circled, the others dashed with their order.',
       'Each AIM-120 puts a tail on its target, flashing once active, and an × for the last 8 s. A nn / T nn for the missile of interest.',
       'DLZ: RPI triangle and the RTR–RMIN box.',
     ],
-    simplified: 'Pushbutton legends are placed plausibly, not checked button by button.',
+    simplified: 'The dashed circle and its order number are this trainer\'s marks. Most pushbutton legends are printed for their place only.',
   },
   jf17: {
     label: 'MFCD',
@@ -166,7 +167,7 @@ export function displayFigure(rc: FighterRefCtx): DisplayFigure {
     h('div', { class: 'ref-display__legend' },
       h('h4', { class: 'ref-display__title' }, `Reading the ${legend.label}`),
       h('ul', null, legend.lines.map(l => h('li', null, l as Child))),
-      legend.simplified ? callout({ kind: 'simplified', body: legend.simplified }) : null)));
+      callout({ kind: 'simplified', body: [legend.simplified, highlightNote(ac)].filter(Boolean).join(' ') }))));
 
   return {
     el,

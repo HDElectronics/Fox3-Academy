@@ -42,7 +42,7 @@ export const RWRS: Record<RwrId, RwrSpec> = {
       search:
         'Azimuth lamp lights (large yellow for the primary threat, small green for others), the П type lamp lights, ' +
         'and the power ring fills as he gets closer. Low-frequency tone.',
-      lock: 'The large red lamp under the silhouette lights steady, with a steady high-frequency tone.',
+      lock: 'The large red lamp behind the aircraft lights steady, with a steady high-frequency tone.',
       launch:
         'The large red lamp flashes with a high-pitched intermittent tone: a SARH launch (his CW illumination). ' +
         'A TWS Fox 3 gives nothing here.',
@@ -228,7 +228,7 @@ export function rwrSymbol(rwr: RwrId, emitter: Emitter): string {
 export const RWR_CAVEATS: Record<RwrId, string[]> = {
   spo15: [
     'The unknown emitter lights no type lamp; research lists only the six letters П З Х Н F С.',
-    'The number of power-ring lamps and whether primary and secondary threats have separate type rows are not confirmed.',
+    'The panel follows the indicator figure in the ED manuals (13 power segments, a lamp over each type letter); the segment count and which way the ring fills are read from that figure, not checked in the current game.',
   ],
   alr56c: [
     'The 2014 F-15C table predates the JF-17 and M-2000C; "JF" and "M2" follow ED\'s current list.',

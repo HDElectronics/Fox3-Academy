@@ -1,14 +1,15 @@
 /** Hornet JDAM TOO: cockpit workflow and explicitly scripted delivery, not weapon engineering. */
 import type { PageFactory } from '../../app/page';
 import { h, button, row, group, labLayout, screenBezel, cleanup, bindKeys, setText, lessonPicker, lessonHref } from '../../ui';
-import { readTheme } from '../../ui/theme';
 import { createUfc } from '../harm/ufc';
 import { PodView } from '../atflir/display';
 import { AtflirSession } from '../atflir/model';
 import { bindKeyboardHold } from '../atflir/hold';
-import { JdamSession, manualHudCue, pressStoresOsb } from './model';
-import { JdamStoresDdi } from './ddi';
-import { hornetOsbAnchor } from '../harm/ddi';
+import { JdamSession, pressStoresOsb } from './model';
+import { jdamHudView, jdamStoresView } from './ddi';
+import { HornetHud } from '../../ui/displays/hornet/hud';
+import { HornetStoresDdi } from '../../ui/displays/hornet/storesDdi';
+import { hornetOsbAnchor } from '../../ui/displays/hornet/ddi';
 import type { Osb } from '../harm/types';
 import { JDAM_CAVEATS, JDAM_SOURCE, JDAM_TIMING } from '../../data/fa18cJdam';
 import { JDAM_ORDER, JDAM_LESSONS, jdamKey, jdamLesson } from './lessons';
@@ -49,14 +50,15 @@ const page: PageFactory = () => {
     clean.add(()=>picker.destroy());
     clean.add(ctx.app.subscribe((_,what)=>{if(what==='progress')picker.refresh();}));
     const nextButton=button({label:next?`Next: ${JDAM_LESSONS[next].title}`:'View progress',onClick:()=>ctx.navigate(next?lessonLink(next).slice(2):'progress')});
-    const hud=h('canvas',{width:400,height:400,'aria-label':'JDAM HUD: manual release and range status'});
+    const hudCanvas=h('canvas',{class:'harm-hud-canvas','aria-label':'JDAM HUD: manual release and range status'});
+    const hud=new HornetHud(hudCanvas);clean.add(()=>hud.dispose());
     const storesCanvas = h('canvas', { class: 'harm-ddi-canvas', 'aria-label': 'Hornet JDAM stores display' });
-    const stores = h('div', { class: 'jdam-stores ui-fill' }, storesCanvas);
-    const storesDdi = new JdamStoresDdi(storesCanvas); clean.add(() => storesDdi.dispose());
+    const stores = h('div', { class: 'hornet-stores ui-fill' }, storesCanvas);
+    const storesDdi = new HornetStoresDdi(storesCanvas); clean.add(() => storesDdi.dispose());
     const osbButtons = new Map<Osb, HTMLButtonElement>();
     for (const n of [3,5,6] as Osb[]) {
       const a = hornetOsbAnchor(n,100);
-      const control = h('button', { class: `jdam-osb jdam-osb--${a.side}`, type: 'button' });
+      const control = h('button', { class: `hornet-osb hornet-osb--${a.side}`, type: 'button' });
       control.style.left = `${a.x}%`; control.style.top = `${a.y}%`;
       clean.on(control,'click',()=>act(()=>{fuzeMenu=pressStoresOsb(session,n as 3|5|6,fuzeMenu);}));
       osbButtons.set(n,control);stores.append(control);
@@ -65,7 +67,7 @@ const page: PageFactory = () => {
     const ufc=createUfc({id:'jdam-ufc',onKey:()=>{}}); clean.add(()=>ufc.dispose());
     ufc.draw({scratch:'TOO',options:[],hint:null});
     for(const b of ufc.el.querySelectorAll('button')) b.disabled=true;
-    const strip=[screenBezel({label:'HUD · MANUAL',content:hud,aspect:'1'}).el,
+    const strip=[screenBezel({label:'HUD · MANUAL',content:hudCanvas,aspect:'1'}).el,
       screenBezel({label:'LEFT DDI · STORES',content:stores,aspect:'1'}).el,
       screenBezel({label:'RIGHT DDI · FLIR',content:podContent,aspect:'1'}).el,
       h('div',{class:'ui-strip-block atflir-ufc-block'},h('div',{class:'ui-placard'},'UFC'),ufc.el,h('p',{class:'atflir-ufc-hint'},'TOO uses the current designation. No UFC coordinate entry in this lesson. PP programming is not included.'))];
@@ -82,7 +84,6 @@ const page: PageFactory = () => {
     ctx.root.append(layout.el); clean.add(()=>layout.destroy());
     try { world=new PodView(sensor,'gbu38',JDAM_TIMING.flight);worldHost.append(world.el);clean.add(()=>world?.dispose());pod=new PodView(sensor,'gbu38',JDAM_TIMING.flight);podHost.append(pod.el);clean.add(()=>pod?.dispose()); }
     catch(error){worldHost.append(h('p',{role:'alert'},'WebGL unavailable. Enable graphics acceleration for the 3D delivery.'));console.error(error);}
-    const theme=readTheme();
     if(preview){session.selectWeapon(true);session.skipWarmup();session.ag=true;session.masterArm=true;session.mode='TOO';session.efuz='INST';session.designation=ctx.params.get('shot')==='miss'?'wrong':'assigned';session.step(.01);
       if(['flight','hit','miss'].includes(ctx.params.get('shot')??'')){session.startRun();session.setRelease(true);session.step(8);session.step(ctx.params.get('shot')==='flight'?5:12);session.setRelease(false);}}
     function update(continuous=false){
@@ -90,7 +91,7 @@ const page: PageFactory = () => {
       const target=session.designation;
       sensor.x=target==='wrong'?-140:140;sensor.y=target==='wrong'?30:-70;sensor.mode=target?'AUTO':'INR';sensor.tracked=target;sensor.designation=target?{x:sensor.x,y:sensor.y}:null;
       if(!target){sensor.fov=0;sensor.x=0;sensor.y=0;}else sensor.fov=2;
-      storesDdi.draw({session,fuzeMenu});
+      storesDdi.draw(jdamStoresView(session,fuzeMenu));hud.draw(jdamHudView(session));
       for(const [n,b] of osbButtons){b.hidden=n!==6&&!session.selected;b.setAttribute('aria-label',n===6?'Select J-82':fuzeMenu?(n===5?'EFUZ OFF':'EFUZ INST'):(n===5?`MODE ${session.mode}`:`EFUZ ${session.efuz}`));}
       ag.setLit(session.ag);master.setLit(session.masterArm);master.setLabel(`MASTER ARM ${session.masterArm?'ARM':'SAFE'}`);
       skip.setDisabled(!session.timing);start.setDisabled(session.phase==='flight'||session.phase==='approach');camera.setLabel(follow?'Camera: follow bomb':'Camera: range');
@@ -100,11 +101,7 @@ const page: PageFactory = () => {
       setText(status,`${station} · ${rangeCue} · ${target?'TGT '+(target==='assigned'?'WP2':'WP3'):'NO TGT'} · NO LASER REQUIRED`);
       steps.forEach((el,i)=>{el.dataset.done=String(session.done[i]);el.setAttribute('aria-label',`${session.done[i]?'Complete':'Pending'}: ${lesson.steps[i]}`);});
       setText(result,session.complete?(preview?'Preview — progress not saved.':'Lesson complete. Progress saved.'):'Complete all three checks.');nextButton.el.hidden=!session.complete;
-      for(const view of [world,pod])view?.setStoreDelivery(session);world?.setFollowBomb(follow);world?.update(sensor,false,true,preview,continuous);pod?.update(sensor,true,false,preview,continuous);
-      const c=hud.getContext('2d');if(c){c.fillStyle=theme.screen;c.fillRect(0,0,400,400);c.fillStyle=theme.sym;c.strokeStyle=theme.sym;c.lineWidth=2;c.font=`18px ${theme.fontMono}`;c.textAlign='center';
-        c.fillText(session.ag?'A/G':'NAV',200,35);c.fillText('J-82 · MAN',200,65);c.beginPath();c.moveTo(100,145);c.lineTo(300,145);c.moveTo(200,133);c.lineTo(200,157);c.stroke();
-        c.beginPath();c.arc(200,220,10,0,Math.PI*2);c.moveTo(170,220);c.lineTo(190,220);c.moveTo(210,220);c.lineTo(230,220);c.stroke();
-        c.fillText(manualHudCue(session),200,300);c.font=`13px ${theme.fontMono}`;c.fillText('SCRIPTED RANGE · MANUAL RELEASE',200,375);}}
+      for(const view of [world,pod])view?.setStoreDelivery(session);world?.setFollowBomb(follow);world?.update(sensor,false,true,preview,continuous);pod?.update(sensor,true,false,preview,continuous);}
     let frame=0,prev=performance.now();const tick=(now:number)=>{const dt=document.hidden?0:Math.min(.1,(now-prev)/1000);prev=now;if(!preview)session.step(dt);update(true);frame=requestAnimationFrame(tick);};frame=requestAnimationFrame(tick);clean.add(()=>cancelAnimationFrame(frame));
     const held={down:()=>session.setRelease(true),up:()=>session.setRelease(false)};
     clean.add(bindKeys({R:held,'RAlt+Space':held}));update();

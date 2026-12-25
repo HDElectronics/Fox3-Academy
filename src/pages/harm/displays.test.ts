@@ -1,8 +1,9 @@
 /** [OWNER: page-harm displays] HARM page displays: OSB geometry, timers, and draw smoke tests on a recording canvas. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HarmDdi, fmtTimer, hornetOsbAnchor, pickOsb, timerDiff } from './ddi';
+import { hornetOsbAnchor } from '../../ui/displays/hornet/ddi';
+import { HarmDdi, fmtTimer, pickOsb, timerDiff } from './ddi';
 import { EwPage, ewPoint } from './ew';
-import { HornetHud, hudHeading, hudPx } from './hud';
+import { HornetHud, hudHeading, hudPx } from '../../ui/displays/hornet/hud';
 import { CLASS_OSB, type EwView, type FormatView, type HudView, type Osb } from './types';
 
 const S = 400;
@@ -209,6 +210,21 @@ describe('HARM page displays draw', () => {
     expect(() => new EwPage(fakeCanvas([]).canvas).draw(null)).not.toThrow();
     p.dispose();
     expect(fc.listeners.size).toBe(0);
+  });
+
+  it('EW page writes two radars on one bearing side by side, the cued one at its place', () => {
+    const c: Call[] = [];
+    const p = new EwPage(fakeCanvas(c).canvas);
+    p.draw({
+      emitters: [{ label: 'SD', azDeg: 8, ring: 0, boxed: false, lockedYou: false }, { label: '11', azDeg: 8, ring: 0, boxed: true, lockedYou: false }],
+      lamps: { ai: false, cw: false, sam: false }, hudOn: false, hintOsb: null,
+    });
+    const at = (s: string) => c.filter(k => k.name === 'fillText' && k.args[0] === s).at(-1)!.args as [string, number, number];
+    const own = ewPoint(8, 0), [, x11, y11] = at('11'), [, xSd, ySd] = at('SD');
+    expect(x11 / 400).toBeCloseTo(own.x / 100, 2);
+    expect(y11 / 400).toBeCloseTo(own.y / 100, 2);
+    expect(Math.hypot(x11 - xSd, y11 - ySd)).toBeGreaterThan(12); // two characters of the fake font wide
+    p.dispose();
   });
 
   it('HUD draws every cue variant without throwing', () => {

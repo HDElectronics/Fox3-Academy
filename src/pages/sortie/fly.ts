@@ -824,6 +824,7 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
     radar.draw(pic, { ownHeading: me.heading });
     rwr.draw(me.rwr, world.t);
     timeline.draw(pic?.missilesInFlight ?? [], world.t);
+    audio?.hold(paused);
     audio?.update(me.rwr, world.t);
     uiAcc += dt; hintAcc += dt;
     if (uiAcc >= 0.12 || dt === 0) { uiAcc = 0; updateUi(); }

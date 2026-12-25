@@ -13,7 +13,7 @@
 import type { RwrContact } from '../../../sim/types';
 import { blinkOn } from '../surface';
 import { diamond, hat } from '../glyphs';
-import { isAirborne, missileDigits, rwrSymbolFor, scopeRadius } from '../geometry';
+import { isAirborne, missileDigits, rwrSymbolFor, scopeRadius, spreadOnRings } from '../geometry';
 import { MISSILES } from '../../../data/missiles';
 import { RX, RY, type RwrFrame } from './common';
 import { alr67LampStates, jf17ThreatFrame, type WarningLampState } from './logic';
@@ -36,24 +36,10 @@ export function drawScope(f: RwrFrame): void {
   g.circle(cx, cy, R);
   drawRings(f, cx, cy, R);
 
-  // ---- place symbols (priority order). Overlapping symbols are spread along their ring (like the
-  // ALR-67 OFFSET function): the band keeps its meaning, the bearing becomes approximate.
-  const placed: Placed[] = [];
-  const minD = 8.6 * u;
-  f.ranked.forEach((c, rank) => {
-    const rr = scopeRadius(spec.id, c, rank);
-    let ang = c.bearing;
-    const step = Math.min(0.9, minD / Math.max(1, rr * R));
-    let x = 0, y = 0;
-    for (let tries = 0; tries < 9; tries++) {
-      const off = tries === 0 ? 0 : Math.ceil(tries / 2) * step * (tries % 2 ? 1 : -1);
-      ang = c.bearing + off;
-      x = cx + Math.sin(ang) * rr * R;
-      y = cy - Math.cos(ang) * rr * R;
-      if (!placed.some(p => Math.hypot(p.x - x, p.y - y) < minD)) break;
-    }
-    placed.push({ c, x, y, r: rr, ang, sym: symbolText(f, c), rank });
-  });
+  // ---- place symbols (priority order), spread along their ring where they would overlap
+  const radii = f.ranked.map((c, rank) => scopeRadius(spec.id, c, rank));
+  const placed: Placed[] = spreadOnRings(f.ranked.map((c, i) => ({ bearing: c.bearing, radius: radii[i] * R })), 8.6 * u)
+    .map((p, rank) => ({ c: f.ranked[rank], x: cx + p.x, y: cy + p.y, r: radii[rank], ang: p.ang, sym: symbolText(f, f.ranked[rank]), rank }));
 
   // Draw lower priority first so the top threat sits on top.
   for (let i = placed.length - 1; i >= 0; i--) drawSymbol(f, placed[i]);

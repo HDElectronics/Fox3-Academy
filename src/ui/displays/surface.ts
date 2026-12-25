@@ -131,6 +131,15 @@ export type Align = 'left' | 'center' | 'right';
 export type Baseline = 'top' | 'middle' | 'bottom' | 'alphabetic';
 
 /**
+ * Size in px of the font set on a canvas. Read it with this, not with parseFloat(ctx.font): a bold font reads back as
+ * "bold 14px ..." or "700 14px ...", so parseFloat gives NaN or 700.
+ */
+export function fontPx(g: { ctx: Pick<CanvasRenderingContext2D, 'font'> }, fallback = 10): number {
+  const m = /([\d.]+)px/.exec(String(g.ctx.font));
+  return m ? parseFloat(m[1]) : fallback;
+}
+
+/**
  * Drawing kit bound to one frame. `u` is 1 % of the display's square side (CSS px), so layouts are
  * written in percent and scale with the display. Colours come from the theme; glow is shadowBlur.
  */
@@ -266,7 +275,7 @@ export class Gfx {
   /** Text on a filled plate (used for lit legends / boxed OSB labels). */
   boxText(s: string, x: number, y: number, align: Align, padU: number, boxed: boolean): void {
     const w = this.measure(s);
-    const px = parseFloat(this.ctx.font) || 10;
+    const px = fontPx(this);
     const x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2;
     this.text(s, x, y, align, 'middle');
     if (boxed) {

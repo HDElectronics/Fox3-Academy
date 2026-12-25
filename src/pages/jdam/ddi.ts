@@ -1,50 +1,39 @@
-/** Hornet STORES format. ED guide pp. 331–334; spacing is the trainer's simplified layout. */
-import { MfcdPage } from '../../ui/displays/a10c/mfcd';
-import type { Theme } from '../../ui/theme';
-import { drawHornetLegend, drawHornetOsbTicks } from '../harm/ddi';
-import type { JdamSession } from './model';
+/** The JDAM lesson on the shared Hornet stores page and HUD. ED guide pp. 331–334 and 340–341; spacing is the trainer's. */
+import { scriptedPass, type HornetHudView } from '../../ui/displays/hornet/hud';
+import type { HornetStoresView } from '../../ui/displays/hornet/storesDdi';
+import { manualHudCue, type JdamSession } from './model';
 
-export interface JdamStoresView { session: JdamSession; fuzeMenu: boolean }
-
-export class JdamStoresDdi extends MfcdPage<JdamStoresView> {
-  protected paint(s: number, th: Theme): void {
-    const g = this.g, u = g.u, v = this.view;
-    drawHornetOsbTicks(g, th, s);
-    if (!v) return;
-    const j = v.session, spent = ['flight', 'hit', 'miss'].includes(j.phase);
-    drawHornetLegend(g, th, s, 6, 'J-82', { boxed: j.selected });
-    if (v.fuzeMenu) {
-      drawHornetLegend(g, th, s, 5, 'OFF', { boxed: j.efuz === 'OFF' });
-      drawHornetLegend(g, th, s, 3, 'INST', { boxed: j.efuz === 'INST' });
-    } else if (j.selected) {
-      drawHornetLegend(g, th, s, 5, 'MODE');
-      drawHornetLegend(g, th, s, 3, 'EFUZ');
+export function jdamStoresView(j: JdamSession, fuzeMenu: boolean): HornetStoresView {
+  const spent = ['flight', 'hit', 'miss'].includes(j.phase);
+  const legends: HornetStoresView['legends'] = [{ pb: 6, text: 'J-82', boxed: j.selected }];
+  if (fuzeMenu) legends.push({ pb: 5, text: 'OFF', boxed: j.efuz === 'OFF' }, { pb: 3, text: 'INST', boxed: j.efuz === 'INST' });
+  else if (j.selected) legends.push({ pb: 5, text: 'MODE' }, { pb: 3, text: 'EFUZ' });
+  const notes: HornetStoresView['notes'] = [{ text: `EFUZ ${j.efuz}`, x: 25, y: 82 }, { text: 'MAN', x: 75, y: 82 }, { text: 'STORES', x: 50, y: 95 }];
+  if (j.selected && !fuzeMenu) notes.push({ text: j.mode, x: 13, y: 20 }, { text: j.efuz, x: 14, y: 50 });
+  if (j.selected && !spent) {
+    notes.push({ text: j.status, x: 20, y: 11 });
+    if (j.timing) {
+      const clock = j.alignmentClock;
+      notes.push({ text: `TIMING ${Math.floor(clock / 60)}:${String(Math.floor(clock % 60)).padStart(2, '0')}`, x: 50, y: 35 });
     }
-    g.ink(th.symDim, .5, .4, 1);
-    // Same stylised Hornet wingform and station spacing as the HARM STORES page.
-    g.segs([50*u,30*u,50*u,70*u,47*u,46*u,12*u,52*u,53*u,46*u,88*u,52*u,
-      47*u,52*u,14*u,54*u,53*u,52*u,86*u,54*u,43*u,66*u,57*u,66*u]);
-    const text = (label: string, x: number, y: number, size = 3.2) => {
-      g.ink(th.sym, 1, .3, 1); g.font(size, 700, 8); g.text(label,x*u,y*u,'center','middle');
-    };
-    text(j.masterArm ? 'ARM' : 'SAFE', 50, 24, 5);
-    if (j.selected && !v.fuzeMenu) { text(j.mode, 13, 20); text(j.efuz, 14, 50); }
-    text('3',36,60);
-    if (!spent) {
-      text('J-82',36,65);
-      if (j.selected) { g.rect(30*u,62.5*u,12*u,5*u); text(j.status,36,72); }
-    }
-    if (j.selected && !spent) {
-      text(j.status,20,11,3);
-      if (j.timing) {
-        const clock = j.alignmentClock;
-        text(`TIMING ${Math.floor(clock/60)}:${String(Math.floor(clock%60)).padStart(2,'0')}`,50,35,3);
-      }
-      if (j.inRange) text('IN RNG',77,16,3);
-      else if (j.phase === 'approach') text(`${Math.ceil(j.timer)} TMR`,77,16,3);
-    }
-    text(`EFUZ ${j.efuz}`,25,82,3);
-    text('MAN',75,82,3);
-    text('STORES',50,95,3);
+    if (j.inRange) notes.push({ text: 'IN RNG', x: 77, y: 16 });
+    else if (j.phase === 'approach') notes.push({ text: `${Math.ceil(j.timer)} TMR`, x: 77, y: 16 });
   }
+  return { legends, masterArm: j.masterArm, store: spent ? null : { label: 'J-82', boxed: j.selected, status: j.selected ? j.status : undefined }, notes };
+}
+
+/**
+ * MAN delivery on the Hornet HUD (ED guide fig. 186): the heading cue on the scale, then range status, release mode and
+ * weapon under the altitude. No steering line and no release cue, as the guide says.
+ */
+export function jdamHudView(j: JdamSession): HornetHudView {
+  const target = j.designation !== null;
+  return scriptedPass({
+    master: j.ag ? 'AG' : 'NAV',
+    masterArm: j.masterArm,
+    block: j.ag && j.selected ? [manualHudCue(j), 'MAN', `J-82 ${j.mode}`] : [],
+    headingCueDeg: j.ag && j.selected && target ? 0 : null,
+    steer: target ? { name: 'TGT', distNm: null, xDeg: 0, yDeg: -4, tgt: true } : null,
+    note: 'SCRIPTED RANGE · MANUAL RELEASE',
+  });
 }

@@ -187,12 +187,11 @@ Primary sources: the ED F/A-18C Early Access Guide ("Updated 24 March 2024") and
 - **B-scope.** Ownship at bottom centre. Azimuth runs left–right (edges = selected scan width), range runs bottom→top, with ¼/½/¾ tick marks on the right edge.
 - **Top-left:** OPR / STBY / crossed "RDY" (radar status). In SIL, the aging field becomes **ACTIVE**. Bullseye-to-TDC bearing/range also sits top-left.
 - **Top-right:** TDC-assigned **diamond with a dot**. Heading, weapon name and quantity (e.g. "AC 4"), and the range scale number with ▲/▼ arrows (removed in STT) are also along the top and right edges.
-- **Pushbutton legends** (ED-documented positions): PB5 = mode (RWS/TWS; box over the legend selects RWS/VS/TWS), PB9 = RAID, PB15 = NCTR. Other legends:
-  - bar legend "4B 1"
-  - SIL, ERASE, SET, RESET, DATA, EXP
-  - azimuth "140"
-  - PRF "INTL" / "MED" / "HI"
-  - in TWS: HITS, AUTO / MAN / BIAS
+- **Pushbutton legends** (ED-documented positions): PB5 = mode (RWS/TWS; box over the legend selects RWS/VS/TWS), PB9 = RAID, PB15 = NCTR. The rest are read from the guide's figures (fig. 82 RWS p. 162, fig. 83 STT p. 165, TWS p. 174), pushbuttons counted 1 (left, bottom) clockwise to 20 (bottom, left):
+  - RWS: 1 PRF ("HI" over "INTL"), 5 RWS, 6 bars "4B 1", 7 SIL, 8 ERASE, 11 ▲, 12 ▼, 13 SET, 14 RSET, 15 NCTR, 16 DATA, 17 CHAN, 19 azimuth "140°", 20 MODE. A clock number stands at 18.
+  - TWS: as RWS but 5 TWS, 8 HITS, 9 RAID, 13 AUTO / MAN (or BIAS), 20 EXP, and no CHAN.
+  - STT: 5 RWS (the way back), 6 bars, 8 ERASE, 14 RSET, 15 NCTR, 16 DATA, 17 CHAN, 20 MODE; no range arrows, SIL, SET or azimuth.
+  - The picture is framed, with the AOJ "dugout" strip along the top.
 - **Bottom:** ownship altitude, IAS/Mach, bullseye-to-ownship readout. Optional BRA (ownship-to-TDC) bottom-left.
 - **Centre overlay:** horizon line and velocity vector (DCLTR1 removes them).
 - **Left edge:** antenna elevation caret. A vertical **B-sweep** line marks the antenna azimuth.
@@ -226,6 +225,7 @@ Primary sources: the ED F/A-18C Early Access Guide ("Updated 24 March 2024") and
 - **Scan and cursor:** two vertical azimuth scan limit lines. Acquisition cursor = two short vertical bars with an upper altitude (blue) and lower altitude (white) to its right.
 - **Other symbols:** steerpoint = white "wedding cake"; bullseye symbol with a pointer (range inside, bearing below) bottom-left; cursor bullseye bearing/range readout.
 - **Top data line (TOI):** aspect ("9R"), track, KCAS, closure. CATA cue at the TOI range.
+- **Colours (ED figures, pp. 394, 414, 415, 604):** white legends, cursor bars, search targets, system tracks, bug and missile scale; the page shown is a white plate; cyan antenna scales, scan limits and horizon line; **yellow** track targets, white once upgraded to a system track.
 - **Targets:** search target with hot/cold tick; track "tank" with nose line and altitude; system track; bug = circle; AMRAAM tail / ×; NCTR/datalink colours (white, green, yellow, red, blue for flight members). Jamming = yellow chevron pair on the top edge.
 - **DLZ:** vertical linear missile scale on the right (RAERO / ROPT / RPI / RTR / RMIN, target caret with closure). Below it: "M xx" / "F xx" pole ranges and "A xx" / "T xx" times.
 

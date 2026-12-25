@@ -5,7 +5,9 @@
  *     (SPO-15: low tone; Western RWRs: high chirp);
  *   - lock: continuous tone (SPO-15 steady high tone; Western RWRs pulsed "chirping");
  *   - launch / active missile: warble (SPO-15: intermittent high tone).
- * Call update(contacts, t) every frame; the most severe state wins. dispose() closes the context.
+ * Call update(contacts, t) every frame; the most severe state wins. A lock or launch tone sounds until the contacts
+ * change, so a page whose clock can stop must say so: hold(true) while paused or over, hold(false) when it runs again.
+ * A hidden tab goes silent by itself. dispose() closes the context.
  */
 import type { RwrId } from '../../data/types';
 import type { EntityId, RwrContact } from '../../sim/types';
@@ -14,11 +16,22 @@ export interface RwrAudioOptions {
   rwr?: RwrId;
   /** Master volume 0..1. Default 0.2. */
   volume?: number;
+  /** AudioContext constructor and document (tests inject fakes). Default: the browser's. */
+  ctor?: AudioCtor;
+  doc?: PageVisibility;
 }
+
+type PageVisibility = Pick<EventTarget, 'addEventListener' | 'removeEventListener'> & { readonly hidden: boolean }
 
 type Tone = 'none' | 'lock' | 'launch';
 
-type AudioCtor = typeof AudioContext;
+type AudioCtor = new () => AudioContext;
+
+function browserCtor(): AudioCtor | null {
+  if (typeof window === 'undefined') return null;
+  const w = window as unknown as { AudioContext?: AudioCtor; webkitAudioContext?: AudioCtor };
+  return w.AudioContext ?? w.webkitAudioContext ?? null;
+}
 
 export class RwrAudio {
   private ctx: AudioContext | null = null;
@@ -36,17 +49,24 @@ export class RwrAudio {
   private lastChirp = -Infinity;
   private rwr: RwrId;
   private volume: number;
+  private readonly ctor: AudioCtor | null;
+  private readonly doc: PageVisibility | null;
+  private held = false;
+  private readonly onVisibility = (): void => this.quiet();
   /** True between start() and stop(). */
   enabled = false;
 
   constructor(options: RwrAudioOptions = {}) {
     this.rwr = options.rwr ?? 'alr56c';
     this.volume = options.volume ?? 0.2;
+    this.ctor = options.ctor ?? browserCtor();
+    this.doc = options.doc ?? (typeof document !== 'undefined' ? document : null);
+    this.doc?.addEventListener('visibilitychange', this.onVisibility);
   }
 
   /** Whether WebAudio exists in this browser. */
   static get supported(): boolean {
-    return typeof window !== 'undefined' && !!(window.AudioContext || (window as unknown as { webkitAudioContext?: AudioCtor }).webkitAudioContext);
+    return !!browserCtor();
   }
 
   setRwr(rwr: RwrId): void {
@@ -57,18 +77,36 @@ export class RwrAudio {
 
   setVolume(v: number): void {
     this.volume = Math.max(0, Math.min(1, v));
-    if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.02);
+    this.setMaster();
+  }
+
+  /** Time stopped (true) or runs again (false): silence every tone, then pick up whatever the next update() says. */
+  hold(on: boolean): void {
+    if (on === this.held) return;
+    this.held = on;
+    this.quiet();
+  }
+
+  private get silent(): boolean { return this.held || !!this.doc?.hidden; }
+
+  private setMaster(): void {
+    if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.silent ? 0 : this.volume, this.ctx.currentTime, 0.02);
+  }
+
+  /** Apply `silent`: the running tone ends now; after it, update() starts the right one from scratch. */
+  private quiet(): void {
+    if (this.silent) { this.tone = 'none'; this.applyTone('none'); }
+    this.setMaster();
   }
 
   /** Create / resume the audio graph. Call from a user gesture. */
   async start(): Promise<void> {
-    if (!RwrAudio.supported || this.disposed) return;
+    if (!this.ctor || this.disposed) return;
     if (!this.ctx) {
-      const C: AudioCtor = window.AudioContext || (window as unknown as { webkitAudioContext: AudioCtor }).webkitAudioContext;
-      const ctx = new C();
+      const ctx = new this.ctor();
       this.ctx = ctx;
       this.master = ctx.createGain();
-      this.master.gain.value = this.volume;
+      this.master.gain.value = this.silent ? 0 : this.volume;
       this.master.connect(ctx.destination);
       this.amp = ctx.createGain();
       this.amp.gain.value = 0;
@@ -117,7 +155,7 @@ export class RwrAudio {
 
   /** Feed the current contacts every frame. */
   update(contacts: readonly RwrContact[], t: number): void {
-    if (!this.enabled || !this.ctx) return;
+    if (!this.enabled || !this.ctx || this.silent) return;
     let want: Tone = 'none';
     for (const c of contacts) {
       if (c.state === 'launch' || c.state === 'missile') { want = 'launch'; break; }
@@ -145,6 +183,7 @@ export class RwrAudio {
     this.disposed = true;
     this.enabled = false;
     this.wantOn = false;
+    this.doc?.removeEventListener('visibilitychange', this.onVisibility);
     for (const o of [this.carrier, this.fm, this.am]) { try { o?.stop(); } catch { /* already stopped */ } }
     void this.ctx?.close();
     this.ctx = null;

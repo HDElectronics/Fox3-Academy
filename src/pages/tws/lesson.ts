@@ -11,6 +11,7 @@ import { dlzFor } from '../../sim/dlz';
 import { detectionRangeFor, explainDetection, trackOf } from '../../sim/radar';
 import { fmtRange, fmtTime } from '../../app/format';
 import { R2D, relBearing } from '../../sim/math';
+import { highlightNote } from '../../ui/displays/geometry';
 import { MERGE_RANGE_M, type BanditState, type TwsLesson, type Tone } from './drill';
 import type { ActBind, JetBinds, PageAct } from './binds';
 
@@ -199,6 +200,8 @@ export function introFor(ac: FighterId): JetIntro {
   if (ac === 'f16c') simplified.push('System Tracks, SAM and DTT are folded into TWS bugging and STT.');
   if (ac === 'fa18c') simplified.push('RAID, EXP and LTWS are not modelled.');
   if (ac === 'm2000c') simplified.push('PSID (single-target track-while-scan) is not modelled.');
+  const yellow = highlightNote(ac);
+  if (yellow) simplified.push(yellow);
   const cav = AIRCRAFT_CAVEATS[ac].find(c => /^Detection/.test(c));
   if (cav) simplified.push(cav);
   return { lede, weaponLine, simplified };

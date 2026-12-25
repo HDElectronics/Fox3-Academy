@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
-import { pictureSize, placeBoresight, srgbLut, toColourImage, vFovDeg } from './forwardView';
+import { readFileSync } from 'node:fs';
+import { FORWARD_FAR, pictureSize, placeBoresight, srgbLut, toColourImage, vFovDeg } from './forwardView';
 import { orientationQuaternion } from './units';
 
 /** Picture position (0..1 from the top left) of the point `dist` units along a camera's boresight. */
@@ -80,5 +81,14 @@ describe('colour read-back', () => {
     toColourImage(src, 1, 2, lut, out);
     expect([...out.slice(0, 4)]).toEqual([0, 0, 255, 255]);  // top row first
     expect([...out.slice(4, 8)]).toEqual([255, 0, 0, 255]);
+  });
+});
+
+describe('sky', () => {
+  it('keeps the sky dome inside the far plane, so HUDs show the sky and not the clear colour', () => {
+    const env = readFileSync(new URL('./environment.ts', import.meta.url), 'utf8');
+    const radius = Number(env.match(/this\.sky = new Mesh\(new SphereGeometry\((\d+)/)![1]);
+    expect(radius).toBeGreaterThan(0);
+    expect(FORWARD_FAR).toBeGreaterThan(radius);
   });
 });

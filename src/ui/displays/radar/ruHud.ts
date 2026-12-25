@@ -3,21 +3,25 @@
  * per docs/research/ru-fc3.md:
  *  - left: vertical range scale with the scale value on top; in the zone, three thick inward ticks
  *    Rmax / Rtr (our Rne) / Rmin and an arrow at the current range (closure beside it);
+ *  - top: own speed, heading scale (tens of degrees) with its index, own altitude;
  *  - centre: azimuth x range picture, contacts as rows of dots (IFF friendly = second row), radar
- *    cursor = two short vertical bars (MiG-29 strobe 8° wide) that snaps onto the designated track;
+ *    cursor = a flat box (MiG-29 strobe 8° wide) that snaps onto the designated track (ED Su-27 manual figs. 48 and
+ *    50, Su-33 figs. 56 and 58, MiG-29 figs. 38 and 39);
  *    STT target = circle (Su) or diamond (MiG), aspect line, flashing at 2 Hz after launch;
  *    MiG-29S СНП2: primary diamond, secondary cross, Ц1 / Ц2 at the bottom;
- *  - right: fixed ±60° elevation scale with the scan's elevation-coverage bar;
- *  - bottom: azimuth-coverage bar with the beam caret, mode label 'СНП ДВБ' lower left, weapon
+ *  - right: fixed ±60° elevation scale with the scan's elevation-coverage bracket;
+ *  - bottom: azimuth-coverage bar where the scan looks, the cursor range under it, mode label 'СНП ДВБ' lower left, weapon
  *    '27ЭР' lower right, ПР when launch is authorised.
  * Datalink: AWACS tracks own radar does not see are open triangles (ED Su-27 manual pp. 57–58 put them on the
  * HDD top-down view; the trainer draws them on this picture). Not pickable.
- * The missile counter at the bottom is a trainer addition (ED documents no TTI on the ИЛС).
+ * The missile counter at the bottom is a trainer addition (ED documents no TTI on the ИЛС). Own speed is the sim's true
+ * airspeed, as everywhere in the app (the jet shows indicated airspeed, marked И), and no hemisphere label (ППС, ЗПС,
+ * АВТ) is drawn because the sim has no PRF.
  */
-import { D2R, R2D } from '../../../sim/math';
+import { D2R, M_PER_FT, R2D, wrap2Pi } from '../../../sim/math';
 import { AIRCRAFT } from '../../../data/aircraft';
 import { blinkOn } from '../surface';
-import { caretDown, caretLeft, cross, diamond, missileIcon, stick, triUp } from '../glyphs';
+import { caretLeft, cross, diamond, missileIcon, stick, triUp } from '../glyphs';
 import { bscopeToScreen, fmtScale, ruWeaponLabel, screenToBscope, secs, speedVal, type Rect } from '../geometry';
 import {
   X, Y, brickAlpha, dlAlpha, dlOnly, hit, hitAlong, jamLock, missilePhase, missilesAt, primaryTrack, rangeY, rangedStt, stickLen, strobeAlpha,
@@ -33,6 +37,8 @@ export function drawRuHud(f: FrameCtx): Mapping {
   const map = (az: number, r: number) => bscopeToScreen(plot, gAz, pic.rangeScale, az, r);
   const y0 = plot.y, y1 = plot.y + plot.h;
 
+  drawTopRow(f);
+
   // ---- range scale (left)
   const rx = X(f, 13);
   g.ink(th.sym, 0.9, 0.3);
@@ -40,7 +46,7 @@ export function drawRuHud(f: FrameCtx): Mapping {
   for (let k = 0; k <= 4; k++) { const y = y1 - (plot.h * k) / 4; rs.push(rx - (k % 2 ? 0.8 : 1.4) * u, y, rx, y); }
   g.segs(rs);
   g.font(3.1);
-  g.text(fmtScale(pic.rangeScale, units), rx, Y(f, 9.8), 'center');
+  g.text(fmtScale(pic.rangeScale, units), rx, Y(f, 11.9), 'center');
 
   const dm: DlzMarks = { x: rx, side: 1, yBottom: y1, yTop: y0, rangeScale: pic.rangeScale };
   const prim = primaryTrack(pic);
@@ -58,14 +64,6 @@ export function drawRuHud(f: FrameCtx): Mapping {
       g.text(String(Math.round(speedVal(clo, units))), rx + 6 * u, yr, 'left');
     }
   }
-
-  // ---- scan-zone limits: brackets on the picture edges
-  const azL = pic.scan.azCenter - pic.scan.azHalf, azR = pic.scan.azCenter + pic.scan.azHalf;
-  const pl = map(azL, 0).x, pr = map(azR, 0).x;
-  g.ink(th.sym, 0.6, 0.26, 0.85);
-  const bk = 1.8 * u;
-  g.segs([pl, y0, pl + bk, y0, pl, y0, pl, y0 + bk, pr, y0, pr - bk, y0, pr, y0, pr, y0 + bk,
-    pl, y1, pl + bk, y1, pl, y1, pl, y1 - bk, pr, y1, pr - bk, y1, pr, y1, pr, y1 - bk]);
 
   // ---- jam strobes: vertical strobe of randomly flashing marks at the jammer's azimuth (ED Su-27 manual p. 58)
   const jl = jamLock(pic);
@@ -126,16 +124,16 @@ export function drawRuHud(f: FrameCtx): Mapping {
     hit(f, x, y0, jl.targetId, 'stt');
   }
 
-  // ---- radar cursor: two short vertical bars (snaps onto the designated track)
+  // ---- radar cursor: a flat box (snaps onto the designated track). On the MiG-29 its width is the 8° strobe.
   if (pic.mode !== 'stt') {
     const snap = f.opts.manualCursor ? undefined : pic.tracks.find(t => t.designation === 'primary');
     const cp = snap ? map(snap.az, snap.range) : map(pic.cursor.az, Math.min(pic.cursor.range, pic.rangeScale));
-    const half = mig ? Math.max(1.2 * u, (plot.w * (4 * D2R)) / (2 * gAz)) : 1.8 * u;
+    const hw = mig ? (plot.w * (4 * D2R)) / (2 * gAz) : 3.4 * u, hh = (mig ? 1.3 : 1.8) * u;
     g.ink(snap ? th.symHi : th.sym, 1.1, 0.36);
-    g.segs([cp.x - half, cp.y - 2 * u, cp.x - half, cp.y + 2 * u, cp.x + half, cp.y - 2 * u, cp.x + half, cp.y + 2 * u]);
+    g.poly([cp.x - hw, cp.y - hh, cp.x + hw, cp.y - hh, cp.x + hw, cp.y + hh, cp.x - hw, cp.y + hh], true);
   }
 
-  // ---- elevation scale (right), ±60° fixed, with the scan elevation-coverage bar
+  // ---- elevation scale (right), ±60° fixed, with the scan elevation-coverage bracket
   const ex = X(f, 88);
   const elY = (el: number) => y1 - plot.h * (0.5 + Math.max(-60, Math.min(60, el * R2D)) / 120);
   g.ink(th.sym, 0.8, 0.28);
@@ -144,8 +142,12 @@ export function drawRuHud(f: FrameCtx): Mapping {
     ex, elY(12 * D2R), ex + 1.2 * u, elY(12 * D2R), ex, elY(-12 * D2R), ex + 1.2 * u, elY(-12 * D2R)]);
   const spec = AIRCRAFT[pic.aircraftType];
   const halfCov = ((Math.max(1, pic.scan.bars) * (spec?.radar.barSpacingDeg ?? 2.5)) / 2) * D2R;
-  g.ink(th.sym, 1.1, 0.9);
-  g.line(ex + 1.9 * u, elY(pic.scan.elCenter + halfCov), ex + 1.9 * u, elY(pic.scan.elCenter - halfCov));
+  const eT = elY(pic.scan.elCenter + halfCov), eB = elY(pic.scan.elCenter - halfCov), eb = ex + 1.9 * u;
+  g.ink(th.sym, 1.1, 0.45);
+  g.segs([ex, eT, eb, eT, eb, eT, eb, eB, eb, eB, ex, eB]);
+  g.ink(th.sym, 0.8, 0.28);
+  g.font(2.6);
+  g.text('60', ex - 2.6 * u, y0 + 0.4 * u, 'right');
   // Target altitude (km) beside the scale, at the target's elevation.
   const tgt = prim ?? null;
   const tAlt = tgt?.alt ?? stt?.alt ?? null;
@@ -157,28 +159,29 @@ export function drawRuHud(f: FrameCtx): Mapping {
     g.text(units === 'metric' ? (tAlt / 1000).toFixed(1) : String(Math.round(tAlt / 0.3048 / 1000)), ex + 3.4 * u, elY(el), 'left');
   }
 
-  // ---- azimuth-coverage bar (bottom) with the beam caret, expected range under it
-  const ay = Y(f, 84.5);
-  const axL = map(-gAz, 0).x, axR = map(gAz, 0).x;
-  g.ink(th.sym, 0.8, 0.26);
-  g.segs([axL, ay, axR, ay, axL, ay - 1.2 * u, axL, ay + 1.2 * u, axR, ay - 1.2 * u, axR, ay + 1.2 * u,
-    map(0, 0).x, ay + 0.6 * u, map(0, 0).x, ay + 1.6 * u]);
-  g.ink(th.sym, 1.1, 0.9);
-  g.line(pl, ay, pr, ay);
-  g.ink(th.sym, 1.1, 0.34);
-  caretDown(g, map(pic.scan.beamAz, 0).x, ay - 1 * u, 1.5 * u);
-  g.font(2.5);
-  g.ink(th.sym, 0.7, 0.3);
-  g.text(fmtScale(pic.cursor.range, units), axR, ay + 3.4 * u, 'right');
+  // ---- azimuth-coverage bar (bottom): the part of the picture the scan covers, the set (cursor) range under it.
+  // A lock covers nothing: neither shows in АТК.
+  if (pic.mode !== 'stt') {
+    const ay = Y(f, 82.4);
+    const pl = map(pic.scan.azCenter - pic.scan.azHalf, 0).x, pr = map(pic.scan.azCenter + pic.scan.azHalf, 0).x;
+    g.ink(th.sym, 1, 0.45);
+    g.line(pl, ay, pr, ay);
+    if (!pic.shootCue) {
+      g.font(3.1);
+      g.ink(th.sym, 0.7, 0.3);
+      g.text(fmtScale(pic.cursor.range, units), (pl + pr) / 2, ay + 4 * u, 'center');
+    }
+  }
 
   // ---- labels
   // MiG-29S with two designated tracks is in СНП2 (TWS2).
   const snp2 = mig && pic.mode === 'tws' && pic.tracks.filter(t => t.designation).length >= 2;
   const modeTxt = snp2 ? 'СНП2' : ruModeLabel(pic.modeLabel, pic.mode);
+  g.ink(th.sym, 0.7, 0.3);
   g.font(3.1);
   g.text(modeTxt, X(f, 4), Y(f, 92), 'left');
   g.font(2.7);
-  g.text('ИЗЛ', X(f, 4), Y(f, 86.5), 'left');
+  g.text(mig ? 'РЛ' : 'ИЗЛ', X(f, 4), Y(f, 86.5), 'left');
   if (pic.weapon) {
     g.font(3.1);
     g.text(ruWeaponLabel(pic.weapon.id, pic.weapon.name), X(f, 97), Y(f, 92), 'right');
@@ -190,7 +193,7 @@ export function drawRuHud(f: FrameCtx): Mapping {
   if (pic.strobes.length || jl) {
     g.ink(th.symHi, 1.1, 0.3);
     g.font(3.1, 700);
-    g.text('АП', X(f, 97), Y(f, 9.8), 'right');
+    g.text('АП', X(f, 97), Y(f, 11.9), 'right');
   }
 
   // ПР (launch authorised); Ц1 / Ц2 in СНП2.
@@ -216,6 +219,27 @@ export function drawRuHud(f: FrameCtx): Mapping {
   }
   g.reset();
   return { toScreen: map, toRadar: (x, y) => screenToBscope(plot, gAz, pic.rangeScale, x, y) };
+}
+
+/** Own speed over the range scale, the heading scale with its index in the middle, own altitude at the right. */
+function drawTopRow(f: FrameCtx): void {
+  const { g, th, u, pic, units } = f;
+  const y = Y(f, 4.8);
+  g.ink(th.sym, 0.8, 0.28);
+  g.font(3.1);
+  g.text(String(Math.round(speedVal(pic.ownSpeed, units))), X(f, 13), y, 'center');
+  g.text(String(Math.round(pic.ownAlt / (units === 'metric' ? 1 : M_PER_FT) / 10) * 10), X(f, 95), y, 'right');
+  if (f.ownHeading == null) return;
+  const hdg = wrap2Pi(f.ownHeading) * R2D, cx = X(f, 50), yl = Y(f, 8.8), perDeg = 1.4 * u, half = 12;
+  const s: number[] = [cx - half * perDeg, yl, cx + half * perDeg, yl];
+  g.font(2.6);
+  for (let d = Math.ceil((hdg - half) / 5) * 5; d <= hdg + half; d += 5) {
+    const x = cx + (d - hdg) * perDeg, ten = d % 10 === 0;
+    s.push(x, yl, x, yl - (ten ? 1.6 : 1) * u);
+    if (ten) g.text(String((((d / 10) % 36) + 36) % 36).padStart(2, '0'), x, y, 'center');
+  }
+  g.segs(s);
+  g.poly([cx, yl + 0.3 * u, cx + 1.2 * u, yl + 2.2 * u, cx - 1.2 * u, yl + 2.2 * u], true);
 }
 
 function w(t: PicTrack): number {

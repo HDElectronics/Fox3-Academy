@@ -806,6 +806,7 @@ const factory: PageFactory = (): Page => {
       padlock(dt);
       const contacts = run.me.alive ? run.me.rwr : [];
       rwrDisplay.draw(contacts, run.world.t);
+      audio.hold(paused || run.phase !== 'run');
       audio.update(contacts, run.world.t);
       gauge.draw(gaugeRows());
       uiClock += dt;

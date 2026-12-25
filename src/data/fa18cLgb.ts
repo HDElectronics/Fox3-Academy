@@ -32,6 +32,7 @@ export const LGB_CAVEATS = [
   'The abbreviated STORES page, UFC option placement and HUD geometry are trainer layouts, not a full cockpit replica. Only the exercised code and laser controls are interactive.',
   'Manual review, not current-game verification: these procedures follow the ED guide dated 24 March 2024.',
   'The aircraft is preconfigured in A/G with one GBU-12, AUTO, MFUZ OFF and EFUZ INST. The training pass is aligned; aircraft handling and bomb ballistics are omitted.',
+  'The jet is not simulated in these lessons: heading, speed, altitude, G and Mach on the HUD are fixed numbers of the scripted pass.',
   'The 8-second approach, 12-second flight and last-6-second automatic laser window are arbitrary lesson timings, not DCS release or lasing schedules.',
   'Impact is a simplified training result based on target designation, matching codes and uninterrupted lasing for the final 3 seconds. This is an arbitrary completion rule, not DCS bomb behavior; it does not reproduce DCS bomb capture or reacquisition behavior.',
   '1688 and 1687 are exercise presets. This lesson does not validate the complete set of DCS laser codes or model multi-station code entry.',

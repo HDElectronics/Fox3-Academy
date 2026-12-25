@@ -1,12 +1,12 @@
 /**
  * [OWNER: displays] Western MFD B-scope: Hornet attack radar (DDI), Viper FCR, JF-17 radar page.
  * Per docs/research/hornet-viper.md and tomcat-thunder-mirage.md:
- *  - Hornet: OSB legends (mode at PB5, RAID PB9, NCTR PB15, bars '4B 1', azimuth '140', range with
- *    arrows), B-sweep line, elevation caret, HAFU trackfiles (bracket unknown / caret hostile /
+ *  - Hornet: legends at their DCS pushbuttons (HORNET_LEGENDS, ED guide pp. 162 and 174), framed picture, B-sweep line, elevation caret, HAFU trackfiles (bracket unknown / caret hostile /
  *    hemisphere friendly, rank inside, star = L&S, diamond = DT2, Mach left / altitude right of the
  *    L&S), DLZ RMAX/RNE/RMIN with Vc caret, SHOOT (steady in RMAX, flashing in RNE), fly-out pyramid
  *    with seconds to active then 'A', HUD-style 'xx ACT' -> 'xx TTG'.
- *  - Viper: CRM / sub-mode / NORM / OVRD / CNTL, range with arrows, 'A6', '4B' on the left, T-scales,
+ *  - Viper: colours of the ED guide's FCR figures (mfdInk): white legends, cursor, search hits and picked tracks, cyan
+ *    scales, yellow for a track nobody has picked yet; CRM / sub-mode / NORM / OVRD / CNTL, range with arrows, 'A6', '4B' on the left, T-scales,
  *    two scan-limit lines, cursor with blue upper / white lower altitude, search squares, 'tank'
  *    tracks with nose line, bug circle, AMRAAM tail (flashes when active, X in the last 8 s),
  *    RPI / RTR / RMIN scale, 'A nn' / 'T nn' for the missile of interest, TOI data line; IFF reply = green circle
@@ -19,25 +19,48 @@
  */
 import { D2R, R2D } from '../../../sim/math';
 import { mach } from '../../../sim/atmosphere';
-import { blinkOn } from '../surface';
+import type { RadarPicture } from '../../../sim/types';
+import { blinkOn, fontPx } from '../surface';
 import { brick, caretRight, diamond, stick, star, triUp, xMark } from '../glyphs';
+import { drawHornetLegend, drawHornetOsbTicks, hornetOsbAnchor, type LegendOpts, type Osb as Pb } from '../hornet/ddi';
 import {
   aspectSide, aspectTens, bscopeToScreen, fmtAltK, fmtClosure, fmtRangeShort, fmtScale, hornetWeapon, mfdFamily, rangeUnit,
   screenToBscope, secs, speedVal, viperAzLegend, viperWeapon, type MfdFamily, type Rect,
 } from '../geometry';
 import {
-  X, Y, brickAlpha, dlAlpha, dlOnly, hit, hitAlong, jamLock, missileOfInterest, missilePhase, missilesAt, primaryTrack, rangeY, rangedStt, stickLen,
-  strobeAlpha, visibleCoast, type DlzMarks, type FrameCtx, type Mapping, type PicTrack,
+  X, Y, brickAlpha, cursorOnContact, dlAlpha, dlOnly, drawContactLabels, hit, hitAlong, jamLock, labelPrio, missileOfInterest, missilePhase, missilesAt,
+  primaryTrack, rangeY, rangedStt, stickLen, strobeAlpha, visibleCoast, type ContactLabel, type DlzMarks, type FrameCtx, type Mapping, type PicTrack,
 } from './common';
 
 const OSB_POS = [20, 35, 50, 65, 80];
 
-interface Osb { label: string; boxed?: boolean; crossed?: boolean; arrow?: 'up' | 'down' }
+/**
+ * Below this side (CSS px) a legend can no longer shrink with the page (text stops at about 9 px), so the ones the
+ * trainer does not model are left out instead of printing over the picture.
+ */
+export const FULL_LEGENDS_PX = 260;
+
+/** `off`: printed as in the jet but not modelled here (dropped on a small screen). */
+interface Osb { label: string; boxed?: boolean; crossed?: boolean; off?: boolean }
+
+/**
+ * Colour roles of an MFD page. The Viper's FCR is a colour page (ED F-16C guide figures, pp. 394, 414, 415, 604): white
+ * text, cursor, search targets, system tracks, bug and missile scale; cyan antenna scales and scan limits; yellow track
+ * targets. The Hornet page is one green, and the JF-17's colours are not checked against a figure.
+ */
+export interface MfdInk { text: string; scale: string; search: string; track: string; picked: string; mark: string }
+export function mfdInk(f: Pick<FrameCtx, 'th' | 'aircraft' | 'opts'>): MfdInk {
+  const { th } = f;
+  if (mfdFamily(f.aircraft) === 'viper' && (f.opts.color ?? true))
+    return { text: th.missile, scale: th.datalink, search: th.missile, track: th.symHi, picked: th.missile, mark: th.missile };
+  return { text: th.sym, scale: th.sym, search: th.sym, track: th.sym, picked: th.sym, mark: th.symHi };
+}
 
 export function drawMfd(f: FrameCtx): Mapping {
   const { g, th, pic, u } = f;
   const fam = mfdFamily(f.aircraft);
   const color = f.opts.color ?? fam !== 'hornet';
+  const ink = mfdInk(f);
   const plot: Rect = { x: X(f, 13), y: Y(f, 12), w: 71 * u, h: 73 * u };
   const gAz = pic.gimbalAz > 0 ? pic.gimbalAz : 60 * D2R;
   const map = (az: number, r: number) => bscopeToScreen(plot, gAz, pic.rangeScale, az, r);
@@ -54,7 +77,7 @@ export function drawMfd(f: FrameCtx): Mapping {
     const p = map(b.az, b.range);
     // IFF on raw hits: the Hornet shows ID only on trackfiles (HAFU); the JF-17 colours a friend green.
     const jfFriend = fam === 'jf17' && color && b.friendly;
-    g.ink(jfFriend ? th.ok : th.sym, 0.8, 0.2, brickAlpha(b));
+    g.ink(jfFriend ? th.ok : ink.search, 0.8, 0.2, brickAlpha(b));
     if (fam === 'hornet') brick(g, p.x, p.y, 2.6 * u, 1.3 * u, true);
     else g.rect(p.x - 0.8 * u, p.y - 0.8 * u, 1.6 * u, 1.6 * u, true);
     // Viper: the reply is a mark near the return, not part of it (the picture keeps it 2 s).
@@ -70,6 +93,7 @@ export function drawMfd(f: FrameCtx): Mapping {
   const ranked = pic.tracks.filter(t => !t.friendly).sort((a, b) => a.range - b.range);
   const rank = new Map(ranked.map((t, i) => [t.targetId, i + 1]));
   const prim = primaryTrack(pic);
+  const labels: ContactLabel[] = [];
   const sorted = [...pic.tracks].sort((a, b) => weight(a) - weight(b));
   for (const t of sorted) {
     if (t.range > pic.rangeScale * 1.001 || Math.abs(t.az) > gAz) continue;
@@ -77,14 +101,15 @@ export function drawMfd(f: FrameCtx): Mapping {
     hit(f, p.x, p.y, t.targetId, t.locked ? 'stt' : 'track');
     if (!visibleCoast(f, t)) continue;
     if (fam === 'hornet') drawHafu(f, t, p.x, p.y, rank.get(t.targetId) ?? 0, color);
-    else if (fam === 'viper') drawViperTrack(f, t, p.x, p.y, color);
-    else drawJfTrack(f, t, p.x, p.y, color);
+    else if (fam === 'viper') drawViperTrack(f, t, p.x, p.y, color, labels);
+    else drawJfTrack(f, t, p.x, p.y, color, labels);
   }
+  drawContactLabels(f, labels, 2.2);
   const stt = rangedStt(pic);
   if (stt && !pic.tracks.some(t => t.targetId === stt.targetId) && stt.range <= pic.rangeScale) {
     const p = map(stt.az, stt.range);
     if (!stt.lost || blinkOn(2, f.now)) {
-      g.ink(th.symHi, 1.2, 0.34);
+      g.ink(ink.mark, 1.2, 0.34);
       if (fam === 'hornet') { star(g, p.x, p.y, 1.6 * u); g.circle(p.x, p.y, 2.8 * u); } else g.circle(p.x, p.y, 2.6 * u);
     }
     hit(f, p.x, p.y, stt.targetId, 'stt');
@@ -111,26 +136,27 @@ export function drawMfd(f: FrameCtx): Mapping {
   const cp = map(pic.cursor.az, Math.min(pic.cursor.range, pic.rangeScale));
   const showCursor = pic.mode !== 'stt';
   if (showCursor) {
-    g.ink(th.sym, 1, 0.32);
+    g.ink(ink.text, 1, 0.32);
     g.segs([cp.x - 0.9 * u, cp.y - 1.6 * u, cp.x - 0.9 * u, cp.y + 1.6 * u, cp.x + 0.9 * u, cp.y - 1.6 * u, cp.x + 0.9 * u, cp.y + 1.6 * u]);
   }
   g.font(2.3);
   const top = fmtAltK(pic.altCoverage.top, f.units), bot = fmtAltK(pic.altCoverage.bottom, f.units);
-  if (!showCursor) {
-    // no cursor readouts
+  const lineH = fontPx(g, 9) * 0.5; // half a line: the two heights stay apart at any size
+  if (!showCursor || cursorOnContact(f, cp)) {
+    // No scan heights in STT, nor over a contact (the Hornet shows the contact's own numbers there, ED guide p. 158).
   } else if (fam === 'viper') {
     g.ink(color ? th.datalink : th.sym, 0.7, 0.3);
-    g.text(top, cp.x + 2 * u, cp.y - 1 * u, 'left');
+    g.text(top, cp.x + 2 * u, cp.y - lineH, 'left');
     g.ink(color ? th.missile : th.sym, 0.5, 0.3);
-    g.text(bot, cp.x + 2 * u, cp.y + 1.3 * u, 'left');
+    g.text(bot, cp.x + 2 * u, cp.y + lineH, 'left');
   } else if (fam === 'hornet') {
     g.ink(th.sym, 0.7, 0.3);
-    g.text(top, cp.x, cp.y - 3 * u);
-    g.text(bot, cp.x, cp.y + 3 * u);
+    g.text(top, cp.x, cp.y - 1.9 * u - lineH);
+    g.text(bot, cp.x, cp.y + 1.9 * u + lineH);
   } else {
     g.ink(th.sym, 0.7, 0.3);
-    g.text(top, cp.x + 2 * u, cp.y - 1 * u, 'left');
-    g.text(bot, cp.x + 2 * u, cp.y + 1.3 * u, 'left');
+    g.text(top, cp.x + 2 * u, cp.y - lineH, 'left');
+    g.text(bot, cp.x + 2 * u, cp.y + lineH, 'left');
   }
 
   // ---- DLZ on the right edge, on the display range scale
@@ -230,7 +256,7 @@ function drawMfdDatalink(f: FrameCtx, fam: MfdFamily, gAz: number, map: MapFn, c
       }
     } else if (fam === 'viper') {
       const hostile = d.sovereignty === 'hostile';
-      const col = !color ? th.sym : hostile ? th.hostile : d.source === 'ppli' ? th.datalink : d.source === 'donor' ? th.ok : th.sym;
+      const col = !color ? th.sym : hostile ? th.hostile : d.source === 'ppli' ? th.datalink : d.source === 'donor' ? th.ok : th.missile;
       g.ink(col, 0.8, 0.26, a);
       if (d.source === 'awacs') diamond(g, p.x, p.y, 1.3 * u);
       else g.circle(p.x, p.y, 1.2 * u);
@@ -253,42 +279,83 @@ function weight(t: PicTrack): number {
 
 // ------------------------------------------------------------------ OSB legends
 
-function osbLayout(f: FrameCtx, fam: MfdFamily): { top: Osb[]; left: Osb[]; right: Osb[]; bottom: Osb[]; rangeSide: 'left' | 'right' } {
+export interface HornetLegend extends LegendOpts { pb: Pb; text: string }
+
+/**
+ * The Hornet radar page's legends by pushbutton (ED F/A-18C guide figs. 82, 83 and the TWS figure, pp. 162-174).
+ * `faint` = printed as in DCS but not modelled here. In STT DCS prints the way back (RWS) at PB5; the trainer prints STT.
+ */
+export function hornetLegends(pic: RadarPicture): HornetLegend[] {
+  const tws = pic.mode === 'tws', stt = pic.mode === 'stt';
+  const off = (pb: Pb, text: string, o: LegendOpts = {}): HornetLegend => ({ pb, text, faint: true, ...o });
+  return [
+    { pb: 5, text: pic.modeLabel || pic.mode.toUpperCase(), horizontal: true },
+    { pb: 6, text: `${pic.scan.bars}B ${pic.scan.bar + 1}` },
+    ...(stt ? [] : [{ pb: 19 as Pb, text: `${Math.round(pic.scan.azHalf * 2 * R2D)}°` }]),
+    off(1, 'INTL', { horizontal: true }),
+    ...(stt ? [] : [off(7, 'SIL')]),
+    off(8, tws ? 'HITS' : 'ERASE'),
+    ...(tws ? [off(9, 'RAID'), off(13, 'MAN', { boxed: true, horizontal: true })] : stt ? [] : [off(13, 'SET')]),
+    off(14, 'RSET'),
+    off(15, 'NCTR', { boxed: true }),
+    off(16, 'DATA'),
+    ...(tws ? [] : [off(17, 'CHAN')]),
+    off(20, tws ? 'EXP' : 'MODE'),
+  ];
+}
+
+function drawHornetLegends(f: FrameCtx): void {
+  const { g, th, u, pic, S } = f;
+  g.ctx.save();
+  g.ctx.translate(f.ox, f.oy);
+  drawHornetOsbTicks(g, th, S);
+  for (const l of hornetLegends(pic)) if (!l.faint || S >= FULL_LEGENDS_PX) drawHornetLegend(g, th, S, l.pb, l.text, { size: 2.6, ...l });
+  // TDC priority diamond with a dot, the range number under it, and the range arrows at PB11 / 12 (none in STT).
+  const x = 93.6 * u;
+  g.ink(th.sym, 0.7, 0.24);
+  diamond(g, x, 8 * u, 1.4 * u);
+  g.circle(x, 8 * u, 0.3 * u, true);
+  g.font(3, 700);
+  g.text(fmtScale(pic.rangeScale, f.units), x, 13.4 * u, 'center');
+  if (pic.mode !== 'stt') {
+    for (const [pb, d] of [[11, -1], [12, 1]] as const) {
+      const y = hornetOsbAnchor(pb, S).y, h = 2 * u, a = 0.9 * u;
+      g.segs([x, y - h, x, y + h, x, y + d * h, x - a, y + d * (h - a), x, y + d * h, x + a, y + d * (h - a)]);
+    }
+  }
+  g.ctx.restore();
+  g.reset();
+}
+
+function osbLayout(f: FrameCtx, fam: Exclude<MfdFamily, 'hornet'>): { top: Osb[]; left: Osb[]; right: Osb[]; bottom: Osb[]; rangeSide: 'left' | 'right' } {
   const { pic } = f;
   const mode = pic.modeLabel || pic.mode.toUpperCase();
-  const azTot = String(Math.round((pic.scan.azHalf * 2 * 180) / Math.PI));
   const bars = `${pic.scan.bars}B`;
   const e: Osb = { label: '' };
-  if (fam === 'hornet') {
-    return {
-      top: [{ label: 'SIL' }, { label: 'DATA' }, e, { label: 'RAID' }, e],
-      left: [e, e, e, e, { label: mode, boxed: false }],
-      right: [e, e, e, e, { label: 'NCTR' }],
-      bottom: [{ label: `${bars} ${pic.scan.bar + 1}` }, { label: azTot }, { label: 'MENU' }, { label: 'SET' }, { label: 'RSET' }],
-      rangeSide: 'right',
-    };
-  }
   if (fam === 'viper') {
     return {
-      top: [{ label: 'CRM' }, { label: mode }, { label: 'NORM' }, { label: 'OVRD' }, { label: 'CNTL' }],
+      top: [{ label: 'CRM' }, { label: mode }, { label: 'NORM', off: true }, { label: 'OVRD', off: true }, { label: 'CNTL', off: true }],
       left: [e, e, { label: viperAzLegend(pic.scan.azHalf) }, { label: bars }, e],
       right: [e, e, e, e, e],
-      bottom: [{ label: 'SWAP' }, { label: 'FCR', boxed: true }, { label: 'TEST' }, { label: 'SMS' }, { label: 'DCLT' }],
+      bottom: [{ label: 'SWAP', off: true }, { label: 'FCR', boxed: true, off: true }, { label: 'TEST', off: true }, { label: 'SMS', off: true }, { label: 'DCLT', off: true }],
       rangeSide: 'left',
     };
   }
   return {
-    top: [{ label: mode }, { label: 'STBY', crossed: true }, e, { label: 'IFF' }, { label: 'CNTL' }],
+    top: [{ label: mode }, { label: 'STBY', crossed: true, off: true }, e, { label: 'IFF', off: true }, { label: 'CNTL', off: true }],
     left: [e, e, { label: `±${Math.round((pic.scan.azHalf * 180) / Math.PI)}` }, { label: bars }, e],
     right: [e, e, e, e, e],
-    bottom: [{ label: 'HSD' }, { label: 'SMS' }, { label: 'RDR', boxed: true }, e, { label: 'DCLT' }],
+    bottom: [{ label: 'HSD', off: true }, { label: 'SMS', off: true }, { label: 'RDR', boxed: true, off: true }, e, { label: 'DCLT', off: true }],
     rangeSide: 'right',
   };
 }
 
 function drawOsbs(f: FrameCtx, fam: MfdFamily): void {
+  if (fam === 'hornet') { drawHornetLegends(f); return; }
   const { g, th, u, pic } = f;
+  const full = f.S >= FULL_LEGENDS_PX;
   const L = osbLayout(f, fam);
+  const ink = mfdInk(f);
   // Button stubs on the glass edge (where the physical push-buttons sit).
   g.ink(th.screenLine, 0, 0.3, 1);
   for (const p of OSB_POS) {
@@ -297,38 +364,38 @@ function drawOsbs(f: FrameCtx, fam: MfdFamily): void {
     g.rect(X(f, 0), Y(f, p) - 1.6 * u, 0.9 * u, 3.2 * u, true);
     g.rect(X(f, 100) - 0.9 * u, Y(f, p) - 1.6 * u, 0.9 * u, 3.2 * u, true);
   }
-  g.ink(th.sym, 0.6, 0.22);
+  g.ink(ink.text, 0.6, 0.22);
   g.font(2.7);
   const put = (o: Osb, x: number, y: number, align: 'left' | 'center' | 'right') => {
-    if (!o.label) return;
+    if (!o.label || (o.off && !full)) return;
+    if (o.boxed && fam === 'viper') {
+      // The page shown is a white plate with dark letters on the Viper.
+      const w = g.measure(o.label) + 1.2 * u, h = fontPx(g, 9) * 1.25;
+      g.rect(x - w / 2, y - h / 2, w, h, true);
+      g.ink(th.screen, 0, 0.22);
+      g.text(o.label, x, y, 'center');
+      g.ink(ink.text, 0.6, 0.22);
+      return;
+    }
     g.boxText(o.label, x, y, align, 0.5, !!o.boxed);
     if (o.crossed) { const w = g.measure(o.label); const x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2; g.line(x0 - 0.3 * u, y + 0.9 * u, x0 + w + 0.3 * u, y - 0.9 * u); }
   };
   L.top.forEach((o, i) => put(o, X(f, OSB_POS[i]), Y(f, 4.2), 'center'));
   L.bottom.forEach((o, i) => put(o, X(f, OSB_POS[i]), Y(f, 95.8), 'center'));
-  L.left.forEach((o, i) => put(o, X(f, 2.4), Y(f, OSB_POS[i]), 'left'));
+  L.left.forEach((o, i) => put(o, X(f, full ? 2.4 : 1), Y(f, OSB_POS[i]), 'left'));
   L.right.forEach((o, i) => put(o, X(f, 97.6), Y(f, OSB_POS[i]), 'right'));
-  // Range scale with up/down arrows (removed in STT on the Hornet).
-  if (!(fam === 'hornet' && pic.mode === 'stt')) {
-    const left = L.rangeSide === 'left';
-    const x = left ? X(f, 4.6) : X(f, 95.4);
-    g.ink(th.sym, 0.7, 0.24);
-    triUp(g, x, Y(f, 18.6), 1.8 * u, false);
-    g.poly([x, Y(f, 36.6), x + 1.1 * u, Y(f, 34.4), x - 1.1 * u, Y(f, 34.4)], true, false);
-    g.font(3, 700);
-    g.text(fmtScale(pic.rangeScale, f.units), x, Y(f, 27.5), 'center');
-  }
+  // Range scale with up/down arrows.
+  const x = L.rangeSide === 'left' ? X(f, 4.6) : X(f, 95.4);
+  g.ink(ink.text, 0.7, 0.24);
+  triUp(g, x, Y(f, 18.6), 1.8 * u, false);
+  g.poly([x, Y(f, 36.6), x + 1.1 * u, Y(f, 34.4), x - 1.1 * u, Y(f, 34.4)], true, false);
+  g.font(3, 700);
+  g.text(fmtScale(pic.rangeScale, f.units), x, Y(f, 27.5), 'center');
   if (fam === 'jf17') {
     // SOI asterisk.
     g.ink(th.sym, 0.7, 0.26);
     const ax = X(f, 94), ay = Y(f, 9.5), r = 1.3 * u;
     g.segs([ax - r, ay, ax + r, ay, ax - r * 0.6, ay - r * 0.8, ax + r * 0.6, ay + r * 0.8, ax - r * 0.6, ay + r * 0.8, ax + r * 0.6, ay - r * 0.8]);
-  }
-  if (fam === 'hornet') {
-    // SOI: TDC-assigned diamond with a dot, top right.
-    g.ink(th.sym, 0.7, 0.24);
-    diamond(g, X(f, 93.5), Y(f, 9.3), 1.4 * u);
-    g.circle(X(f, 93.5), Y(f, 9.3), 0.3 * u, true);
   }
 }
 
@@ -342,18 +409,22 @@ function drawScales(f: FrameCtx, fam: MfdFamily, plot: Rect, map: (az: number, r
   const bx = map(pic.scan.beamAz, 0).x;
   const elY = (el: number) => y1 - plot.h * (0.5 + Math.max(-60, Math.min(60, el * R2D)) / 120);
   if (fam === 'hornet') {
-    // Range ticks at 1/4, 1/2, 3/4 on the right edge, scan-width brackets top and bottom, B-sweep line.
+    // Frame with the "dugout" strip along the top (where angle-only targets go), range ticks at 1/4, 1/2, 3/4,
+    // scan-width brackets top and bottom, B-sweep line.
+    g.ink(th.sym, 0.4, 0.2, 0.75);
+    g.rect(x0, y0, x1 - x0, y1 - y0);
+    g.line(x0, y0 + 2.9 * u, x1, y0 + 2.9 * u);
     g.ink(th.sym, 0.5, 0.22, 0.9);
     const s: number[] = [];
     for (let k = 1; k < 4; k++) { const y = y1 - (plot.h * k) / 4; s.push(x1, y, x1 - 1.4 * u, y); s.push(x0, y, x0 + 0.8 * u, y); }
-    s.push(pl, y0, pl, y0 + 1.6 * u, pr, y0, pr, y0 + 1.6 * u, pl, y1, pl, y1 - 1.6 * u, pr, y1, pr, y1 - 1.6 * u);
+    s.push(pl, y0 + 2.9 * u, pl, y0 + 4.5 * u, pr, y0 + 2.9 * u, pr, y0 + 4.5 * u, pl, y1, pl, y1 - 1.6 * u, pr, y1, pr, y1 - 1.6 * u);
     g.segs(s);
     g.ink(th.sym, 0.4, 0.2, 0.42);
-    g.line(bx, y0 + 2 * u, bx, y1 - 2 * u);
+    g.line(bx, y0 + 2.9 * u, bx, y1);
     // Horizon line and velocity vector (centre overlay).
     const cx = x0 + plot.w / 2, cy = y0 + plot.h * 0.52;
     g.ink(th.sym, 0.5, 0.22, 0.7);
-    g.segs([cx - 7 * u, cy, cx - 2 * u, cy, cx + 2 * u, cy, cx + 7 * u, cy]);
+    g.segs([cx - 7 * u, cy + u, cx - 7 * u, cy, cx - 7 * u, cy, cx - 2 * u, cy, cx + 2 * u, cy, cx + 7 * u, cy, cx + 7 * u, cy, cx + 7 * u, cy + u]);
     g.circle(cx, cy, 0.8 * u);
     g.segs([cx - 1.8 * u, cy, cx - 0.8 * u, cy, cx + 0.8 * u, cy, cx + 1.8 * u, cy, cx, cy - 0.8 * u, cx, cy - 1.8 * u]);
     // Elevation caret, left edge.
@@ -362,10 +433,11 @@ function drawScales(f: FrameCtx, fam: MfdFamily, plot: Rect, map: (az: number, r
     return;
   }
   // Viper / JF-17: two scan-limit lines, azimuth 'T' at the bottom, elevation 'sideways T' at the left.
-  g.ink(th.sym, 0.5, 0.22, 0.75);
+  const ink = mfdInk(f);
+  g.ink(ink.scale, 0.5, 0.22, 0.75);
   g.segs([pl, y0 + 1 * u, pl, y1, pr, y0 + 1 * u, pr, y1]);
   const ay = y1 + 2.4 * u, ex = x0 - 2.4 * u;
-  g.ink(th.sym, 0.5, 0.22, 0.9);
+  g.ink(ink.scale, 0.5, 0.22, 0.9);
   const s: number[] = [map(-60 * D2R, 0).x, ay, map(60 * D2R, 0).x, ay, ex, elY(60 * D2R), ex, elY(-60 * D2R)];
   for (let d = -60; d <= 60; d += 10) {
     const x = map(d * D2R, 0).x, y = elY(d * D2R);
@@ -374,12 +446,18 @@ function drawScales(f: FrameCtx, fam: MfdFamily, plot: Rect, map: (az: number, r
     s.push(ex, y, ex + tl * u, y);
   }
   g.segs(s);
-  g.ink(th.sym, 1, 0.34);
+  g.ink(ink.scale, 1, 0.34);
   g.line(bx, ay + 0.2 * u, bx, ay - 2.2 * u);
   g.line(ex - 0.2 * u, elY(pic.scan.beamEl), ex + 2.2 * u, elY(pic.scan.beamEl));
 }
 
 // ------------------------------------------------------------------ track symbols
+
+/** How far under a Viper / JF-17 track its altitude goes: below the symbol, and below the nose line of a hot target. */
+function altDrop(f: FrameCtx, t: PicTrack): number {
+  const nose = t.firm ? Math.max(0, -Math.cos(t.relHeading)) * (f.u + stickLen(f, t.speed) * 0.8) : 0;
+  return Math.max(3.4 * f.u, nose + 2 * f.u);
+}
 
 type Sov = 'friendly' | 'hostile' | 'unknown';
 
@@ -485,12 +563,13 @@ function viperIffMark(f: FrameCtx, x: number, y: number, age: number, alpha = 1)
 }
 
 /** Viper: search square / 'tank' track rotated to the target's track, bug circle, AMRAAM tail and X. */
-function drawViperTrack(f: FrameCtx, t: PicTrack, x: number, y: number, color: boolean): void {
+function drawViperTrack(f: FrameCtx, t: PicTrack, x: number, y: number, color: boolean, labels: ContactLabel[]): void {
   const { g, th, u } = f;
   // The IFF answer is not part of the track file (sovereignty colours come from the datalink): see viperIffMark.
   // With the ROE factors off the jet uses the sovereignty the datalink sends (ED Viper guide pp. 310–311).
-  const col = color && (f.opts.nonFriendly === 'hostile' || t.dl === 'hostile') ? th.hostile : th.sym;
-  const strong = !!t.designation || t.locked;
+  const strong = !!t.designation || t.locked, ink = mfdInk(f);
+  // Yellow is a track the radar made by itself; a track you picked (the trainer's system track or bug) is white.
+  const col = color && (f.opts.nonFriendly === 'hostile' || t.dl === 'hostile') ? th.hostile : strong ? ink.picked : t.firm ? ink.track : ink.search;
   if (t.iff?.reply === 'friend') viperIffMark(f, x, y, t.iff.age);
   g.ink(col, strong ? 1.2 : 0.9, 0.26, t.firm ? 1 : 0.75);
   if (t.firm) {
@@ -502,13 +581,12 @@ function drawViperTrack(f: FrameCtx, t: PicTrack, x: number, y: number, color: b
   } else {
     g.rect(x - 0.9 * u, y - 0.9 * u, 1.8 * u, 1.8 * u, false);
   }
-  g.font(2.2);
-  g.text(fmtAltK(t.alt, f.units), x, y + 3 * u);
+  labels.push({ text: fmtAltK(t.alt, f.units), x, y: y + altDrop(f, t), cy: y, prio: labelPrio(t), color: col });
   if (t.designation === 'primary' || t.locked) {
-    g.ink(th.symHi, 1.2, 0.32);
+    g.ink(ink.mark, 1.2, 0.32);
     g.circle(x, y, 2.6 * u);
   } else if (t.designation === 'secondary') {
-    g.ink(th.sym, 1, 0.28).dash([0.8, 0.7]);
+    g.ink(ink.picked, 1, 0.28).dash([0.8, 0.7]);
     g.circle(x, y, 2.4 * u);
     g.dash(null);
     g.font(2, 700);
@@ -519,7 +597,7 @@ function drawViperTrack(f: FrameCtx, t: PicTrack, x: number, y: number, color: b
     const m = t.missiles.reduce((a, b) => ((a.timeToImpact ?? 1e9) < (b.timeToImpact ?? 1e9) ? a : b));
     const act = missilePhase(m) === 'active';
     if (!act || blinkOn(2, f.now)) {
-      g.ink(th.sym, 1, 0.26);
+      g.ink(ink.picked, 1, 0.26);
       const a = t.relHeading + Math.PI, sx = Math.sin(a), sy = -Math.cos(a);
       const px = -sy, py = sx;
       const c0 = 1.6 * u, c1 = 4 * u, hw = 0.55 * u;
@@ -527,7 +605,7 @@ function drawViperTrack(f: FrameCtx, t: PicTrack, x: number, y: number, color: b
         x + sx * c1 - px * hw, y + sy * c1 - py * hw, x + sx * c0 - px * hw, y + sy * c0 - py * hw], true, false);
     }
     if (m.timeToImpact != null && m.timeToImpact <= 8) {
-      g.ink(th.symHi, 1.2, 0.32);
+      g.ink(ink.mark, 1.2, 0.32);
       xMark(g, x, y, 2 * u);
     }
   }
@@ -545,7 +623,7 @@ export function jfIffColor(f: FrameCtx, t: Pick<PicTrack, 'friendly' | 'iff'>, c
 }
 
 /** JF-17: small track symbol with heading vector and altitude beneath; HPT gets a circle. */
-function drawJfTrack(f: FrameCtx, t: PicTrack, x: number, y: number, color: boolean): void {
+function drawJfTrack(f: FrameCtx, t: PicTrack, x: number, y: number, color: boolean, labels: ContactLabel[]): void {
   const { g, th, u } = f;
   const col = jfIffColor(f, t, color);
   g.ink(col, t.designation ? 1.2 : 0.9, 0.26, t.firm ? 1 : 0.75);
@@ -554,8 +632,7 @@ function drawJfTrack(f: FrameCtx, t: PicTrack, x: number, y: number, color: bool
   // Trainer aid: the base symbology is green too, so a thin ring in the IFF colour makes the answer readable.
   if (color && (t.friendly || t.iff?.reply === 'no-reply')) g.circle(x, y, 1.9 * u);
   if (t.firm) stick(g, x, y, t.relHeading, stickLen(f, t.speed) * 0.8, 1 * u);
-  g.font(2.2);
-  g.text(fmtAltK(t.alt, f.units), x, y + 3 * u);
+  labels.push({ text: fmtAltK(t.alt, f.units), x, y: y + altDrop(f, t), cy: y, prio: labelPrio(t), color: col });
   if (t.designation === 'primary' || t.locked) {
     g.ink(th.symHi, 1.2, 0.32);
     g.circle(x, y, 2.6 * u);
@@ -577,9 +654,10 @@ function drawMfdDlz(f: FrameCtx, fam: MfdFamily, m: DlzMarks, closure: number | 
   const { g, th, u, pic } = f;
   const d = pic.dlz;
   if (!d) return;
+  const ink = mfdInk(f);
   const yMax = rangeY(m, d.rmax), yMin = rangeY(m, d.rmin);
   const tick = (r: number, w: number) => { const y = rangeY(m, r); g.line(m.x - w * u, y, m.x + w * u, y); };
-  g.ink(th.sym, 0.9, 0.28);
+  g.ink(ink.text, 0.9, 0.28);
   if (fam === 'hornet') {
     g.line(m.x, yMax, m.x, yMin);
     g.lw(0.34);
@@ -605,7 +683,7 @@ function drawMfdDlz(f: FrameCtx, fam: MfdFamily, m: DlzMarks, closure: number | 
   }
   // Target range caret with closure.
   const yr = rangeY(m, d.targetRange);
-  g.ink(pic.shootCue ? th.symHi : th.sym, 1.1, 0.32);
+  g.ink(pic.shootCue ? ink.mark : ink.text, 1.1, 0.32);
   caretRight(g, m.x - 1.6 * u, yr, 1.3 * u);
   if (closure != null) {
     g.font(2.1);
@@ -628,16 +706,17 @@ function drawTexts(f: FrameCtx, fam: MfdFamily, plot: Rect, prim: PicTrack | nul
     if (on) {
       g.ink(th.symHi, 1.3, 0.3);
       g.font(3.4, 700);
-      g.text(pic.cueLabel, cx, Y(f, 15.2));
+      g.text(pic.cueLabel, cx, Y(f, fam === 'hornet' ? 18.2 : 15.2));
     }
   }
   if (pic.stt?.lost) {
     g.ink(th.caution, 1, 0.3);
     g.font(2.8, 700);
-    g.text('MEM', cx, Y(f, 19));
+    g.text('MEM', cx, Y(f, fam === 'hornet' ? 22 : 19));
   }
 
-  g.ink(th.sym, 0.6, 0.3);
+  const ink = mfdInk(f);
+  g.ink(ink.text, 0.6, 0.3);
   g.font(2.6);
   if (fam === 'hornet') {
     g.text('OPR', X(f, 14), yTopLine, 'left');
@@ -664,7 +743,7 @@ function drawTexts(f: FrameCtx, fam: MfdFamily, plot: Rect, prim: PicTrack | nul
     const moi = missileOfInterest(pic);
     if (moi) {
       const act = missilePhase(moi) !== 'toActive';
-      g.ink(th.sym, 1, 0.3);
+      g.ink(ink.text, 1, 0.3);
       g.font(2.6, 700);
       g.text(act ? `T ${secs(moi.timeToImpact)}` : `A ${secs(moi.timeToActive)}`, X(f, 84), yBot, 'right');
     }
@@ -682,7 +761,8 @@ function drawTexts(f: FrameCtx, fam: MfdFamily, plot: Rect, prim: PicTrack | nul
       const act = missilePhase(m) !== 'toActive';
       g.ink(th.sym, 1, 0.3);
       g.font(2.8, 700);
-      g.text(act ? `TTI ${secs(m.timeToImpact)}` : `TOA ${secs(m.timeToActive)}`, X(f, 14), yBot, 'left');
+      // On a small screen the bottom legends are gone: use their row, so the counter never meets the HPT block.
+      g.text(act ? `TTI ${secs(m.timeToImpact)}` : `TOA ${secs(m.timeToActive)}`, X(f, 14), f.S < FULL_LEGENDS_PX ? Y(f, 95.8) : yBot, 'left');
     } else if (pic.weapon) {
       g.font(2.5);
       g.text(`${pic.weapon.name} ${pic.weapon.count}`, X(f, 14), yBot, 'left');

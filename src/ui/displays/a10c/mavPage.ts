@@ -13,7 +13,6 @@ import { blinkOn, type Gfx } from '../surface';
 import type { Theme } from '../../theme';
 import type { MavPageView } from './types';
 import { MfcdPage, drawOsb, drawOsbTicks, drawSoiBox, type OsbLabel } from './mfcd';
-import { coverSource } from './tgpPage';
 
 const NM = 1852;
 
@@ -87,39 +86,28 @@ export function drawMavStaple(g: Gfx, x: number, y0: number, h: number, st: MavS
   }
 }
 
-function imageSize(img: CanvasImageSource): { w: number; h: number } {
-  const i = img as { videoWidth?: number; videoHeight?: number; naturalWidth?: number; naturalHeight?: number; width?: unknown; height?: unknown };
-  const num = (v: unknown) => (typeof v === 'number' ? v : 0);
-  return { w: num(i.videoWidth) || num(i.naturalWidth) || num(i.width), h: num(i.videoHeight) || num(i.naturalHeight) || num(i.height) };
-}
-
 export class A10cMavPage extends MfcdPage<MavPageView> {
+  protected override video(): CanvasImageSource | null { return this.view && this.view.profile !== 'agm65l' ? this.view.image : null; }
+
   protected paint(s: number, th: Theme): void {
     const v = this.view;
     const g = this.g, ctx = this.surf.ctx, u = g.u, cx = s / 2, cy = s * 0.47;
     const isL = v?.profile === 'agm65l';
 
-    // Background: seeker video (D / H), the synthetic view field (L), or a dark field.
-    if (v?.image && !isL) {
-      const { w, h } = imageSize(v.image);
-      const src = coverSource(w, h);
-      ctx.imageSmoothingEnabled = true;
-      if (src.sw > 0 && src.sh > 0) ctx.drawImage(v.image, src.sx, src.sy, src.sw, src.sh, 0, 0, s, s);
-      else ctx.drawImage(v.image, 0, 0, s, s);
-    } else {
+    // Background: seeker video (D / H, drawn in behind by video()), the synthetic view field (L), or a dark field.
+    if (!v?.image || isL) {
       ctx.fillStyle = th.screen2;
       ctx.fillRect(0, 0, s, s);
     }
     drawOsbTicks(g, th, s);
-    const halo = () => { ctx.shadowColor = th.screen; ctx.shadowBlur = 3 * this.surf.dpr; };
-    g.ink(th.sym, 0, 0.35, 1); halo();
+    g.ink(th.sym, 0, 0.35, 1);
 
     if (v) {
-      if (isL) this.paintL(v, s, cx, cy, halo);
-      else this.paintSeeker(v, s, cx, cy, halo);
+      if (isL) this.paintL(v, s, cx, cy);
+      else this.paintSeeker(v, s, cx, cy);
 
       // Profile upper left, status upper right, NOT SOI below them.
-      g.font(3.4, 700, 8); halo();
+      g.font(3.4, 700, 8);
       const pl = mavProfileLabel(v.profile);
       if (pl) g.text(pl, s * 0.1, s * 0.13, 'left');
       if (v.profile) g.text(v.status, s * 0.9, s * 0.13, 'right');
@@ -128,14 +116,14 @@ export class A10cMavPage extends MfcdPage<MavPageView> {
       // Right side: SENSOR without a profile, else the DLZ staple (max tick 15 nm, min tick, range caret).
       const sx = s * 0.9, sy0 = s * 0.72, sh = s * 0.42;
       if (!v.profile) {
-        g.font(3.4, 700, 8); halo();
+        g.font(3.4, 700, 8);
         g.text('SENSOR', sx, s * 0.5, 'right');
       } else {
-        g.font(2.8, 700, 8); halo();
+        g.font(2.8, 700, 8);
         g.text('DLZ', sx, sy0 - sh - 3 * u, 'right');
         g.lw(0.35);
         drawMavStaple(g, sx, sy0, sh, mavStaple(v.rangeM, v.dlz), fmtMavRange(v.rangeM, v.units));
-        g.font(2.6, 400, 8); halo();
+        g.font(2.6, 400, 8);
         g.text(String(MAV_DLZ_SCALE_NM), sx + 1.2 * u, sy0 - sh, 'left');
       }
     }
@@ -152,7 +140,7 @@ export class A10cMavPage extends MfcdPage<MavPageView> {
   }
 
   /** AGM-65D / H: crosshair, gate brackets or the locked box with the flashing pointing cross, break spread, CAGED. */
-  private paintSeeker(v: MavPageView, s: number, cx: number, cy: number, halo: () => void): void {
+  private paintSeeker(v: MavPageView, s: number, cx: number, cy: number): void {
     const g = this.g, ctx = this.surf.ctx, u = g.u;
     const spread = v.locked ? null : mavBreakSpread(v.sinceBreakS);
     const gate = v.locked ? 1.6 * u : 7 * u;
@@ -190,19 +178,18 @@ export class A10cMavPage extends MfcdPage<MavPageView> {
     if (!v.image) {
       g.font(3.6, 700, 9);
       const w = g.measure('NO VIDEO') + 3 * u, y = s * 0.3;
-      ctx.shadowBlur = 0;
       ctx.fillStyle = this.surf.theme.screen2;
       ctx.fillRect(cx - w / 2, y - 3 * u, w, 6 * u);
       g.ink(this.surf.theme.symDim, 0, 0.3, 1);
       g.text('NO VIDEO', cx, y);
       g.ink(this.surf.theme.sym, 0, 0.35, 1);
     }
-    g.font(3.4, 700, 8); halo();
+    g.font(3.4, 700, 8);
     if (v.caged) g.text('CAGED', cx, s * 0.8);
   }
 
   /** AGM-65L: synthetic view, 15° launch circle, gimbal X (solid square when a spot on the code is seen), code. */
-  private paintL(v: MavPageView, s: number, cx: number, cy: number, halo: () => void): void {
+  private paintL(v: MavPageView, s: number, cx: number, cy: number): void {
     const g = this.g, u = g.u;
     const r = s * 0.25;
     g.dash([1.2, 1.2]);
@@ -219,9 +206,9 @@ export class A10cMavPage extends MfcdPage<MavPageView> {
       g.segs([cx - a, cy - a, cx + a, cy + a, cx - a, cy + a, cx + a, cy - a]);
       g.lw(0.35);
     }
-    g.font(3.4, 700, 8); halo();
+    g.font(3.4, 700, 8);
     if (v.caged) g.text('CAGED', cx, s * 0.8);
-    g.font(3.2, 700, 8); halo();
+    g.font(3.2, 700, 8);
     g.text(`CODE ${v.laserCode ?? '----'}`, s * 0.1, s * 0.86, 'left');
   }
 }

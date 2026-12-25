@@ -16,8 +16,9 @@ import {
 } from '../geometry';
 import { AIRCRAFT } from '../../../data/aircraft';
 import {
-  X, Y, brickAlpha, hit, hitAlong, jamLock, missilePhase, missilesAt, primaryTrack, rangeY, rangedStt, stickLen, strobeAlpha, visibleCoast,
-  type DlzMarks, type FrameCtx, type Mapping, type PicTrack,
+  X, Y, brickAlpha, drawContactLabels, hit, hitAlong, jamLock, labelPrio, missilePhase, missilesAt, primaryTrack, rangeY, rangedStt, stickLen,
+  strobeAlpha, visibleCoast,
+  type ContactLabel, type DlzMarks, type FrameCtx, type Mapping, type PicTrack,
 } from './common';
 
 export function drawF15Vsd(f: FrameCtx): Mapping {
@@ -102,14 +103,16 @@ export function drawF15Vsd(f: FrameCtx): Mapping {
 
   const prim = primaryTrack(pic);
   const shooting = pic.shootCue;
+  const labels: ContactLabel[] = [];
   const order = [...pic.tracks].sort((a, b) => rankOf(b) - rankOf(a));
   for (const t of order) {
     if (t.range > pic.rangeScale * 1.001 || Math.abs(t.az) > gAz) continue;
     const p = map(t.az, t.range);
     hit(f, p.x, p.y, t.targetId, t.locked ? 'stt' : 'track');
     if (!visibleCoast(f, t)) continue;
-    drawTrack(f, t, p.x, p.y, t === prim, shooting);
+    drawTrack(f, t, p.x, p.y, t === prim, shooting, labels);
   }
+  drawContactLabels(f, labels, 2.4);
   // STT target not in the track list (radar builds only the lock).
   const stt = rangedStt(pic);
   if (stt && !pic.tracks.some(t => t.targetId === stt.targetId) && stt.range <= pic.rangeScale) {
@@ -258,9 +261,10 @@ function rankOf(t: PicTrack): number {
   return t.locked ? 3 : t.designation === 'primary' ? 2 : t.designation === 'secondary' ? 1 : 0;
 }
 
-function drawTrack(f: FrameCtx, t: PicTrack, x: number, y: number, isPrim: boolean, shooting: boolean): void {
+function drawTrack(f: FrameCtx, t: PicTrack, x: number, y: number, isPrim: boolean, shooting: boolean, labels: ContactLabel[]): void {
   const { g, th, u, units } = f;
-  const alt = fmtAltK(t.alt, units);
+  /** The track's altitude `up` (in u) above it, written with the others once every symbol is drawn. */
+  const alt = (up: number, color: string) => labels.push({ text: fmtAltK(t.alt, units), x, y: y - up * u, cy: y, prio: labelPrio(t), color });
   if (t.friendly) {
     // IFF friend: circle instead of the rectangle (ED F-15C manual p. 66). A designated or locked friend keeps the
     // circle, brightened, and the STT ring, so the pilot still sees what the radar is on.
@@ -268,8 +272,7 @@ function drawTrack(f: FrameCtx, t: PicTrack, x: number, y: number, isPrim: boole
     g.ink(hi ? th.symHi : th.sym, hi ? 1.2 : 0.9, 0.26);
     g.circle(x, y, 1.1 * u, true);
     if (t.firm) stick(g, x, y, t.relHeading, stickLen(f, t.speed), 1.1 * u);
-    g.font(2.4);
-    g.text(alt, x, y - 3 * u);
+    alt(3, hi ? th.symHi : th.sym);
     if (t.locked && f.pic.mode === 'stt') g.circle(x, y, 3.2 * u);
     return;
   }
@@ -279,9 +282,7 @@ function drawTrack(f: FrameCtx, t: PicTrack, x: number, y: number, isPrim: boole
     g.ink(th.symHi, on ? 1.3 : 0.4, 0.36, on ? 1 : 0.35);
     asterisk(g, x, y, 2.2 * u);
     if (t.firm) stick(g, x, y, t.relHeading, stickLen(f, t.speed, 1.6), 2.2 * u);
-    g.font(2.5);
-    g.ink(th.symHi, 0.9, 0.3);
-    g.text(alt, x, y - 3.6 * u);
+    alt(3.6, th.symHi);
     if (t.locked && f.pic.mode === 'stt') {
       g.ink(th.symHi, 0.9, 0.26);
       g.circle(x, y, 3.2 * u);
@@ -292,16 +293,14 @@ function drawTrack(f: FrameCtx, t: PicTrack, x: number, y: number, isPrim: boole
     g.ink(th.sym, 1, 0.34);
     brick(g, x, y, 3 * u, 1.5 * u, false);
     if (t.firm) stick(g, x, y, t.relHeading, stickLen(f, t.speed), 0.9 * u);
-    g.font(2.4);
-    g.text(alt, x, y - 2.9 * u);
+    alt(2.9, th.sym);
     g.font(2.1, 700);
     g.text(String(t.designationIndex + 1), x + 2.6 * u, y + 1.7 * u, 'left');
   } else if (t.firm) {
     g.ink(th.sym, 0.9, 0.26);
     brick(g, x, y, 2.8 * u, 1.3 * u, true);
     stick(g, x, y, t.relHeading, stickLen(f, t.speed), 0.8 * u);
-    g.font(2.4);
-    g.text(alt, x, y - 2.7 * u);
+    alt(2.7, th.sym);
   } else {
     // Tentative track (one hit, no velocity yet): thin hollow brick.
     g.ink(th.sym, 0.5, 0.18, 0.75);

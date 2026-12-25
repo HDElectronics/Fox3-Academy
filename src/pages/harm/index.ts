@@ -21,8 +21,8 @@ import {
 import { HarmAvionics, type ActionResult } from './avionics';
 import { ALIC_TABLE, CLASS_MEANING, HARM_CAVEATS, SYSTEMS, SYSTEM_ORDER } from './data';
 import { HarmDdi } from './ddi';
+import { HornetHud } from '../../ui/displays/hornet/hud';
 import { EwPage, createRwrLamps } from './ew';
-import { HornetHud } from './hud';
 import { createUfc } from './ufc';
 import { HarmScene } from './scene3d';
 import { mountGallery, type GalleryHandle } from './gallery3d';

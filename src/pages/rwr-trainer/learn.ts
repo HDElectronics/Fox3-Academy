@@ -398,7 +398,7 @@ export function mountLearn(host: ModeHost): ModeController {
       const words = lampWords(t.bearing);
       const lampPhrase = words.startsWith('both') ? 'both 10 lamps (dead ahead)' : `the ${words} lamp${words.includes(' and ') ? 's' : ''}`;
       coach.set(`${where} It lights ${lampPhrase}, ${primary ? 'big and yellow: the primary threat' : 'small and green: not the primary threat'}.`,
-        primary ? 'The power column is his signal strength: a hint of range, not a readout.' : 'A green lamp is a bearing only. The power column and the red lamp ignore him.');
+        primary ? 'The power ring is his signal strength: a hint of range, not a readout.' : 'A green lamp is a bearing only. The power ring and the red lamp ignore him.');
       return;
     }
     if (t.state !== 'search') { coach.set(where, 'Locks and launches sit in their own ring at any range.'); return; }

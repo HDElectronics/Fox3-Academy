@@ -54,7 +54,7 @@ new RadarDisplay(canvas: HTMLCanvasElement, options: RadarDisplayOptions)
 | `tidStab` | `'aircraft'` | F-14 TID: `'aircraft'` (heading up, own aircraft low) or `'ground'` (north up; needs `ownHeading`) |
 | `manualCursor` | `false` | Trainer aid: keep the freely slewed Russian cursor visible after designation; pages must label this departure from DCS cursor snap. |
 | `glow` | `1` | glow multiplier, `0` = off |
-| `color` | Viper / JF-17 yes, Hornet no | colour-coded symbology on MFDs (Hornet DATA > COLOR) |
+| `color` | Viper / JF-17 yes, Hornet no | colour-coded symbology on MFDs (Hornet DATA > COLOR). The Viper roles are `mfdInk()`: white text, cursor, search targets, picked tracks, bug and missile scale, cyan scales and scan limits, yellow plain tracks (ED Viper guide figures, pp. 394, 414, 415, 604); `false` draws it in one green |
 
 | method | |
 |---|---|
@@ -72,13 +72,13 @@ new RadarDisplay(canvas: HTMLCanvasElement, options: RadarDisplayOptions)
 
 What each format draws (research files in `docs/research/`):
 
-- **`ru-hud`** (Su-27 / Su-33 / J-11A / MiG-29S ИЛС, `ru-fc3.md`): range scale on the left with the scale value,
-  three thick Rmax / Rtr (= `dlz.rne`) / Rmin ticks and the range arrow with closure; contacts as rows of two dots
-  (IFF friendly adds a row); radar cursor as two bars that snap onto the designated track (MiG-29 strobe 8° wide);
+- **`ru-hud`** (Su-27 / Su-33 / J-11A / MiG-29S ИЛС, `ru-fc3.md`): own speed, a heading scale in tens of degrees
+  and own altitude along the top; range scale on the left with the scale value, three thick Rmax / Rtr (= `dlz.rne`) / Rmin ticks and the range arrow with closure; contacts as rows of two dots
+  (IFF friendly adds a row); radar cursor as a flat box that snaps onto the designated track (MiG-29 strobe 8° wide);
   STT mark circle (Su) / diamond (MiG) with aspect line, flashing at 2 Hz once a missile is on its way;
   MiG-29S СНП2: primary diamond, secondary cross, `СНП2` label, `Ц1 Ц2` with ПР; ±60° elevation scale with the
-  scan's coverage bar and the target altitude beside it; azimuth-coverage bar with the beam caret and the cursor
-  range; `ИЗЛ`, mode (`СНП ДВБ`, adds `ДВБ` if the label lacks it), weapon `27ЭР` and count, `cueLabel` (ПР).
+  scan's coverage bracket and the target altitude beside it; azimuth-coverage bar with the cursor range under it (not in
+  STT); `ИЗЛ` (`РЛ` on the MiG-29S), mode (`СНП ДВБ`, adds `ДВБ` if the label lacks it), weapon `27ЭР` and count, `cueLabel` (ПР).
 - **`f15-vsd`** (`f15c-fc3.md`): 4×4 grid, range number top right, PDT data top left (TAS, aspect in tens from
   the tail + L/R, heading if `ownHeading`), elevation scale with coverage circles and the altitudes at the TDC
   range and a `<` antenna caret, target altitude `29-9` beside the scale, azimuth scale with scan-limit circles
@@ -88,9 +88,11 @@ What each format draws (research files in `docs/research/`):
   right (Rmax triangle, Rpi and Rtr (or Rne) bars, Rmin, caret with closure), mode + bar, `G` speed, stores code
   `A4C`, range to PDT, counter `T tta tti` / `M tti` (AMRAAM) or `nn SEC` (SARH/IR).
   Shoot cue: `cueLabel` `'*'` draws a flashing star, `'▲'` a triangle (the F-15C has no SHOOT text).
-- **`mfd`** (`hornet-viper.md`, JF-17 in `tomcat-thunder-mirage.md`): OSB legends round the edge (mode, azimuth,
-  bars, range with arrows; Hornet SIL / DATA / RAID / NCTR / MENU…, Viper CRM / NORM / OVRD / CNTL / A6 / 4B / FCR,
-  JF-17 crossed STBY / IFF / CNTL / ±az / RDR / SOI `*`). Hornet: B-sweep line, horizon + velocity vector,
+- **`mfd`** (`hornet-viper.md`, JF-17 in `tomcat-thunder-mirage.md`): OSB legends round the edge (Viper CRM / NORM /
+  OVRD / CNTL / A6 / 4B / FCR, JF-17 crossed STBY / IFF / CNTL / ±az / RDR / SOI `*`). Hornet: each legend at its DCS
+  pushbutton (`hornetLegends(pic)`, ED guide pp. 162-174: mode PB5, bars PB6, azimuth PB19, range arrows PB11 / 12;
+  INTL, SIL, ERASE or HITS, RAID, SET or MAN, RSET, NCTR, DATA, CHAN, MODE or EXP are printed fainter because the
+  trainer does not model them), framed picture with the AOJ dugout strip, B-sweep line, horizon + velocity vector,
   elevation caret, HAFU trackfiles (bracket / caret / hemisphere, threat rank inside, L&S star with Mach left and
   altitude right, DT2 diamond, further designations `D3`…), fly-out pyramid on the steering line with seconds to
   active then `A`, `xx ACT` → `xx TTG`, SHOOT steady inside Rmax and flashing inside Rne, DLZ RMAX / RNE (thick) /
@@ -181,10 +183,13 @@ strength. `highlight` is a trainer overlay, not cockpit symbology: on the SPO-15
 lights gets the ring. `emitterType` may be any `RwrSymbol['emitter']` (`'awacs'`, `'sam-long'`,
 `'sam-medium'`, `'sam-short'`, `'unknown'`): cast until `RwrContact` is widened.
 
-- **`spo15`** lamp panel: 8 forward direction lamps (10/30/50/90°, a threat between two angles lights both),
-  2 rear lamps with triangles, small green lamps for secondary threats, signal-strength column (15 lamps) along
-  the silhouette, В / Н elevation half-lamps (both = within ±15°), red lamp under the silhouette (steady lock,
-  flashing launch or active missile), type row П З Х Н F С (primary yellow, others green; `''` lights none).
+- **`spo15`** lamp panel, laid out by `SPO_PANEL` (`geometry.ts`, measured on the indicator figure of the ED Su-27, MiG-29
+  and Su-33 manuals; the RWR page's numbered guide reads the same table): 8 forward direction lamps (10/30/50/90°, a
+  threat between two angles lights both), 2 rear lamps with triangles, a small green lamp inside each for secondary
+  threats, the signal-power ring round the aircraft (`spoRingLit`: 13 segments filling from the lower right toward the
+  own-aircraft mark), В / Н elevation half-lamps on the fuselage (both = within ±15°), the large red lamp behind the
+  aircraft (steady lock, flashing launch or active missile), and six type lamps over the letters П З Х Н F С (yellow
+  lamp = primary type, green letter = that type is present; `''` lights none).
 - **Scopes** (`alr56c`, `alr67`, `alr56m`, `jf17rwr`, `serval`): ring position = lethality / priority, never range:
   ALR-56C by signal strength (DCS), locks and launches in the inner ring, `M` in a diamond; ALR-67 critical band
   outermost (lock / launch / missile), lethal band for search, status circle; ALR-56M search outside, lock just
@@ -200,20 +205,23 @@ lights gets the ring. `emitterType` may be any `RwrSymbol['emitter']` (`'awacs'`
   AI is limited to airborne locks/launches; SAM is steady for a surface lock and flashes for a surface launch
   (Hornet launch flashing is a shared Heatblur-backed approximation). CW follows the trainer's generic launch
   state and is not verified per emitter. Overlapping symbols
-  are spread along their ring (like ALR-67 OFFSET), so the band keeps its meaning.
+  are spread along their ring (`spreadOnRings`, like ALR-67 OFFSET), so the band keeps its meaning. The HARM lesson's EW
+  page uses the same function.
 
 ## RwrAudio (optional, off by default)
 
 ```ts
 const audio = new RwrAudio({ rwr: spec.rwr, volume: 0.2 });   // no AudioContext yet
 button.onclick = () => audio.enabled ? audio.stop() : audio.start();   // start() only from a user gesture
-stage.onFrame(() => audio.update(me.rwr, world.t));
+stage.onFrame(() => { audio.hold(paused); audio.update(me.rwr, world.t); });
 // unmount: audio.dispose()
 ```
 
 Search: a chirp on each new paint (lastSeen jumps) or new threat (SPO-15 low tone). Lock: continuous tone
 (SPO-15 steady high tone, Western pulsed). Launch / active missile: warble (SPO-15 intermittent high tone).
-`RwrAudio.supported`, `setRwr(id)`, `setVolume(v)`. Tones are stylised; research does not give frequencies.
+A tone sounds until the contacts change, so a page whose clock can stop calls `hold(true)` while it is paused or over and
+`hold(false)` when it runs again; a hidden tab goes silent by itself and comes back with the next `update`. Tests:
+`rwrAudio.test.ts`. `RwrAudio.supported`, `setRwr(id)`, `setVolume(v)`. Tones are stylised; research does not give frequencies.
 
 ## DlzBar
 
@@ -236,6 +244,16 @@ tl.draw(picture.missilesInFlight, world.t);
 One row per missile on a shared "seconds from now" axis: label `M1 > T2`, guidance tag (`DL`, `INS` in amber,
 `ACT`, `SARH`, `IR`), dashed supported phase to the `A nn` pitbull tick, solid active phase to `T nn` (flashes in
 the last 5 s); SARH rows are amber dashed (hold the lock).
+
+## The glass and the video behind symbology (`src/ui/displays/glass.ts`)
+
+Green symbology on a bright sky or on pale ground is nearly as light as what is behind it. Every HUD that shows the world
+(`GunSightDisplay`, `Su25tHud`, `A10cHud`, the landing HUD) draws its symbology first, on a cleared canvas, then calls
+`behindGlass(ctx, th, w, h, dpr, world)`, which slides in behind it a dark edge round every stroke, a tint
+(`GLASS_TINT`, half) and the world picture. Overlay HUDs over the 3D view call `darkEdge` alone. The sensor pages (IT-23M,
+A-10C TGP and Maverick) do the same with the untinted video and a narrower `VIDEO_EDGE`, so the gate does not black out the
+target in it. A page on `MfcdPage` gets this by returning its picture from `video()`. Do not put a tint or a halo in a
+display of its own. Tests: `glass.test.ts`.
 
 ## It23mDisplay (Su-25T IT-23M)
 
@@ -305,9 +323,9 @@ tad.toPage(clientX, clientY) → { x, y, s }             // page px inside the c
   the pipper and the solution cue `releaseCue` of the way down. CCRP: ASL offset by `errRad`, the reticle below
   the boresight, time to release inside 20 s and the solution cue in the last 6 s (`CCRP_TTR_SHOW_S`,
   `CCRP_CUE_S`). SPI diamond (dashed when clamped to the glass). `belowMinAlt`: X over the reticle.
-  `overlay: true` clears the canvas and adds a dark edge (canvas `drop-shadow` in the `--screen` colour).
+  `overlay: true` leaves the canvas transparent and adds the dark edge (`glass.ts`).
   With `view.mav` (a Maverick profile): the wagon-wheel reticle (circle with six spokes) at `mav.los`, dashed when
-  clamped to the glass, nothing when `los` is null (caged); the range (nm) below it; a filled centre when `locked`;
+  clamped to the glass, nothing when `los` is null (caged); the range (nm) beside it; a filled centre when `locked`;
   an X over the reticle (the boresight without `los`) when `tooClose`; the DLZ staple at the right (see the MAV page).
   Nothing Maverick is drawn when `mav` is absent or null.
 - **A10cMavPage** (research §6): `profile: null` reads `SENSOR` where the DLZ goes (no staple). With a profile:
@@ -362,15 +380,35 @@ the locked box size, the shape and flash rate of the pointing cross, how the bre
 the AGM-65L synthetic view (circle, ticks, X and square sizes), the position of the staple, SENSOR, status and
 profile text, the range text beside the caret, the OSB 12–15 page legends, the wagon-wheel spokes and its range text.
 
+## Hornet DDI kit (`src/ui/displays/hornet/ddi.ts`)
+
+What every F/A-18C page shares, so one jet has one pushbutton numbering: `Osb` (1-20, left column 1 bottom to 5 top, then
+clockwise), `hornetOsbAnchor(n, side)`, `drawHornetLegend(g, th, side, n, text, { boxed, crossed, faint, horizontal, size })`,
+`drawHornetOsbTicks`, `stackedText`, `lineText`, `decorate`. Used by the radar page, the HARM pages and the stores pages.
+
+`HornetHud` (`hornet/hud.ts`) is the one HUD of the Hornet weapon lessons, drawn from a `HornetHudView`: heading scale,
+speed and altitude boxes, G, Mach, master mode, ladder, flight path marker, TGT diamond, plus what a lesson adds: the HARM
+legends and pull-up cues, `block` (status, delivery mode, weapon; ED guide fig. 186), `headingCueDeg` (MAN delivery), `asl`
+(AUTO steering line and release cue, p. 310) and a trainer `note`. `scriptedPass(patch)` fills the flight numbers for a
+lesson that does not simulate the jet; such a page says so in its caveats.
+
+`HornetStoresDdi` (`hornet/storesDdi.ts`) is the stores page of the bomb lessons, drawn from a plain `HornetStoresView`
+(`jdamStoresView`, `lgbStoresView`): legends by pushbutton, wing outline, ARM / SAFE, the bomb on station 3 with its status
+or laser code.
+
 ## Also exported
 
-`rwrPriority`, `rwrTypeRank(contact)`, `isAirborne(contact)`, `rwrSymbolFor(spec, contact)`, `scopeRadius(rwrId, contact, rank)`, `spoLamps(bearing)`,
+`highlightNote(jet)` (the line for a "Simplified" list: yellow on the chosen target is this trainer's aid on every
+one-colour radar screen; null on the Viper and JF-17), `rwrPriority`, `rwrTypeRank(contact)`, `isAirborne(contact)`, `rwrSymbolFor(spec, contact)`, `scopeRadius(rwrId, contact, rank)`, `spoLamps(bearing)`,
 `aspectSide(az, relHeading)`, `aspectTens(aspectDeg, side)`, type `Units`.
 
 ## Gotchas
 
 - **Size the canvas with CSS** (`width: 100%; aspect-ratio: 1` or a bezel with `aspect`). The displays draw into
   the largest centred square; a canvas without a CSS size stays at its 300×150 default (pinned, it will not grow).
+- Text stops shrinking at 9 px. Below `FULL_LEGENDS_PX` (260 px) the MFD pages leave out the legends the trainer does not
+  model, and altitudes beside contacts are spaced by `drawContactLabels` (`radar/common.ts`): the locked or primary
+  target keeps its place, a neighbour moves to the other side of its contact or waits for room.
 - Radar formats and scopes look best square; the SPO-15 panel too. DlzBar and MissileTimeline are strips.
 - Blinking (coast, launch, SHOOT, 2 Hz lock mark) uses real time, so it continues while the sim is paused.
 - Tentative tracks (`firm: false`) are drawn as raw hits; firm tracks get sticks / vectors.
@@ -385,10 +423,12 @@ profile text, the range text beside the caret, the OSB 12–15 page legends, the
 ## Simplified here (say so in the UI where it matters)
 
 - ИЛС missile counter (`А12 34`) is a trainer addition: ED documents no time-to-impact on the FC3 HUD, only the
-  2 Hz flashing lock mark. Contacts always show two dots (fighter RCS); no PRF labels (the sim has no PRF).
+  2 Hz flashing lock mark. Contacts always show two dots (fighter RCS); no PRF labels (the sim has no PRF). The speed is
+  the sim's true airspeed, where the jet shows indicated airspeed with an `И`.
 - F-15C VSD shows the HUD's post-launch `T tta tti` / `M tti` counter (in DCS it is HUD-only); no NCTR print,
   no bearing to the PDT (the picture has no own heading unless you pass `ownHeading`).
-- Hornet threat rank is by range; Hornet / Viper / JF-17 OSB legends are placed plausibly, not verified per button.
+- Hornet threat rank is by range. In STT the Hornet page prints STT at PB5, where DCS prints the way back (RWS). The
+  Viper legends follow the ED figure (guide p. 394); the JF-17 ones are placed plausibly, not verified per button.
 - F-14 TID has no launch-zone vectors; the steering centroid is not drawn. The DDD `JET`
   strobe is not drawn (no DDD format).
 - Jam symbols: exact shape and size of the Hornet dugout and Viper chevrons are stylised; the Su-27 strobe's
@@ -406,7 +446,8 @@ profile text, the range text beside the caret, the OSB 12–15 page legends, the
   PPLI dots; no Viper donor callsign or lock lines.
 - M-2000C VTB contacts show one detection-bar tick (the picture does not say which bar painted them).
 - Scope RWR placement uses the per-RWR rules above; symbol glyphs for the Serval are ED-style codes (per data).
-- SPO-15 signal strength is a column of 15 lamps (the lamp count is not confirmed by research).
+- SPO-15: the 13 power segments and their fill direction are read from the ED manual figure, not checked in the current
+  game. The "Power light" over the nose in that figure is not drawn (the manual does not explain it).
 
 ## Visual checks
 

@@ -247,7 +247,7 @@ callouts.push(...AIRCRAFT_CAVEATS[app.aircraft]);        // "simplified here" no
 - **maxMach** is the Lua `Mach_max` field (e.g. R-27R 4.5 > R-27ER 4.0): legacy/AI data, not flight results.
 
 ### RWR
-- SPO-15: number of power-ring lamps and separate primary/secondary type rows not confirmed; `unknown` → no lamp.
+- SPO-15: number of power-ring segments (13 in the ED figure) and their fill direction not checked in game; `unknown` → no lamp.
 - ALR-56C: `JF` and `M2` postdate the 2014 table; `U` for unknown is not in the FC3 manual.
 - ALR-67: airborne modifier shape from ED graphics only; Chuck's guide disagrees on ring order (ED and Heatblur
   used). The Hornet guide confirms a steady SAM lock lamp but not launch flashing; the shared renderer follows
@@ -358,7 +358,7 @@ and shown on the page:
   Returning radars stay on so the Live lesson can be completed with the four loaded HARMs.
 - TOO: only azimuth limits the 30° field of view; heights on the format are drawn at half the depression angle.
 - The EW page is a single ring; the pullback label's HUD position and several DDI layout details are trainer
-  layout (comments in `ddi.ts`, `ew.ts`, `hud.ts`).
+  layout (comments in `ddi.ts`, `ew.ts`, `src/ui/displays/hornet/hud.ts`).
 - Encyclopedia vehicle sizes and ranges (S2 in the research note) are not checked in game.
 
 ### HARM troubleshooting cases (`src/pages/harm/troubleshooting.ts`)
