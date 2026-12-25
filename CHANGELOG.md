@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+### Improvement round, December 2026
+
+- First visit: while no jet was ever chosen, Learn opens on "Pick your jet", one screen with all twelve aircraft and
+  one sentence saying what the app is. Learn names every lesson on its card, the Flight log is one table for the
+  whole fleet, Back returns to the same spot, and several open tabs no longer erase each other's progress.
+- The lesson radar sits large beside the 3D view (340 px at 1440 × 900, 395 px in TWS, before 188 to 224 px) and every
+  cockpit screen has an Enlarge button. Text, panels and displays grow with large windows; laptop sizes stay.
+- Aircraft: the F-15C, Su-27, J-11A, Su-33, F/A-18C, F-16C, F-14B, M-2000C and JF-17 are redrawn from three-view
+  drawings (the JF-17 outline is an estimate) with two-tone paint and markings. The detailed jet stays on screen
+  while gear, flaps, brakes and hook move. Near jets wear their own paint; the side colour returns at distance.
+  Ground vehicles are redrawn at about a fifth of their old size.
+- World: clouds with height, a modelled carrier and airfield, afterburner flames, rebuilt explosions, name tags that
+  keep off the jets, the shared world on the JDAM and ATFLIR range, smooth landing on fast screens.
+- Mechanics: the notch drill rewards the notch and nothing else; an exact F-15C approach is a firm landing, not a
+  crash; the dogfight bandit chases and aims steadily; sortie levels get harder from Rookie to Ace; heat-seeker
+  launch zones match what the missile flies.
+- Displays, from the ED manuals: SPO-15 ring layout, Hornet radar pushbuttons, the Russian HUD radar page, the Viper
+  radar colours, one Hornet HUD in the HARM, ATFLIR and JDAM lessons, the ALR-67 ring order on the HARM EW page. HUD text
+  is readable on a bright sky, and the RWR tones stop with the pause.
+- Radar and missile lessons: every Radar exercise works with the keys its steps show; the sortie keeps Notch, Cold,
+  Crank, Hot and burner in view under the coach, with the same trainer keys as Defense (S or Down pulls the nose up in
+  both); the coach keeps defending after a notch hides the missile; Defense has "Show me", a demo flown by the
+  built-in pilot; the debrief shows you and the missile; Missiles and RWR say what finishes the lesson.
+- `scripts/shot.sh` runs on Linux as well as macOS.
+
+### Earlier
+
 - Reference: the Sections list stays in reach while you scroll. Wide windows keep it beside the text under the quick
   filter; narrow windows (tablet, 820 px) get one row under the top bar that scrolls sideways. It marks the section
   you are reading, also at the end of the page, jumps on click or Enter and lands the heading below the sticky bars.
