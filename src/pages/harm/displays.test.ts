@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hornetOsbAnchor } from '../../ui/displays/hornet/ddi';
 import { HarmDdi, fmtTimer, pickOsb, timerDiff } from './ddi';
-import { EwPage, ewPoint } from './ew';
+import { scopeRadius } from '../../ui/displays/geometry';
+import { EW_RING_R, EwPage, ewPoint } from './ew';
 import { HornetHud, hudHeading, hudPx } from '../../ui/displays/hornet/hud';
 import { CLASS_OSB, type EwView, type FormatView, type HudView, type Osb } from './types';
 
@@ -62,12 +63,15 @@ describe('PB timers', () => {
 });
 
 describe('EW and HUD geometry', () => {
-  it('places EW symbols nose up, clockwise, inner ring closer', () => {
-    const n = ewPoint(0, 0), e = ewPoint(90, 0), inner = ewPoint(0, 1);
+  it('places EW symbols nose up, clockwise, a radar that locked you on the outermost ring', () => {
+    const n = ewPoint(0, 0), e = ewPoint(90, 0), locked = ewPoint(0, 1);
     expect(n.x).toBeCloseTo(50);
     expect(n.y).toBeLessThan(50);
     expect(e.x).toBeGreaterThan(50);
-    expect(inner.y).toBeGreaterThan(n.y);
+    expect(locked.y).toBeLessThan(n.y);
+    // The same order as the ALR-67 scope every other Hornet page draws.
+    const c = (state: 'search' | 'lock') => ({ emitterId: 'e', emitterType: 'sam-medium', state, bearing: 0, elevation: 0, strength: 0.5, firstSeen: 0, lastSeen: 0 }) as const;
+    expect(EW_RING_R[1] > EW_RING_R[0]).toBe(scopeRadius('alr67', c('lock'), 0) > scopeRadius('alr67', c('search'), 0));
   });
   it('maps ±12° to the HUD edges and formats the heading', () => {
     expect(hudPx(-12, 0, 600, 400).x).toBeCloseTo(0);

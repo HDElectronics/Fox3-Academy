@@ -185,7 +185,7 @@ export const HARM_CAVEATS: string[] = [
   'RWR detection and lock ranges: the SA-6 uses the DCS encyclopedia (75 km, 28 km); the others are round trainer numbers.',
   'Each evading site shuts down once per run when a homing HARM is 15 km away, stays off 45 s, then keeps transmitting so you can retry. This is a scripted training simplification; DCS AI decides when to shut down itself (Mission Editor option "Evasion of ARM").',
   'TOO format: only azimuth limits the 30° field of view here; each emitter is drawn at half its angle below the nose, clamped inside the T marks.',
-  'The EW page puts searching radars near the outer circle and one that locked you on the inner ring, and slides codes on one bearing apart. The ALR-67 in DCS has more bands.',
+  'The EW page puts a radar that locked you on the outer ring and searching ones inside it, and slides codes on one bearing apart. The ALR-67 in DCS has more bands.',
   'The pullback label position in the HUD is not verified.',
   'The jet flies on a simple autopilot: arrows turn and pitch it; it holds speed.',
 ];

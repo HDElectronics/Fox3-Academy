@@ -96,12 +96,12 @@ export interface FormatView {
   hintOsb: Osb | null;
 }
 
-/** EW page (ALR-67 azimuth display) and the RWR lamps. Simplified: ring 0 searching, 1 locked, symbol at its bearing. */
+/** EW page (ALR-67 azimuth display) and the RWR lamps. Simplified: two rings, symbol at its bearing. */
 export interface EwView {
   emitters: {
     label: string;
     azDeg: number;
-    /** 0 = outer (searching), 1 = inner (lethal / locked). Radius on the display. */
+    /** 0 = searching, 1 = locked you: the outermost ring (critical band), as on the ALR-67. */
     ring: 0 | 1;
     /** The emitter the HARM is cued to (S1 p365). */
     boxed: boolean;

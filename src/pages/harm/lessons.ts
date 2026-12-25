@@ -274,7 +274,7 @@ export const LESSONS: Record<HarmLessonId, HarmLesson> = {
         check: s => !s.hrmOvrd, hint: { ddi: 16 },
       },
       {
-        id: 'lock', text: 'Keep flying toward WP2 until the SA-6 locks you: AI lamp, 6 on the inner ring.',
+        id: 'lock', text: 'Keep flying toward WP2 until the SA-6 locks you: AI lamp, 6 on the outer ring.',
         why: 'A tracking lock is a critical threat: Pullback readies a HARM against it and HARM appears in the HUD (guide p365-366).',
         check: s => s.lockSeen,
       },

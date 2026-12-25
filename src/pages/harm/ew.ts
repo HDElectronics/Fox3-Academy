@@ -4,7 +4,9 @@
  * 8, ARM 9, HUD 14, MODE 19, STEP 20) are those of fig. 231. Codes that would overlap are spread along their ring like
  * the ALR-67 scope of the other lessons (spreadOnRings).
  *
- * Simplified, as the view says: outer ring = searching, inner = lethal / locked. Lamp colours are not verified.
+ * A radar that locked you sits on the outermost ring, the ALR-67's critical band, and searching ones inside it: the same
+ * order as the ALR-67 scope (scopeRadius; ED and Heatblur, docs/research/hornet-viper.md). Simplified to those two rings.
+ * Lamp colours are not verified.
  */
 import { MfcdPage } from '../../ui/displays/a10c/mfcd';
 import { lamp } from '../../ui/panels';
@@ -16,7 +18,7 @@ import { drawOsbHint, pickOsb } from './ddi';
 import type { EwView, Osb } from './types';
 
 /** Radii in % of the page side: where searching and locked emitters sit, and the three drawn circles (S1 fig. 231). */
-export const EW_RING_R: Readonly<[number, number]> = [31, 15];
+export const EW_RING_R: Readonly<[number, number]> = [16, 31];
 const EW_CIRCLES = [36, 20.5, 6.4] as const;
 
 /** Page position (in % of the side) of an emitter at bearing `azDeg` on ring `ring`: 0° at the top, clockwise. */
