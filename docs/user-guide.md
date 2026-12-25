@@ -91,7 +91,8 @@ switches the radar on first (its AWACS picture then stays). The F-15C and M-2000
 
 ### TWS
 Track-while-scan practice in 3D for every jet. Four bandits come at you. Switch between
-RWS, TWS and STT, build track files, designate and shoot. The panel "What each bandit's RWR says" is the point:
+RWS, TWS and STT, build track files, designate and shoot. The current step and the coach stand under your scope; scan
+settings, layers, keys and notes are pages of one **More** panel. Its page **His RWR** shows the point of the lesson:
 in TWS a Fox 3 target hears only a search radar until the missile goes active. The checklist follows your jet's
 real procedure (Su-27: designate in СНП and the radar locks by itself at 85 % Rmax; F-15C: up to four
 designations and one AIM-120 per track; MiG-29S: the two-target СНП2 R-77 shot; M-2000C: no multi-target TWS).

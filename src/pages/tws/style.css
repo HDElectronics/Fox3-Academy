@@ -48,8 +48,8 @@
 }
 
 /* ---------------------------------------------------------------- main display: radar and what to do now; strip: the steps */
-/* The steps set the strip's height; the estimate keeps the ultra-wide cap valid (labStrip.test.ts). */
-.ui-lab.has-strip.has-main.tws { --lab-strip-h: auto; --lab-strip-est: 12.5rem; --lab-main-w: clamp(18.125rem, min(38vw - 7.375rem, 50vh), 45rem); }
+/* No strip on a wide window (empty in index.ts): the 3D view takes its height. */
+.ui-lab.has-strip.has-main.tws { --lab-strip-h: auto; --lab-strip-est: 0px; --lab-main-w: clamp(18.125rem, min(38vw - 7.375rem, 50vh), 45rem); }
 .tws .ui-lab__strip:not(:has(> :not([hidden]))) { display: none; }
 .tws-bandits {
   display: flex; flex-direction: column; gap: 6px; min-width: 0;
@@ -114,10 +114,32 @@
 
 /* ---------------------------------------------------------------- console */
 .tws .ui-lab__console .ui-coach { flex: none; }
-#tws-lesson .ui-steps { gap: 2px 8px; }
-#tws-lesson .ui-step { font-size: var(--fs-xs); }
-@media (min-width: 901px) { #tws-lesson .ui-steps { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } }
-#tws-lesson .ui-step:not([aria-current="step"]) .ui-step__note { display: none; }
+/* Lesson: one row of numbered steps, ticked when done, and the current one in full below. */
+.tws-lesson { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; padding: 0.125rem 0.25rem 0; }
+.tws-lesson[hidden] { display: none; }
+.tws-lesson .tws-progress { margin-right: auto; }
+.tws-lesson .ui-steps { display: contents; }
+.tws-lesson .ui-step:not([aria-current="step"]) { position: relative; display: block; padding: 0; background: none; }
+.tws-lesson .ui-step:not([aria-current="step"]) .ui-step__body { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tws-lesson .ui-step[aria-current="step"] { order: 1; flex: 1 0 100%; font-size: var(--fs-m); }
+/* Short window: scope, coach and step still fit the column without a scrollbar; the step's note stays under More, Keys. */
+@media (min-width: 901px) and (max-height: 940px) {
+  .tws .ui-lab__main { gap: 0.375rem; }
+  .tws .ui-lab__main .ui-coach { padding-block: 0.375rem 0.5rem; }
+  .tws .ui-lab__main .ui-coach__text { margin-top: 0.25rem; }
+  .tws-lesson { gap: 0.25rem 0.375rem; padding-top: 0; }
+  .tws-lesson .ui-step[aria-current="step"] { font-size: var(--fs-s); padding-block: 0.1875rem; }
+  .tws-lesson .ui-step__note { display: none; }
+}
+@media (min-width: 901px) and (max-height: 860px) {
+  .tws .ui-lab__main .ui-coach__text { font-size: var(--fs-s); line-height: 1.4; }
+  .tws .ui-lab__main .ui-coach__why { margin-top: 0.25rem; font-size: var(--fs-xs); line-height: 1.4; }
+}
+@media (min-width: 901px) and (max-height: 790px) { .ui-lab.has-strip.has-main.tws { --lab-main-w: clamp(18.125rem, min(38vw - 7.375rem, 45vh), 45rem); } }
+#tws-more .ui-disclosure__body { padding-left: 0.625rem; }
+#tws-more-page { flex-wrap: wrap; }
+.tws-page { display: grid; gap: 0.75rem; margin-top: 0.75rem; }
+.tws-page[hidden] { display: none; }
 .tws #tws-hisrwr { width: min(100%, 18.75rem); margin: 0.625rem auto 0; }
 .tws #tws-hisrwr .ui-bezel__glass { width: 100%; }
 .tws .tws-legend { grid-template-columns: auto; color: var(--sym); }
