@@ -14,7 +14,8 @@ import { MISSILES } from '../data/missiles';
 import { ModelBuilder, S, Slot, SLOT_COUNT, type SlotId } from './modelBuilder';
 import { sideColor, type Palette, type VisualSide } from './palette';
 import { AssetVisual, tintForSize } from './assets';
-import { bindA10Rig } from './a10Rig';
+import { A10_HINGES, bindA10Rig } from './a10Rig';
+import { bindJetRig, type JetRig, type RigDrive } from './jetRig';
 
 export interface JetModel {
   id: AircraftId;
@@ -435,9 +436,9 @@ const PART_SPECS: Partial<Record<AircraftId, PartsSpec>> = {
     },
   },
   fa18c: {
-    L: 17.07, groundY: -2.35, hook: true,
-    nose: { x: 0, y: -0.45, z: 3.4, wheelR: 0.3 },
-    main: { x: 1.55, y: -0.7, z: 9.9, wheelR: 0.4 },
+    L: 17.07, groundY: -2, hook: true,
+    nose: { x: 0, y: -0.45, z: 5.5, wheelR: 0.26 },
+    main: { x: 1.55, y: -0.5, z: 11, wheelR: 0.38 },
     flap: { xi: 1.95, zi: 12.58, xo: 4.4, zo: 11.95, chord: 0.8, y: 0.06, maxDeg: 40 },
     // Dorsal speedbrake between the fins.
     brake: { plates: [{ x0: -0.45, x1: 0.45, z0: 11.6, z1: 12.9, y: 0.63, up: true, mirror: false }], maxDeg: 60 },
@@ -627,8 +628,8 @@ export function jetMaterials(p: Palette, side: VisualSide): Material[] {
 }
 
 /** A jet instance with an asynchronously loaded exterior and a procedural fallback.
- * Clean configurations use the asset; unrigged exteriors use the procedural model for deployed parts.
- * The A-10 exterior has gear, flap and split-deceleron pivots driven by setConfig.
+ * A loaded exterior stays on screen in every configuration. Files with their own hinges (jetRig.ts, the A-10's
+ * a10Rig.ts) move them in setConfig; for the drives a file does not carry, the simple parts below are added to it.
  * F-14 asset wings retain the authored approximate pivots and follow the same visual sweep schedule.
  */
 export class JetMesh extends Group {
@@ -638,7 +639,7 @@ export class JetMesh extends Group {
   private wings: [Mesh, Mesh] | null = null;
   private readonly asset: AssetVisual;
   private assetWings: { node: Object3D; base: Quaternion; sign: number }[] = [];
-  private applyExteriorConfig: ((config: Readonly<JetConfig>) => void) | null = null;
+  private rig: JetRig | null = null;
   private disposed = false;
   private sweep = 20;
   private partMeshes: { part: JetPart; mesh: Mesh; left: boolean }[] = [];
@@ -689,7 +690,8 @@ export class JetMesh extends Group {
           this.applyAssetSweep();
         }
       }
-      if (id === 'a10c') this.applyExteriorConfig = bindA10Rig(this.asset.content);
+      const a10 = id === 'a10c' ? bindA10Rig(this.asset.content) : null;
+      this.rig = a10 ? { drives: new Set(A10_HINGES.map(h => h.drive)), apply: a10 } : bindJetRig(this.asset.content);
       this.applyConfig();
       opts.onReady?.();
     } });
@@ -702,7 +704,7 @@ export class JetMesh extends Group {
   get lengthM(): number { return this.model.lengthM; }
   get hasSwingWing(): boolean { return this.wings !== null; }
   get sweepDeg(): number { return this.sweep; }
-  /** Whether the loaded exterior is currently drawn (false for loading, failure or unsupported deployed parts). */
+  /** Whether the loaded exterior is currently drawn (false while loading or after a failure). */
   get usingAsset(): boolean { return this.asset.visible && this.asset.ready && !this.disposed; }
 
   /** F-14 wing sweep in degrees (20 = spread, 68 = fully swept). No-op for fixed wings. */
@@ -750,13 +752,8 @@ export class JetMesh extends Group {
 
   private applyConfig(): void {
     const { gear, flaps, speedbrake, hook } = this.cfg;
-    // The A-10 has its own complete exterior rig. Other unrigged exteriors switch to the
-    // complete procedural airframe for configuration changes.
-    const supported = this.configParts;
-    const deployed = (supported.gear && gear > 0.001) || (supported.flaps && flaps > 0.001) || (supported.speedbrake && speedbrake > 0.001)
-      || (supported.hook && hook > 0.02);
-    const useAsset = !this.disposed && this.asset.ready && (!deployed || this.applyExteriorConfig !== null) && (!this.hasSwingWing || this.assetWings.length === 2);
-    this.applyExteriorConfig?.(this.cfg);
+    const useAsset = !this.disposed && this.asset.ready && (!this.hasSwingWing || this.assetWings.length === 2);
+    this.rig?.apply(this.cfg);
     this.asset.visible = useAsset;
     this.body.visible = !useAsset;
     for (const wing of this.wings ?? []) wing.visible = !useAsset;
@@ -769,7 +766,7 @@ export class JetMesh extends Group {
         case 'brake': k = speedbrake; visible = speedbrake > 0.001; break;
         case 'hook': k = hook; visible = hook > 0.02; break;
       }
-      mesh.visible = !useAsset && visible;
+      mesh.visible = visible && !(useAsset && this.rig?.drives.has(PART_DRIVE[p.drive]));
       // Left copies are mirrored in x: mirror the hinge axis and reverse the angle.
       _axis.set(left ? -p.axis[0] : p.axis[0], p.axis[1], p.axis[2]);
       mesh.quaternion.setFromAxisAngle(_axis, (left ? -1 : 1) * k * p.maxRad);
@@ -806,11 +803,12 @@ export class JetMesh extends Group {
     this.asset.dispose();
     this.asset.removeFromParent();
     this.assetWings = [];
-    this.applyExteriorConfig = null;
+    this.rig = null;
     this.removeFromParent();
   }
 }
 
+const PART_DRIVE: Record<JetPartDrive, RigDrive> = { gearLeg: 'gear', gearDoor: 'gear', flaps: 'flaps', brake: 'speedbrake', hook: 'hook' };
 const _assetSize = new Vector3();
 const _wingRotation = new Quaternion();
 const _up = new Vector3(0, 1, 0);

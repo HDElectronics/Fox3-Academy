@@ -56,15 +56,32 @@ describe('aircraft asset adoption', () => {
     expect(j.children.filter(c => c.name.startsWith('part:')).every(c => c.visible)).toBe(true);
   });
 
-  it.each(['gear', 'flaps', 'speedbrake', 'hook'] as const)('switches the complete airframe for deployed %s and restores the asset clean', async drive => {
+  it.each(['gear', 'flaps', 'speedbrake', 'hook'] as const)('keeps the exterior on screen and adds the simple part for deployed %s when the file has none', async drive => {
     const j = jet(); const a = exterior(j);
     j.setConfig({ [drive]: 1 });
     await a.finish();
-    expect(j.usingAsset).toBe(false); expect(j.body.visible).toBe(true);
+    expect(j.usingAsset).toBe(true); expect(j.body.visible).toBe(false);
     expect(j.children.some(c => c.name.startsWith('part:') && c.visible)).toBe(true);
     j.setConfig({ [drive]: 0 });
     expect(j.usingAsset).toBe(true); expect(j.body.visible).toBe(false);
     expect(j.children.filter(c => c.name.startsWith('part:')).some(c => c.visible)).toBe(false);
+  });
+
+  it('moves the hinges a file carries instead of adding simple parts, and only for those drives', async () => {
+    const j = jet(); const content = new Group();
+    const gear = new Group(), flap = new Group();
+    gear.userData = { fox3_drive: 'gear', fox3_axis: [1, 0, 0], fox3_travel: 1.5 };
+    flap.userData = { fox3_drive: 'flaps', fox3_axis: [1, 0, 0], fox3_travel: 0.6 };
+    content.add(gear, flap);
+    j.setConfig({ gear: 1, speedbrake: 1 }); // before loading
+    await exterior(j).finish(content);
+    expect(gear.visible).toBe(true); expect(gear.rotation.x).toBeCloseTo(0);
+    expect(flap.visible).toBe(true); expect(flap.rotation.x).toBeCloseTo(0);
+    const shown = () => new Set(j.children.filter(c => c.name.startsWith('part:') && c.visible).map(c => c.name));
+    expect(shown()).toEqual(new Set(['part:brake']));
+    j.setConfig({ gear: 0, flaps: 1, speedbrake: 0 });
+    expect(gear.visible).toBe(false); expect(gear.rotation.x).toBeCloseTo(1.5); expect(flap.rotation.x).toBeCloseTo(0.6);
+    expect(shown()).toEqual(new Set());
   });
 
   it('keeps asset material slots separate from procedural side and borrowed ghost materials', async () => {
@@ -140,10 +157,11 @@ describe('A-10 animated exterior adoption', () => {
     for (const node of content.children) expect(node.rotation.x).toBeCloseTo(0);
   });
 
-  it('retains working procedural configuration when the A-10 rig is incomplete', async () => {
+  it('adds the simple parts to the exterior when the A-10 rig is incomplete', async () => {
     const j = jet('a10c'); await exterior(j).finish();
     expect(j.usingAsset).toBe(true);
     j.setConfig({ speedbrake: 1 });
-    expect(j.usingAsset).toBe(false); expect(j.body.visible).toBe(true);
+    expect(j.usingAsset).toBe(true); expect(j.body.visible).toBe(false);
+    expect(j.children.some(c => c.name === 'part:brake' && c.visible)).toBe(true);
   });
 });

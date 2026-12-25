@@ -20,6 +20,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Stage } from '../../render/stage';
 import { Tag, Note } from '../../render/tags';
 import { AssetVisual } from '../../render/assets';
+import { bindJetRig } from '../../render/jetRig';
 import { meshStats, type MeshStats } from '../../render/assetStats';
 import { createMissileMesh, getJetModel, jetMaterials } from '../../render/jets';
 import type { Palette } from '../../render/palette';
@@ -320,6 +321,7 @@ export class ModelViewer {
       const visual = new AssetVisual(spec.id as AssetId, {
         onReady: v => {
           if (gen !== this.generation) return;
+          bindJetRig(v.content)?.apply({ gear: 0, flaps: 0, speedbrake: 0, hook: 0 }); // files are authored gear down
           slot.status.stats = meshStats(v);
           slot.status.state = 'ready';
           slot.status.drawn = 'file';
