@@ -12,7 +12,7 @@ import {
   parseState, referenceParts, stateQuery, stepItem, storesWithoutModel, type ManifestRecord,
 } from './catalogue';
 import { orbitBasis } from '../../render/cameras';
-import { VIEW_ANGLES, frameBounds, pairLayout, placedBounds } from './framing';
+import { VIEW_ANGLES, VIEW_LENS, frameBounds, pairLayout, placedBounds } from './framing';
 import { CONSUMERS, consumersOf } from './usage';
 
 const RECORDS = manifest as ManifestRecord[];
@@ -165,6 +165,16 @@ describe('placement and framing', () => {
         expect(fill, view).toBeCloseTo(1 / pad, 3);
         expect(f.position.distanceTo(f.target)).toBeCloseTo(f.distance, 6);
       }
+    }
+  });
+  it('draws near and far parts at almost one scale in the flat views', () => {
+    const placed = placedBounds([{ box: jet, offset: pairLayout(jet, null).a }]);
+    for (const view of ['side', 'top', 'front'] as const) {
+      const f = frameBounds(placed, view, VIEW_LENS[view], 1.4, 1.15);
+      const toward = f.target.clone().sub(f.position).normalize(), size = placed.getSize(new Vector3());
+      const depth = Math.abs(size.x * toward.x) + Math.abs(size.y * toward.y) + Math.abs(size.z * toward.z);
+      // Scale of the nearest part over the farthest: 1 is a drawing. A 30 degree lens gives 1.7 from the front.
+      expect((f.distance + depth / 2) / (f.distance - depth / 2), view).toBeLessThan(1.1);
     }
   });
 });
