@@ -3,27 +3,34 @@
     "id": "fa18c",
     "category": "aircraft",
     "name": "F/A-18C Hornet",
-    "source_sha256": "53fb2475b82c03dd9cedecea7a87deccd44f280825bef68144b8a44ae4fe5ce8",
-    "sha256": "f4ae2de7cbf8747bb0212f1b22d8aaa63ccf81b6313709d5065138f4a003f390",
-    "bytes": 516800,
+    "source_sha256": "26e48b957992c2171a07240089ef2195dc4b1965b77c55ef8ac153b808f13b3f",
+    "sha256": "fd3b3bb3523244809ba83b0d1d71feb42e6567aac8f09ab2f7ce70d7c0d3c017",
+    "bytes": 212984,
     "references": [
       {
-        "url": "https://www.navair.navy.mil/product/FA-18-D-Hornet",
-        "use": "variant identification only; conflicting span units not used as measurement"
+        "url": "https://commons.wikimedia.org/wiki/File:%D0%9F%D1%80%D0%BE%D0%B5%D0%BA%D1%86%D0%B8%D0%B8_F_A_18_hornet.gif",
+        "use": "Three-view line drawing: plan, side and front outlines measured as a size reference; no lines or geometry imported"
       },
       {
-        "url": "https://upload.wikimedia.org/wikipedia/commons/9/97/US_Navy_050327-N-6694B-001_An_F-A-18C_Hornet_rolls_into_a_turn_while_flying_a_combat_mission_over_Iraq.jpg",
-        "use": "US Navy photograph 050327-N-6694B-001: legacy C visual tail sweep/exposure reference; artist approximations, not traced or used as a texture"
+        "url": "https://commons.wikimedia.org/wiki/File:F-18_HARV_3_view.gif",
+        "use": "NASA line drawing (public domain): second check of the outlines and the wheel positions"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:McDonnell_Douglas_F-A-18_Hornet_3-view_line_drawing.png",
+        "use": "NASA line drawing (public domain): fin and wing outlines"
+      },
+      {
+        "url": "https://www.navair.navy.mil/product/FA-18-D-Hornet",
+        "use": "variant identification only"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Visual artist approximation; no flight model or engineering data.",
-      "No cockpit interior, gear, animation, UV atlas, baked weathering or LODs.",
-      "Procedural Blender finish variation is not baked into glTF.",
-      "Not production-retopologized; independent editable surfaces remain.",
-      "Browser appearance and performance must be assessed before app adoption."
-    ]
+      "Original artist approximation for a game tutorial; outlines follow a public three-view fitted to 17.1 m length and 12.3 m span over the wingtip missiles, not survey measurements.",
+      "Closed canopy with a plain pilot and seat outline, no cockpit detail. Wingtip Sidewinder shapes are part of the airframe file; no other stores.",
+      "Two-tone grey paint and markings are generic, not a real unit. Panel lines are illustrative.",
+      "Gear, flaps, speedbrake and hook move on single hinges to show their position; no real linkage or sequence."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "f15c",
