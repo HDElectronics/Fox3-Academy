@@ -158,9 +158,15 @@ Created by the Stage (`stage.env`). A clear high-altitude day for a tactical tra
   ripples and a rougher-than-mirror surface for the sun glint. `'land'`: a field patchwork (rotated, warped
   grid with hedges and crop rows near the eye), woods, dry scrub and lakes; open farmland within about 3 km of
   the origin (airfields). The faint km grid (every 5th line a bit stronger) is drawn on top, quiet.
-- **Cumulus deck:** one transparent plane at `altitudeM`, broken cells in groups, sun-side tops bright and the
-  lee side in blue-grey shade; no depth write, so symbology always draws over it. It shadows the ground
-  (`shadow`); the deck itself is hidden from the Shkval TV and HUD passes by the pages.
+- **Cumulus deck** (`clouds.ts`): a slab `CLOUD_THICK_KM` (0.9 km) high with its base at `altitudeM`. Each view ray
+  walks through the slab in up to 20 steps against one pattern, finds the cloud top and is lit there by the sun:
+  clouds have tops, sides, flat shaded undersides and shade each other. The pattern is baked once into a 1024 px
+  texture (`uCloudMap`, 160 km, mirrored) that the deck and the ground shadows (`shadow`) both read. The deck
+  writes no depth, so symbology always draws over it, but it is depth-tested at the cloud itself, so a jet in front
+  of a cloud stays in front. The pages hide it from the Shkval TV and HUD passes.
+  **Weak graphics:** `CloudGovernor` counts frames; below 40 a second for 3 s in a row it halves the steps, then goes
+  back to a flat sheet at the base, never up again, and the next pages of the session start at that level.
+  Software renderers (SwiftShader, llvmpipe; so also `scripts/shot.sh`) start with the flat sheet.
 - **Aerial perspective:** altitude-aware (8 km scale height): a blue veil that grows with the air between the
   eye and the point, then the horizon haze (`hazeKm`). At the horizon the ground and clouds fade into exactly
   the sky's colour in that direction, sun glow included.
@@ -176,7 +182,7 @@ coverage 0.3) | false | { altitudeM, coverage, shadow = 0.42 }`, `cirrus = true`
 `RunwayMesh` so they match the sky), `sky`, `ground`, `clouds`, `sun`, `hemi`.
 
 `atmosphere.ts` (shared world shading): `createAtmosphereUniforms(palette, sunDir, clock, hazeKm)`, the GLSL
-chunks (`W_NOISE`, `W_ATMOS`: `atmoSky`, `atmoHaze`, `atmoApply`; `W_CLOUD`; `W_LAND`; `W_GRID`),
+chunks (`W_NOISE`, `W_ATMOS`: `atmoSky`, `atmoHaze`, `atmoApply`; `W_CLOUD`; `W_CLOUD_PATTERN` for the bake; `W_LAND`; `W_GRID`),
 `patchSurface(material, { kind: 'ground' | 'terrain', atmosphere, grid?, detail?, pads?, reliefM? })` and
 `patchHaze(material, atmosphere, key)` (aerial perspective only, for plain lit meshes). World colours are the
 `WORLD` constants in `palette.ts` (flat `Palette` fields `zenith`, `skyMid`, `horizon`, `airHaze`, `sunlight`,
@@ -185,8 +191,8 @@ cockpit skins share them. `polarDisc(radius, inner, rings, segments)` is the cam
 
 **Cost:** three draw calls (sky, ground, clouds) as before, plus a one-off PMREM capture. The ground fragment
 shader evaluates about 15 to 25 value-noise samples where land is near (fields, woods, cloud shadow) and fewer
-over open water or far away (detail is skipped once a pixel covers more than it can show); clear sky skips the
-cloud detail. Not yet profiled on an integrated GPU.
+over open water or far away (detail is skipped once a pixel covers more than it can show). The clouds read a
+texture two or three times a step and evaluate no noise. Not yet profiled on an integrated GPU.
 
 ---
 
