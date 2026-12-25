@@ -68,7 +68,7 @@ first with `isWebGLAvailable()` if you want your own fallback.
 
 | Option | Default | |
 |---|---|---|
-| `antialias` | `true` | MSAA |
+| `antialias` | `true` | 4 samples per pixel in the Stage's own buffer (`ScreenBuffer`, below), never the canvas's own smoothing |
 | `maxDpr` | `2` | device pixel ratio cap |
 | `toneMapping` | `'neutral'` | `'neutral' \| 'aces' \| 'agx' \| 'none'`. Khronos PBR Neutral keeps albedo and side colours true and only rolls off highlights (sun disc, glint, lit cloud tops). The world (sky, ground, clouds, terrain, models) is tone mapped; symbology is not, so it keeps token colours. Render-target passes (Shkval TV, forward views) are never tone mapped, by three.js design |
 | `exposure` | `1` | |
@@ -109,6 +109,16 @@ another screen). A resize clears the canvas, so the Stage draws the new size at 
 callback (subscribers registered with `always` run with `dt = 0`): a window drag never flashes an empty view, and a
 headless screenshot taken right after the final viewport resize shows the scene. WebGL context loss: the loop
 pauses and a status message shows ("3D view paused … Restoring…"); on restore it resizes and resumes by itself.
+
+### The picture buffer (`screenBuffer.ts`)
+
+The Stage draws the scene into its own 4x smoothed buffer and copies it to the canvas with one triangle; the WebGL
+context is created with `antialias: false`. With the canvas's own smoothing, Chrome's OpenGL path on an NVIDIA
+driver (580, Linux) lost whole draw calls: the sky, the ground or a jet's body was missing for single frames, about
+once a second. The buffer is marked so that three.js gives materials the canvas's tone mapping and colours, so
+the picture and all blending are the same as before, and `renderer.info` still counts the scene only. Extra passes
+(`ForwardView`, Shkval TV) keep using their own targets. Do not call `renderer.render()` on the canvas from a page:
+use `stage.requestRender()`, or the picture has no smooth edges and no depth buffer.
 
 ### Wide viewports (`viewFov.ts`)
 
