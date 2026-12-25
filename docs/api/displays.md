@@ -72,13 +72,13 @@ new RadarDisplay(canvas: HTMLCanvasElement, options: RadarDisplayOptions)
 
 What each format draws (research files in `docs/research/`):
 
-- **`ru-hud`** (Su-27 / Su-33 / J-11A / MiG-29S ИЛС, `ru-fc3.md`): range scale on the left with the scale value,
-  three thick Rmax / Rtr (= `dlz.rne`) / Rmin ticks and the range arrow with closure; contacts as rows of two dots
-  (IFF friendly adds a row); radar cursor as two bars that snap onto the designated track (MiG-29 strobe 8° wide);
+- **`ru-hud`** (Su-27 / Su-33 / J-11A / MiG-29S ИЛС, `ru-fc3.md`): own speed, a heading scale in tens of degrees
+  and own altitude along the top; range scale on the left with the scale value, three thick Rmax / Rtr (= `dlz.rne`) / Rmin ticks and the range arrow with closure; contacts as rows of two dots
+  (IFF friendly adds a row); radar cursor as a flat box that snaps onto the designated track (MiG-29 strobe 8° wide);
   STT mark circle (Su) / diamond (MiG) with aspect line, flashing at 2 Hz once a missile is on its way;
   MiG-29S СНП2: primary diamond, secondary cross, `СНП2` label, `Ц1 Ц2` with ПР; ±60° elevation scale with the
-  scan's coverage bar and the target altitude beside it; azimuth-coverage bar with the beam caret and the cursor
-  range; `ИЗЛ`, mode (`СНП ДВБ`, adds `ДВБ` if the label lacks it), weapon `27ЭР` and count, `cueLabel` (ПР).
+  scan's coverage bracket and the target altitude beside it; azimuth-coverage bar with the cursor range under it (not in
+  STT); `ИЗЛ` (`РЛ` on the MiG-29S), mode (`СНП ДВБ`, adds `ДВБ` if the label lacks it), weapon `27ЭР` and count, `cueLabel` (ПР).
 - **`f15-vsd`** (`f15c-fc3.md`): 4×4 grid, range number top right, PDT data top left (TAS, aspect in tens from
   the tail + L/R, heading if `ownHeading`), elevation scale with coverage circles and the altitudes at the TDC
   range and a `<` antenna caret, target altitude `29-9` beside the scale, azimuth scale with scan-limit circles
@@ -400,7 +400,8 @@ one-colour radar screen; null on the Viper and JF-17), `rwrPriority`, `rwrTypeRa
 ## Simplified here (say so in the UI where it matters)
 
 - ИЛС missile counter (`А12 34`) is a trainer addition: ED documents no time-to-impact on the FC3 HUD, only the
-  2 Hz flashing lock mark. Contacts always show two dots (fighter RCS); no PRF labels (the sim has no PRF).
+  2 Hz flashing lock mark. Contacts always show two dots (fighter RCS); no PRF labels (the sim has no PRF). The speed is
+  the sim's true airspeed, where the jet shows indicated airspeed with an `И`.
 - F-15C VSD shows the HUD's post-launch `T tta tti` / `M tti` counter (in DCS it is HUD-only); no NCTR print,
   no bearing to the PDT (the picture has no own heading unless you pass `ownHeading`).
 - Hornet threat rank is by range. In STT the Hornet page prints STT at PB5, where DCS prints the way back (RWS). The

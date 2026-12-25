@@ -109,16 +109,17 @@ Where this file says "manual", it means the Eagle Dynamics (ED) FC3-era manuals:
 
 ### ИЛС (HUD), BVR radar page. The default HUD colour is green; target the stylised version at that.
 
+- **Top** (same figures): indicated airspeed at the left (`790И`), a heading scale in tens of degrees with an index triangle in the middle, altitude at the right.
 - **Left edge**: a vertical **range scale**. The selected scale value is printed at the top; change it with = and −.
   - Beneath the scale value is the **PRF/aspect label**: `ППС`, `ЗПС` or `АВТ`.
-  - Further down the left side is the sensor-active label: `ИЗЛ` for the radar transmitting, or `Т` for the IRST on the Su-27. The MiG-29 manual writes `ТП`.
+  - Further down the left side is the sensor-active label: `ИЗЛ` for the radar transmitting, or `Т` for the IRST on the Su-27. The MiG-29 manual writes `ТП`, and its figures print `РЛ` where the Su-27 prints `ИЗЛ`.
 - **Picture area**: a B-scope in azimuth versus range. Contacts are short horizontal rows of dots (1–4 dots by RCS). A friendly IFF return shows as a double row.
-  - The **radar cursor** (target designator) is a pair of short vertical bars. On the MiG-29 its strobe is 8° wide.
+  - The **radar cursor** (target designator) is a hollow flat box on all three jets (ED Su-27 manual figs. 48 and 50, pp. 51 and 54; Su-33 figs. 56 and 58, pp. 79 and 82; MiG-29 figs. 38 and 39, pp. 43 and 46). An earlier version of this note called it a pair of bars: that is the F-15C's. On the MiG-29 its strobe is 8° wide.
   - In TWS the cursor snaps to and follows the designated track.
 - **Right edge**: a fixed **elevation scale**, ±60°. Inward ticks mark the top and bottom of the scale and the horizon; outward ticks mark the HUD field of view.
   - A moving **elevation-coverage bar** beside it shows where the scan is pointing.
   - Next to the bar is the entered **expected relative altitude** in km.
-- **Bottom**: the **azimuth-coverage bar**, which has 3 positions (left, centre, right). Under it is the entered **expected target range** in km.
+- **Bottom**: the **azimuth-coverage bar**, a short line on its own (no axis, no beam mark) with 3 positions (left, centre, right). Centred under it is the entered **expected target range** in km.
 - **Lower left**: the mode label, one of `ОБЗ ДВБ`, `СНП ДВБ` or `АТК ДВБ`. The MiG-29S also shows `СНП2`.
 - **Lower right**: the selected weapon, under the elevation scale. Documented examples are `27ЭР` and `77`. By the same pattern the others are probably `27Р`, `27Т`, `27ЭТ`, `73` and `60`.
 - **STT (`АТК ДВБ`)**:

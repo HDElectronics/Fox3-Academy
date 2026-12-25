@@ -20,11 +20,12 @@ const RU_HUD: Legend = {
   label: 'ИЛС',
   lines: [
     'Left scale: Rmax, Rtr and Rmin ticks with a caret for his range. ПР when you may fire.',
-    'Contacts are rows of dots: more dots for a bigger target, two for a fighter. In СНП the cursor bars snap onto the track you designate.',
+    'Contacts are rows of dots: more dots for a bigger target, two for a fighter. The radar cursor is the flat box; in СНП it snaps onto the track you designate.',
     'STT: a circle (a diamond on the MiG-29) with his aspect line; it flashes at 2 Hz once your missile is away.',
-    'Legends: ИЗЛ while you radiate, the mode (ОБЗ, СНП or АТК ДВБ), the missile selected and how many are left.',
+    'Top: speed, heading in tens of degrees and altitude. Bottom: the bar shows where the scan looks, with your set range under it.',
+    'Legends: ИЗЛ (РЛ on the MiG-29) while you radiate, the mode (ОБЗ, СНП or АТК ДВБ), the missile selected and how many are left.',
   ],
-  simplified: 'The missile counter on the ИЛС is a trainer addition: DCS shows only the flashing lock mark. Every contact is drawn with two dots, and no PRF legend is drawn.',
+  simplified: 'The missile counter on the ИЛС is a trainer addition: DCS shows only the flashing lock mark. Every contact is drawn with two dots, no hemisphere (PRF) legend is drawn, and the speed is true airspeed where the jet shows indicated.',
 };
 
 const LEGENDS: Record<Exclude<DisplayFormat, 'mfd' | 'ru-hud'>, Legend> & Partial<Record<FighterId, Legend>> = {
