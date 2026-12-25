@@ -80,6 +80,9 @@ is in `docs/api/data.md` ("Uncertain values"); the research behind every fact is
   but never takes a jam lock itself (it waits for burn-through). No RWR cue for an enemy jammer.
 - **Phoenix controls**: launch-mode guidance is represented, but TGTS remains NORM; pulse acquisition and
   full cockpit controls are not modelled.
+- **Radar colours**: the Viper page uses the colours of the ED guide's figures. On the one-colour screens (Hornet, F-15C,
+  F-14 TID, M-2000C VTB, the Russian HUD) the yellow on the chosen target, its range and the shoot cue is a trainer aid,
+  and each jet's "Simplified" list says so. The JF-17 colours are not checked against a figure.
 - **Launch displays**: the Viper ASC/ASEC geometry and Tomcat TID launch-zone vectors remain simplified.
   The trainer no longer invents SHOOT on the Viper or IN RNG on the classic Tomcat.
 - **Free lab inputs**: cursor speed, acquisition gate, and arrow-key heading/altitude commands are trainer

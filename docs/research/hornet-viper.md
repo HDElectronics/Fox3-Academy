@@ -225,6 +225,7 @@ Primary sources: the ED F/A-18C Early Access Guide ("Updated 24 March 2024") and
 - **Scan and cursor:** two vertical azimuth scan limit lines. Acquisition cursor = two short vertical bars with an upper altitude (blue) and lower altitude (white) to its right.
 - **Other symbols:** steerpoint = white "wedding cake"; bullseye symbol with a pointer (range inside, bearing below) bottom-left; cursor bullseye bearing/range readout.
 - **Top data line (TOI):** aspect ("9R"), track, KCAS, closure. CATA cue at the TOI range.
+- **Colours (ED figures, pp. 394, 414, 415, 604):** white legends, cursor bars, search targets, system tracks, bug and missile scale; the page shown is a white plate; cyan antenna scales, scan limits and horizon line; **yellow** track targets, white once upgraded to a system track.
 - **Targets:** search target with hot/cold tick; track "tank" with nose line and altitude; system track; bug = circle; AMRAAM tail / ×; NCTR/datalink colours (white, green, yellow, red, blue for flight members). Jamming = yellow chevron pair on the top edge.
 - **DLZ:** vertical linear missile scale on the right (RAERO / ROPT / RPI / RTR / RMIN, target caret with closure). Below it: "M xx" / "F xx" pole ranges and "A xx" / "T xx" times.
 

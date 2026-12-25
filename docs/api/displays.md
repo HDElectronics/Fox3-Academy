@@ -54,7 +54,7 @@ new RadarDisplay(canvas: HTMLCanvasElement, options: RadarDisplayOptions)
 | `tidStab` | `'aircraft'` | F-14 TID: `'aircraft'` (heading up, own aircraft low) or `'ground'` (north up; needs `ownHeading`) |
 | `manualCursor` | `false` | Trainer aid: keep the freely slewed Russian cursor visible after designation; pages must label this departure from DCS cursor snap. |
 | `glow` | `1` | glow multiplier, `0` = off |
-| `color` | Viper / JF-17 yes, Hornet no | colour-coded symbology on MFDs (Hornet DATA > COLOR) |
+| `color` | Viper / JF-17 yes, Hornet no | colour-coded symbology on MFDs (Hornet DATA > COLOR). The Viper roles are `mfdInk()`: white text, cursor, search targets, picked tracks, bug and missile scale, cyan scales and scan limits, yellow plain tracks (ED Viper guide figures, pp. 394, 414, 415, 604); `false` draws it in one green |
 
 | method | |
 |---|---|
@@ -375,7 +375,8 @@ clockwise), `hornetOsbAnchor(n, side)`, `drawHornetLegend(g, th, side, n, text, 
 
 ## Also exported
 
-`rwrPriority`, `rwrTypeRank(contact)`, `isAirborne(contact)`, `rwrSymbolFor(spec, contact)`, `scopeRadius(rwrId, contact, rank)`, `spoLamps(bearing)`,
+`highlightNote(jet)` (the line for a "Simplified" list: yellow on the chosen target is this trainer's aid on every
+one-colour radar screen; null on the Viper and JF-17), `rwrPriority`, `rwrTypeRank(contact)`, `isAirborne(contact)`, `rwrSymbolFor(spec, contact)`, `scopeRadius(rwrId, contact, rank)`, `spoLamps(bearing)`,
 `aspectSide(az, relHeading)`, `aspectTens(aspectDeg, side)`, type `Units`.
 
 ## Gotchas

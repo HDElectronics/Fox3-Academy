@@ -358,6 +358,17 @@ export function niceCeil(v: number): number {
   return 10 * p;
 }
 
+/**
+ * The yellow on the chosen target is a teaching aid on every radar screen that is one colour in the jet. The Viper's own
+ * colours are drawn as its guide shows them; the JF-17's are not checked, so neither gets this line. For the "Simplified" lists.
+ */
+export function highlightNote(a: FighterId): string | null {
+  if (a === 'f16c' || a === 'jf17') return null;
+  const own = a === 'f14b' ? 'the TID is described as one green (not verified)'
+    : a === 'fa18c' ? 'the DCS page is all green unless DATA > COLOR is on' : 'the DCS screen is all green';
+  return `Yellow on the chosen target, its range and the shoot cue is this trainer's aid: ${own}.`;
+}
+
 /** Which label family a jet uses for its radar display wording. */
 export type MfdFamily = 'hornet' | 'viper' | 'jf17';
 export function mfdFamily(a: FighterId): MfdFamily {

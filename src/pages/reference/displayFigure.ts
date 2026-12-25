@@ -6,7 +6,7 @@
  */
 import { h, type Child } from '../../ui/dom';
 import { screenBezel, callout } from '../../ui/panels';
-import { RadarDisplay } from '../../ui/displays';
+import { RadarDisplay, highlightNote } from '../../ui/displays';
 import { World } from '../../sim/world';
 import { twsDrill } from '../../sim/scenarios';
 import { buildRadarPicture } from '../../sim/picture';
@@ -14,7 +14,7 @@ import { radarRules } from '../../sim/radar';
 import type { FighterId, DisplayFormat } from '../../data/types';
 import type { FighterRefCtx } from './common';
 
-interface Legend { label: string; lines: string[]; simplified?: string }
+interface Legend { label: string; lines: string[]; simplified: string }
 
 const RU_HUD: Legend = {
   label: 'ИЛС',
@@ -68,17 +68,17 @@ const LEGENDS: Record<Exclude<DisplayFormat, 'mfd' | 'ru-hud'>, Legend> & Partia
       'Fly-out pyramid on the steering line: seconds to active, then A.',
       'SHOOT is steady inside RMAX and flashes inside RNE.',
     ],
-    simplified: 'Threat rank is by range; pushbutton legends are placed plausibly, not checked button by button.',
+    simplified: 'Threat rank is by range. The faint legends (SIL, HITS, RAID, NCTR and the like) are printed where DCS has them but do nothing here.',
   },
   f16c: {
     label: 'FCR',
     lines: [
       'B-scope with scan-limit lines and a cursor that shows the altitude band the scan covers at its range.',
-      'Search squares; tracks are "tanks" pointing along his track. The bug is circled, the others dashed with their order.',
+      'White squares are search returns. A yellow "tank" is a track, pointing along his track; it turns white once you pick it. The bug is circled, the others dashed with their order.',
       'Each AIM-120 puts a tail on its target, flashing once active, and an × for the last 8 s. A nn / T nn for the missile of interest.',
       'DLZ: RPI triangle and the RTR–RMIN box.',
     ],
-    simplified: 'Pushbutton legends are placed plausibly, not checked button by button.',
+    simplified: 'The dashed circle and its order number are this trainer\'s marks. Most pushbutton legends are printed for their place only.',
   },
   jf17: {
     label: 'MFCD',
@@ -166,7 +166,7 @@ export function displayFigure(rc: FighterRefCtx): DisplayFigure {
     h('div', { class: 'ref-display__legend' },
       h('h4', { class: 'ref-display__title' }, `Reading the ${legend.label}`),
       h('ul', null, legend.lines.map(l => h('li', null, l as Child))),
-      legend.simplified ? callout({ kind: 'simplified', body: legend.simplified }) : null)));
+      callout({ kind: 'simplified', body: [legend.simplified, highlightNote(ac)].filter(Boolean).join(' ') }))));
 
   return {
     el,
