@@ -10,6 +10,11 @@ The totals count saved completion goals, not hours, attempts or proficiency. Ref
 saved scenario settings do not count. A partial drill run can remain incomplete until that page awards its
 completion flag. There is no account, cloud synchronization, reset or storage migration in this feature.
 
+Several tabs can be open at once. `AppStore` merges each save into what is stored (one goal, the jet or the units,
+never its whole copy), and a `storage` event brings goals finished in another tab into this one; the jet and units
+of an open tab stay as they are. When the browser refuses to store anything (`AppStore.saving` is false), Learn and
+the Flight log say so (`src/app/notSaving.ts`) and goals last until the tab closes.
+
 ## Saved-key contract
 
 `src/app/lessonPath.ts` holds the lesson path (order, labels, titles) for every jet.

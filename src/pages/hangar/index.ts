@@ -9,6 +9,7 @@
 import './style.css';
 import type { Page, PageContext, PageFactory } from '../../app/page';
 import { nextText } from '../../app/lessonPath';
+import { notSavingNote } from '../../app/notSaving';
 import { AIRCRAFT, AIRCRAFT_CAVEATS } from '../../data';
 import type { AircraftId, AircraftSpec, JetSpec } from '../../data/types';
 import type { Units } from '../../app/format';
@@ -40,15 +41,24 @@ const factory: PageFactory = (): Page => {
       const jet = ctx.app.jetSpec;
       const units = ctx.app.units;
       const get: ProgressReader = k => ctx.app.getProgress(k);
-      const path = pathProgress(jet.id, get);
       const fighter = fighterSpecOf(jet.id);
 
       const lead = fighter ? `Written for the ${jet.short}. Radar first: every later lesson leans on the scan.`
         : `Written for the ${jet.short}: its own cockpit first, then close air support. Each page has its own lesson list.`;
-      const root = h('div', { class: 'hg', id: 'hangar' },
-        headSection(jet, path),
-        pathSection(path, fighter, units, get, lead, referenceCard(jet, get)));
+      // The two parts that show progress; rebuilt when another tab finishes a lesson.
+      const pathParts = () => {
+        const path = pathProgress(jet.id, get);
+        return [headSection(jet, path), pathSection(path, fighter, units, get, lead, referenceCard(jet, get))];
+      };
+      let parts = pathParts();
+      const root = h('div', { class: 'hg', id: 'hangar' }, ctx.app.saving ? null : notSavingNote(), parts);
       ctx.root.append(root);
+      bag.add(ctx.app.subscribe((_, what) => {
+        if (what !== 'progress') return;
+        const next = pathParts();
+        parts.forEach((el, i) => el.replaceWith(next[i]!));
+        parts = next;
+      }));
 
       if (fighter) {
         const hero = heroSection(fighter, units);
