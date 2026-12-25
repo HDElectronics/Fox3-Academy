@@ -386,9 +386,9 @@ const PART_SPECS: Partial<Record<AircraftId, PartsSpec>> = {
   su33: flankerParts(21.2, true),
   mig29s: {
     L: 17.3, groundY: -2.15,
-    nose: { x: 0, y: -0.42, z: 5.2, wheelR: 0.26 },
-    main: { x: 1.95, y: -0.1, z: 9.6, wheelR: 0.38 },
-    flap: { xi: 2.1, zi: 13.48, xo: 4.2, zo: 13.08, chord: 0.75, y: 0.02, maxDeg: 25 },
+    nose: { x: 0, y: -0.42, z: 6.6, wheelR: 0.29 },
+    main: { x: 1.55, y: -0.2, z: 10.5, wheelR: 0.42 },
+    flap: { xi: 2.1, zi: 13.28, xo: 4.2, zo: 13.62, chord: 0.75, y: -0.04, maxDeg: 25 },
     // Upper and lower airbrake petals on the tail cone between the engines.
     brake: {
       plates: [
@@ -513,14 +513,20 @@ function part(b: ModelBuilder, L: number, hinge: [number, number, number], drive
 
 function gearLeg(g: GearLeg, groundY: number, L: number, retractRad: number, mirror: boolean): JetPart {
   const b = new ModelBuilder();
-  const len = Math.max(0.3, g.y - groundY - g.wheelR);
-  const strut = new CylinderGeometry(0.07, 0.09, len, 6);
-  strut.translate(g.x, g.y - len / 2, g.z);
-  b.add(Slot.dark, strut);
-  const wheel = new CylinderGeometry(g.wheelR, g.wheelR, g.wheelR * 0.7, 12);
-  wheel.rotateZ(Math.PI / 2);
-  wheel.translate(g.x, g.y - len, g.z);
-  b.add(Slot.dark, wheel);
+  const len = Math.max(0.3, g.y - groundY - g.wheelR), axle = g.y - len, r = g.wheelR, w = r * 0.62;
+  const post = (radius: number, y0: number, y1: number, slot: SlotId) => {
+    b.add(slot, new CylinderGeometry(radius, radius, y0 - y1, 8).translate(g.x, (y0 + y1) / 2, g.z));
+  };
+  post(0.085, g.y, g.y - len * 0.62, Slot.body);
+  post(0.05, g.y - len * 0.58, axle, Slot.body);
+  // Tyre with rounded shoulders, and a rim that shows on both sides.
+  const wheel = (radiusA: number, radiusB: number, width: number, x: number, slot: SlotId) => {
+    b.add(slot, new CylinderGeometry(radiusA, radiusB, width, 16).rotateZ(Math.PI / 2).translate(g.x + x, axle, g.z));
+  };
+  wheel(r, r, w * 0.7, 0, Slot.dark);
+  wheel(r * 0.84, r, w * 0.15, -w * 0.425, Slot.dark);
+  wheel(r, r * 0.84, w * 0.15, w * 0.425, Slot.dark);
+  wheel(r * 0.52, r * 0.52, w * 1.04, 0, Slot.body);
   return part(b, L, [g.x, g.y, g.z], 'gearLeg', [1, 0, 0], retractRad, mirror);
 }
 
