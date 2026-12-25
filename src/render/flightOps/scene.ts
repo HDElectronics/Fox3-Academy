@@ -19,6 +19,7 @@ import { ContactShadows, SHADOW_LIFT_M } from '../contactShadows';
 import { Note } from '../tags';
 import type { FlightOpsJetId, FlightOpsState, ShipId, TankerFrameVec, TankerId } from '../../sim/flightOps/types';
 import { JetMesh, NOMINAL_JET_M } from '../jets';
+import { BurnerFlames } from '../burner';
 import type { VisualSide } from '../palette';
 import { FramePriority, type Stage } from '../stage';
 import { boostedScale, headingQuaternion, orientationQuaternion, UNIT_PER_M } from '../units';
@@ -114,6 +115,8 @@ export class FlightOpsScene {
   private probe: Mesh | null = null;
   private probeMat: MeshStandardMaterial | null = null;
   private readonly tipMark = new Object3D();
+  /** Afterburner flames, on `jet` while `state.afterburner`. */
+  private readonly flames: BurnerFlames;
   /** Soft shadow under the jet near the runway (true-size views only). */
   private readonly jetShadow = new ContactShadows(1);
 
@@ -140,6 +143,8 @@ export class FlightOpsScene {
     this.landing.add(this.overlay);
     this.runwayApproach = { ...opts, glideDeg: this.overlay.glideDeg, aimPointM: this.overlay.aimPointM, lengthM: opts.lengthM ?? 4 * 1852 };
     this.jet = new JetMesh(aircraft, this.side, stage.palette, { onReady: () => stage.requestRender() });
+    this.flames = new BurnerFlames(stage.shared, stage.palette);
+    this.jet.add(this.flames);
     stage.scene.add(this.root, this.jet);
     this.nav = new LineBatch(stage.shared, { capacity: 64 });
     this.nav.visible = false;
@@ -216,6 +221,8 @@ export class FlightOpsScene {
     if (id === this.jet.aircraft) return;
     this.jet.dispose();
     this.jet = new JetMesh(id, this.side, this.stage.palette, { onReady: () => this.stage.requestRender() });
+    this.flames.nozzles = [];
+    this.jet.add(this.flames);
     this.stage.scene.add(this.jet);
     if (this.state) this.update(this.state);
   }
@@ -411,6 +418,7 @@ export class FlightOpsScene {
     const jet = this.jetPoint(_t);
     const m = UNIT_PER_M;
     this.jet.visible = this.mode !== 'cockpit';
+    this.flames.update(!!s?.afterburner, dt);
 
     if (this.mode === 'cockpit' && s) {
       if (cam.fov !== this.baseFov) { cam.fov = this.baseFov; cam.updateProjectionMatrix(); }
@@ -546,6 +554,7 @@ export class FlightOpsScene {
     this.nav.dispose();
     this.navNote.dispose();
     this.navAnchor.removeFromParent();
+    this.flames.dispose();
     this.jet.dispose();
     this.root.removeFromParent();
     this.stage.camera.near = this.oldNear;

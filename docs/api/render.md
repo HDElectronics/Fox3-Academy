@@ -246,7 +246,8 @@ never changes it.
 Per aircraft: jet mesh (side colour, F-14 wing sweep follows Mach), Tacview-style visibility scale
 (a jet is never shorter than `minJetPx` on screen; relative sizes are kept), faint side-coloured halo
 when small, tag (callsign, type, altitude, speed in `units`), drop line with a foot ring, ground
-shadow, recent-path trail, death: explosion, charred fall and fade, `SPLASH` tag.
+shadow, recent-path trail, afterburner flames while `burner` is set, death: explosion, burning fall and fade,
+`SPLASH` tag.
 Per missile: white mesh (fattened when boosted) with a coloured head dot, path line in side colour,
 motor smoke while `motorLeft > 0` (AIM-54C reduced-smoke motor), motor plume, tag (name + `DL · ACT
 12s` / `INERTIAL` / `ACTIVE` / `SARH` / `IR`, `HIT` / `MISS · NOTCHED`), datalink line shooter →
@@ -254,6 +255,13 @@ missile (dashed, flowing, `--datalink`) while `guidance === 'datalink'`, illumin
 target (flowing, side colour) while `'sarh'`, seeker cone (half-angle `seekerGimbalDeg`, length
 `seekerRangeKm` trimmed to the target) while `'active'`, explosion on hit.
 Countermeasures: chaff blooms (tens of metres, glint), flares (hot core + smoke streak).
+Explosions (`addExplosion(pos, t0, big?, vel?)`): flash, a fireball that cools from yellow to soot and runs on with
+`vel` for a moment, swelling smoke, and for a jet falling burning pieces. About 60 m of fire at real size; far away
+the cluster keeps a minimum size on screen.
+Flames (`burner.ts`, `BurnerFlames`): one at each nozzle, only while the burner is lit (`Aircraft.burner` from the
+sim, recorded as `RecordFrame.aircraft[].burner`; `FlightOpsState.afterburner` in flight ops). `findNozzles(jet)`
+measures the nozzles in the loaded model: the parts whose **material name contains "nozzle" or "exhaust"**, so name
+that metal so in a new model. The A-10C and Su-25T have no afterburner and get no flames.
 STT locks draw as a dashed line shooter → target (layer `illumination`).
 
 `WorldViewOptions` = `TacticalOptions` +
