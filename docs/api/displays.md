@@ -212,13 +212,15 @@ lights gets the ring. `emitterType` may be any `RwrSymbol['emitter']` (`'awacs'`
 ```ts
 const audio = new RwrAudio({ rwr: spec.rwr, volume: 0.2 });   // no AudioContext yet
 button.onclick = () => audio.enabled ? audio.stop() : audio.start();   // start() only from a user gesture
-stage.onFrame(() => audio.update(me.rwr, world.t));
+stage.onFrame(() => { audio.hold(paused); audio.update(me.rwr, world.t); });
 // unmount: audio.dispose()
 ```
 
 Search: a chirp on each new paint (lastSeen jumps) or new threat (SPO-15 low tone). Lock: continuous tone
 (SPO-15 steady high tone, Western pulsed). Launch / active missile: warble (SPO-15 intermittent high tone).
-`RwrAudio.supported`, `setRwr(id)`, `setVolume(v)`. Tones are stylised; research does not give frequencies.
+A tone sounds until the contacts change, so a page whose clock can stop calls `hold(true)` while it is paused or over and
+`hold(false)` when it runs again; a hidden tab goes silent by itself and comes back with the next `update`. Tests:
+`rwrAudio.test.ts`. `RwrAudio.supported`, `setRwr(id)`, `setVolume(v)`. Tones are stylised; research does not give frequencies.
 
 ## DlzBar
 
