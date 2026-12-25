@@ -7,7 +7,7 @@
 import type { Aircraft } from '../../sim/types';
 import type { Vector3 } from 'three';
 import { AIRCRAFT } from '../../data/aircraft';
-import { D2R, bearingTo, clamp, relBearing, wrap2Pi, wrapPi } from '../../sim/math';
+import { D2R, bearingTo, clamp, elevationTo, relBearing, wrap2Pi, wrapPi } from '../../sim/math';
 import { speedFromMach } from '../../sim/atmosphere';
 import { cruiseFor } from '../../sim/scenarios';
 import { fighterType } from '../../sim/jet';
@@ -81,6 +81,16 @@ export function pressManeuver(p: Pilot, man: Maneuver, me: Aircraft, ref: Vector
   }
 }
 
+/**
+ * Angle off the threat that puts it exactly on the beam: zero speed along its line of sight, the climb or descent
+ * included. Level that is 90°; descending below a threat that is higher it is a few degrees less, or the needle would
+ * sit off zero and the narrow close-in gate would let the seeker find you again.
+ */
+export function beamAngle(me: Aircraft, ref: Vector3 | null): number {
+  if (!ref) return Math.PI / 2;
+  return Math.acos(clamp(-Math.tan(me.pitch) * Math.tan(elevationTo(me.pos, ref)), -0.7, 0.7));
+}
+
 /** Heading the maneuver wants now (rad, 0..2π). */
 export function pilotHeading(p: Pilot, me: Aircraft, ref: Vector3 | null): number {
   if (p.man === 'hold') return wrap2Pi(p.hold);
@@ -89,8 +99,8 @@ export function pilotHeading(p: Pilot, me: Aircraft, ref: Vector3 | null): numbe
   if (brg === null) return wrap2Pi(me.heading + p.trim);
   let h: number;
   switch (p.man) {
-    case 'notch-l': h = brg - Math.PI / 2; break;   // turn left: threat ends at 3 o'clock
-    case 'notch-r': h = brg + Math.PI / 2; break;   // turn right: threat ends at 9 o'clock
+    case 'notch-l': h = brg - beamAngle(me, ref); break;   // turn left: threat ends at 3 o'clock
+    case 'notch-r': h = brg + beamAngle(me, ref); break;   // turn right: threat ends at 9 o'clock
     case 'drag': h = brg + Math.PI; break;          // threat at 6 o'clock
     case 'crank': h = brg - p.crankSide * CRANK_DEG * D2R; break;
     case 'hot': h = brg; break;

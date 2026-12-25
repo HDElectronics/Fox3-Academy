@@ -166,7 +166,7 @@ export function buildExplainer(o: ExplainerOptions): HTMLElement {
         beamDiagram(),
         p(`How exact? The beam window is asin(gate ÷ your ground speed). At the ${spec.short}'s cruise speed (${spd(v, u)}) a 54 kt gate gives ±${w54}° and the N001's 113 kt gate ±${w113}°. "Roughly abeam" is not enough: keep the needle in the gate.`),
       ], [
-        p('When his radar loses you, an STT lock goes to memory and then breaks; a TWS track coasts and is dropped. A missile seeker drops you after a moment in its gate (0.6 s in this trainer; ED does not publish it) and flies on to where it last saw you.'),
+        p('When his radar loses you, an STT lock goes to memory and then breaks; a TWS track coasts and is dropped. A missile seeker drops you after a moment in its gate (0.6 s in this trainer; ED does not publish it) and flies on along your last track. Show yourself outside the gate as long again and it finds you.'),
         dataTable({
           caption: 'Radars that shoot at you in these drills',
           columns: [
@@ -181,7 +181,7 @@ export function buildExplainer(o: ExplainerOptions): HTMLElement {
         p('Since DCS 2.7.1 the AIM-120 and the AIM-7 family use a ground-clutter model: the seeker only loses you in the notch when there is ground behind you in its beam. Get below the missile. Above it, looking up, the notch is much narrower or does not work at all. This trainer applies the same rule to every radar missile.'),
         p('A lofted Fox 3 comes down on you from above, which is why "notch low" works. A shot from below (he is lower than you) is the one where you should drag instead.'),
         p('Inside about 8 km the seeker\'s gate narrows further: DCS 2.7.14 made AMRAAMs harder to notch once they are active and close. Defend early, not at the end.'),
-        p('Diving moves you along his line of sight when he is above you. Keep the descent moderate or the needle leaves the gate.')),
+        p('Diving moves you along his line of sight when he is above you. The Notch buttons correct for it; with A and D, watch the needle.')),
       card('SARH or ARH: what you beam',
         h('h4', null, 'SARH: R-27ER, AIM-7M'),
         p('It homes on his radar energy reflected off you, so it needs his STT the whole way. Beam the shooter\'s radar. When his lock breaks the missile goes dumb after a brief memory period, and a dumb SARH missile ignores chaff. You get a lock warning, then a launch warning for the whole flight.'),
@@ -222,7 +222,7 @@ export function buildExplainer(o: ExplainerOptions): HTMLElement {
       h('article', { class: 'dfx-card dfx-wide' }, h('h3', null, 'Simplified here'),
         h('ul', { class: 'dfx-list dfx-list--cols' },
           h('li', null, `Radar notch gates used here: ${gateList}. They are the DCS AI sensor-table values where the radar has one; player-module radars are coded in C++ and their gates are not published (the AWG-9 figure is Heatblur's).`),
-          h('li', null, 'The seeker gate (about 50–60 kt in look-down), the 0.4 factor in look-up, the narrower gate inside 8 km and the 0.6 s it takes to lose you are this trainer\'s gameplay picks. ED does not publish them.'),
+          h('li', null, 'The seeker gate (about 50–60 kt in look-down), the 0.4 factor in look-up, the narrower gate inside 8 km and the 0.6 s it takes to lose you, or to find you again, are this trainer\'s gameplay picks. ED does not publish them.'),
           h('li', null, 'Chaff: each bundle gets one roll, only while the missile is inside 12 km and you are in or near its gate. The real formula is not public.'),
           h('li', null, 'Pitbull distances for the AIM-120, R-77 and SD-10 are not in the game files; the values here are the best community reading.'),
           h('li', null, 'One missile per drill; no jamming, no home-on-jam, no terrain. The flight model is a tactical autopilot, not a flight model.'),

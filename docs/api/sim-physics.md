@@ -137,7 +137,7 @@ after launch never changes a missile already in flight. TGTS selection and separ
 detection behavior remain simplified (NORM active distance).
 
 **Defences:**
-- **Notch.** Active and semi-active seekers lose the target after it has sat in the Doppler gate for 0.6 s. The test is `math.inDopplerNotch` from the missile position; the gate is ~25–32 m/s per missile in look-down, ×0.4 in look-up, and narrower inside 8 km. The missile then flies to the extrapolated memory point. It can re-acquire if the target leaves the gate while still in its cone, else it misses `notched`.
+- **Notch.** Active and semi-active seekers lose the target after it has sat in the Doppler gate for 0.6 s. The test is `math.inDopplerNotch` from the missile position; the gate is ~25–32 m/s per missile in look-down, ×0.4 in look-up, and narrower inside 8 km. The missile then flies to the extrapolated memory point. It can find the target again once it has been out of the gate for the same 0.6 s and is still in its cone, else it misses `notched`.
 - **Chaff.** A bundle inside a 6° cone and within 700 m of the tracked (or notched) target, while the missile is inside 12 km, gets one roll: `chaffSusceptibility × 0.35 × notch depth`. Depth is 1 at zero radial speed, 0.5 at the gate edge and 0 at twice the gate, so head-on chaff does nothing. If the roll succeeds the seeker locks the chaff, `seeker-lost` `chaff`, and the missile misses `chaff`.
 - **Flares vs IR.** Each flare near the target, with the missile inside 5 km, rolls `0.5·ccm/(ccm+0.5)` (×0.6 with afterburner on), where ccm is the Lua ccm_k0: AIM-9X 0.2, most 0.5, Magic II 1.
 - **Energy.** The missile gives up below its minimum speed (`kinematic`), after its battery time (`timeout`), or when a target it chases keeps opening for 2 s after burnout (`kinematic`).
@@ -305,11 +305,11 @@ change the pilot's beam error and the chaff dice). Perfect shooter support throu
 
 | Missile (30 km, 10 km alt, 12 seeds) | none | crank | beam | notch-chaff | turn-cold |
 |---|---|---|---|---|---|
-| aim120c | 12/12 hit | 12/12 hit | 8/12 hit (notched 4) | 1/12 hit (chaff 6, notched 2, overshoot 3) | 0/12 hit (kinematic 12) |
-| r77 | 12/12 hit | 12/12 hit | 6/12 hit (notched 6) | 0/12 hit (chaff 7, kinematic 4, notched 1) | 0/12 hit (kinematic 12) |
-| r27er | 12/12 hit | 12/12 hit | 10/12 hit (notched 2) | 0/12 hit (chaff 10, overshoot 1, timeout 1) | 12/12 hit |
-| aim54c | 12/12 hit | 12/12 hit | 11/12 hit (notched 1) | 5/12 hit (chaff 6, notched 1) | 12/12 hit |
-| sd10 | 12/12 hit | 12/12 hit | 11/12 hit (notched 1) | 7/12 hit (chaff 4, notched 1) | 0/12 hit (kinematic 12) |
+| aim120c | 12/12 hit | 12/12 hit | 5/12 hit (notched 7) | 0/12 hit (chaff 5, notched 4, overshoot 3) | 0/12 hit (kinematic 12) |
+| r77 | 12/12 hit | 12/12 hit | 5/12 hit (notched 7) | 0/12 hit (chaff 7, kinematic 4, notched 1) | 0/12 hit (kinematic 12) |
+| r27er | 12/12 hit | 12/12 hit | 7/12 hit (notched 5) | 0/12 hit (chaff 9, overshoot 2, kinematic 1) | 12/12 hit |
+| aim54c | 12/12 hit | 12/12 hit | 9/12 hit (notched 3) | 5/12 hit (chaff 6, notched 1) | 12/12 hit |
+| sd10 | 12/12 hit | 12/12 hit | 10/12 hit (notched 2) | 7/12 hit (chaff 4, notched 1) | 0/12 hit (kinematic 12) |
 
 That is the DCS lesson the model is built to teach:
 - Straight or cranking targets die.
@@ -346,7 +346,7 @@ the old tables. Both are approximations.
   - the steep rise of AMRAAM range between 5 and 7.5 km is partly the loft switching in;
   - SD-10 lofts here because data says `lofts: true` (research: AI shots were seen flat).
 - **Notch / chaff / flares** use gameplay picks. ED does not publish these formulas.
-  - Notch gate 25–32 m/s in look-down, ×0.4 in look-up, halved inside 8 km, 0.6 s hold. The missile sees ground clutter whenever the target is 50 m or more below it (`math.isLookDown`).
+  - Notch gate 25–32 m/s in look-down, ×0.4 in look-up, halved inside 8 km, 0.6 s to lose the target and 0.6 s back in view to find it again. The missile sees ground clutter whenever the target is 50 m or more below it (`math.isLookDown`).
   - Chaff: `chaffSusceptibility × 0.35 × depth` per bundle, inside 12 km.
   - Flares: from ccm_k0, inside 5 km.
 - **Not modelled:** home-on-jam and ECM, the R-27 multi-target gate and glint (2.9.20+), seeker gimbal

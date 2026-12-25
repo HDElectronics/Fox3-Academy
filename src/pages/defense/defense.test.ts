@@ -5,7 +5,7 @@
  */
 import { describe, expect, test } from 'vitest';
 import { Vector3 } from 'three';
-import type { FighterId } from '../../data/types';
+import type { FighterId, MissileId } from '../../data/types';
 import { AIRCRAFT, FIGHTER_ORDER } from '../../data/aircraft';
 import { MISSILES } from '../../data/missiles';
 import { carriersOf } from '../../sim/scenarios';
@@ -85,6 +85,36 @@ describe('headless drills (the lesson happens in the sim)', () => {
     expect(fly(ac, 'pitbull', false).metrics.result).toBe('hit');
   }, 30_000);
 
+  // Drill 2 must reward the notch and nothing short of it: every jet, both sides, a quick and a slow reaction. No chaff.
+  const beam = (ac: FighterId, threat: MissileId, side: 'notch-l' | 'notch-r', reactS: number, offDeg: number) => {
+    const r = new DrillRunner(ac, setupFor('pitbull', ac, threat), 'metric', 3);
+    r.start();
+    for (let i = 0; i < 30 * 120 && r.phase === 'run'; i++) {
+      if (r.metrics.unlockT !== null && r.world.t - r.metrics.unlockT >= reactS && r.canFly()) {
+        if (r.pilot.man !== side) r.maneuver(side);
+        r.pilot.trim = (side === 'notch-l' ? 1 : -1) * (90 - offDeg) * Math.PI / 180;
+      }
+      r.tick(1 / 30, 1 / 30);
+    }
+    expect(r.metrics.pitbullT, `${ac} ${threat}`).not.toBeNull();
+    return r.metrics;
+  };
+  test.each(FIGHTER_ORDER)('%s: pitbull: the notch works on both sides, quick or slow; half a turn or too much does not', ac => {
+    const threat = defaultSetup('pitbull', ac).threat;
+    for (const side of ['notch-l', 'notch-r'] as const) {
+      for (const reactS of [0.7, 3]) {
+        const m = beam(ac, threat, side, reactS, 90);
+        expect(m.result, `${side} ${reactS} s: ${m.reason}`).toBe('miss');
+        expect(m.reason).toBe('notched');
+      }
+      for (const off of [45, 110]) expect(beam(ac, threat, side, 0.7, off).result, `${side} ${off} deg`).toBe('hit');
+    }
+  }, 60_000);
+  test.each(['r77', 'aim120c', 'sd10', 'aim54c'] as const)('pitbull against the %s: notch lives, 45 and 110 degrees off die', threat => {
+    expect(beam('f15c', threat, 'notch-l', 1.5, 90).result).toBe('miss');
+    for (const off of [45, 110]) expect(beam('f15c', threat, 'notch-r', 1.5, off).result, `${off} deg`).toBe('hit');
+  }, 60_000);
+
   test.each(jets)('%s: drag: turning cold at the launch runs a long shot out', ac => {
     const good = fly(ac, 'drag', true);
     expect(good.metrics.result).toBe('miss');
@@ -105,7 +135,8 @@ describe('headless drills (the lesson happens in the sim)', () => {
   test('controls stay locked until the cue', () => {
     const r = new DrillRunner('su27', defaultSetup('pitbull', 'su27'), 'metric', 1);
     r.start();
-    for (let i = 0; i < 30 * 20; i++) r.tick(1 / 30, 1 / 30);
+    for (let i = 0; i < 30 * 60 && r.metrics.launchT === null; i++) r.tick(1 / 30, 1 / 30);
+    for (let i = 0; i < 30 * 2; i++) r.tick(1 / 30, 1 / 30);
     expect(r.metrics.launchT).not.toBeNull();
     expect(r.metrics.pitbullT).toBeNull();
     expect(r.canFly()).toBe(false);
@@ -182,7 +213,7 @@ describe('gates and geometry', () => {
   });
 
   test('notch left puts the threat at 3 o\'clock, notch right at 9, drag at 6', () => {
-    const me = { pos: new Vector3(0, 9000, 0), heading: 0, vel: new Vector3(0, 0, -250) } as unknown as Aircraft;
+    const me = { pos: new Vector3(0, 9000, 0), heading: 0, pitch: 0, vel: new Vector3(0, 0, -250) } as unknown as Aircraft;
     const threat = new Vector3(0, 9000, -40000);
     const p = newPilot(me);
     pressManeuver(p, 'notch-l', me, threat);
@@ -194,6 +225,18 @@ describe('gates and geometry', () => {
     pressManeuver(p, 'drag', me, threat);
     (me as { heading: number }).heading = pilotHeading(p, me, threat);
     expect(Math.abs(relBearing(me.pos, me.heading, threat) * 180 / Math.PI)).toBeCloseTo(180, 5);
+  });
+
+  test('the notch counts the descent: zero speed along the line of sight to a threat that is higher', () => {
+    const threat = new Vector3(0, 12000, -10000), pos = new Vector3(0, 5000, 0);
+    const me = { pos, heading: 0, pitch: -0.25, vel: new Vector3() } as unknown as Aircraft;
+    for (const man of ['notch-l', 'notch-r'] as const) {
+      const p = newPilot(me);
+      pressManeuver(p, man, me, threat);
+      const h = pilotHeading(p, me, threat);
+      const vel = new Vector3(Math.sin(h) * Math.cos(me.pitch), Math.sin(me.pitch), -Math.cos(h) * Math.cos(me.pitch)).multiplyScalar(250);
+      expect(Math.abs(signedClosing(threat, pos, vel))).toBeLessThan(0.01);
+    }
   });
 
   test('beam window matches the research table (54 kt gate at 450 kt: about ±6.9°)', () => {

@@ -8,7 +8,7 @@
  *   a trimmed jet: throttle then moves the glide path. Stick roll commands roll rate; neutral stick holds bank.
  * - Load factor from AoA: n = (aoa / onSpeed) · (v / vApproach)² · lift(flaps). Flaps up needs more AoA.
  * - Speed: thrust from throttle minus drag (base, gear, flaps, speed brake, induced ∝ n²) minus g·sin(γ).
- * - Ground contact at wheel height y = 0: gear up, vs < −4.5 m/s or off the runway is a crash; else rollout.
+ * - Ground contact at wheel height y = 0: gear up, vs < −6 m/s or off the runway is a crash; else rollout.
  * - Takeoff (#24): 'ready' holds the brakes, 'roll' accelerates; the nose rises with back stick above 0.8·Vr,
  *   liftoff comes at Vr + 5 kt once the pitch is in the band (late fallback Vr + 25 kt at 3°). Arcade rules.
  * - AAR (#28): the tanker flies its racetrack; near the tanker the arcade station mode (aar.ts) flies the jet.
@@ -27,8 +27,13 @@ import { HOOK_TIME_S, carrierContact, landingFrame, moveShip, placeCarrierStart,
 import { updateLso } from './lso';
 
 export const FLIGHT_OPS_DT = 1 / 60;
-/** Sink rate beyond which a touchdown is a crash, m/s (about 890 ft/min). */
-export const HARD_LANDING_MS = 4.5;
+/**
+ * Sink rate at touchdown on a runway, m/s (trainer values, not DCS limits): above FIRM (about 890 ft/min) the pass is
+ * graded firm, above HARD (about 1180 ft/min, the deck limit too) it is a crash. An unflared 3 degree approach sinks at
+ * 5.3 ft/min per knot, so the F-15C's 180 kt gives about 950.
+ */
+export const FIRM_LANDING_MS = 4.5;
+export const HARD_LANDING_MS = 6;
 export const BANK_LIMIT = 75 * D2R;
 const ROLL_RATE = 90 * D2R;
 /** Normalised AoA (1 = on speed) per second at full stick. */

@@ -78,8 +78,8 @@ describe('AI duels look like DCS BVR', () => {
       expect(d.shots.length, why(d)).toBeGreaterThan(0);
       const first = d.shots[0];
       expect(first.frac, why(d)).toBeLessThanOrEqual(1.02);
-      // regulars open near max range, aces wait for Rne + 20 % of the gap
-      expect(first.frac, why(d)).toBeGreaterThan(d.skill === 'regular' ? 0.6 : 0.3);
+      // aces open at 80 % of Rmax, regulars at half of it (each jet's first shot can come a little later)
+      expect(first.frac, why(d)).toBeGreaterThan(d.skill === 'regular' ? 0.3 : 0.5);
     }
   });
 

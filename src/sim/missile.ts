@@ -58,6 +58,8 @@ interface Memo {
   pitbullPending: boolean;
   /** Seconds the tracked target has sat in the notch (seeker memory). */
   notchT: number;
+  /** Seconds a target lost in the notch has been back in view (outside the gate). */
+  seenT: number;
   /** The decoy the seeker locked has burnt out / dispersed. */
   decoyGone: boolean;
   /** Last lateral acceleration used (m/s²). */
@@ -96,7 +98,7 @@ function makeMemo(world: World, m: Missile): Memo {
     memPos: m.aimPos.clone(), memVel: m.aimVel.clone(), rolled: new Set(),
     guideKey: '', prevRange: Infinity, wasClosing: false, openingFor: 0,
     loftActive: false, loftClimb: 0, loftGain: 0, launchAlt: m.pos.y, pitbullPending: false,
-    notchT: 0, decoyGone: false, aLat: 0, speed: Math.max(speed, 50), dir,
+    notchT: 0, seenT: 0, decoyGone: false, aLat: 0, speed: Math.max(speed, 50), dir,
   };
 }
 
@@ -245,6 +247,7 @@ function acquire(world: World, m: Missile, memo: Memo, center: Vector3): Aircraf
       if (ac.id === (memo.lostTargetId ?? m.targetId)) { memo.lostTargetId = ac.id; memo.lostReason = 'notched'; }
       continue;
     }
+    if (!foundAgain(memo, ac)) continue;
     const score = ac.pos.distanceTo(center);
     if (score < bestScore) { bestScore = score; best = ac; }
   }
@@ -315,6 +318,7 @@ function updateSeeker(world: World, m: Missile, memo: Memo, dt: number, blind: b
     memo.notchT = n.inNotch ? memo.notchT + dt : Math.max(0, memo.notchT - 2 * dt);
     if (n.inNotch && memo.notchT >= model.notchHoldS) {
       memo.notchT = 0;
+      memo.seenT = 0;
       m.seekerOn = null;
       memo.lostTargetId = ac.id;
       memo.lostReason = 'notched';
@@ -343,6 +347,7 @@ function updateSeeker(world: World, m: Missile, memo: Memo, dt: number, blind: b
     if (lost && lost.alive && memo.lostReason === 'notched') {
       // Still in the notch: chaff there looks just like the target.
       const n = notchDepth(world, m, memo, lost);
+      memo.seenT = n.inNotch ? 0 : memo.seenT + dt;
       if (n.inNotch && rollDecoys(world, m, memo, lost.pos, 1, false)) {
         _gp.copy(memo.memPos); _gv.copy(memo.memVel);
         return true;
@@ -365,6 +370,14 @@ function updateSeeker(world: World, m: Missile, memo: Memo, dt: number, blind: b
   return true;
 }
 
+/**
+ * A target lost in the notch is only found again after it has been out of the gate as long as it took to lose it
+ * (notchHoldS). Without this one tick at the edge of the gate gave the lock back to a jet that was holding its notch.
+ */
+function foundAgain(memo: Memo, ac: Aircraft): boolean {
+  return memo.lostReason !== 'notched' || memo.lostTargetId !== ac.id || memo.seenT >= memo.model.notchHoldS;
+}
+
 /** SARH / IR: they can only come back to the target they were locked on. */
 function reacquireOwn(world: World, m: Missile, memo: Memo): Aircraft | null {
   const id = memo.lostTargetId ?? m.targetId;
@@ -372,7 +385,7 @@ function reacquireOwn(world: World, m: Missile, memo: Memo): Aircraft | null {
   if (!ac || !ac.alive) return null;
   if (angleBetween(m.pos, memo.memPos, ac.pos) > memo.model.acqConeRad) return null;
   if (offBoresight(memo, m.pos, ac.pos) > memo.model.gimbalRad) return null;
-  if (notchDepth(world, m, memo, ac).inNotch) return null;
+  if (notchDepth(world, m, memo, ac).inNotch || !foundAgain(memo, ac)) return null;
   return ac;
 }
 

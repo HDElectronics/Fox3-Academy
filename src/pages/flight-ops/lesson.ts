@@ -5,8 +5,8 @@
  */
 import type { Units } from '../../app/format';
 import { SHIPS } from '../../data/ships';
-import { CLIMB_ALT_FT, rotateAtKt, targetWire, type FlightOpsJetData, type DemoLeg, type FlightOpsPhase, type NavState, type Sourced } from '../../sim/flightOps';
-import { altFtText, flapControl, ktText, navPicture, stepOrder, throttleMaxKey, type LessonKind, type StepId } from './logic';
+import { CLIMB_ALT_FT, FIRM_LANDING_MS, HARD_LANDING_MS, rotateAtKt, targetWire, type FlightOpsJetData, type DemoLeg, type FlightOpsPhase, type NavState, type Sourced } from '../../sim/flightOps';
+import { altFtText, flapControl, ktText, navPicture, sinkText, stepOrder, throttleMaxKey, type LessonKind, type StepId } from './logic';
 
 export interface LessonStep { id: StepId; text: string; keys?: string; note?: string }
 
@@ -110,7 +110,8 @@ export function lessonSteps(d: FlightOpsJetData, u: Units = 'imperial', kind: bo
     abeam: { id: 'abeam', text: `Downwind ${altFtText(p.downwindAltFt.value, u)}, ${p.abeamNm.value} nm abeam the aim point${unv(p.abeamNm)}` },
     onspeed: { id: 'onspeed', text: `Fly on-speed AoA with the throttle: ${band[0]}–${band[1]}${unit}`, keys: 'Num+ / Num-' },
     groove: { id: 'groove', text: `Aim with the flight path marker on the ${d.glideDeg.value}° line: ${d.hudCue}` },
-    touchdown: { id: 'touchdown', text: `Touch down in the zone around the aim point, ${altFtText(d.aimPointFt.value, u)} past the threshold${unv(d.aimPointFt)}` },
+    touchdown: { id: 'touchdown', text: `Touch down in the zone around the aim point, ${altFtText(d.aimPointFt.value, u)} past the threshold${unv(d.aimPointFt)}. Sinking faster than ${sinkText(FIRM_LANDING_MS, u)}: ease the nose up over the threshold`, keys: 'Down',
+      note: `Trainer limits: above ${sinkText(FIRM_LANDING_MS, u)} is a firm landing, above ${sinkText(HARD_LANDING_MS, u)} a crash.` },
   };
   const nav = d.nav;
   if (rtb && nav) {

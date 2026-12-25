@@ -123,7 +123,7 @@ export class MergeRun {
     if (lesson !== 'tracking' && lesson !== 'fight') this.bandit.damage = -1e9;   // the drills keep their bandit
     if (lesson === 'defence') this.me.damage = 0;
     this.stick = newStick(def.start === 'solo' ? 'mil' : 'ab');
-    this.banditState = newBandit(banditMode, this.bandit, 1, { enemyType: ac, rand: () => w.rand() });
+    this.banditState = newBandit(banditMode, this.bandit, 1, { enemyType: ac, rand: () => w.rand(), holdSpeed: lesson === 'ir' });
     if (banditMode === 'turn' || banditMode === 'reverse') this.bandit.roll = Math.acos(1 / TURN_G);
     if (banditMode === 'hard') this.bandit.roll = 70 * D2R;
     if (def.start === 'overshoot') this.me.roll = 60 * D2R;
@@ -369,7 +369,12 @@ export class MergeRun {
     this.irMissiles.delete(e.missileId);
     if (e.type === 'hit') m.irHits++;
     else if (e.reason === 'flare') { m.irFlared++; this.hooks.log?.('Missile decoyed by a flare', e.t); }
-    else { m.irMissed++; this.hooks.log?.(`Missile missed (${e.reason})`, e.t); }
+    else {
+      m.irMissed++;
+      m.irMissWhy = e.reason;
+      m.irMissM = this.world.missiles.get(e.missileId)?.closestApproach ?? null;
+      this.hooks.log?.(`Missile missed (${e.reason})`, e.t);
+    }
     const left = this.acm ? this.me.stores[this.acm.jet.ir.missile] ?? 0 : 0;
     if (this.lesson === 'ir' && e.type === 'miss' && (left <= 0 || m.irShots >= 2) && this.irMissiles.size === 0) this.end();
   }

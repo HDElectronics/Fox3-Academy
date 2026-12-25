@@ -15,6 +15,9 @@ import {
 } from '../../sim/flightOps';
 import { SHIPS } from '../../data/ships';
 
+/** Below this height the runway coach watches the sink instead of the glide path (m): the angle to an aim point a few metres ahead says nothing. */
+export const FLARE_COACH_M = 15;
+
 /** Every jet with flight-ops data (all ten). */
 export const FLIGHT_OPS_JETS: readonly FlightOpsJetId[] = Object.keys(FLIGHT_OPS) as FlightOpsJetId[];
 
@@ -344,6 +347,8 @@ export const kt = (ms: number) => Math.round(ms / MPS_PER_KT);
 export const ftOf = (m: number) => Math.round(m / M_PER_FT);
 /** Pattern numbers from the data (feet, knots) in the app's units. */
 export const altFtText = (ft: number, u: Units) => (u === 'metric' ? `${Math.round((ft * M_PER_FT) / 10) * 10} m` : `${ft} ft`);
+/** Sink rate for the pilot: "890 ft/min" or "4.5 m/s". */
+export const sinkText = (ms: number, u: Units) => (u === 'metric' ? `${Math.abs(ms).toFixed(1)} m/s` : `${Math.round((Math.abs(ms) * 196.85) / 10) * 10} ft/min`);
 export const ktText = (k: number, u: Units) => (u === 'metric' ? `${Math.round((k * MPS_PER_KT * 3.6) / 10) * 10} km/h` : `${k} kt`);
 export const spdVal = (ms: number, u: Units) => (u === 'metric' ? Math.round(ms * 3.6) : kt(ms));
 export const altVal = (m: number, u: Units) => (u === 'metric' ? Math.round(m) : ftOf(m));

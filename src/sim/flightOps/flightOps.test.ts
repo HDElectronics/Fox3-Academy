@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FLIGHT_OPS, FLIGHT_OPS_CAVEATS } from '../../data/flightOps';
 import { D2R, MPS_PER_KT } from '../math';
 import {
-  ApproachEvaluator, FLIGHT_OPS_DT, aoaCue, applyAction, approachGeometry, configWarnings, createFlightOpsState,
+  ApproachEvaluator, FIRM_LANDING_MS, FLIGHT_OPS_DT, aoaCue, applyAction, approachGeometry, configWarnings, createFlightOpsState,
   demoPilot, stepFlightOps, touchdownZone, type FlightOpsJetId, type FlightOpsState,
 } from './index';
 
@@ -96,13 +96,46 @@ describe('model', () => {
     expect(score.touchdownInZone).toBe(false);
   });
 
-  it('crashes a hard landing', () => {
+  it('crashes a hard landing and names the sink and the limit', () => {
     const d = FLIGHT_OPS.f16c;
     const s = createFlightOpsState('f16c', 'final');
+    const ev = new ApproachEvaluator(d);
     s.pos.y = 30; s.gamma = -8 * D2R;
-    for (let i = 0; i < 60 * 30 && s.phase === 'air'; i++) stepFlightOps(s, { pitch: 0, roll: 0, throttle: s.throttle }, FLIGHT_OPS_DT, d);
+    for (let i = 0; i < 60 * 30 && s.phase === 'air'; i++) { stepFlightOps(s, { pitch: 0, roll: 0, throttle: s.throttle }, FLIGHT_OPS_DT, d); ev.update(s); }
     expect(s.phase).toBe('crashed');
     expect(s.crashReason).toBe('Hard landing');
+    expect(ev.score().total).toBe(0);
+    expect(ev.score().verdict).toMatch(/^Crashed: hard landing, \d{4} ft\/min against a limit of 1180\.$/);
+    expect(ev.score().gates.at(-1)!.notes).toContain('Hard landing: limit 1180');
+  });
+
+  it('lands every jet from an exact hands-off approach; the fast F-15C is graded firm, not a crash', () => {
+    for (const id of JETS) {
+      const d = FLIGHT_OPS[id];
+      const s = createFlightOpsState(id, 'final');
+      const ev = new ApproachEvaluator(d);
+      const throttle = s.throttle;
+      for (let i = 0; i < 60 * 60 && s.phase === 'air'; i++) { stepFlightOps(s, { pitch: 0, roll: 0, throttle }, FLIGHT_OPS_DT, d); ev.update(s); }
+      const score = ev.score();
+      expect(s.phase, id).toBe('rollout');
+      expect(score.touchdownInZone, id).toBe(true);
+      const firm = s.touchdown!.vsMs < -FIRM_LANDING_MS;
+      expect(firm, id).toBe(id === 'f15c');
+      expect(/firm touchdown/.test(score.verdict!), `${id}: ${score.verdict}`).toBe(firm);
+      expect(score.total, id).toBeGreaterThanOrEqual(85);
+    }
+  });
+
+  it('a small pull below 50 ft takes the F-15C out of the firm band', () => {
+    const d = FLIGHT_OPS.f15c;
+    const s = createFlightOpsState('f15c', 'final');
+    const throttle = s.throttle;
+    for (let i = 0; i < 60 * 60 && s.phase === 'air'; i++) {
+      const pitch = s.pos.y < 15 && s.vs < -3 ? 0.4 : s.pos.y < 15 && s.vs > -1.5 ? -0.4 : 0;
+      stepFlightOps(s, { pitch, roll: 0, throttle }, FLIGHT_OPS_DT, d);
+    }
+    expect(s.phase).toBe('rollout');
+    expect(s.touchdown!.vsMs).toBeGreaterThan(-FIRM_LANDING_MS);
   });
 
   it('animates the gear and warns on overspeed without breaking the jet', () => {
