@@ -3,141 +3,173 @@
     "id": "fa18c",
     "category": "aircraft",
     "name": "F/A-18C Hornet",
-    "source_sha256": "53fb2475b82c03dd9cedecea7a87deccd44f280825bef68144b8a44ae4fe5ce8",
-    "sha256": "f4ae2de7cbf8747bb0212f1b22d8aaa63ccf81b6313709d5065138f4a003f390",
-    "bytes": 516800,
+    "source_sha256": "97c6b3bc9c1a98876bc2a3bfc480d7b79c222cf9ea01bd9cd2162b1b54ebdcf8",
+    "sha256": "60c6e8fac128ff5d2907006e4c36de99ec376f51a896451b4d8e76ec8962adb9",
+    "bytes": 215848,
     "references": [
       {
-        "url": "https://www.navair.navy.mil/product/FA-18-D-Hornet",
-        "use": "variant identification only; conflicting span units not used as measurement"
+        "url": "https://commons.wikimedia.org/wiki/File:%D0%9F%D1%80%D0%BE%D0%B5%D0%BA%D1%86%D0%B8%D0%B8_F_A_18_hornet.gif",
+        "use": "Three-view line drawing: plan, side and front outlines measured as a size reference; no lines or geometry imported"
       },
       {
-        "url": "https://upload.wikimedia.org/wikipedia/commons/9/97/US_Navy_050327-N-6694B-001_An_F-A-18C_Hornet_rolls_into_a_turn_while_flying_a_combat_mission_over_Iraq.jpg",
-        "use": "US Navy photograph 050327-N-6694B-001: legacy C visual tail sweep/exposure reference; artist approximations, not traced or used as a texture"
+        "url": "https://commons.wikimedia.org/wiki/File:F-18_HARV_3_view.gif",
+        "use": "NASA line drawing (public domain): second check of the outlines and the wheel positions"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:McDonnell_Douglas_F-A-18_Hornet_3-view_line_drawing.png",
+        "use": "NASA line drawing (public domain): fin and wing outlines"
+      },
+      {
+        "url": "https://www.navair.navy.mil/product/FA-18-D-Hornet",
+        "use": "variant identification only"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Visual artist approximation; no flight model or engineering data.",
-      "No cockpit interior, gear, animation, UV atlas, baked weathering or LODs.",
-      "Procedural Blender finish variation is not baked into glTF.",
-      "Not production-retopologized; independent editable surfaces remain.",
-      "Browser appearance and performance must be assessed before app adoption."
-    ]
+      "Original artist approximation for a game tutorial; outlines follow a public three-view fitted to 17.1 m length and 12.3 m span over the wingtip missiles, not survey measurements.",
+      "Closed canopy with a plain pilot and seat outline, no cockpit detail. Wingtip Sidewinder shapes are part of the airframe file; no other stores.",
+      "Two-tone grey paint and markings are generic, not a real unit. Panel lines are illustrative.",
+      "Gear, flaps, speedbrake and hook move on single hinges to show their position; no real linkage or sequence."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "f15c",
     "category": "aircraft",
     "name": "F-15C Eagle",
-    "source_sha256": "c2dc63a9ee88c93222a8ec9ef7d9eb4d5bb93e2cf808a2348b88f05bac77e9d0",
-    "sha256": "7ea9b08e258a05692b041ccf82011a16f4b67a19b93e1fe7c2cfbcbd6626fbf5",
-    "bytes": 359488,
+    "source_sha256": "5060ea63000e7c3aeae05830fc0b95eae1cbe74c0002f62c499f4a88c2e0eb54",
+    "sha256": "4e1349bd9b185a1a5d39c0fd11afbcea857d63efcb5f4550bbdd7c31d82ede05",
+    "bytes": 218508,
     "references": [
       {
-        "url": "https://www.af.mil/About-Us/Fact-Sheets/Display/Article/104501/f-15-eagle/",
-        "role": "Primary aircraft-family information source; exact visual variant dimensions not independently verified",
-        "accessed": "2026-09-25"
+        "url": "https://commons.wikimedia.org/wiki/File:McDonnell_Douglas_F-15_Eagle_3-view.svg",
+        "use": "US Army recognition drawing (public domain): plan, side and front outlines measured as a size reference; no lines or geometry imported. It shows the two-seat canopy; the single-seat canopy is an artist estimate"
       },
       {
-        "url": "https://commons.wikimedia.org/wiki/File:McDonnell_Douglas_F-15_Eagle_drawing.png",
-        "role": "US Army FM 44-80 visual recognition three-view mirrored by Commons; inspected to refine wing and tail silhouette",
-        "accessed": "2026-09-25"
+        "url": "https://www.af.mil/About-Us/Fact-Sheets/Display/Article/104501/f-15-eagle/",
+        "use": "length, span and height"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "F-15C family approximation. Single-seat canopy; antenna, nozzle and panel arrangements simplified.",
-      "Original clean exterior study, closed gear and no weapon stores. Surface seams illustrative; not maintenance documentation."
-    ]
+      "Original artist approximation for a game tutorial; outlines follow a public three-view fitted to 19.4 m length and 13.1 m span, not survey measurements.",
+      "Closed canopy with a plain pilot and seat outline, no cockpit detail, no stores.",
+      "Two-tone grey paint and markings are generic, not a real unit. Panel lines are illustrative.",
+      "Gear, flaps and speedbrake move on single hinges to show their position; no real linkage or sequence."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "f16c",
     "category": "aircraft",
     "name": "F-16C Fighting Falcon",
-    "source_sha256": "6c6c4d299500ef57485f602be4cce9369bdee3863feea4aec483c90e9da5d2d4",
-    "sha256": "01ffcebe45298150438c3b419542e23bbd0a0a422a35d90dc23dacd2d63be360",
-    "bytes": 346840,
+    "source_sha256": "2f7edaa9143777c1f89fdff2af266363e00ec0de9f812b81af15ab99232b94d4",
+    "sha256": "4c964a79bd92ab3469fd969dc70395ce1b0a1b0de9759a9bfc13585e29d68124",
+    "bytes": 197540,
     "references": [
       {
+        "url": "https://commons.wikimedia.org/wiki/File:An_air-to-air_right_side_view_of,_from_foreground-_an_F-16C_Fighting_Falcon_aircraft_armed_with_AIM-9_Sidewinder_missiles,_an_F-111A_aircraft,_an_F-15C_Eagle_aircraft_and_an_A-10A_Thunderbolt_II_aircraft_armed_DF-ST-89-04163.jpg",
+        "use": "US Air Force photo (public domain): fin, canopy and intake placement read off the side view; not traced or used as a texture"
+      },
+      {
         "url": "https://www.jba.af.mil/About/Fact-Sheets/Display/Article/4282145/f-16c-fighting-falcon/",
-        "role": "Primary family exterior/silhouette reference; no image assets redistributed",
-        "accessed": "2026-09-25"
-      },
-      {
-        "url": "https://www.dvidshub.net/image/8311154/comin-hot-aircraft-arrive-tampa-bay-airfest",
-        "role": "USAF photo inspected for belly intake and bubble canopy",
-        "accessed": "2026-09-25"
-      },
-      {
-        "url": "https://commons.wikimedia.org/wiki/File:GENERAL_DYNAMICS_F-16_FIGHTING_FALCON.png",
-        "role": "US Army aircraft recognition three-view mirrored on Commons; inspected to refine fin dorsal extension and rearward upper-fin rake",
-        "accessed": "2026-09-25"
+        "use": "length, span and height"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Block 50 visual approximation. Enlarged belly intake represented; exact block-specific antenna/nozzle and panel detail not verified.",
-      "Original clean exterior study, closed gear and no weapon stores. Surface seams illustrative; not maintenance documentation."
-    ]
+      "Original artist approximation for a game tutorial; outlines are read off a public side photo and the published size, fitted to 15.1 m length and 9.96 m span over the wingtip missiles.",
+      "Closed canopy with a plain pilot and seat outline, no cockpit detail. Wingtip Sidewinder shapes are part of the airframe file; no other stores.",
+      "Two-tone grey paint and markings are generic, not a real unit. Panel lines are illustrative; block-specific fittings are not shown.",
+      "Gear, flaps and speedbrakes move on single hinges to show their position; no real linkage or sequence."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "su27",
     "category": "aircraft",
     "name": "Su-27S Flanker-B",
-    "source_sha256": "c4ccbe0008ccb2b1ff98c061f95de60510093185c39817e2c233e5567f3c8581",
-    "sha256": "ea1d7f283d94efb54ba863f2bc7e653be2d838ce4fc40fe34ef56fd1b28d9fa6",
-    "bytes": 367408,
+    "source_sha256": "62e514c6a56f25f24b0e19b23d3391c382980d297db9605b5ce0a2188404f178",
+    "sha256": "29915928449394092649e57e4811f2a2d2843d9b081e97005e7c97c66fe4e56c",
+    "bytes": 258368,
     "references": [
-      "https://www.digitalcombatsimulator.com/en/products/flaming_cliffs/",
-      "https://www.digitalcombatsimulator.com/en/downloads/screenshots/283/"
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-27_3-view_line_drawing.svg",
+        "use": "US recognition drawing (public domain): plan, side and front outlines measured as a size reference; no lines or geometry imported"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Su-27_05.jpg",
+        "use": "US Department of Defense photo (public domain): fin, hump and marking placement"
+      },
+      {
+        "url": "https://www.digitalcombatsimulator.com/en/products/flaming_cliffs/",
+        "use": "DCS variant identity"
+      }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original approximate exterior review asset; proportions use Fox3 JET_DIMENSIONS, not validated survey measurements.",
-      "Closed canopy, retracted landing gear, no stores, simplified inlets, exhausts, access panels and antennas.",
-      "Neutral review paint, not an authentic service livery.",
-      "Primary source DCS overview establishes aircraft families; official image gallery access returned HTTP 403 during research. Silhouettes use existing original app geometry plus artist approximation."
-    ]
+      "Original artist approximation for a game tutorial; outlines follow a public Su-27 three-view fitted to the app length and 14.7 m span, not survey measurements.",
+      "Closed canopy with a plain pilot and seat outline, no cockpit detail, no stores, wingtip rails empty.",
+      "Camouflage, numbers and stars are generic, not a real aircraft. Panel lines are illustrative.",
+      "Gear, flaps and speedbrake move on single hinges to show their position; no real linkage or sequence."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "su33",
     "category": "aircraft",
     "name": "Su-33 Flanker-D",
-    "source_sha256": "7624b97b84e565f85c94d90aeb9df5089cfd37af77e9d3c803f7991670265567",
-    "sha256": "94430f04f869003e90ad9464fa5cc427a2fe02db08e10ab89c9bc2657d4f2656",
-    "bytes": 369880,
+    "source_sha256": "d122503a05ae47e06eb337df39c231a394ee6446609a104f541304fbc9d45a85",
+    "sha256": "2a5ec4d80e0f80fb4420cadbf40d1d3ed0bcaf6ecad674f5ee1b18852747c772",
+    "bytes": 272860,
     "references": [
-      "https://www.digitalcombatsimulator.com/en/products/flaming_cliffs/",
-      "https://www.digitalcombatsimulator.com/en/downloads/screenshots/283/"
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-27_3-view_line_drawing.svg",
+        "use": "US recognition drawing (public domain): plan, side and front outlines measured as a size reference; no lines or geometry imported"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Su-27_05.jpg",
+        "use": "US Department of Defense photo (public domain): fin, hump and marking placement"
+      },
+      {
+        "url": "https://www.digitalcombatsimulator.com/en/products/flaming_cliffs/",
+        "use": "DCS variant identity"
+      }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original approximate exterior review asset; proportions use Fox3 JET_DIMENSIONS, not validated survey measurements.",
-      "Closed canopy, retracted landing gear, no stores, simplified inlets, exhausts, access panels and antennas.",
-      "Neutral review paint, not an authentic service livery.",
-      "Primary source DCS overview establishes aircraft families; official image gallery access returned HTTP 403 during research. Silhouettes use existing original app geometry plus artist approximation.",
-      "Canards, wing-fold seam and retracted hook indicated; exact naval wing and folding mechanisms simplified."
-    ]
+      "Original artist approximation for a game tutorial; outlines follow a public Su-27 three-view fitted to the app length and 14.7 m span, not survey measurements.",
+      "Closed canopy with a plain pilot and seat outline, no cockpit detail, no stores, wingtip rails empty.",
+      "Camouflage, numbers and stars are generic, not a real aircraft. Panel lines are illustrative.",
+      "Gear, flaps and speedbrake move on single hinges to show their position; no real linkage or sequence.",
+      "Su-33 cues: canards, wing fold line, tailhook, twin nose wheels, shorter tail cone; the wing outline is the Su-27 one."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "j11a",
     "category": "aircraft",
     "name": "J-11A",
-    "source_sha256": "ab2c48440307b287ca283135768bc34eb1c60c9cd635ed265ab252373527ce56",
-    "sha256": "fe5c8b61f5340068db58bf6abca4c709285be586ec6f3cfca81112ef864daf32",
-    "bytes": 367516,
+    "source_sha256": "1b7fa64b446bdb0252acda35f35e1763810f856a814408ea5ca7656ead244da0",
+    "sha256": "1df6d012f305c813772d28bd0599ddd3c97aafb1b07b0d0cf70d45e4843453a7",
+    "bytes": 257428,
     "references": [
-      "https://www.digitalcombatsimulator.com/en/products/flaming_cliffs/",
-      "https://www.digitalcombatsimulator.com/en/downloads/screenshots/283/"
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-27_3-view_line_drawing.svg",
+        "use": "US recognition drawing (public domain): plan, side and front outlines measured as a size reference; no lines or geometry imported"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Su-27_05.jpg",
+        "use": "US Department of Defense photo (public domain): fin, hump and marking placement"
+      },
+      {
+        "url": "https://www.digitalcombatsimulator.com/en/products/flaming_cliffs/",
+        "use": "DCS variant identity"
+      }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original approximate exterior review asset; proportions use Fox3 JET_DIMENSIONS, not validated survey measurements.",
-      "Closed canopy, retracted landing gear, no stores, simplified inlets, exhausts, access panels and antennas.",
-      "Neutral review paint, not an authentic service livery.",
-      "Primary source DCS overview establishes aircraft families; official image gallery access returned HTTP 403 during research. Silhouettes use existing original app geometry plus artist approximation.",
-      "J-11A uses the closely related Su-27 external shell; subtle antenna and production-block differences not verified."
-    ]
+      "Original artist approximation for a game tutorial; outlines follow a public Su-27 three-view fitted to the app length and 14.7 m span, not survey measurements.",
+      "Closed canopy with a plain pilot and seat outline, no cockpit detail, no stores, wingtip rails empty.",
+      "Camouflage, numbers and stars are generic, not a real aircraft. Panel lines are illustrative.",
+      "Gear, flaps and speedbrake move on single hinges to show their position; no real linkage or sequence.",
+      "The J-11A uses the Su-27 outer shape in its own greys; antenna and production differences are not verified."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "mig29s",
@@ -163,41 +195,51 @@
     "id": "jf17",
     "category": "aircraft",
     "name": "JF-17 Thunder",
-    "source_sha256": "229ad3bd38fff09058e0a895b91db1a1f428cda6b882aa25c81a811323671916",
-    "sha256": "568bcf702f7ded84ce60905f0f35f27e62cfdf43586bdff8087c3f83beaafe35",
-    "bytes": 350504,
+    "source_sha256": "afad09eb99a8d04a528c552e5d1af2524623ee50dc7cfce7aa3b755c14c2e35e",
+    "sha256": "4b2349066793744f6d7dccb4c84af8e612bb3b80e80efb70495afc4e77d0beed",
+    "bytes": 179844,
     "references": [
       {
         "url": "https://www.pac.org.pk/jf-17",
-        "role": "PAC manufacturer reference identified; direct site access unavailable in this session. Geometry remains a family approximation.",
-        "accessed": "2026-09-25"
+        "use": "manufacturer page: length and span; outlines are artist estimates, no drawing was measured"
+      },
+      {
+        "url": "https://www.digitalcombatsimulator.com/en/products/planes/jf-17/",
+        "use": "DCS variant identity"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Single-seat Block 1 visual approximation without refuelling probe. Side intake bumps and fin-tip fairing simplified; exact block-specific panel and antenna placement not verified.",
-      "Original clean exterior study, closed gear and no weapon stores. Surface seams illustrative; not maintenance documentation."
-    ]
+      "Original artist approximation for a game tutorial, fitted to 14.9 m length and 9.45 m span over the wingtip rails. No public three-view was measured: outlines are estimates.",
+      "Closed canopy with a plain pilot and seat outline, no cockpit detail, empty wingtip rails, no refuelling probe.",
+      "Two-tone grey paint and the number are generic, not a real aircraft; no national marking. Panel lines are illustrative.",
+      "Gear, flaps and speedbrakes move on single hinges to show their position; no real linkage or sequence."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "m2000c",
     "category": "aircraft",
     "name": "Mirage 2000C",
-    "source_sha256": "0fcd8ac4ff524c780173f6c96f002647398281a836818036027ac6110287c382",
-    "sha256": "711b52a806df4ff0f8c867bc41d88e94042f129c310550ff544cb1cb9f7e3ca7",
-    "bytes": 349508,
+    "source_sha256": "4a36545f6275468fdf05a7dbb485285f23a0602bdcf0df4a0bb20331a213fb69",
+    "sha256": "be0b8ea66371b1b94aaac27b91611ff2a6faa7adb14fad2fbd2f792c30014baa",
+    "bytes": 172572,
     "references": [
       {
+        "url": "https://commons.wikimedia.org/wiki/File:Dassault_Mirage_2000C_3-view_line_drawing.gif",
+        "use": "Three-view line drawing: plan, side and front outlines and wheel positions measured as a size reference; no lines or geometry imported"
+      },
+      {
         "url": "https://www.dassault-aviation.com/fr/defense/soutien-militaire/avions-soutenus/mirage-2000/",
-        "role": "Primary aircraft-family information source; exact visual variant dimensions not independently verified",
-        "accessed": "2026-09-25"
+        "use": "family identification"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Single-seat RDI-family exterior approximation. Manufacturer family reference does not verify individual C-series antenna and radome details. Tailless delta, no horizontal stabilators.",
-      "Original clean exterior study, closed gear and no weapon stores. Surface seams illustrative; not maintenance documentation."
-    ]
+      "Original artist approximation for a game tutorial; outlines follow a public three-view fitted to 14.4 m length and 9.13 m span, not survey measurements.",
+      "Closed canopy with a plain pilot and seat outline, no cockpit detail, no stores, no refuelling probe on the file.",
+      "Two-tone blue-grey paint and roundels are generic, not a real unit. Panel lines are illustrative.",
+      "Gear and airbrakes move on single hinges to show their position; no real linkage or sequence. No flaps: the delta has elevons."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "su25t",
@@ -931,190 +973,200 @@
     "id": "tank",
     "category": "ground",
     "name": "Generic main battle tank",
-    "source_sha256": "57c9975b8cc958d860bb2d7d1a77ee553fac6dd82080e1fae039b5e9acf7ce15",
-    "sha256": "8d156037347bfcb9c7431ea92e6548517325f57c0ff5d9c12dc8d40a8c3d3bbe",
-    "bytes": 657436,
+    "source_sha256": "42e600939dea5c9705883d45613688805a8cbaf3ff61f6190589c33a1cb293b8",
+    "sha256": "d98769699a39ffb8c75880def662d8034a507083621c005a9ecb8df550071a03",
+    "bytes": 142936,
     "references": [],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Explicitly generic fictional game target; not a named real vehicle or structure.",
-      "Exterior proportions and details are artist approximations; no internals or weapon/radar engineering.",
-      "No wheels/tracks/turret animation, LODs, destruction state or production integration."
-    ]
+      "Explicitly generic game target; not a named real vehicle.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "No moving wheels, tracks, turret or radar; no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "apc",
     "category": "ground",
     "name": "Generic 8-wheel APC",
-    "source_sha256": "0e300a19285931ba99441afea7326eba4a6923eee6cbbd48fdd80e1436403717",
-    "sha256": "bc4bdbc3c33769027e9e7b1c9ee720ed53af3c8c34c39ba63b441a1afa92c58c",
-    "bytes": 675032,
+    "source_sha256": "0176e9f93eecb48e47841b334624e01942034de7637d80fd855a9fe08a3d0054",
+    "sha256": "4025c0e34bea34e3311fefa57035f6ab9054d953c17f899713edf5f981545a39",
+    "bytes": 103408,
     "references": [],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Explicitly generic fictional game target; not a named real vehicle or structure.",
-      "Exterior proportions and details are artist approximations; no internals or weapon/radar engineering.",
-      "No wheels/tracks/turret animation, LODs, destruction state or production integration."
-    ]
+      "Explicitly generic game target; not a named real vehicle.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "No moving wheels, tracks, turret or radar; no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "truck",
     "category": "ground",
     "name": "Generic 6-wheel cargo truck",
-    "source_sha256": "a45ae3ff92d781dc46981262ec3ebc94b4bc17bcec435d2e8e28d2e82dc60213",
-    "sha256": "8f5717ae0230473cf0b937e6daa5c617a4c9695bab8343c9c2f9972b4f8281e1",
-    "bytes": 674504,
+    "source_sha256": "2c781e7f01a39bcdd6f3c9b3f932f97d8c2d1238680a6cb2730eac17ee30126a",
+    "sha256": "fc0c76a271a04debdb1278163a2626e6537f9375c462c5e6600c5c8c48dcff1d",
+    "bytes": 86664,
     "references": [],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Explicitly generic fictional game target; not a named real vehicle or structure.",
-      "Exterior proportions and details are artist approximations; no internals or weapon/radar engineering.",
-      "No wheels/tracks/turret animation, LODs, destruction state or production integration."
-    ]
+      "Explicitly generic game target; not a named real vehicle.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "No moving wheels, tracks, turret or radar; no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "bunker",
     "category": "ground",
     "name": "Generic concrete bunker",
-    "source_sha256": "ebab185071f9da2f882a21ded1a6d754a131eae80be96d350394c42ad22c75be",
-    "sha256": "39d0b335e86a8fdbd220121777e22ff39c2fd5afe9c7a6bdc134cdc37841fbb0",
-    "bytes": 117608,
+    "source_sha256": "61d7ff1e8236542c92487fda66db2b3d3ef57317fe2d1305f0a9e7d8e0a22764",
+    "sha256": "5cadfe74ee7cbae06714f22fa759d02e3de5ec1575e477114de86431b6f4ea90",
+    "bytes": 13248,
     "references": [],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Explicitly generic fictional game target; not a named real vehicle or structure.",
-      "Exterior proportions and details are artist approximations; no internals or weapon/radar engineering.",
-      "No wheels/tracks/turret animation, LODs, destruction state or production integration."
-    ]
+      "Explicitly generic game target; not a named real vehicle.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "No moving wheels, tracks, turret or radar; no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "building",
     "category": "ground",
     "name": "Generic industrial building",
-    "source_sha256": "ca06782d1e610925d4ab9ace0d911b50ea18faee14ba21a58bb086b2845a9216",
-    "sha256": "d4fe17fc179eb0421ac4b377ac09a414e6ef57ef6202fa9e01bc29fb2090aa62",
-    "bytes": 697676,
+    "source_sha256": "e22e198ce0dd1e742fbc0a9e642d5382ba2c26f8a54221bfe3988af17ea07c4c",
+    "sha256": "a8e87af73aed2763267de57bd4c499793d976c37d22abe6b3652c11654fbeff2",
+    "bytes": 84556,
     "references": [],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Explicitly generic fictional game target; not a named real vehicle or structure.",
-      "Exterior proportions and details are artist approximations; no internals or weapon/radar engineering.",
-      "No wheels/tracks/turret animation, LODs, destruction state or production integration."
-    ]
+      "Explicitly generic game target; not a named real vehicle.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "No moving wheels, tracks, turret or radar; no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "sam-site",
     "category": "ground",
     "name": "Generic mobile SAM launcher",
-    "source_sha256": "cfa2050068a3345fd331713abe88d18cff73b7e4067166fe77026f545ece73f5",
-    "sha256": "67bd6d5abd50d67bddb7c3761d1bdf391579a2268994fe6bc0ed1dad917f35e9",
-    "bytes": 685612,
+    "source_sha256": "3390a78c39ca1933d1d3f41d8dd019bfb1a79a2f41e53d6a4481d25b409daf9b",
+    "sha256": "1eba11a6fa9e4947dca06b88e25e3bbf9b623dd2811c26cf1a6944e22f82b749",
+    "bytes": 93196,
     "references": [],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Explicitly generic fictional game target; not a named real vehicle or structure.",
-      "Exterior proportions and details are artist approximations; no internals or weapon/radar engineering.",
-      "No wheels/tracks/turret animation, LODs, destruction state or production integration."
-    ]
+      "Explicitly generic game target; not a named real vehicle.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "No moving wheels, tracks, turret or radar; no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "aaa",
     "category": "ground",
     "name": "Generic tracked anti-aircraft vehicle",
-    "source_sha256": "eeddf7a13fa2ca00dc08ca725fae9bdf06b5bf0a7b53c718a3d0a0f8460f309e",
-    "sha256": "b745acbc29f6c6823be383e24561e82e1c54293add88df9dc297612548907a76",
-    "bytes": 636916,
-    "references": [],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
+    "source_sha256": "d065f5618349f2771ade8cd657cd52ef57f66ed4e03e8042f23e464d4eff11b5",
+    "sha256": "34ee734024e0b2d342649b26cb80c7632f1fe09bee347f526d836ca961368807",
+    "bytes": 123208,
+    "references": [
+      {
+        "url": "https://commons.wikimedia.org/wiki/Category:ZSU-23-4",
+        "use": "exterior photographs: turret, gun and radar layout"
+      }
+    ],
     "source_caveats": [
-      "Explicitly generic fictional game target; not a named real vehicle or structure.",
-      "Exterior proportions and details are artist approximations; no internals or weapon/radar engineering.",
-      "No wheels/tracks/turret animation, LODs, destruction state or production integration."
-    ]
+      "Explicitly generic game target; not a named real vehicle.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "No moving wheels, tracks, turret or radar; no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "sa10",
     "category": "ground",
     "name": "SA-10 / S-300PS-family launcher",
-    "source_sha256": "427dad061c694bd908d0e735210f05e223b0e8097acf50f21b13b6056d42db80",
-    "sha256": "70dbdde79a96e3c27467272f6524929bf87b4367d4f78cd40ab6e6d435dbda6b",
-    "bytes": 672256,
+    "source_sha256": "e35bd9171946ac3a02ed3563ec87ac6cedea939a43121545cd6348e1f083943e",
+    "sha256": "2e12e5d40bf8a926a4bcea8a4a92fcee32432a6d0f06986c2f8bc35bc9c6744f",
+    "bytes": 145788,
     "references": [
       {
         "url": "https://kpopov.ru/travel/avtovaz_pvo_12.htm",
-        "role": "First-party exterior photo or operator identification; no images redistributed; exact variant geometry not certified."
+        "use": "exterior photograph: launcher family layout"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Simplified S-300PS family 8x8 launcher exterior, four raised transport canisters; not a complete battery and not a precise 5P85 subvariant. Cab, chassis, canister proportions and fittings are artist approximations.",
-      "Exterior proportions and details are artist approximations; no internals or weapon/radar engineering.",
-      "No wheels/tracks/turret animation, LODs, destruction state or production integration."
-    ]
+      "One launcher with its canisters raised, not a complete battery and not a precise subvariant.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "No moving wheels, tracks, turret or radar; no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "sa11",
     "category": "ground",
     "name": "SA-11 / Buk-M1-family TELAR",
-    "source_sha256": "e0abb53166e7902aa50c0a986baf752649f02f27d9e7b24f2ef0dc33b067c15e",
-    "sha256": "a0c2c803d3f97b7e430c80b31c367674d18475382da992761b68b9d4240f94c3",
-    "bytes": 628656,
+    "source_sha256": "312d709597250b8661d773da735d342906da8752fcd58561abcd099c985d2871",
+    "sha256": "fa848a0d958a567cee618f10600ecbefe0efe473ba7715e7995b7d754b6493e7",
+    "bytes": 156188,
     "references": [
       {
-        "url": "https://www.recomonkey.com/Land-Platforms/Air-defence/Self-Propelled/9K37M1-Buk-M1-SA11-Gadfly/9A310M1-Buk-M1-TELAR",
-        "role": "First-party exterior photo or operator identification; no images redistributed; exact variant geometry not certified."
+        "url": "https://en.wikipedia.org/wiki/Buk_missile_system",
+        "use": "layout: the launcher vehicle is a turret with the radar at the front and four missiles on top"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Buk-M1 family exterior approximation with four visible store shapes and curved front dish silhouette. Museum exterior photo supports broad family recognition; exact dimensions, attachments and variant-specific geometry not verified.",
-      "Exterior proportions and details are artist approximations; no internals or weapon/radar engineering.",
-      "No wheels/tracks/turret animation, LODs, destruction state or production integration."
-    ]
+      "Radar on the turret nose with four missiles above it; radome curve, rails and fittings are simplified.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "No moving wheels, tracks, turret or radar; no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "sa15",
     "category": "ground",
     "name": "SA-15 / Tor-family vehicle",
-    "source_sha256": "e043abe41a556ad8339390e364296a7b0bed28ec7646ebbe9618e8944c2652c6",
-    "sha256": "54bec1569438823fdc508d381c4c87212171b5337108b3cacaff9fc0fad45ba3",
-    "bytes": 642264,
+    "source_sha256": "12e6a93d4617c5200c700a7a729bf2407ba4376ac906339a4de79e947066a2a0",
+    "sha256": "36fda9e6438468022b1d81f6f0547bb7a8422e1d6b5771d194fac4bc3009d929",
+    "bytes": 127880,
     "references": [
       {
         "url": "https://pvo.guns.ru/expo/mvsv2008.htm",
-        "role": "First-party exterior photo or operator identification; no images redistributed; exact variant geometry not certified."
-      },
-      {
-        "url": "https://spb.army.gr/a-a-systima-k-v-tor-m1/",
-        "role": "First-party exterior photo or operator identification; no images redistributed; exact variant geometry not certified."
+        "use": "exterior photograph: turret, tracking array and search radar layout"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Tor family tracked vehicle approximation. Tor exhibition exterior photo supports broad family recognition; exact DCS Tor/9A331 details, panel curvature and fittings not verified.",
-      "Exterior proportions and details are artist approximations; no internals or weapon/radar engineering.",
-      "No wheels/tracks/turret animation, LODs, destruction state or production integration."
-    ]
+      "Tracking array and search radar outlines are simplified.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "No moving wheels, tracks, turret or radar; no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "f14b",
     "category": "aircraft",
     "name": "F-14B Tomcat",
-    "source_sha256": "374a93c4f204286105682a65c676cc11ef3c453e10dfe718aab7663e1982a969",
-    "sha256": "bc8b2abde3d813f121a96d73622c2e37c7709bb05a90c69f28a0949bfa4c7b6d",
-    "bytes": 359376,
+    "source_sha256": "259adc34b948ff451b5ea11a1ff98dd4bd54f875f2f4dc83bca8a3b4dc5852ca",
+    "sha256": "562b46d66b39eb38ac9caa78cdc6bf6ac6a611b6957dac77787d7453137c4754",
+    "bytes": 233236,
     "references": [
       {
+        "url": "https://commons.wikimedia.org/wiki/File:F-14D.jpg",
+        "use": "Five-view line drawing (CC BY 3.0): nose, nacelle, fin and tail outlines measured as a size reference; no lines or geometry imported. The B shares its engines and outer shape"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Grumman_F-14_Tomcat.png",
+        "use": "Recognition drawing (public domain): wing outline spread at 20 degrees"
+      },
+      {
         "url": "https://www.history.navy.mil/content/history/museums/nnam/explore/collections/aircraft/f/f-14a-tomcat.html",
-        "role": "Primary family exterior/silhouette reference; no image assets redistributed",
-        "accessed": "2026-09-25"
+        "use": "family identification"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "F-14B approximation with spread wings and simplified GE-style exhaust. Museum F-14A reference supports family silhouette only, not B-specific details. Wing pivots prepared but not animated.",
-      "Original clean exterior study, closed gear and no weapon stores. Surface seams illustrative; not maintenance documentation."
-    ]
+      "Original artist approximation for a game tutorial; outlines follow public drawings fitted to 19.1 m length and 19.55 m spread span, not survey measurements.",
+      "Closed two-seat canopy with plain crew and seat outlines, no cockpit detail, no stores.",
+      "Two-tone grey paint and markings are generic, not a real unit. Panel lines are illustrative.",
+      "Wings turn on an estimated pivot (shown 20 to 68 degrees). Gear, flaps, speedbrakes and hook move on single hinges to show their position."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "gbu12",

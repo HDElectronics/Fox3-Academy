@@ -673,6 +673,7 @@ export abstract class TacticalScene implements EntitySource {
       const s = this.opts.sizeMode === 'true' ? UNIT_PER_M * this.opts.trueScale : boostedScale(ppu, NOMINAL_JET_M, this.opts.minJetPx, this.opts.trueScale);
       j.scale = s;
       j.px = j.mesh.lengthM * s * ppu;
+      j.mesh.setScreenSize(j.px);
       j.mesh.position.copy(j.pos);
       j.mesh.quaternion.copy(j.quat);
       j.mesh.scale.setScalar(s);

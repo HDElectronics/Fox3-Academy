@@ -34,7 +34,7 @@
 .mdl-list__title { margin: 0; font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--s-label); }
 .mdl-list {
   position: relative; margin: -6px 0 0; padding: 2px; list-style: none; display: flex; flex-direction: column; gap: 1px;
-  max-height: min(36vh, 330px); overflow-y: auto; overscroll-behavior: contain;
+  max-height: min(30vh, 330px); overflow-y: auto; overscroll-behavior: contain;
   border: 1px solid var(--s-rule); border-radius: var(--r-1);
   scrollbar-width: thin; scrollbar-color: var(--panel-line) transparent;
 }

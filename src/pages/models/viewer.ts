@@ -20,13 +20,14 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Stage } from '../../render/stage';
 import { Tag, Note } from '../../render/tags';
 import { AssetVisual } from '../../render/assets';
+import { bindJetRig } from '../../render/jetRig';
 import { meshStats, type MeshStats } from '../../render/assetStats';
 import { createMissileMesh, getJetModel, jetMaterials } from '../../render/jets';
 import type { Palette } from '../../render/palette';
 import type { AssetId } from '../../render/assetRegistry';
 import type { Units } from '../../app/format';
 import { fmtLength, gridLines, gridSpacing, isAircraftId, isMissileId, type Shade, type Source, type ViewId } from './catalogue';
-import { frameBounds, pairLayout, placedBounds } from './framing';
+import { VIEW_LENS, frameBounds, pairLayout, placedBounds } from './framing';
 
 export interface SlotSpec { id: string; name: string; source: Source }
 export type SlotState = 'loading' | 'ready' | 'failed';
@@ -195,7 +196,7 @@ export class ModelViewer {
     this.units = opts.units;
     this.onStatus = opts.onStatus;
     this.stage = new Stage(host, {
-      environment: false, autoPause: true, autoStart: false, fov: 30, ariaLabel: opts.ariaLabel ?? '3D model view',
+      environment: false, autoPause: true, autoStart: false, fov: VIEW_LENS['three-quarter'], ariaLabel: opts.ariaLabel ?? '3D model view',
     });
     const stage = this.stage;
     const P = (this.palette = stage.palette);
@@ -320,6 +321,7 @@ export class ModelViewer {
       const visual = new AssetVisual(spec.id as AssetId, {
         onReady: v => {
           if (gen !== this.generation) return;
+          bindJetRig(v.content)?.apply({ gear: 0, flaps: 0, speedbrake: 0, hook: 0 }); // files are authored gear down
           slot.status.stats = meshStats(v);
           slot.status.state = 'ready';
           slot.status.drawn = 'file';
@@ -525,12 +527,15 @@ export class ModelViewer {
   frame(): void {
     if (this.disposed || !this.placed) return;
     const st = this.stage;
+    st.camera.fov = VIEW_LENS[this.view];
+    st.camera.updateProjectionMatrix();
     const f = frameBounds(this.placed, this.view, st.viewFov, st.width / Math.max(1, st.height), 1.15);
     st.camera.position.copy(f.position);
     st.camera.up.set(0, 1, 0);
     this.controls.target.copy(f.target);
     const r = this.placed.getSize(new Vector3()).length() / 2;
-    this.controls.minDistance = Math.max(0.05, r * 0.4);
+    // Zoom range as a share of the fitted distance, so it feels the same on every lens.
+    this.controls.minDistance = Math.max(0.05, Math.min(r * 0.4, f.distance), f.distance * 0.15);
     this.controls.maxDistance = Math.max(f.distance * 4, r * 6);
     this.controls.update();
     this.syncWalls();

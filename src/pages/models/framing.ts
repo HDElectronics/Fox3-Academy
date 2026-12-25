@@ -19,6 +19,12 @@ export const VIEW_ANGLES: Readonly<Record<ViewId, { headingDeg: number; elevatio
 };
 
 /**
+ * Lens per preset (vertical field of view, deg). The flat views use a very long lens, so near and far parts are drawn
+ * at almost the same scale and the outline can be laid over a three-view drawing.
+ */
+export const VIEW_LENS: Readonly<Record<ViewId, number>> = { 'three-quarter': 30, side: 4, top: 4, front: 4 };
+
+/**
  * Gap between two models side by side: a share of the larger one, and at least the taller one's height, so from the
  * 3/4 view (24° up, 45° off the nose) the near model hides little of the far one. Never under 25 cm.
  */

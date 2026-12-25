@@ -13,8 +13,9 @@ import type { AircraftId, MissileId } from '../data/types';
 import { MISSILES } from '../data/missiles';
 import { ModelBuilder, S, Slot, SLOT_COUNT, type SlotId } from './modelBuilder';
 import { sideColor, type Palette, type VisualSide } from './palette';
-import { AssetVisual } from './assets';
-import { bindA10Rig } from './a10Rig';
+import { AssetVisual, tintForSize } from './assets';
+import { A10_HINGES, bindA10Rig } from './a10Rig';
+import { bindJetRig, type JetRig, type RigDrive } from './jetRig';
 
 export interface JetModel {
   id: AircraftId;
@@ -228,7 +229,7 @@ function f14b(): { geometry: BufferGeometry; swing: JetModel['swing'] } {
   b.plate([[0.0, 16.4], [0.82, 16.8], [0.72, 19.5], [0.0, 19.6]], { t: 0.14, y: 0.0 });
   b.plate([[2.0, 15.3], [5.1, 17.8], [5.1, 18.6], [2.0, 19.0]], { t: 0.16, y: -0.12 });
   b.fin([[12.7, 0], [15.9, 3.05], [17.0, 3.05], [17.5, 0]], { x: 1.62, y: 0.4, cant: 5, t: 0.18 });
-  b.fin([[14.0, 0], [15.0, -0.75], [16.0, -0.75], [16.3, 0]], { x: 1.62, y: -0.72, cant: -8, t: 0.12, slot: Slot.body });
+  b.fin([[14.0, 0], [14.8, -0.32], [16.4, -0.18], [16.9, 0]], { x: 1.62, y: -0.72, cant: -8, t: 0.12, slot: Slot.body });
   b.canopy(3.5, 8.6, 0.5, 0.64, 0.84);
   const geometry = b.build(L);
 
@@ -369,10 +370,10 @@ export const HOOK_DOWN_DEG = 35;
  * where every hinge sits on the real jet.
  */
 const flankerParts = (L: number, hook = false): PartsSpec => ({
-  L, groundY: -2.5, hook,
-  nose: { x: 0, y: -0.55, z: 6.2, wheelR: 0.33 },
+  L, groundY: -2.2, hook,
+  nose: { x: 0, y: -0.5, z: 7, wheelR: 0.34 },
   // Mains out of the wing roots outboard of the nacelles.
-  main: { x: 2.2, y: -0.42, z: 12.6, wheelR: 0.45 },
+  main: { x: 2.17, y: -0.42, z: 12.9, wheelR: 0.51 },
   // Flaperons on the inboard trailing edge.
   flap: { xi: 2.6, zi: 16.88, xo: 5.6, zo: 16.33, chord: 0.9, y: 0.02, maxDeg: 35 },
   // Large dorsal airbrake behind the canopy.
@@ -385,9 +386,9 @@ const PART_SPECS: Partial<Record<AircraftId, PartsSpec>> = {
   su33: flankerParts(21.2, true),
   mig29s: {
     L: 17.3, groundY: -2.15,
-    nose: { x: 0, y: -0.42, z: 5.2, wheelR: 0.26 },
-    main: { x: 1.95, y: -0.1, z: 9.6, wheelR: 0.38 },
-    flap: { xi: 2.1, zi: 13.48, xo: 4.2, zo: 13.08, chord: 0.75, y: 0.02, maxDeg: 25 },
+    nose: { x: 0, y: -0.42, z: 6.6, wheelR: 0.29 },
+    main: { x: 1.55, y: -0.2, z: 10.5, wheelR: 0.42 },
+    flap: { xi: 2.1, zi: 13.28, xo: 4.2, zo: 13.62, chord: 0.75, y: -0.04, maxDeg: 25 },
     // Upper and lower airbrake petals on the tail cone between the engines.
     brake: {
       plates: [
@@ -398,9 +399,9 @@ const PART_SPECS: Partial<Record<AircraftId, PartsSpec>> = {
     },
   },
   f14b: {
-    L: 19.1, groundY: -2.0, hook: true,
-    nose: { x: 0, y: -0.34, z: 4.2, wheelR: 0.3 },
-    main: { x: 2.55, y: 0.0, z: 11.9, wheelR: 0.45 },
+    L: 19.1, groundY: -1.55, hook: true,
+    nose: { x: 0, y: -0.28, z: 5.35, wheelR: 0.28 },
+    main: { x: 2.45, y: 0.1, z: 12.35, wheelR: 0.47 },
     // Flaps on the outer wing panel, drawn at 20° sweep (hidden when the wings sweep back).
     flap: { xi: 3.4, zi: 13.91, xo: 8.6, zo: 14.1, chord: 0.7, y: 0.18, maxDeg: 35, swing: true },
     // Upper and lower speedbrakes between the tails.
@@ -413,17 +414,17 @@ const PART_SPECS: Partial<Record<AircraftId, PartsSpec>> = {
     },
   },
   jf17: {
-    L: 14.93, groundY: -1.65,
-    nose: { x: 0, y: -0.38, z: 3.3, wheelR: 0.26 },
-    main: { x: 1.4, y: -0.02, z: 8.5, wheelR: 0.36 },
+    L: 14.93, groundY: -1.53,
+    nose: { x: 0, y: -0.38, z: 3.75, wheelR: 0.22 },
+    main: { x: 1.3, y: -0.3, z: 8.6, wheelR: 0.36 },
     flap: { xi: 1.5, zi: 11.39, xo: 3.6, zo: 11.02, chord: 0.6, y: 0.02, maxDeg: 30 },
     // Side speedbrakes on the rear fuselage.
     brake: { plates: [{ side: true, x0: 0.68, y0: -0.2, y1: 0.35, z0: 11.3, z1: 12.4, mirror: true }], maxDeg: 50 },
   },
   m2000c: {
-    L: 14.36, groundY: -1.65,
-    nose: { x: 0, y: -0.4, z: 4.6, wheelR: 0.26 },
-    main: { x: 1.75, y: -0.19, z: 9.4, wheelR: 0.38 },
+    L: 14.36, groundY: -1.64,
+    nose: { x: 0, y: -0.3, z: 3.9, wheelR: 0.19 },
+    main: { x: 1.74, y: -0.15, z: 9, wheelR: 0.4 },
     // No flaps: the delta has elevons and automatic slats in DCS.
     // Small airbrakes above and below each wing root.
     brake: {
@@ -435,17 +436,17 @@ const PART_SPECS: Partial<Record<AircraftId, PartsSpec>> = {
     },
   },
   fa18c: {
-    L: 17.07, groundY: -2.35, hook: true,
-    nose: { x: 0, y: -0.45, z: 3.4, wheelR: 0.3 },
-    main: { x: 1.55, y: -0.7, z: 9.9, wheelR: 0.4 },
+    L: 17.07, groundY: -2, hook: true,
+    nose: { x: 0, y: -0.45, z: 5.5, wheelR: 0.26 },
+    main: { x: 1.55, y: -0.5, z: 11, wheelR: 0.38 },
     flap: { xi: 1.95, zi: 12.58, xo: 4.4, zo: 11.95, chord: 0.8, y: 0.06, maxDeg: 40 },
     // Dorsal speedbrake between the fins.
     brake: { plates: [{ x0: -0.45, x1: 0.45, z0: 11.6, z1: 12.9, y: 0.63, up: true, mirror: false }], maxDeg: 60 },
   },
   f15c: {
-    L: 19.4, groundY: -2.5,
-    nose: { x: 0, y: -0.45, z: 4.2, wheelR: 0.33 },
-    main: { x: 1.35, y: -0.65, z: 11.0, wheelR: 0.42 },
+    L: 19.4, groundY: -1.86,
+    nose: { x: 0, y: -0.4, z: 5.95, wheelR: 0.29 },
+    main: { x: 1.38, y: -0.45, z: 11.35, wheelR: 0.44 },
     flap: { xi: 1.3, zi: 15.87, xo: 3.9, zo: 15.46, chord: 0.9, y: 0.45, maxDeg: 40 },
     // Big dorsal speedbrake behind the canopy.
     brake: { plates: [{ x0: -0.6, x1: 0.6, z0: 7.6, z1: 10.2, y: 0.9, up: true, mirror: false }], maxDeg: 45 },
@@ -483,9 +484,9 @@ const PART_SPECS: Partial<Record<AircraftId, PartsSpec>> = {
     },
   },
   f16c: {
-    L: 15.06, groundY: -2.05,
-    nose: { x: 0, y: -1.0, z: 5.0, wheelR: 0.28 },
-    main: { x: 1.18, y: -0.55, z: 8.4, wheelR: 0.36 },
+    L: 15.06, groundY: -2.03,
+    nose: { x: 0, y: -0.95, z: 4.85, wheelR: 0.24 },
+    main: { x: 1.18, y: -0.75, z: 8.85, wheelR: 0.35 },
     // Flaperons.
     flap: { xi: 0.95, zi: 11.6, xo: 3.7, zo: 11.57, chord: 0.7, y: -0.02, maxDeg: 25 },
     // Split petals either side of the nozzle.
@@ -512,14 +513,20 @@ function part(b: ModelBuilder, L: number, hinge: [number, number, number], drive
 
 function gearLeg(g: GearLeg, groundY: number, L: number, retractRad: number, mirror: boolean): JetPart {
   const b = new ModelBuilder();
-  const len = Math.max(0.3, g.y - groundY - g.wheelR);
-  const strut = new CylinderGeometry(0.07, 0.09, len, 6);
-  strut.translate(g.x, g.y - len / 2, g.z);
-  b.add(Slot.dark, strut);
-  const wheel = new CylinderGeometry(g.wheelR, g.wheelR, g.wheelR * 0.7, 12);
-  wheel.rotateZ(Math.PI / 2);
-  wheel.translate(g.x, g.y - len, g.z);
-  b.add(Slot.dark, wheel);
+  const len = Math.max(0.3, g.y - groundY - g.wheelR), axle = g.y - len, r = g.wheelR, w = r * 0.62;
+  const post = (radius: number, y0: number, y1: number, slot: SlotId) => {
+    b.add(slot, new CylinderGeometry(radius, radius, y0 - y1, 8).translate(g.x, (y0 + y1) / 2, g.z));
+  };
+  post(0.085, g.y, g.y - len * 0.62, Slot.body);
+  post(0.05, g.y - len * 0.58, axle, Slot.body);
+  // Tyre with rounded shoulders, and a rim that shows on both sides.
+  const wheel = (radiusA: number, radiusB: number, width: number, x: number, slot: SlotId) => {
+    b.add(slot, new CylinderGeometry(radiusA, radiusB, width, 16).rotateZ(Math.PI / 2).translate(g.x + x, axle, g.z));
+  };
+  wheel(r, r, w * 0.7, 0, Slot.dark);
+  wheel(r * 0.84, r, w * 0.15, -w * 0.425, Slot.dark);
+  wheel(r, r * 0.84, w * 0.15, w * 0.425, Slot.dark);
+  wheel(r * 0.52, r * 0.52, w * 1.04, 0, Slot.body);
   return part(b, L, [g.x, g.y, g.z], 'gearLeg', [1, 0, 0], retractRad, mirror);
 }
 
@@ -561,7 +568,7 @@ function buildParts(s: PartsSpec): JetParts {
   if (s.hook) {
     // Under the tail, 84 % of the length back, a third of the way down to the wheels; points aft when stowed.
     const b = new ModelBuilder();
-    const y = s.groundY * 0.3, z = L * 0.84, len = Math.max(1.5, -s.groundY);
+    const y = s.groundY * 0.3, z = L * 0.84, len = Math.max(1.9, -s.groundY);
     b.box(0, y, z + len / 2, 0.16, 0.16, len, Slot.dark);
     list.push(part(b, L, [0, y, z], 'hook', [1, 0, 0], HOOK_DOWN_DEG * DEG, false));
   }
@@ -627,8 +634,8 @@ export function jetMaterials(p: Palette, side: VisualSide): Material[] {
 }
 
 /** A jet instance with an asynchronously loaded exterior and a procedural fallback.
- * Clean configurations use the asset; unrigged exteriors use the procedural model for deployed parts.
- * The A-10 exterior has gear, flap and split-deceleron pivots driven by setConfig.
+ * A loaded exterior stays on screen in every configuration. Files with their own hinges (jetRig.ts, the A-10's
+ * a10Rig.ts) move them in setConfig; for the drives a file does not carry, the simple parts below are added to it.
  * F-14 asset wings retain the authored approximate pivots and follow the same visual sweep schedule.
  */
 export class JetMesh extends Group {
@@ -638,7 +645,7 @@ export class JetMesh extends Group {
   private wings: [Mesh, Mesh] | null = null;
   private readonly asset: AssetVisual;
   private assetWings: { node: Object3D; base: Quaternion; sign: number }[] = [];
-  private applyExteriorConfig: ((config: Readonly<JetConfig>) => void) | null = null;
+  private rig: JetRig | null = null;
   private disposed = false;
   private sweep = 20;
   private partMeshes: { part: JetPart; mesh: Mesh; left: boolean }[] = [];
@@ -689,7 +696,8 @@ export class JetMesh extends Group {
           this.applyAssetSweep();
         }
       }
-      if (id === 'a10c') this.applyExteriorConfig = bindA10Rig(this.asset.content);
+      const a10 = id === 'a10c' ? bindA10Rig(this.asset.content) : null;
+      this.rig = a10 ? { drives: new Set(A10_HINGES.map(h => h.drive)), apply: a10 } : bindJetRig(this.asset.content);
       this.applyConfig();
       opts.onReady?.();
     } });
@@ -702,7 +710,7 @@ export class JetMesh extends Group {
   get lengthM(): number { return this.model.lengthM; }
   get hasSwingWing(): boolean { return this.wings !== null; }
   get sweepDeg(): number { return this.sweep; }
-  /** Whether the loaded exterior is currently drawn (false for loading, failure or unsupported deployed parts). */
+  /** Whether the loaded exterior is currently drawn (false while loading or after a failure). */
   get usingAsset(): boolean { return this.asset.visible && this.asset.ready && !this.disposed; }
 
   /** F-14 wing sweep in degrees (20 = spread, 68 = fully swept). No-op for fixed wings. */
@@ -750,13 +758,8 @@ export class JetMesh extends Group {
 
   private applyConfig(): void {
     const { gear, flaps, speedbrake, hook } = this.cfg;
-    // The A-10 has its own complete exterior rig. Other unrigged exteriors switch to the
-    // complete procedural airframe for configuration changes.
-    const supported = this.configParts;
-    const deployed = (supported.gear && gear > 0.001) || (supported.flaps && flaps > 0.001) || (supported.speedbrake && speedbrake > 0.001)
-      || (supported.hook && hook > 0.02);
-    const useAsset = !this.disposed && this.asset.ready && (!deployed || this.applyExteriorConfig !== null) && (!this.hasSwingWing || this.assetWings.length === 2);
-    this.applyExteriorConfig?.(this.cfg);
+    const useAsset = !this.disposed && this.asset.ready && (!this.hasSwingWing || this.assetWings.length === 2);
+    this.rig?.apply(this.cfg);
     this.asset.visible = useAsset;
     this.body.visible = !useAsset;
     for (const wing of this.wings ?? []) wing.visible = !useAsset;
@@ -769,7 +772,7 @@ export class JetMesh extends Group {
         case 'brake': k = speedbrake; visible = speedbrake > 0.001; break;
         case 'hook': k = hook; visible = hook > 0.02; break;
       }
-      mesh.visible = !useAsset && visible;
+      mesh.visible = visible && !(useAsset && this.rig?.drives.has(PART_DRIVE[p.drive]));
       // Left copies are mirrored in x: mirror the hinge axis and reverse the angle.
       _axis.set(left ? -p.axis[0] : p.axis[0], p.axis[1], p.axis[2]);
       mesh.quaternion.setFromAxisAngle(_axis, (left ? -1 : 1) * k * p.maxRad);
@@ -783,6 +786,9 @@ export class JetMesh extends Group {
     this.asset.setMaterial(null);
     this.asset.setTint(side === 'neutral' ? null : sideColor(palette, side));
   }
+
+  /** Tell the jet how long it is on screen (px): a small jet wears its side colour, a large one its own paint. */
+  setScreenSize(px: number): void { this.asset.setTintMix(tintForSize(px)); }
 
   /** Apply one material to every part (shadows, ghosts). */
   setMaterial(m: Material): void {
@@ -803,11 +809,12 @@ export class JetMesh extends Group {
     this.asset.dispose();
     this.asset.removeFromParent();
     this.assetWings = [];
-    this.applyExteriorConfig = null;
+    this.rig = null;
     this.removeFromParent();
   }
 }
 
+const PART_DRIVE: Record<JetPartDrive, RigDrive> = { gearLeg: 'gear', gearDoor: 'gear', flaps: 'flaps', brake: 'speedbrake', hook: 'hook' };
 const _assetSize = new Vector3();
 const _wingRotation = new Quaternion();
 const _up = new Vector3(0, 1, 0);

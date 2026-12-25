@@ -120,7 +120,7 @@ export class FlightOpsScene {
   constructor(stage: Stage, aircraft: FlightOpsJetId, opts: FlightOpsSceneOptions = {}) {
     this.stage = stage;
     this.mode = opts.camera ?? 'chase';
-    this.side = opts.side ?? 'blue';
+    this.side = opts.side ?? 'neutral'; // one jet in the sky: it wears its own paint
     this.boostPx = opts.boostPx ?? 56;
     stage.env?.setSurface('land');
     stage.env?.setGrid(false);

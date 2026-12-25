@@ -1,12 +1,34 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
-import { Box3, Mesh, Vector3 } from 'three';
+import { Box3, Mesh, Vector3, type MeshStandardMaterial, type Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { assetFileId, assetUrl, type AssetId } from './assetRegistry';
 import { AIRCRAFT } from '../data/aircraft';
 import { MISSILES } from '../data/missiles';
 import { AG_WEAPONS } from '../data/agWeapons';
 import { SAMS } from '../data/sams';
+
+/** Share of the skin (by area) with a corner normal more than 45 degrees off its own face: seen as dark smears. */
+function misShaded(root: Object3D): number {
+  root.updateMatrixWorld(true);
+  const p = [new Vector3(), new Vector3(), new Vector3()], n = new Vector3(), face = new Vector3(), e = new Vector3();
+  let bad = 0, all = 0;
+  root.traverse(o => {
+    if (!(o instanceof Mesh)) return;
+    const pos = o.geometry.getAttribute('position'), nor = o.geometry.getAttribute('normal'), index = o.geometry.index!;
+    for (let t = 0; t < index.count; t += 3) {
+      const at = [0, 1, 2].map(k => index.getX(t + k));
+      p.forEach((v, k) => v.fromBufferAttribute(pos, at[k]!).applyMatrix4(o.matrixWorld));
+      face.subVectors(p[1]!, p[0]!).cross(e.subVectors(p[2]!, p[0]!));
+      const area = face.length();
+      if (area < 1e-9) continue;
+      face.divideScalar(area);
+      all += area;
+      if (at.some(i => n.fromBufferAttribute(nor, i).transformDirection(o.matrixWorld).dot(face) < Math.SQRT1_2)) bad += area;
+    }
+  });
+  return bad / all;
+}
 
 interface Record { id: AssetId; category: string; sha256: string }
 const records = JSON.parse(await readFile(new URL('../assets/models/manifest.json', import.meta.url), 'utf8')) as Record[];
@@ -29,6 +51,7 @@ describe('production exterior files', () => {
     expect(gltf.buffers.every(b => !b.uri)).toBe(true);
     expect(gltf.images ?? []).toHaveLength(0);
     const { scene } = await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), '');
+    if (record.category === 'aircraft') expect(misShaded(scene)).toBeLessThan(0.08);
     let meshes = 0, triangles = 0;
     const box = new Box3().setFromObject(scene, true), size = box.getSize(new Vector3());
     expect(size.toArray().every(x => Number.isFinite(x) && x > 0)).toBe(true);
@@ -39,6 +62,8 @@ describe('production exterior files', () => {
       meshes++;
       const positions = o.geometry.getAttribute('position');
       expect(Array.from(positions.array).every(Number.isFinite)).toBe(true);
+      // glTF reads a missing paint colour as pure white: the Hornet once shipped that way.
+      expect(Math.min(...(o.material as MeshStandardMaterial).color.toArray()), o.name).toBeLessThan(0.98);
       triangles += (o.geometry.index?.count ?? positions.count) / 3;
       o.geometry.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose());
     });

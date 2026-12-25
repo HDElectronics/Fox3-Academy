@@ -188,7 +188,9 @@ plus the loadout-only R-60 and Litening pod (`tgp`). Maverick `agm65d/h/l` resol
 
 `new AssetVisual(id, { onReady?, onFail? })` extends `Group`. `ready`, `content` and intrinsic metre `bounds`
 become available after loading. Each consumer owns its fallback and fitting transform. `setTint(Color | null)`
-retains glass/dark detail; `setMaterial(Material | null)` borrows a full override for shadows or wrecks.
+retains glass/dark detail; `setTintMix(0..1)` sets how much of that colour the paint takes (default `TINT_FAR`
+0.65; `tintForSize(px)` eases it to a trace once a model is about 120 px long, so a near jet shows its own paint;
+a material named `side marking` keeps the full colour). `setMaterial(Material | null)` borrows a full override for shadows or wrecks.
 Both work before loading. `dispose()` is idempotent and releases shared resources only after the last user;
 late completion after disposal cannot attach a model or call `onReady`. Request a Stage render on readiness
 so paused scenes refresh. Register standalone consumers for cleanup or dispose them explicitly.
@@ -197,7 +199,7 @@ fails to load, never after disposal and never in Node; consumers that only keep 
 3D models page uses it to say the file failed).
 
 `bundledAssetIds()` (`assetRegistry.ts`) lists the ids of the bundled files, sorted (aliases such as `agm65d` are not
-files). `meshStats(root)` (`assetStats.ts`) measures loaded geometry: exact bounds of every mesh vertex in `root`'s own
+files). `meshStats(root)` (`assetStats.ts`) measures loaded geometry: exact bounds of every shown mesh vertex in `root`'s own
 frame (`bounds`, `size`: x span, y height, z length for nose-to-−z models), `triangles`, `vertices`, `meshes`; lines
 and points are skipped. Unlike `AssetVisual.bounds` (the template's node boxes) it is exact for rotated nodes.
 
@@ -209,9 +211,13 @@ app's procedural fallbacks (`src=fallback`). Use it to review an asset before an
 new consumer is added without an entry there.
 
 `JetMesh(id, side, palette, { onReady? })` retains its existing API and adds `usingAsset` and `dispose()`.
-Clean states use the exterior; unrigged models use the complete procedural airframe for gear/flaps/brakes.
-The A-10 exterior binds nine named pivots in `a10Rig.ts` to `setConfig`, including both halves of each
-split deceleron. A missing pivot retains the procedural configuration fallback. Ground clearance is 1.95 m
+`setScreenSize(px)` drives that mix (WorldView calls it each frame); Pattern & landing uses side `neutral`.
+A loaded exterior stays on screen in every configuration. `jetRig.ts` (`bindJetRig(content)`) moves the hinges a
+file carries: nodes with `fox3_drive` (`gear`, `flaps`, `speedbrake`, `hook`), `fox3_axis` and `fox3_travel` in
+`userData`, authored by `scripts/assets/source/aircraft/jetkit.py`; stowed gear is hidden. The A-10 exterior binds nine
+named pivots in `a10Rig.ts`, including both halves of each split deceleron. For a drive the file does not carry (or an
+incomplete A-10 rig) the simple procedural parts are added to the exterior; the whole procedural airframe is only for
+loading and failure. Ground clearance is 1.95 m
 for this artist model, not a measured aircraft fact. F-14 exterior wing
 pivots follow `setSweep`. WorldView/ReplayView, hangar and flight-ops consumers own disposal.
 
