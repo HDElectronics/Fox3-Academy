@@ -23,7 +23,7 @@ import { Shape, SymbolLayer } from './symbols';
 import { createRibbonMaterial, RibbonGeometry, Trail } from './ribbon';
 import { f14SweepForMach, JetMesh, NOMINAL_JET_M, NOMINAL_MISSILE_M, smokeDensity } from './jets';
 import { sideColor, type Palette } from './palette';
-import { Tag, LabelPriority, LabelRegistry, layoutLabels, type DeclutterLabel, type LabelRegistration, type LabelCandidate } from './tags';
+import { Tag, LabelPriority, LabelRegistry, layoutLabels, nearestOnBox, type DeclutterLabel, type LabelBounds, type LabelRegistration, type LabelCandidate } from './tags';
 import { boostedScale, orientationQuaternion, UNIT_PER_M } from './units';
 import { MissileVisual } from './missileVisual';
 import type { AssetId } from './assets';
@@ -236,6 +236,13 @@ void main() {
   ${FRAG_END}
 }`;
 
+/** Half-width (CSS px) of the box labels keep clear of around a jet drawn `px` long. */
+const bodyHalf = (px: number) => Math.max(8, Math.min(48, px * 0.42));
+/** A tag further than this (CSS px) from the edge of its jet gets a line back to it. */
+const LEAD_MIN_PX = 8;
+/** Fastest glide of a tag to a new spot, CSS px per second. */
+const GLIDE_PX_S = 480;
+
 const _v = new Vector3();
 const _v2 = new Vector3();
 const _q = new Quaternion();
@@ -279,6 +286,9 @@ export abstract class TacticalScene implements EntitySource {
   private pageLabels = new LabelRegistry();
   /** Last visible layout offset per label, fed back so placements stay put while still free. */
   private lastPlacement = new WeakMap<DeclutterLabel, { x: number; y: number }>();
+  /** Offset on screen: glides to a new placement, so a tag never jumps. */
+  private shownPlacement = new WeakMap<DeclutterLabel, { x: number; y: number }>();
+  private layoutClock = 0;
 
   constructor(stage: Stage, opts: TacticalOptions = {}) {
     this.stage = stage;
@@ -819,36 +829,67 @@ export abstract class TacticalScene implements EntitySource {
     this.lines.commit(); this.symbols.commit(); this.glow.commit(); this.overlaySymbols.commit();
   }
 
-  /** Position every frame so camera motion cannot reintroduce overlaps between text updates. */
+  /**
+   * Position every frame so camera motion cannot reintroduce overlaps between text updates. Every jet and missile on
+   * screen is a box the labels keep clear of; a tag that had to move away gets a line back to its jet.
+   */
   private declutter(): void {
     const cam = this.stage.camera, W = this.stage.width, H = this.stage.height;
     cam.updateMatrixWorld();
-    const labels: { label: DeclutterLabel; x: number; y: number }[] = [];
+    const labels: { label: DeclutterLabel; x: number; y: number; r: number }[] = [];
     const boxes: LabelCandidate[] = [];
     const hidden: DeclutterLabel[] = [];
-    const add = (label: DeclutterLabel, priority: number, ox = 0, oy = 0, maxMove?: number) => {
+    const keepClear: LabelBounds[] = [];
+    const body = (p: Vector3, px: number) => {
+      _v.copy(p).project(cam);
+      if (!Number.isFinite(_v.x) || Math.abs(_v.z) > 1 || Math.abs(_v.x) > 1.1 || Math.abs(_v.y) > 1.1) return;
+      const hx = bodyHalf(px), hy = Math.max(6, hx * 0.7);
+      keepClear.push({ left: (_v.x * 0.5 + 0.5) * W - hx, top: (-_v.y * 0.5 + 0.5) * H - hy, width: 2 * hx, height: 2 * hy });
+    };
+    const add = (label: DeclutterLabel, priority: number, ox = 0, oy = 0, maxMove?: number, r = 0) => {
       if (!label.visible || !label.obj.parent) { hidden.push(label); return; }
       label.obj.updateWorldMatrix(true, false);
       _v.setFromMatrixPosition(label.obj.matrixWorld).project(cam);
       if (!Number.isFinite(_v.x) || _v.z > 1 || _v.z < -1 || Math.abs(_v.x) > 1 || Math.abs(_v.y) > 1) { hidden.push(label); return; }
-      const b = label.bounds();
-      labels.push({ label, x: ox, y: oy });
-      boxes.push({ ...b, left: (_v.x * 0.5 + 0.5) * W + b.left + ox,
-        top: (-_v.y * 0.5 + 0.5) * H + b.top + oy, priority, maxMove, prev: this.lastPlacement.get(label) });
+      const b = label.bounds(), x = (_v.x * 0.5 + 0.5) * W, y = (-_v.y * 0.5 + 0.5) * H;
+      labels.push({ label, x: ox, y: oy, r });
+      boxes.push({ ...b, left: x + b.left + ox, top: y + b.top + oy, priority, maxMove, prev: this.lastPlacement.get(label), anchor: label.lead ? { x, y } : undefined });
     };
-    for (const j of this.jets.values()) add(j.tag, j.id === this.selected ? LabelPriority.selected : LabelPriority.aircraft, Math.max(0, Math.min(40, j.px * 0.42 - 8)));
-    for (const m of this.missiles.values()) add(m.tag, LabelPriority.missile);
-    for (const [label, options] of this.pageLabels.entries()) {
-      add(label, options.priority ?? LabelPriority.annotation, options.offset?.x ?? 0, options.offset?.y ?? 0, options.maxMove);
+    for (const j of this.jets.values()) {
+      if (j.alive && this.jetVisible(j)) body(j.pos, j.px);
+      add(j.tag, j.id === this.selected ? LabelPriority.selected : LabelPriority.aircraft, Math.max(0, Math.min(40, j.px * 0.42 - 8)), 0, undefined, bodyHalf(j.px));
     }
-    const positions = layoutLabels(boxes, W, H);
+    for (const m of this.missiles.values()) {
+      if (m.alive && !m.hidden) body(m.pos, Math.min(m.px, 24));
+      add(m.tag, LabelPriority.missile, 0, 0, undefined, 8);
+    }
+    for (const [label, options] of this.pageLabels.entries()) {
+      add(label, options.priority ?? LabelPriority.annotation, options.offset?.x ?? 0, options.offset?.y ?? 0, options.maxMove, 11);
+    }
+    const positions = layoutLabels(boxes, W, H, keepClear);
+    const dt = this.stage.elapsed - this.layoutClock;
+    this.layoutClock = this.stage.elapsed;
+    const gliding = dt > 0 && dt < 0.5;
     // Finish every DOM measurement before writing placement/visibility.
-    for (const label of hidden) { label.setLayoutVisible(false); this.lastPlacement.delete(label); }
+    for (const label of hidden) { label.setLayoutVisible(false); this.lastPlacement.delete(label); this.shownPlacement.delete(label); }
     for (let i = 0; i < labels.length; i++) {
-      const { label, x, y } = labels[i], p = positions[i];
-      label.place(x + p.x, y + p.y);
+      const { label, x, y, r } = labels[i], p = positions[i], b = boxes[i];
       label.setLayoutVisible(p.visible);
-      if (p.visible) this.lastPlacement.set(label, { x: p.x, y: p.y }); else this.lastPlacement.delete(label);
+      if (!p.visible) { label.place(x + p.x, y + p.y); this.lastPlacement.delete(label); this.shownPlacement.delete(label); continue; }
+      this.lastPlacement.set(label, { x: p.x, y: p.y });
+      const from = this.shownPlacement.get(label) ?? p;
+      const at = { x: p.x, y: p.y }, far = Math.hypot(p.x - from.x, p.y - from.y);
+      if (gliding && far > 0.5) {
+        const k = Math.min(1 - Math.exp(-dt * 10), (GLIDE_PX_S * dt) / far);
+        at.x = from.x + (p.x - from.x) * k; at.y = from.y + (p.y - from.y) * k;
+      }
+      this.shownPlacement.set(label, at);
+      label.place(x + at.x, y + at.y);
+      if (!label.lead || !b.anchor) continue;
+      const e = nearestOnBox({ left: b.left + at.x, top: b.top + at.y, width: b.width, height: b.height }, b.anchor.x, b.anchor.y);
+      const dx = e.x - b.anchor.x, dy = e.y - b.anchor.y, len = Math.hypot(dx, dy);
+      if (len > r + LEAD_MIN_PX) label.lead({ x: (dx / len) * r, y: (dy / len) * r }, { x: dx, y: dy });
+      else label.lead(null);
     }
   }
 

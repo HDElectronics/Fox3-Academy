@@ -280,9 +280,16 @@ Layout measures the rendered text (including centered/left/above notes), tries n
 positions and keeps them inside a 6 px viewport margin. It follows the camera each frame; text still
 refreshes at about 8 Hz. Labels can move up to 100 px in narrow views or 160 px in wider views. If no
 nearby space fits, lower-priority text is hidden for that frame and returns when space is available.
-Each label's last offset is fed back, and a spot within 8 px of it wins unless another is more than
-8 px closer to the anchor, so labels do not flip sides of a neighbour as the camera moves. The pure
-pass is `layoutLabels(candidates, width, height)` in `tags.ts` (unit-tested).
+Every jet and missile on screen is a box the labels keep clear of: a tag may sit on any side of its own jet, never
+over another one, and not nearer to another jet than to its own while there is room. Only when nothing in reach is
+free does a tag cover a jet; labels never cover each other. A tag that had to move more than a few pixels away gets
+a thin line back to its jet (`Tag.lead`).
+Each label's last offset is fed back, and a spot within 18 px of it wins unless another is more than
+18 px closer to the anchor, so labels do not flip sides of a neighbour as the camera moves; a tag may stay where it
+is until a jet touches it, but a new spot needs 6 px of room. A change of spot glides (about 0.2 s) instead of
+jumping. The pure pass is `layoutLabels(candidates, width, height, keepClear)` in `tags.ts` (unit-tested, with the
+four TWS bandits). All entity tags share one dark plate (86 % of `--screen`), which keeps the side colours above
+4.5 : 1 over haze and cloud.
 Offscreen anchors stay offscreen. Hidden text does not hide its aircraft, trail or marker. Keep the
 full explanation/result available outside the 3D view; exceptionally long labels may not fit at all.
 Labels intentionally left unregistered (for example the radar-volume coverage overlay) remain

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LabelPriority, LabelRegistry, layoutLabels, type DeclutterLabel, type LabelCandidate } from './tags';
+import { LabelPriority, LabelRegistry, layoutLabels, nearestOnBox, type DeclutterLabel, type LabelBounds, type LabelCandidate } from './tags';
 
 const box = (left: number, top: number, priority = 1, width = 130, height = 30): LabelCandidate => ({ left, top, priority, width, height });
 function visibleBoxes(labels: LabelCandidate[], width: number, height: number) {
@@ -115,6 +115,71 @@ describe('radar coverage annotations in shared placement', () => {
     const { result, visible } = visibleBoxes(labels, 1040, 600);
     expect(visible).toHaveLength(2);
     expect(result[1].y).not.toBe(-45);
+  });
+});
+
+describe('tags keep clear of the jets', () => {
+  // The first view of the TWS lesson: four bandits 40 px long within 150 px, each with a 194 x 31 px tag.
+  const BANDITS = [[448, 234], [504, 243], [543, 213], [595, 228]] as const;
+  const jetBox = (x: number, y: number): LabelBounds => ({ left: x - 17, top: y - 12, width: 34, height: 24 });
+  const tagOf = (x: number, y: number, prev?: { x: number; y: number }): LabelCandidate =>
+    ({ left: x + 20, top: y - 34, width: 194, height: 31, priority: LabelPriority.aircraft, anchor: { x, y }, prev });
+  const place = (jets: readonly (readonly [number, number])[], prev: ({ x: number; y: number } | undefined)[] = []) => {
+    const labels = jets.map(([x, y], i) => tagOf(x, y, prev[i]));
+    const result = layoutLabels(labels, 1070, 505, jets.map(([x, y]) => jetBox(x, y)));
+    return { result, boxes: labels.map((l, i) => ({ left: l.left + result[i].x, top: l.top + result[i].y, width: l.width, height: l.height })) };
+  };
+  const overlap = (a: LabelBounds, b: LabelBounds) => a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
+
+  it('shows all four TWS bandits and all four tags, each tag near its own jet', () => {
+    const { result, boxes } = place(BANDITS);
+    expect(result.every(r => r.visible)).toBe(true);
+    for (const [i, b] of boxes.entries()) {
+      for (const [x, y] of BANDITS) expect(overlap(b, jetBox(x, y))).toBe(false);
+      for (const o of boxes.slice(i + 1)) expect(overlap(b, o)).toBe(false);
+      const [x, y] = BANDITS[i], e = nearestOnBox(b, x, y);
+      expect(Math.hypot(e.x - x, e.y - y)).toBeLessThan(130);
+    }
+  });
+
+  it('holds its spots while the four jets drift: no flicker between sides', () => {
+    let prev: ({ x: number; y: number } | undefined)[] = [], moves = 0, frames = 0;
+    for (let t = 0; t < 900; t++) {
+      // 15 s of the lesson: the group spreads and slides by a few tenths of a pixel a frame, with a small wobble.
+      const jets = BANDITS.map(([x, y], i) => [x + (i - 1.5) * t * 0.03 + Math.sin(t * 0.7 + i) * 0.4, y + t * (0.02 + i * 0.008) + Math.cos(t * 0.9 + i) * 0.4] as const);
+      const { result, boxes } = place(jets, prev);
+      for (const [i, b] of boxes.entries()) {
+        frames++;
+        expect(result[i].visible).toBe(true);
+        for (const [x, y] of jets) expect(overlap(b, { ...jetBox(x, y), left: x - 16, top: y - 11, width: 32, height: 22 })).toBe(false);
+        const p = prev[i];
+        if (p && Math.hypot(result[i].x - p.x, result[i].y - p.y) > 6) moves++;
+      }
+      prev = result.map(r => ({ x: r.x, y: r.y }));
+    }
+    expect(frames).toBe(3600);
+    expect(moves).toBeLessThanOrEqual(8); // a tag may change its spot now and then, never back and forth
+  });
+
+  it('does not hang a tag on the jet next door when there is room by its own', () => {
+    // Radar lab: two bandits one above the other. The lower one's tag must not end up beside the upper one.
+    const jets = [[560, 187], [558, 206]] as const;
+    const { boxes } = place(jets);
+    const gap = (b: LabelBounds, [x, y]: readonly [number, number]) => { const e = nearestOnBox(b, x, y); return Math.hypot(e.x - x, e.y - y); };
+    expect(gap(boxes[0], jets[0])).toBeLessThanOrEqual(gap(boxes[0], jets[1]) + 3);
+    expect(gap(boxes[1], jets[1])).toBeLessThanOrEqual(gap(boxes[1], jets[0]) + 3);
+  });
+
+  it('uses the left side of a jet when the right side is taken', () => {
+    const wall = { left: 520, top: 120, width: 400, height: 260 };
+    const [r] = layoutLabels([tagOf(500, 250)], 1070, 505, [jetBox(500, 250), wall]);
+    expect(r.visible).toBe(true);
+    expect(500 + 20 + r.x + 194).toBeLessThanOrEqual(wall.left);
+  });
+
+  it('covers a jet only when nothing else is in reach, and still shows the tag', () => {
+    const everywhere = { left: 0, top: 0, width: 1070, height: 505 };
+    expect(layoutLabels([tagOf(500, 250)], 1070, 505, [everywhere])[0]).toEqual({ x: 0, y: 0, visible: true });
   });
 });
 
