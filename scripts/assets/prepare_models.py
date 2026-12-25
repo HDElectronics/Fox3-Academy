@@ -27,6 +27,7 @@ for record in catalog:
    ob=bpy.data.objects.get(name);assert ob,name;pivots[name]=ob.matrix_world.copy()
  # Hinges authored by source/aircraft/jetkit.py: each keeps its node and its drive, axis and travel (see src/render/jetRig.ts).
  rig={o.name:{k:(list(o[k]) if k=='fox3_axis' else o[k]) for k in ('fox3_drive','fox3_axis','fox3_travel')} for o in bpy.context.scene.objects if 'fox3_drive' in o}
+ carried={name:bpy.data.objects[name].parent.name for name in rig if bpy.data.objects[name].parent and bpy.data.objects[name].parent.name in rig}
  for name in rig:pivots[name]=bpy.data.objects[name].matrix_world.copy()
  def part(o):
   if o.parent and o.parent.name in rig:return o.parent.name
@@ -60,6 +61,7 @@ for record in catalog:
  for name,matrix in pivots.items():
   root=bpy.data.objects.new(name,None);bpy.context.scene.collection.objects.link(root);root.matrix_world=matrix;roots[name]=root
   for key,value in rig.get(name,{}).items():root[key]=value
+ for name,carrier in carried.items():roots[name].parent=roots[carrier];bpy.context.view_layer.update();roots[name].matrix_world=pivots[name]
  for (key,material),objects in groups.items():
   bpy.ops.object.select_all(action='DESELECT')
   for o in objects:o.select_set(True)

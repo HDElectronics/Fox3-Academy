@@ -229,7 +229,7 @@ function f14b(): { geometry: BufferGeometry; swing: JetModel['swing'] } {
   b.plate([[0.0, 16.4], [0.82, 16.8], [0.72, 19.5], [0.0, 19.6]], { t: 0.14, y: 0.0 });
   b.plate([[2.0, 15.3], [5.1, 17.8], [5.1, 18.6], [2.0, 19.0]], { t: 0.16, y: -0.12 });
   b.fin([[12.7, 0], [15.9, 3.05], [17.0, 3.05], [17.5, 0]], { x: 1.62, y: 0.4, cant: 5, t: 0.18 });
-  b.fin([[14.0, 0], [15.0, -0.75], [16.0, -0.75], [16.3, 0]], { x: 1.62, y: -0.72, cant: -8, t: 0.12, slot: Slot.body });
+  b.fin([[14.0, 0], [14.8, -0.32], [16.4, -0.18], [16.9, 0]], { x: 1.62, y: -0.72, cant: -8, t: 0.12, slot: Slot.body });
   b.canopy(3.5, 8.6, 0.5, 0.64, 0.84);
   const geometry = b.build(L);
 
@@ -399,9 +399,9 @@ const PART_SPECS: Partial<Record<AircraftId, PartsSpec>> = {
     },
   },
   f14b: {
-    L: 19.1, groundY: -2.0, hook: true,
-    nose: { x: 0, y: -0.34, z: 4.2, wheelR: 0.3 },
-    main: { x: 2.55, y: 0.0, z: 11.9, wheelR: 0.45 },
+    L: 19.1, groundY: -1.55, hook: true,
+    nose: { x: 0, y: -0.28, z: 5.35, wheelR: 0.28 },
+    main: { x: 2.45, y: 0.1, z: 12.35, wheelR: 0.47 },
     // Flaps on the outer wing panel, drawn at 20° sweep (hidden when the wings sweep back).
     flap: { xi: 3.4, zi: 13.91, xo: 8.6, zo: 14.1, chord: 0.7, y: 0.18, maxDeg: 35, swing: true },
     // Upper and lower speedbrakes between the tails.
@@ -414,17 +414,17 @@ const PART_SPECS: Partial<Record<AircraftId, PartsSpec>> = {
     },
   },
   jf17: {
-    L: 14.93, groundY: -1.65,
-    nose: { x: 0, y: -0.38, z: 3.3, wheelR: 0.26 },
-    main: { x: 1.4, y: -0.02, z: 8.5, wheelR: 0.36 },
+    L: 14.93, groundY: -1.53,
+    nose: { x: 0, y: -0.38, z: 3.75, wheelR: 0.22 },
+    main: { x: 1.3, y: -0.3, z: 8.6, wheelR: 0.36 },
     flap: { xi: 1.5, zi: 11.39, xo: 3.6, zo: 11.02, chord: 0.6, y: 0.02, maxDeg: 30 },
     // Side speedbrakes on the rear fuselage.
     brake: { plates: [{ side: true, x0: 0.68, y0: -0.2, y1: 0.35, z0: 11.3, z1: 12.4, mirror: true }], maxDeg: 50 },
   },
   m2000c: {
-    L: 14.36, groundY: -1.65,
-    nose: { x: 0, y: -0.4, z: 4.6, wheelR: 0.26 },
-    main: { x: 1.75, y: -0.19, z: 9.4, wheelR: 0.38 },
+    L: 14.36, groundY: -1.64,
+    nose: { x: 0, y: -0.3, z: 3.9, wheelR: 0.19 },
+    main: { x: 1.74, y: -0.15, z: 9, wheelR: 0.4 },
     // No flaps: the delta has elevons and automatic slats in DCS.
     // Small airbrakes above and below each wing root.
     brake: {
@@ -484,9 +484,9 @@ const PART_SPECS: Partial<Record<AircraftId, PartsSpec>> = {
     },
   },
   f16c: {
-    L: 15.06, groundY: -2.05,
-    nose: { x: 0, y: -1.0, z: 5.0, wheelR: 0.28 },
-    main: { x: 1.18, y: -0.55, z: 8.4, wheelR: 0.36 },
+    L: 15.06, groundY: -2.03,
+    nose: { x: 0, y: -0.95, z: 4.85, wheelR: 0.24 },
+    main: { x: 1.18, y: -0.75, z: 8.85, wheelR: 0.35 },
     // Flaperons.
     flap: { xi: 0.95, zi: 11.6, xo: 3.7, zo: 11.57, chord: 0.7, y: -0.02, maxDeg: 25 },
     // Split petals either side of the nozzle.
@@ -562,7 +562,7 @@ function buildParts(s: PartsSpec): JetParts {
   if (s.hook) {
     // Under the tail, 84 % of the length back, a third of the way down to the wheels; points aft when stowed.
     const b = new ModelBuilder();
-    const y = s.groundY * 0.3, z = L * 0.84, len = Math.max(1.5, -s.groundY);
+    const y = s.groundY * 0.3, z = L * 0.84, len = Math.max(1.9, -s.groundY);
     b.box(0, y, z + len / 2, 0.16, 0.16, len, Slot.dark);
     list.push(part(b, L, [0, y, z], 'hook', [1, 0, 0], HOOK_DOWN_DEG * DEG, false));
   }

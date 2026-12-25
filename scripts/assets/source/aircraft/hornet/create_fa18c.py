@@ -69,7 +69,7 @@ def build(out):
         j.foil('Tailplane ' + word, [(.80, 13.15, 15.95, -.10, .07), (.95, 13.35, 16.02, -.105, .066), (1.79, 14.36, 16.48, -.12, .05), (2.70, 15.49, 16.97, -.135, .03), (2.95, 15.80, 17.09, -.14, .024),
                                      (3.10, 16.0, 17.03, -.14, .02), (3.18, 16.2, 16.82, -.14, .014)], s, gap=.45)
         j.tube('Wingtip rail ' + word, [(s * 5.72, 9.86, -.07), (s * 5.72, 10.05, -.07), (s * 5.72, 12.78, -.07)], .062, tone='frame', seg=8)
-        missile(j, s, word)
+        j.tip_missile(word, s * 5.915, 9.28, -.07)
         # Fence on the root extension, flap hinge line, wing fold, fin rudder.
         j.slab('Fence ' + word, [(s * 1.05, 7.75, .33), (s * 1.05, 7.95, .60), (s * 1.05, 8.5, .60), (s * 1.05, 8.62, .33)], .02, tone='frame')
         j.drape('Wing ', 'Fold ' + word, [(s * 3.81, 10.1, 2), (s * 3.81, 12.6, 2)], (0, 0, -1))
@@ -87,14 +87,6 @@ def build(out):
     j.tube('Hook', [(0, 13.9, -.60), (0, 15.95, -.62), (0, 16.15, -.70)], .045, 'gear', 'strut', 8, 'hook.arrestor')
     marks(j)
     j.finish(out / 'fa18c', '../create_fa18c.py')
-
-
-def missile(j, s, word):
-    x, z = s * 5.915, -.07
-    j.loft('Tip missile ' + word, [sec(9.28, .01, z - .01, z + .01, x=x), sec(9.36, .045, z - .045, z + .045, x=x), sec(9.5, .0635, z - .0635, z + .0635, x=x), sec(12.12, .0635, z - .0635, z + .0635, x=x)], 'gear', 'white', steps=1, seg=12)
-    for a, (y0, y1, y2, r) in {'canard': (9.75, 9.93, 10.05, .20), 'fin': (11.55, 11.8, 12.1, .32)}.items():
-        for ux, uz in ((.707, .707), (.707, -.707), (-.707, .707), (-.707, -.707)):
-            j.slab(f'Tip missile {a} {word}', [(x + ux * .05, y0, z + uz * .05), (x + ux * r, y1, z + uz * r), (x + ux * r, y2, z + uz * r), (x + ux * .05, y2, z + uz * .05)], .012, 'gear', 'white', normal=(uz, 0, -ux))
 
 
 def marks(j):

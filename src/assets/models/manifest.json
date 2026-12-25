@@ -3,9 +3,9 @@
     "id": "fa18c",
     "category": "aircraft",
     "name": "F/A-18C Hornet",
-    "source_sha256": "373c4bfe8ebbfaa2120c93b875c66daae6544cce3232d69da637c8ca52374b3b",
-    "sha256": "07bc32ddb9270d586685f81f05174358b7fd8fcbb2076b1bb96f15467402e026",
-    "bytes": 212968,
+    "source_sha256": "97c6b3bc9c1a98876bc2a3bfc480d7b79c222cf9ea01bd9cd2162b1b54ebdcf8",
+    "sha256": "60c6e8fac128ff5d2907006e4c36de99ec376f51a896451b4d8e76ec8962adb9",
+    "bytes": 215848,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:%D0%9F%D1%80%D0%BE%D0%B5%D0%BA%D1%86%D0%B8%D0%B8_F_A_18_hornet.gif",
@@ -36,9 +36,9 @@
     "id": "f15c",
     "category": "aircraft",
     "name": "F-15C Eagle",
-    "source_sha256": "95352da6f9d8bd1b2a3f27123d02da8b3b7c7489d9bde611ba10b89b4fb4cba0",
-    "sha256": "7dba80583a58ceee009e662a43abe244419144fe5b10095d053065b08d66aad0",
-    "bytes": 215628,
+    "source_sha256": "5060ea63000e7c3aeae05830fc0b95eae1cbe74c0002f62c499f4a88c2e0eb54",
+    "sha256": "4e1349bd9b185a1a5d39c0fd11afbcea857d63efcb5f4550bbdd7c31d82ede05",
+    "bytes": 218508,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:McDonnell_Douglas_F-15_Eagle_3-view.svg",
@@ -61,39 +61,34 @@
     "id": "f16c",
     "category": "aircraft",
     "name": "F-16C Fighting Falcon",
-    "source_sha256": "6c6c4d299500ef57485f602be4cce9369bdee3863feea4aec483c90e9da5d2d4",
-    "sha256": "01ffcebe45298150438c3b419542e23bbd0a0a422a35d90dc23dacd2d63be360",
-    "bytes": 346840,
+    "source_sha256": "2f7edaa9143777c1f89fdff2af266363e00ec0de9f812b81af15ab99232b94d4",
+    "sha256": "4c964a79bd92ab3469fd969dc70395ce1b0a1b0de9759a9bfc13585e29d68124",
+    "bytes": 197540,
     "references": [
       {
+        "url": "https://commons.wikimedia.org/wiki/File:An_air-to-air_right_side_view_of,_from_foreground-_an_F-16C_Fighting_Falcon_aircraft_armed_with_AIM-9_Sidewinder_missiles,_an_F-111A_aircraft,_an_F-15C_Eagle_aircraft_and_an_A-10A_Thunderbolt_II_aircraft_armed_DF-ST-89-04163.jpg",
+        "use": "US Air Force photo (public domain): fin, canopy and intake placement read off the side view; not traced or used as a texture"
+      },
+      {
         "url": "https://www.jba.af.mil/About/Fact-Sheets/Display/Article/4282145/f-16c-fighting-falcon/",
-        "role": "Primary family exterior/silhouette reference; no image assets redistributed",
-        "accessed": "2026-09-25"
-      },
-      {
-        "url": "https://www.dvidshub.net/image/8311154/comin-hot-aircraft-arrive-tampa-bay-airfest",
-        "role": "USAF photo inspected for belly intake and bubble canopy",
-        "accessed": "2026-09-25"
-      },
-      {
-        "url": "https://commons.wikimedia.org/wiki/File:GENERAL_DYNAMICS_F-16_FIGHTING_FALCON.png",
-        "role": "US Army aircraft recognition three-view mirrored on Commons; inspected to refine fin dorsal extension and rearward upper-fin rake",
-        "accessed": "2026-09-25"
+        "use": "length, span and height"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Block 50 visual approximation. Enlarged belly intake represented; exact block-specific antenna/nozzle and panel detail not verified.",
-      "Original clean exterior study, closed gear and no weapon stores. Surface seams illustrative; not maintenance documentation."
-    ]
+      "Original artist approximation for a game tutorial; outlines are read off a public side photo and the published size, fitted to 15.1 m length and 9.96 m span over the wingtip missiles.",
+      "Closed canopy with a plain pilot and seat outline, no cockpit detail. Wingtip Sidewinder shapes are part of the airframe file; no other stores.",
+      "Two-tone grey paint and markings are generic, not a real unit. Panel lines are illustrative; block-specific fittings are not shown.",
+      "Gear, flaps and speedbrakes move on single hinges to show their position; no real linkage or sequence."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "su27",
     "category": "aircraft",
     "name": "Su-27S Flanker-B",
-    "source_sha256": "f485a1d75fa63903ab8cb6b56f035983a5c7a4dc109f9475a62cfb2c51cedcb1",
-    "sha256": "1afcd2f228bfe61485dda2f5deb7601d096f57c3fc58433f8bfb645ade480da2",
-    "bytes": 255488,
+    "source_sha256": "62e514c6a56f25f24b0e19b23d3391c382980d297db9605b5ce0a2188404f178",
+    "sha256": "29915928449394092649e57e4811f2a2d2843d9b081e97005e7c97c66fe4e56c",
+    "bytes": 258368,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-27_3-view_line_drawing.svg",
@@ -120,9 +115,9 @@
     "id": "su33",
     "category": "aircraft",
     "name": "Su-33 Flanker-D",
-    "source_sha256": "ec740ec64de56f2ce491d4fbfc2f77a581a928ed37645153df05fb02299c93b0",
-    "sha256": "08f4f67827c2b60d2b83b5b6efa5d410096ef86041ce1e4129d081a2e76bc663",
-    "bytes": 269980,
+    "source_sha256": "d122503a05ae47e06eb337df39c231a394ee6446609a104f541304fbc9d45a85",
+    "sha256": "2a5ec4d80e0f80fb4420cadbf40d1d3ed0bcaf6ecad674f5ee1b18852747c772",
+    "bytes": 272860,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-27_3-view_line_drawing.svg",
@@ -150,9 +145,9 @@
     "id": "j11a",
     "category": "aircraft",
     "name": "J-11A",
-    "source_sha256": "a45bebedbc5e7f19c973fce2dd8afcf831fbdf6b22ba5c2b8fe3594f9e31d274",
-    "sha256": "aa9f5b7c06270037678aea73bcf937bd6a717281150d1c6e4b429b01769cbc98",
-    "bytes": 254548,
+    "source_sha256": "1b7fa64b446bdb0252acda35f35e1763810f856a814408ea5ca7656ead244da0",
+    "sha256": "1df6d012f305c813772d28bd0599ddd3c97aafb1b07b0d0cf70d45e4843453a7",
+    "bytes": 257428,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-27_3-view_line_drawing.svg",
@@ -200,41 +195,51 @@
     "id": "jf17",
     "category": "aircraft",
     "name": "JF-17 Thunder",
-    "source_sha256": "229ad3bd38fff09058e0a895b91db1a1f428cda6b882aa25c81a811323671916",
-    "sha256": "568bcf702f7ded84ce60905f0f35f27e62cfdf43586bdff8087c3f83beaafe35",
-    "bytes": 350504,
+    "source_sha256": "afad09eb99a8d04a528c552e5d1af2524623ee50dc7cfce7aa3b755c14c2e35e",
+    "sha256": "4b2349066793744f6d7dccb4c84af8e612bb3b80e80efb70495afc4e77d0beed",
+    "bytes": 179844,
     "references": [
       {
         "url": "https://www.pac.org.pk/jf-17",
-        "role": "PAC manufacturer reference identified; direct site access unavailable in this session. Geometry remains a family approximation.",
-        "accessed": "2026-09-25"
+        "use": "manufacturer page: length and span; outlines are artist estimates, no drawing was measured"
+      },
+      {
+        "url": "https://www.digitalcombatsimulator.com/en/products/planes/jf-17/",
+        "use": "DCS variant identity"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Single-seat Block 1 visual approximation without refuelling probe. Side intake bumps and fin-tip fairing simplified; exact block-specific panel and antenna placement not verified.",
-      "Original clean exterior study, closed gear and no weapon stores. Surface seams illustrative; not maintenance documentation."
-    ]
+      "Original artist approximation for a game tutorial, fitted to 14.9 m length and 9.45 m span over the wingtip rails. No public three-view was measured: outlines are estimates.",
+      "Closed canopy with a plain pilot and seat outline, no cockpit detail, empty wingtip rails, no refuelling probe.",
+      "Two-tone grey paint and the number are generic, not a real aircraft; no national marking. Panel lines are illustrative.",
+      "Gear, flaps and speedbrakes move on single hinges to show their position; no real linkage or sequence."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "m2000c",
     "category": "aircraft",
     "name": "Mirage 2000C",
-    "source_sha256": "0fcd8ac4ff524c780173f6c96f002647398281a836818036027ac6110287c382",
-    "sha256": "711b52a806df4ff0f8c867bc41d88e94042f129c310550ff544cb1cb9f7e3ca7",
-    "bytes": 349508,
+    "source_sha256": "4a36545f6275468fdf05a7dbb485285f23a0602bdcf0df4a0bb20331a213fb69",
+    "sha256": "be0b8ea66371b1b94aaac27b91611ff2a6faa7adb14fad2fbd2f792c30014baa",
+    "bytes": 172572,
     "references": [
       {
+        "url": "https://commons.wikimedia.org/wiki/File:Dassault_Mirage_2000C_3-view_line_drawing.gif",
+        "use": "Three-view line drawing: plan, side and front outlines and wheel positions measured as a size reference; no lines or geometry imported"
+      },
+      {
         "url": "https://www.dassault-aviation.com/fr/defense/soutien-militaire/avions-soutenus/mirage-2000/",
-        "role": "Primary aircraft-family information source; exact visual variant dimensions not independently verified",
-        "accessed": "2026-09-25"
+        "use": "family identification"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Single-seat RDI-family exterior approximation. Manufacturer family reference does not verify individual C-series antenna and radome details. Tailless delta, no horizontal stabilators.",
-      "Original clean exterior study, closed gear and no weapon stores. Surface seams illustrative; not maintenance documentation."
-    ]
+      "Original artist approximation for a game tutorial; outlines follow a public three-view fitted to 14.4 m length and 9.13 m span, not survey measurements.",
+      "Closed canopy with a plain pilot and seat outline, no cockpit detail, no stores, no refuelling probe on the file.",
+      "Two-tone blue-grey paint and roundels are generic, not a real unit. Panel lines are illustrative.",
+      "Gear and airbrakes move on single hinges to show their position; no real linkage or sequence. No flaps: the delta has elevons."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "su25t",
@@ -1137,21 +1142,30 @@
     "id": "f14b",
     "category": "aircraft",
     "name": "F-14B Tomcat",
-    "source_sha256": "374a93c4f204286105682a65c676cc11ef3c453e10dfe718aab7663e1982a969",
-    "sha256": "bc8b2abde3d813f121a96d73622c2e37c7709bb05a90c69f28a0949bfa4c7b6d",
-    "bytes": 359376,
+    "source_sha256": "259adc34b948ff451b5ea11a1ff98dd4bd54f875f2f4dc83bca8a3b4dc5852ca",
+    "sha256": "562b46d66b39eb38ac9caa78cdc6bf6ac6a611b6957dac77787d7453137c4754",
+    "bytes": 233236,
     "references": [
       {
+        "url": "https://commons.wikimedia.org/wiki/File:F-14D.jpg",
+        "use": "Five-view line drawing (CC BY 3.0): nose, nacelle, fin and tail outlines measured as a size reference; no lines or geometry imported. The B shares its engines and outer shape"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Grumman_F-14_Tomcat.png",
+        "use": "Recognition drawing (public domain): wing outline spread at 20 degrees"
+      },
+      {
         "url": "https://www.history.navy.mil/content/history/museums/nnam/explore/collections/aircraft/f/f-14a-tomcat.html",
-        "role": "Primary family exterior/silhouette reference; no image assets redistributed",
-        "accessed": "2026-09-25"
+        "use": "family identification"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "F-14B approximation with spread wings and simplified GE-style exhaust. Museum F-14A reference supports family silhouette only, not B-specific details. Wing pivots prepared but not animated.",
-      "Original clean exterior study, closed gear and no weapon stores. Surface seams illustrative; not maintenance documentation."
-    ]
+      "Original artist approximation for a game tutorial; outlines follow public drawings fitted to 19.1 m length and 19.55 m spread span, not survey measurements.",
+      "Closed two-seat canopy with plain crew and seat outlines, no cockpit detail, no stores.",
+      "Two-tone grey paint and markings are generic, not a real unit. Panel lines are illustrative.",
+      "Wings turn on an estimated pivot (shown 20 to 68 degrees). Gear, flaps, speedbrakes and hook move on single hinges to show their position."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "gbu12",

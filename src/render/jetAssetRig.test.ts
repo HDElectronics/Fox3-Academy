@@ -92,7 +92,7 @@ describe('bundled A-10 exterior rig', () => {
 });
 
 /** Jets whose files carry their own gear, flaps, brake and hook (scripts/assets/source/aircraft/jetkit.py). */
-const RIGGED: AircraftId[] = ['fa18c', 'f15c', 'su27', 'j11a', 'su33'];
+const RIGGED: AircraftId[] = ['fa18c', 'f15c', 'f16c', 'f14b', 'm2000c', 'jf17', 'su27', 'j11a', 'su33'];
 describe.each(RIGGED)('bundled %s exterior rig', id => {
   it('has the app\'s length and span, stands on its wheels, and moves every part the right way', async () => {
     const data = await readFile(new URL(`../assets/models/${id}.glb`, import.meta.url));

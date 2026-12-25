@@ -210,20 +210,25 @@ class Jet:
                 return tuple(a[k] + (b[k] - a[k]) * t for k in range(5))
         raise ValueError(s)
 
-    def wing(self, name, stations, flap, cut=.78, droop=35, gap=.35):
-        """Both wings with a trailing-edge flap between two spans that really hinges."""
+    def wing(self, name, stations, flap, cut=.78, droop=35, gap=.35, swing=None):
+        """Both wings with a trailing-edge flap between two spans that really hinges. swing=(x, y, z) hangs each wing on a
+        vertical pivot named wing.swing.port / starboard, which the app turns with speed."""
         s0, s1 = flap
         a, b = self.station_at(stations, s0), self.station_at(stations, s1)
         inner = [s for s in stations if s[0] < s0 - 1e-6] + [a]
         middle = [a] + [s for s in stations if s0 + 1e-6 < s[0] < s1 - 1e-6] + [b]
         outer = [b] + [s for s in stations if s[0] > s1 + 1e-6]
         for side, word in ((-1, 'port'), (1, 'starboard')):
-            self.foil(name + ' root ' + word, inner, side, gap=gap)
-            self.foil(name + ' flap bay ' + word, middle, side, cut=cut, part='main', gap=gap)
-            self.foil(name + ' tip ' + word, outer, side, gap=gap)
+            on = None
+            if swing:
+                on = 'wing.swing.' + word
+                self.pivot(on, 'sweep', (side * swing[0], *swing[1:]), (0, 0, 1), radians(48))
+            self.foil(name + ' root ' + word, inner, side, gap=gap, pivot=on)
+            self.foil(name + ' flap bay ' + word, middle, side, cut=cut, part='main', gap=gap, pivot=on)
+            self.foil(name + ' tip ' + word, outer, side, gap=gap, pivot=on)
             hinge = [(side * s[0], s[1] + (s[2] - s[1]) * cut, s[3]) for s in (a, b)]
             self.pivot('flap.' + word, 'flaps', hinge[0], (hinge[1][0] - hinge[0][0], hinge[1][1] - hinge[0][1], hinge[1][2] - hinge[0][2]),
-                       radians(droop), down=True)
+                       radians(droop), down=True, on=on)
             self.foil(name + ' flap ' + word, middle, side, cut=cut, part='flap', pivot='flap.' + word)
 
     def slab(self, name, outline, thick, mat='paint', tone='skin', pivot=None, normal=(1, 0, 0)):
@@ -278,6 +283,10 @@ class Jet:
             self.ribbon('Canopy bow %.2f' % y, pts, frame * 2, lambda p, f=foot: (p[0], 0, p[2] - f[3] + .2), lift=.012, tone='frame')
         for s in (-1, 1):
             self.ribbon('Canopy sill %d' % s, [(s * r[1], r[0], r[3]) for r in rows], frame * 1.6, lambda p, s=s: (s, 0, .25), lift=.014, tone='frame')
+            # A skirt below the sill closes the gap where the body falls away under the glass.
+            skirt = [(s * r[1], r[0], r[3]) for r in rows] + [(s * r[1] * .97, r[0], r[3] - .20) for r in rows]
+            m = len(rows)
+            self.mesh('Canopy skirt %d' % s, skirt, [(i, i + 1, i + 1 + m, i + m) for i in range(m - 1)], 'paint', 'skin', lambda p, s=s: (s, 0, .1))
         for y in pilot:
             r = at(y)
             top = r[3] + r[2]
@@ -312,7 +321,7 @@ class Jet:
         faces = [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n - 1)]
         return self.mesh(name, verts, faces, mat, tone, facing, pivot)
 
-    def drape(self, host, name, points, look, width=.022, lift=.006, mat='paint', tone='seam', every=.35):
+    def drape(self, host, name, points, look, width=.022, lift=.006, mat='paint', tone='seam', every=.35, pivot=None):
         """Lay a panel line on host meshes: points are shot along `look` (author frame) onto the first surface hit."""
         path = []
         for a, b in zip(points, points[1:]):
@@ -321,7 +330,7 @@ class Jet:
         hits = self.shoot(host, path + [points[-1]], look)
         if len(hits) > 1:
             normals = {p: n for p, n in hits}
-            self.ribbon(name, [p for p, _ in hits], width, lambda q: normals.get(q) or min(hits, key=lambda h: (Vector(h[0]) - Vector(q)).length)[1], lift, mat, tone)
+            self.ribbon(name, [p for p, _ in hits], width, lambda q: normals.get(q) or min(hits, key=lambda h: (Vector(h[0]) - Vector(q)).length)[1], lift, mat, tone, pivot)
 
     def shoot(self, host, points, look):
         """Points thrown along look onto the named meshes: [(surface point, outward normal)] in the author frame."""
@@ -340,7 +349,7 @@ class Jet:
                 out.append((self.to_author(best[0]), (best[1].x, -best[1].y, best[1].z)))
         return out
 
-    def decal(self, name, host, centre, look, up, shapes, lift=.009):
+    def decal(self, name, host, centre, look, up, shapes, lift=.009, pivot=None):
         """Flat marking shapes [(colour, [(right, up) metres, ...])] thrown onto a host surface."""
         look, up = Vector(look).normalized(), Vector(up).normalized()
         right = up.cross(look)   # the author frame is left-handed
@@ -351,12 +360,22 @@ class Jet:
                 raise AssertionError(f'{self.key}: marking {name} misses {host}')
             n = tuple(-look)
             verts = [tuple(Vector(p) + Vector(n) * (lift + .004 * i)) for p, _ in hits]
-            self.mesh(f'{name} {i}', verts, [tuple(range(len(verts)))], 'mark', colour, lambda c: n)
+            self.mesh(f'{name} {i}', verts, [tuple(range(len(verts)))], 'mark', colour, lambda c: n, pivot)
+
+    def tip_missile(self, word, x, y, z):
+        """A short-range missile outline on a wingtip rail, nose at y."""
+        row = lambda d, r: sec(y + d, r, z - r, z + r, x=x)
+        self.loft('Tip missile ' + word, [row(0, .01), row(.08, .045), row(.22, .0635), row(2.84, .0635)], 'gear', 'white', steps=1, seg=12)
+        for y0, y1, y2, r in ((.47, .65, .77, .20), (2.27, 2.52, 2.82, .32)):
+            for ux, uz in ((.707, .707), (.707, -.707), (-.707, .707), (-.707, -.707)):
+                self.slab('Tip missile fin ' + word, [(x + ux * .05, y + y0, z + uz * .05), (x + ux * r, y + y1, z + uz * r), (x + ux * r, y + y2, z + uz * r), (x + ux * .05, y + y2, z + uz * .05)],
+                          .012, 'gear', 'white', normal=(uz, 0, -ux))
 
     # -------------------------------------------------------------------------------------- moving parts
 
-    def pivot(self, name, drive, at, axis, travel, down=False):
-        """An empty at a hinge. axis in the author frame; `down=True` picks the sign that drops the part behind the hinge."""
+    def pivot(self, name, drive, at, axis, travel, down=False, on=None):
+        """An empty at a hinge. axis in the author frame; `down=True` picks the sign that drops the part behind the hinge;
+        on names the pivot that carries this one (flaps on a swing wing)."""
         a = Vector(axis).normalized()
         # Author frame (right, aft, up) to glTF (right, up, aft): a handed swap, so turns change sign.
         g = Vector((a.x, a.z, a.y))
@@ -367,6 +386,7 @@ class Jet:
         node = bpy.data.objects.new(name, None)
         node.location = self.to_blender(at)
         node['fox3_drive'], node['fox3_axis'], node['fox3_travel'] = drive, [round(v, 5) for v in g], round(travel, 5)
+        node['on'] = on or ''
         self.collection.objects.link(node)
         self.pivots[name] = node
 
@@ -401,6 +421,7 @@ class Jet:
     def paint(self):
         """Colour = scheme tone x contact shade, one value per vertex. Works on the paint, metal and gear meshes."""
         solid = [o for o in self.objects if o.data.materials[0] is not self.mats['glass'] and not o['pivot']]
+        still = lambda o: not o['pivot'] or o['pivot'].startswith('wing.swing')
         verts, polys = [], []
         for o in solid:
             base = len(verts)
@@ -445,7 +466,7 @@ class Jet:
             for i, v in enumerate(mesh.vertices):
                 p = self.to_author(v.co)
                 tone = self.tone(o['tone'], p, v.normal, i)
-                k = 1 if o['pivot'] or mat is self.mats['mark'] else .52 + .48 * (shade[i] if shade[i] is not None else 1)
+                k = 1 if not still(o) or mat is self.mats['mark'] else .52 + .48 * (shade[i] if shade[i] is not None else 1)
                 layer.data[i].color = (*(min(1, max(0, c * k)) for c in tone), 1)
             mesh.color_attributes.active_color = layer
 
@@ -469,7 +490,7 @@ class Jet:
     def finish(self, out, script):
         """Paint, fit to the app's length and span, check the budget, export, write the review manifest."""
         out.mkdir(parents=True, exist_ok=True)
-        fixed = [o for o in self.objects if not o['pivot']]
+        fixed = [o for o in self.objects if not o['pivot'] or o['pivot'].startswith('wing.swing')]
         points = [v.co for o in fixed for v in o.data.vertices]
         low = [min(p[k] for p in points) for k in range(3)]
         high = [max(p[k] for p in points) for k in range(3)]
@@ -486,6 +507,10 @@ class Jet:
                 o.parent = self.pivots[o['pivot']]
         for node in self.pivots.values():
             node.location = move(node.location)
+        home = {name: node.location.copy() for name, node in self.pivots.items()}
+        for name, node in self.pivots.items():
+            if node['on']:
+                node.parent, node.location = self.pivots[node['on']], home[name] - home[node['on']]
         root = bpy.data.objects.new(self.name + ' exterior root', None)
         self.collection.objects.link(root)
         root['scope'] = 'Original approximate exterior art for a game tutorial; no engineering or performance model.'
@@ -498,7 +523,7 @@ class Jet:
             triangles += len(o.data.loop_triangles)
         assert triangles <= TRIANGLE_BUDGET, f'{self.key}: {triangles} triangles, over the budget'
         for o in bpy.context.scene.objects:
-            for key in ('tone', 'pivot'):
+            for key in ('tone', 'pivot', 'on'):
                 if key in o:
                     del o[key]
         bpy.ops.object.select_all(action='SELECT')
