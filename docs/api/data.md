@@ -247,7 +247,7 @@ callouts.push(...AIRCRAFT_CAVEATS[app.aircraft]);        // "simplified here" no
 - **maxMach** is the Lua `Mach_max` field (e.g. R-27R 4.5 > R-27ER 4.0): legacy/AI data, not flight results.
 
 ### RWR
-- SPO-15: number of power-ring lamps and separate primary/secondary type rows not confirmed; `unknown` → no lamp.
+- SPO-15: number of power-ring segments (13 in the ED figure) and their fill direction not checked in game; `unknown` → no lamp.
 - ALR-56C: `JF` and `M2` postdate the 2014 table; `U` for unknown is not in the FC3 manual.
 - ALR-67: airborne modifier shape from ED graphics only; Chuck's guide disagrees on ring order (ED and Heatblur
   used). The Hornet guide confirms a steady SAM lock lamp but not launch flashing; the shared renderer follows

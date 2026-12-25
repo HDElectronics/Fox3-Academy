@@ -8,14 +8,15 @@ import type { RwrId } from '../../data/types';
 import { RWRS } from '../../data/rwr';
 import { AIRCRAFT } from '../../data/aircraft';
 import type { RwrContact } from '../../sim/types';
-import { scopeRadius, spoLamps, SPO_FWD_LAMPS } from '../../ui/displays/geometry';
+import { scopeRadius, spoLampPos, spoLamps, spoRingPos, SPO_PANEL } from '../../ui/displays/geometry';
 import { symbolGroups } from './quiz';
 import { isAircraft } from './threats';
 
 export type Shape =
   | { kind: 'circle'; x: number; y: number; r: number }
   | { kind: 'rect'; x: number; y: number; w: number; h: number }
-  | { kind: 'ring'; r: number };
+  /** A ring round (50, `cy` ?? 50); `at` = panel angle (deg clockwise from up) the badge points at. */
+  | { kind: 'ring'; r: number; cy?: number; at?: number };
 
 export interface Part {
   id: string;
@@ -34,38 +35,27 @@ const SVG = 'http://www.w3.org/2000/svg';
 
 // ---------------------------------------------------------------------------------------- SPO-15
 
-/** Lamp centre, as spo15.ts draws it: arc centre (50, 60), radius 40 (big) / 32.6 (small), angle x 0.88. */
-function spoLamp(deg: number, small = false): { x: number; y: number } {
-  const a = (deg * 0.88 * Math.PI) / 180;
-  const r = small ? 40 - 7.4 : 40;
-  return { x: 50 + Math.sin(a) * r, y: 60 - Math.cos(a) * r };
-}
-function spoLampPos(i: number, small: boolean): { x: number; y: number } {
-  if (i === 8) return small ? { x: 23.5, y: 80.5 } : { x: 16, y: 76 };
-  if (i === 9) return small ? { x: 76.5, y: 80.5 } : { x: 84, y: 76 };
-  return spoLamp(SPO_FWD_LAMPS[i], small);
-}
-
 function spoParts(ranked: readonly RwrContact[]): Part[] {
   const prim = ranked[0];
   const sec = ranked.slice(1).find(c => spoLamps(c.bearing).every(i => i < 8)) ?? ranked[1];
-  const big = prim ? spoLampPos(spoLamps(prim.bearing)[0], false) : spoLamp(30);
-  const small = sec ? spoLampPos(spoLamps(sec.bearing)[0], true) : spoLamp(50, true);
+  const big = spoLampPos(prim ? spoLamps(prim.bearing)[0] : 5);
+  const small = spoLampPos(sec ? spoLamps(sec.bearing)[0] : 6, true);
+  const P = SPO_PANEL;
   return [
-    { id: 'dir', title: 'Direction lamps', shape: { kind: 'circle', ...big, r: 5.2 },
+    { id: 'dir', title: 'Direction lamps', shape: { kind: 'circle', ...big, r: P.lampSize + 0.4 },
       text: 'Eight lamps: 10, 30, 50 and 90° on each side. The big yellow one is the primary threat; between two angles both light.' },
     { id: 'sec', title: 'Small green lamps', shape: { kind: 'circle', ...small, r: 2.8 }, dir: [small.x < 50 ? 0.35 : -0.35, 1],
       text: 'The other threats. A green lamp gives a bearing and nothing else: no type, no lock, no elevation.' },
-    { id: 'rear', title: 'Rear quadrant lamps', shape: { kind: 'circle', x: 84, y: 76, r: 5.2 },
+    { id: 'rear', title: 'Rear quadrant lamps', shape: { kind: 'circle', ...spoLampPos(9), r: P.lampSize + 0.4 }, dir: [1, -0.1],
       text: 'Two lamps cover everything behind the 90° lamps. 4 and 6 o\'clock look the same here.' },
-    { id: 'power', title: 'Power column', shape: { kind: 'rect', x: 47.5, y: 31, w: 5, h: 37 }, dir: [1, -0.4],
-      text: 'Signal strength of the primary threat. It climbs as he closes and jumps when an active missile appears. A hint, not a range.' },
-    { id: 'elev', title: 'В / Н lamps', shape: { kind: 'circle', x: 27, y: 58, r: 5.6 }, dir: [-0.6, 1],
-      text: 'В: the primary threat is above you. Н: below. Both lit: within about 15° of your level.' },
-    { id: 'red', title: 'Red lamp', shape: { kind: 'circle', x: 50, y: 78.5, r: 5.6 }, dir: [1, -0.25],
-      text: 'Steady: lock. Flashing: SARH launch (here it also flashes for an active missile; simplified). It always belongs to the primary threat.' },
-    { id: 'type', title: 'Type letters', shape: { kind: 'rect', x: 14, y: 86.4, w: 72, h: 7.2 },
-      text: 'П airborne radar (every fighter, and an active missile), З long-range SAM, Х medium SAM, Н short SAM, F early warning, С AWACS. Yellow = primary, green = the others.' },
+    { id: 'power', title: 'Power ring', shape: { kind: 'ring', r: P.ringR, cy: P.cy, at: 109 },
+      text: 'Signal strength of the primary threat. It fills round the aircraft as he closes and jumps when an active missile appears. A hint, not a range.' },
+    { id: 'elev', title: 'В / Н lamps', shape: { kind: 'circle', x: P.cx, y: P.elev.y, r: P.elev.r + 0.4 }, dir: [-1, 0.1],
+      text: 'On the aircraft. В: the primary threat is above you. Н: below. Both lit: within about 15° of your level.' },
+    { id: 'red', title: 'Red lamp', shape: { kind: 'circle', x: P.cx, y: P.cy, r: P.redR }, badge: { x: 50, y: 65.4 },
+      text: 'The disc behind the aircraft. Steady: lock. Flashing: SARH launch (here it also flashes for an active missile; simplified). It always belongs to the primary threat.' },
+    { id: 'type', title: 'Type letters', shape: { kind: 'rect', x: 15.4, y: P.type.lampY - 2.4, w: 69.2, h: 11.8 },
+      text: 'П airborne radar (every fighter, and an active missile), З long-range SAM, Х medium SAM, Н short SAM, F early warning, С AWACS. The yellow lamp marks the primary type; a green letter means a radar of that type is out there.' },
   ];
 }
 
@@ -159,8 +149,10 @@ function scopeParts(rwr: Exclude<RwrId, 'spo15'>, ranked: readonly RwrContact[],
 /** Symbol and lamp centres the numbered badges should not cover (display units). */
 export function obstaclesFor(rwr: RwrId, ranked: readonly RwrContact[]): { x: number; y: number }[] {
   if (rwr === 'spo15') {
-    const out = [...SPO_FWD_LAMPS.map(d => spoLamp(d)), { x: 16, y: 76 }, { x: 84, y: 76 }, { x: 50, y: 78.5 }, { x: 27, y: 58 }];
-    for (let i = 0; i < 6; i++) out.push({ x: 50 + (i - 2.5) * 12.4, y: 90 });
+    const P = SPO_PANEL;
+    const out = [...Array(10).keys()].flatMap(i => [spoLampPos(i), spoLampPos(i, true)]);
+    out.push(...P.ringAngles.map(d => spoRingPos(d)), { x: P.cx, y: P.elev.y });
+    for (let i = 0; i < 6; i++) out.push({ x: P.type.x0 + i * P.type.dx, y: P.type.letterY });
     return out;
   }
   return ranked.map((c, i) => pos(rwr, c, i));
@@ -174,8 +166,8 @@ export function anatomyFor(rwr: RwrId, ranked: readonly RwrContact[], t: number)
 
 function anchorOf(s: Shape, i: number): { ax: number; ay: number; push: number } {
   if (s.kind === 'ring') {
-    const a = ((200 + i * 3) * Math.PI) / 180;
-    return { ax: 50 + Math.sin(a) * s.r, ay: 50 - Math.cos(a) * s.r, push: 5 };
+    const a = ((s.at ?? 200 + i * 3) * Math.PI) / 180;
+    return { ax: 50 + Math.sin(a) * s.r, ay: (s.cy ?? 50) - Math.cos(a) * s.r, push: 5 };
   }
   if (s.kind === 'rect') return { ax: s.x + s.w / 2, ay: s.y + s.h / 2, push: Math.min(s.h, s.w) / 2 + 4.2 };
   return { ax: s.x, ay: s.y, push: s.r + 4.2 };
@@ -259,7 +251,7 @@ export class AnatomyOverlay {
         let hl: SVGElement;
         if (s.kind === 'circle') { hl = document.createElementNS(SVG, 'circle'); set(hl, { cx: s.x, cy: s.y, r: s.r + 1 }); }
         else if (s.kind === 'rect') { hl = document.createElementNS(SVG, 'rect'); set(hl, { x: s.x - 1, y: s.y - 1, width: s.w + 2, height: s.h + 2, rx: 1.2 }); }
-        else { hl = document.createElementNS(SVG, 'circle'); set(hl, { cx: 50, cy: 50, r: s.r }); }
+        else { hl = document.createElementNS(SVG, 'circle'); set(hl, { cx: 50, cy: s.cy ?? 50, r: s.r }); }
         hl.setAttribute('class', 'rwrt-anat__hl');
         g.append(hl);
       }

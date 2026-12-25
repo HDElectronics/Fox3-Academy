@@ -181,10 +181,13 @@ strength. `highlight` is a trainer overlay, not cockpit symbology: on the SPO-15
 lights gets the ring. `emitterType` may be any `RwrSymbol['emitter']` (`'awacs'`, `'sam-long'`,
 `'sam-medium'`, `'sam-short'`, `'unknown'`): cast until `RwrContact` is widened.
 
-- **`spo15`** lamp panel: 8 forward direction lamps (10/30/50/90°, a threat between two angles lights both),
-  2 rear lamps with triangles, small green lamps for secondary threats, signal-strength column (15 lamps) along
-  the silhouette, В / Н elevation half-lamps (both = within ±15°), red lamp under the silhouette (steady lock,
-  flashing launch or active missile), type row П З Х Н F С (primary yellow, others green; `''` lights none).
+- **`spo15`** lamp panel, laid out by `SPO_PANEL` (`geometry.ts`, measured on the indicator figure of the ED Su-27, MiG-29
+  and Su-33 manuals; the RWR page's numbered guide reads the same table): 8 forward direction lamps (10/30/50/90°, a
+  threat between two angles lights both), 2 rear lamps with triangles, a small green lamp inside each for secondary
+  threats, the signal-power ring round the aircraft (`spoRingLit`: 13 segments filling from the lower right toward the
+  own-aircraft mark), В / Н elevation half-lamps on the fuselage (both = within ±15°), the large red lamp behind the
+  aircraft (steady lock, flashing launch or active missile), and six type lamps over the letters П З Х Н F С (yellow
+  lamp = primary type, green letter = that type is present; `''` lights none).
 - **Scopes** (`alr56c`, `alr67`, `alr56m`, `jf17rwr`, `serval`): ring position = lethality / priority, never range:
   ALR-56C by signal strength (DCS), locks and launches in the inner ring, `M` in a diamond; ALR-67 critical band
   outermost (lock / launch / missile), lethal band for search, status circle; ALR-56M search outside, lock just
@@ -406,7 +409,8 @@ profile text, the range text beside the caret, the OSB 12–15 page legends, the
   PPLI dots; no Viper donor callsign or lock lines.
 - M-2000C VTB contacts show one detection-bar tick (the picture does not say which bar painted them).
 - Scope RWR placement uses the per-RWR rules above; symbol glyphs for the Serval are ED-style codes (per data).
-- SPO-15 signal strength is a column of 15 lamps (the lamp count is not confirmed by research).
+- SPO-15: the 13 power segments and their fill direction are read from the ED manual figure, not checked in the current
+  game. The "Power light" over the nose in that figure is not drawn (the manual does not explain it).
 
 ## Visual checks
 

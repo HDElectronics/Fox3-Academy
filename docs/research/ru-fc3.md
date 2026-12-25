@@ -154,11 +154,12 @@ Where this file says "manual", it means the Eagle Dynamics (ED) FC3-era manuals:
 - **Top arc**: 8 large azimuth lamps with the angle printed inside: 10, 30, 50 and 90° on each side. The primary threat's lamp lights yellow (large).
   - Secondary threats light small **green** lamps. ED's example shows two green lamps for a threat between 10° and 30°.
 - **Bottom**: 2 large rear-quadrant lamps (left rear and right rear) marked with triangles. Accuracy is poor behind you.
-- **Centre**: an aircraft silhouette sitting on the "light strip", a circular ring of yellow **signal-power** lamps that roughly shows the threat's range.
-  - Two yellow half-circles, **В** (above) and **Н** (below), show the primary threat's height. Both lit means co-altitude, within about 15°.
-  - A **large red circle** under or behind the silhouette is the lock lamp: steady for a lock, flashing for a launch.
-- **Bottom row**: 6 rectangular threat-type lamps: `П З Х Н F С`. The primary threat type is lit yellow and secondary types green.
-- The number of lamps in the power ring and whether there are separate type rows for primary and secondary threats are not confirmed; see Uncertain.
+- **Centre**: an aircraft silhouette inside the "light strip", a circular ring of yellow **signal-power** segments that roughly shows the threat's range. The ED figure (Su-27 fig. 38, p. 41; MiG-29 fig. 30, p. 32; Su-33 fig. 42, p. 65) draws 13 segments, open at the bottom, with an own-aircraft mark at the lower left; the lit part starts at the lower right and runs over the nose toward that mark.
+  - Two yellow half-circles, **В** (above) and **Н** (below), sit in the middle of the silhouette and show the primary threat's height. Both lit means co-altitude, within about 15°.
+  - A **large red circle** behind the silhouette, filling most of the ring, is the lock lamp: steady for a lock, flashing for a launch.
+- **Bottom row**: 6 threat-type lamps, each above its letter: `П З Х Н F С`. The lamp above the letter lights yellow for the primary threat; the letters of the types present light green (same figure).
+- The figure also marks a "Power light" over the nose and does not explain it; the trainer leaves it out.
+- The segment count and the fill direction are read from the ED figure, not from the current game; see Uncertain.
 
 ## Controls (FC3 default keyboard; names as in the DCS controls menu)
 
@@ -247,7 +248,7 @@ Follow steps 1–7 above with `77` selected; launch is from STT. Keep the lock u
 - **HUD cue after launch**: no documented time-to-impact, time-to-active or "А" cue. The only documented cue is the 2 Hz flashing lock symbol. A TTI counter may exist but is not verified.
 - **R-77 if lock is dropped before 15 km**: whether the missile continues inertially, goes active on its own or is lost is not verified.
 - **Is R-77 from STT shown as a launch?** Community consensus is that the target sees a lock and possibly a launch indication; the exact FC3 logic is not verified.
-- **SPO-15 hardware details**: the number of power-ring lamps (candidate 15) and whether there are separate type rows for primary and secondary threats. The HDD colours (green monochrome is likely).
+- **SPO-15 hardware details**: the number of power-ring segments (the ED figure draws 13) and which way the ring fills. The HDD colours (green monochrome is likely).
 - **Unlock key**: Backspace is inferred from mod copies of the FC3 bindings; not verified in a stock FC3 input file.
 - **J-11A ECM**: the datamine shows no jammer (no L005 pod and no internal ECM); not checked in game.
 - **Su-33 station counts** were inferred from counts of launcher CLSIDs.

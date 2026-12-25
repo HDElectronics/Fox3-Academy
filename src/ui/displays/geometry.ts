@@ -241,6 +241,49 @@ export function spoLamps(bearing: number): number[] {
   return [idx(90)];
 }
 
+/**
+ * SPO-15 panel layout in % of the display square, measured on the indicator figure of the ED manuals (Su-27 fig. 38,
+ * MiG-29 fig. 30, Su-33 fig. 42). The renderer and the RWR page's numbered guide both read it. Angles are degrees
+ * clockwise from straight up; the panel does not place the lamps at their literal bearing.
+ */
+export const SPO_PANEL = {
+  /** Centre of the ring, the red lamp and the direction-lamp arcs. */
+  cx: 50, cy: 44.5,
+  lampR: 36.5, lampSize: 5, smallR: 27.6, smallSize: 1.6,
+  /** Panel angle of each forward lamp of SPO_FWD_LAMPS, right side: 10, 30, 50, 90. */
+  lampAngle: { 10: 17, 30: 40, 50: 62, 90: 85 } as Record<number, number>,
+  rear: { dx: 21.4, y: 76.6, smallDx: 16, smallY: 69.6 },
+  ringR: 22.4,
+  /** Power-ring segments in the order they light: from the lower right, over the nose, to the lower left. */
+  ringAngles: [153, 131, 109, 87, 64, 42, 20, -20, -42, -64, -87, -109, -131] as readonly number[],
+  /** Own-aircraft mark: the open end of the ring the lit part grows toward. */
+  ownMark: -153,
+  redR: 15.6,
+  elev: { y: 40.4, r: 6.2 },
+  type: { x0: 20.7, dx: 11.72, lampY: 87.2, letterY: 93.6 },
+} as const;
+
+/** Centre of an SPO-15 direction lamp (index as spoLamps returns it): the large one, or its small green neighbour. */
+export function spoLampPos(i: number, small = false): { x: number; y: number } {
+  const P = SPO_PANEL;
+  if (i >= 8) {
+    const s = i === 8 ? -1 : 1;
+    return small ? { x: P.cx + s * P.rear.smallDx, y: P.rear.smallY } : { x: P.cx + s * P.rear.dx, y: P.rear.y };
+  }
+  const deg = SPO_FWD_LAMPS[i];
+  return spoRingPos(Math.sign(deg) * P.lampAngle[Math.abs(deg)], small ? P.smallR : P.lampR);
+}
+
+/** Point at panel angle `deg` (clockwise from up) and radius `r` (default: the power ring) round the panel centre. */
+export function spoRingPos(deg: number, r: number = SPO_PANEL.ringR): { x: number; y: number } {
+  const a = (deg * Math.PI) / 180;
+  return { x: SPO_PANEL.cx + Math.sin(a) * r, y: SPO_PANEL.cy - Math.cos(a) * r };
+}
+
+/** How many power-ring segments a signal strength (0..1) lights: at least one while a threat shows. */
+export const spoRingLit = (strength: number): number =>
+  Math.max(1, Math.round(Math.max(0, Math.min(1, strength)) * SPO_PANEL.ringAngles.length));
+
 /** Ring-geometry description of each scope RWR. Radii are fractions of the scope radius. */
 export interface ScopeRing {
   /** Radius (0..1) for a contact: position encodes lethality / priority, never range. */

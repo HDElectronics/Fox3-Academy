@@ -4,7 +4,8 @@ import type { RwrContact } from '../../sim/types';
 import { RWRS } from '../../data/rwr';
 import {
   aspectSide, aspectTens, bscopeToScreen, f15StoresCode, fmtScale, fmtVsdAlt, hitTest, isAirborne, missileDigits, niceCeil, planToScreen,
-  ruWeaponLabel, rwrPriority, rwrSymbolFor, scopeRadius, screenToBscope, screenToPlan, spoLamps, SPO_FWD_LAMPS, tidAltDigit,
+  ruWeaponLabel, rwrPriority, rwrSymbolFor, scopeRadius, screenToBscope, screenToPlan, spoLampPos, spoLamps, spoRingLit, spoRingPos, SPO_FWD_LAMPS,
+  SPO_PANEL, tidAltDigit,
   viperAzLegend, type Rect,
 } from './geometry';
 import { MissileClock } from './glyphs';
@@ -125,6 +126,29 @@ describe('RWR logic', () => {
     expect(spoLamps(95 * D)).toEqual([idx(90)]);
     expect(spoLamps(150 * D)).toEqual([9]);
     expect(spoLamps(-150 * D)).toEqual([8]);
+  });
+  it('lays the SPO-15 out as the ED panel: a power ring round the aircraft, the red lamp inside it, lamps outside', () => {
+    const P = SPO_PANEL, off = (p: { x: number; y: number }) => Math.hypot(p.x - P.cx, p.y - P.cy);
+    // The red disc and the В / Н lamps sit inside the ring, on the aircraft; every direction lamp sits outside it.
+    expect(P.redR).toBeLessThan(P.ringR - 3);
+    expect(Math.abs(P.elev.y - P.cy) + P.elev.r).toBeLessThan(P.redR);
+    for (let i = 0; i < 10; i++) for (const small of [true, false]) expect(off(spoLampPos(i, small))).toBeGreaterThan(P.ringR + 3);
+    // Left and right lamps mirror each other, and the ring is open at the bottom.
+    for (let i = 0; i < 4; i++) expect(spoLampPos(i).x + spoLampPos(7 - i).x).toBeCloseTo(2 * P.cx);
+    expect(P.ringAngles.every(a => Math.abs(a) < 160)).toBe(true);
+    // Lamps, ring segments and type row do not touch each other.
+    const big = Array.from({ length: 10 }, (_, i) => spoLampPos(i));
+    for (const [i, a] of big.entries()) for (const b of big.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(2 * P.lampSize);
+    expect(Math.max(...big.map(p => p.y)) + P.lampSize).toBeLessThan(P.type.lampY - 1.7);
+  });
+  it('fills the SPO-15 power ring with strength, from the lower right toward the own-aircraft mark', () => {
+    const n = SPO_PANEL.ringAngles.length;
+    expect([0, 0.5, 1].map(spoRingLit)).toEqual([1, Math.round(n / 2), n]);
+    const first = spoRingPos(SPO_PANEL.ringAngles[0]), last = spoRingPos(SPO_PANEL.ringAngles[n - 1]);
+    expect(first.x).toBeGreaterThan(SPO_PANEL.cx);
+    expect(first.y).toBeGreaterThan(SPO_PANEL.cy);
+    expect(last.x).toBeLessThan(SPO_PANEL.cx);
+    expect([...SPO_PANEL.ringAngles].sort((a, b) => b - a)).toEqual([...SPO_PANEL.ringAngles]);
   });
   it('places lethality by ring, per RWR (not by range)', () => {
     const search = contact({ state: 'search', strength: 0.5 });
