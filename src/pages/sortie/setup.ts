@@ -328,7 +328,7 @@ export function briefFacts(ac: FighterId, s: SortieSetup, units: Units, jamKey: 
 
   const sk = AI_SKILLS[s.skill];
   const skill = `${s.skill[0].toUpperCase() + s.skill.slice(1)}: reacts to a warning in ${sk.reactS[0]}–${sk.reactS[1]} s, beams within ±${sk.notchErrDeg}°, ` +
-    `shoots at ${sk.launchFrac !== null ? `${Math.round(sk.launchFrac * 100)} % of Rmax` : 'just outside Rne'}, cranks ${sk.crankDeg}°` +
+    `shoots at ${Math.round(sk.launchFrac * 100)} % of Rmax, cranks ${sk.crankDeg}°` +
     `${sk.inFlightPerTarget > 1 ? ', may ripple two missiles' : ''}.`;
 
   const zones: ZoneBar[] = [];

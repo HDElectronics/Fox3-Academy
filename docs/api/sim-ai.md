@@ -242,14 +242,16 @@ reaction delay:
   ("resumes hot the instant a missile goes dumb"); rookie/regular extend cold for 0.6 × `pumpS` first. The event
   text says how it was defeated ("Bandit-2 defeated the AIM-120C: it went for the chaff").
 
-**Skill** (`AI_SKILLS`, exported, read-only):
+**Skill** (`AI_SKILLS`, exported, read-only). Trainer choices, not DCS values. The ladder must get harder: whoever
+shoots first puts the other on the defensive, so a better level opens fire earlier. `tests/tune/skill-ladder.test.ts`
+flies the Sortie's scripted pilot in all ten jets against each level (about 90 / 45 / 30 / 20 % wins from rookie to ace):
 
 | | rookie | regular | veteran | ace |
 |---|---|---|---|---|
 | decisions | 5 Hz | ~7 Hz | 10 Hz | 10 Hz |
 | reaction to a warning | 2.5–4.5 s | 1.5–2.8 s | 0.8–1.6 s | 0.4–0.9 s |
-| notch heading error | ±16° | ±8° | ±4° | ±2° |
-| launch range | 0.95 Rmax | 0.85 Rmax | 0.7 Rmax | Rne + 20 % of (Rmax − Rne) |
+| notch heading error | ±28° | ±14° | ±4° | ±2° |
+| first launch range | 0.4 Rmax | 0.5 Rmax | 0.7 Rmax | 0.8 Rmax |
 | STT lock at launch range × | 1.35 | 1.15 | 1.06 | 1.02 |
 | crank | 30° | 42° | 50° | 55° (capped at gimbal − 8°) |
 | chaff | 1 every 3 s | 2 every 2.2 s | 3 every 1.6 s | 3 every 1.2 s |
@@ -265,16 +267,16 @@ Launch ranges get ±5 % jitter per shot (from `world.rand()`); `launch.ts` still
 0.85 Rmax on FC3 Russian jets, lock, designation, datalink slots, launch cone).
 
 **Pressing after a miss.** Each earlier shot at the same (still alive) target that failed (notched, dragged,
-decoyed, lock broken) brings the next launch range down by 20 % (`RESHOOT_CLOSER`), but never below the ace's
-Rne + 20 % of the gap. A fixed `cfg.launchFraction` or `fireAtRange` is left alone. Without it, two regulars
-trade 85 % Rmax shots that a drag or notch always beats, and the fight never ends.
+decoyed, lock broken) brings the next launch range down by 20 % (`reshootCloser`; ace 10 %), but never below
+Rne + 20 % of the Rne to Rmax gap. A fixed `cfg.launchFraction` or `fireAtRange` is left alone. Without it, two
+equal jets trade long shots that a drag or notch always beats, and the fight never ends.
 
 **Realism sweep** (`tests/tune/ai-duels.test.ts`, runs with the suite in about a second): 10 matchups × regular
 and ace, 100 km head-on with GCI, plus every matchup against a target that flies straight. It checks both sides
-commit, first shots at 60–100 % Rmax (regular) or 30–100 % (ace), SARH shooters hold STT, ARH shooters crank and
+commit, first shots at 30–100 % Rmax (regular) or 50–100 % (ace), SARH shooters hold STT, ARH shooters crank and
 pump, defenders notch or drag with chaff, no NaN / stuck state / missile past its battery, fights resolve (aces
 inside 6 min, regulars inside 10), a straight-flying target dies inside 4 min, and a 2v2 runs clean. Typical
-results: ace duels end in 2–4 min, regular duels in 4–9 min (regulars shoot long and notch well), AMRAAM jets
+results: regular duels end in 2–5 min, ace duels in 2–6 min (aces shoot long and notch well), AMRAAM jets
 beat R-27ER / R-77 jets most of the time, the F-14 kills with the Phoenix from 90 km. Print the fights with
 `DUELS=1 [VERBOSE=1] [MATCH=su27-f15c] [SEEDS=3] [DUEL_SECONDS=600] npx vitest run tests/tune/ai-duels.test.ts --disableConsoleIntercept`.
 
