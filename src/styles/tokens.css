@@ -5,7 +5,7 @@
  * Every component takes colour from these tokens. Never hard-code colours outside this file
  * (canvas/WebGL code reads them via ui/theme.ts).
  */
-:root {
+:root, [data-cockpit="us"] {
   /* Western default (US gull grey, FS 36231 darkened) */
   --ground: #101315;
   --ground-ink: #e2e7ea;       /* text placed straight on the page ground */
@@ -57,12 +57,6 @@
   --gap-5: 1.5rem;
   --gap-6: 2.5rem;
 
-  /*
-   * One scale. Every size that matters is in rem, and the root size follows the window: 16 px (or the size set in the
-   * browser) up to 1700 px wide, 17 px at 1920 x 1080 and 20 px at 2560 x 1440, less on short windows. Write
-   * new lengths in rem, so text, caps, panels and displays grow together; hairlines and shadows stay in px.
-   */
-  font-size: clamp(100%, min(50% + 0.465vw, 1.85vh), 200%);
   --fs-xs: 0.72rem;
   --fs-s: 0.84rem;
   --fs-m: 1rem;
@@ -75,7 +69,7 @@
 }
 
 /* Soviet cockpit: turquoise paint, black glass, yellow-green HUD symbology, amber lamps. */
-:root[data-cockpit="ru"] {
+:root[data-cockpit="ru"], [data-cockpit="ru"] {
   --ground: #0c1c1d;
   --ground-ink: #d9eeee;
   --ground-muted: #7fa8a8;
@@ -101,3 +95,10 @@
   --btn-on: #ffc53d;           /* amber lamp */
   --btn-on-ink: #1c1300;
 }
+
+/*
+ * One scale. Every size that matters is in rem, and the root size follows the window: 16 px (or the size set in the
+ * browser) up to 1700 px wide, 17 px at 1920 x 1080 and 20 px at 2560 x 1440, less on short windows. Write
+ * new lengths in rem, so text, caps, panels and displays grow together; hairlines and shadows stay in px.
+ */
+:root { font-size: clamp(100%, min(50% + 0.465vw, 1.85vh), 200%); }

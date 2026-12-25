@@ -9,8 +9,9 @@ Fox3 Academy runs in desktop and laptop browsers (tablets also work). Phones sho
 Copy link button instead of the app: the lessons fly the jet with a keyboard beside a 3D view, the cockpit
 displays and the lesson steps, which a phone screen cannot show together.
 
-1. Pick your jet in the **Jet** menu (top right). The app repaints itself in that jet's cockpit colour:
-   turquoise for Flankers and Fulcrums, grey for Western jets.
+1. On your first visit Learn opens on **Pick your jet**: every jet with its outline, in its own cockpit colour,
+   turquoise for Flankers and Fulcrums, grey for Western jets. Change it later with **Change jet** beside the jet's
+   name or in the **Jet** menu (top right); the whole app takes that jet's colour. A link that names a jet skips this.
 2. Set units with the button next to it (km and m, or nm and ft). Russian jets start metric.
 3. Open **Learn** and follow the lesson path. A card with several lessons lists them by name; click one to open
    it directly. The big button says what is next: **Start** before your first

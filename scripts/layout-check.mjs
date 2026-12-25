@@ -54,7 +54,7 @@ const SAMPLE_JETS = ['su27', 'f15c', 'fa18c', 'f14b', 'm2000c', 'jf17', 'su25t',
  * a list = those jets (when the route accepts them), omitted = the first sample jet the route accepts.
  */
 const EXTRA = {
-  hangar: [],
+  hangar: [{ q: 'pick=1' }],
   practice: [],
   radar: [{ q: 'lab=free' }],
   tws: [{ q: 'lab=free', jets: ['f15c', 'su27'] }],

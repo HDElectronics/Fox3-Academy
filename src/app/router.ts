@@ -54,7 +54,7 @@ export class Router {
       params.delete('ac');
       const qs = params.toString();
       history.replaceState(history.state, '', '#/' + path + (qs ? '?' + qs : ''));
-      if (Object.hasOwn(AIRCRAFT, aircraft) && aircraft !== this.app.jet) {
+      if (Object.hasOwn(AIRCRAFT, aircraft) && (aircraft !== this.app.jet || !this.app.chosen)) {
         this.app.setAircraft(aircraft as AircraftId);
         return;
       }
@@ -74,7 +74,8 @@ export class Router {
       }
     }
     const token = ++this.token;
-    const newPage = this.shown !== null && this.shown !== route;
+    // Focus that leaves with the page (a followed card, a jet picked on the page) has to land somewhere.
+    const refocus = (this.shown !== null && this.shown !== route) || (typeof document !== 'undefined' && this.outlet.contains(document.activeElement));
     this.shown = route;
     if (this.current) {
       try { this.current.page.unmount(); } catch (e) { console.error(e); }
@@ -108,7 +109,7 @@ export class Router {
       this.scroll.top();
       const mounted = page.mount({ root: this.outlet, app: this.app, params, navigate: (p, o) => this.navigate(p, o) });
       if (back) this.scroll.restore(back, this.outlet);
-      if (newPage) focusTitle(this.outlet);
+      if (refocus) focusTitle(this.outlet);
       await mounted;
     } catch (e) {
       console.error(e);

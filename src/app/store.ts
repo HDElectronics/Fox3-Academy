@@ -37,6 +37,7 @@ export class AppStore {
   aircraft: FighterId;
   units: Units;
   private saved: boolean | null = null;
+  private picked: boolean;
   private progress: Progress;
   private unitsOverride: boolean;
   private listeners = new Set<Listener>();
@@ -45,6 +46,7 @@ export class AppStore {
   constructor() {
     const d = load();
     const known = (v: unknown): v is AircraftId => typeof v === 'string' && Object.hasOwn(AIRCRAFT, v);
+    this.picked = known(d.aircraft);
     this.jet = known(d.aircraft) ? d.aircraft : 'su27';
     this.aircraft = isFighter(this.jet) ? this.jet : known(d.fighter) && isFighter(d.fighter) ? d.fighter : 'su27';
     this.unitsOverride = d.unitsOverride === true;
@@ -68,13 +70,17 @@ export class AppStore {
   /** The selected jet's spec, any role. */
   get jetSpec(): JetSpec { return AIRCRAFT[this.jet]; }
 
+  /** False only for someone who never picked a jet and has nothing saved: Learn then opens on the jet picker. */
+  get chosen(): boolean { return this.picked || this.preview !== null || Object.keys(this.progress).length > 0; }
+
   subscribe(fn: Listener): () => void {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
   }
 
   setAircraft(id: AircraftId) {
-    if (id === this.jet || !Object.hasOwn(AIRCRAFT, id)) return;
+    if ((id === this.jet && this.picked) || !Object.hasOwn(AIRCRAFT, id)) return;
+    this.picked = true;
     this.jet = id;
     if (isFighter(id)) this.aircraft = id;
     if (!this.unitsOverride) this.units = AIRCRAFT[id].units;

@@ -12,7 +12,7 @@ import type { AircraftId } from '../data/types';
 import { routeFor, type RouteDef } from './routes';
 import { focusTitle } from './router';
 import { pickerJets } from './roleGate';
-import { contextualLinks, DESTINATIONS, destinationFor, destinationsFor, pageTitle, type NavLink } from './navigation';
+import { contextualLinks, DESTINATIONS, destinationFor, destinationsFor, pageTitle, pickingJet, type NavLink } from './navigation';
 import { flyLinkFor, lessonSteps, nextText, pathStatus, routeOf, type PathStatus, type StepState } from './lessonPath';
 import type { AppStore } from './store';
 import { h, $$ } from '../ui/dom';
@@ -152,7 +152,8 @@ export function buildShell(root: HTMLElement, app: AppStore) {
       track.replaceChildren(h('ul', { class: 'context-nav__links' }, links.map(link => h('li', null, linkEl(link)))));
       status.replaceChildren(...awayStatus(at, nextPath));
     }
-    contextNav.hidden = steps.length === 0 && destination === 'learn';
+    // No lesson path before there is a jet.
+    contextNav.hidden = (steps.length === 0 && destination === 'learn') || pickingJet(route, params, app.chosen);
     // Keep the current step in view when the steps scroll sideways.
     const cur = track.querySelector<HTMLElement>('[aria-current="page"]')?.closest('li');
     if (cur && track.scrollWidth > track.clientWidth) track.scrollLeft = cur.offsetLeft - (track.clientWidth - cur.offsetWidth) / 2;
@@ -180,7 +181,7 @@ export function buildShell(root: HTMLElement, app: AppStore) {
     params = nextParams;
     fillPicker();
     renderContext();
-    document.title = pageTitle(route, params, app.jet);
+    document.title = pickingJet(route, params, app.chosen) ? 'Pick your jet · Fox3 Academy' : pageTitle(route, params, app.jet);
     if (moved) announce.textContent = document.title;
   };
   return { outlet, setActive };

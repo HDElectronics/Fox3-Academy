@@ -178,6 +178,10 @@ Cloudflare Pages; see [deployment](deployment.md).
   `npm run preview:web`. If a chunk fails to load (offline, or a redeploy removed an old chunk), the page
   shows a Retry button that reloads the page in place once the site answers. Deployment accounts and personal URLs are not part of the source repository.
 
+Two pictures are made from the app itself; take them again when it looks different. The link preview:
+`scripts/shot.sh '/sandbox/social-card.html' public/og.png 1200 630 9000`. The jet outlines on the first-visit picker,
+traced from the shipped models: `node scripts/jet-silhouettes.mjs`.
+
 ## Extending
 
 See "Common tasks" in `AGENTS.md` for adding a jet, a missile, a page or a radar rule. Before adding any fact,

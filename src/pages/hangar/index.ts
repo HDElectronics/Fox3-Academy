@@ -4,12 +4,14 @@
  * src/app/lessonPath.ts). Below, in titled sections (about.ts, loaded once the path is on screen): the 3D scan-volume
  * hero with the BVR data page, what the jet can and cannot do, its missiles, and what this app simplifies. Attack jets
  * get the path, then their own notes. This file must not import three.js (firstLoad.test.ts).
+ * On a first visit, and from the Change jet link (?pick=1), the jet picker takes the page's place (jetPicker.ts).
  * Query params: ?ac=<AircraftId> selects a jet once (then is removed from the URL);
  * ?shot=lessons|about|band|weapons|notes scrolls to a section (for screenshots).
  */
 import './style.css';
 import type { Page, PageContext, PageFactory } from '../../app/page';
 import { nextText } from '../../app/lessonPath';
+import { pickingJet } from '../../app/navigation';
 import { notSavingNote } from '../../app/notSaving';
 import { AIRCRAFT } from '../../data';
 import type { AircraftId, AircraftSpec, JetSpec } from '../../data/types';
@@ -33,6 +35,7 @@ const factory: PageFactory = (): Page => {
           return;
         }
       }
+      if (pickingJet({ path: 'hangar' }, ctx.params, ctx.app.chosen)) { let alive = true; bag.add(() => { alive = false; }); pickJet(ctx, () => alive); return; }
       const jet = ctx.app.jetSpec;
       const units = ctx.app.units;
       const get: ProgressReader = k => ctx.app.getProgress(k);
@@ -91,6 +94,19 @@ export default factory;
 
 // ============================================================================================ sections
 
+/** The jet picker in place of the lesson path. A pick drops ?pick=1, so Back does not return to the picker. */
+function pickJet(ctx: PageContext, alive: () => boolean) {
+  const { app } = ctx;
+  import('./jetPicker').then(({ jetPicker }) => {
+    if (!alive()) return;
+    ctx.root.replaceChildren(jetPicker(app.chosen ? app.jet : null, id => {
+      replaceHashParams(p => p.delete('pick'));
+      if (id === app.jet && app.chosen) ctx.navigate('learn', { replace: true });
+      else app.setAircraft(id);
+    }));
+  }, err => { console.error(err); if (alive()) app.setAircraft(app.jet); });
+}
+
 /** Who the jet is, how far the pilot is, and the one action that comes next. */
 function headSection(spec: JetSpec, p: PathProgress, goals: { completed: number; total: number }): HTMLElement {
   const st = p.status;
@@ -107,7 +123,7 @@ function headSection(spec: JetSpec, p: PathProgress, goals: { completed: number;
         h('span', null, spec.developer),
         h('span', { class: 'hg-badges__sep', 'aria-hidden': 'true' }, '·'),
         h('span', { class: 'hg-badges__cockpit' }, spec.cockpit === 'ru' ? 'Soviet-style cockpit' : 'Western cockpit')),
-      h('h1', { class: 'hg-name' }, spec.name),
+      h('div', { class: 'hg-jet' }, h('h1', { class: 'hg-name' }, spec.name), h('a', { class: 'hg-change', href: '#/learn?pick=1' }, 'Change jet')),
       h('p', { class: 'hg-meter' }, lamps,
         h('span', { class: 'hg-meter__text' }, `${st.doneCount} of ${st.total} lessons, ${goals.completed} of ${goals.total} goals`),
         h('a', { class: 'hg-meter__log', href: '#/progress' }, 'Flight log, all jets'))),
