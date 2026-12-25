@@ -973,170 +973,171 @@
     "id": "tank",
     "category": "ground",
     "name": "Generic main battle tank",
-    "source_sha256": "57c9975b8cc958d860bb2d7d1a77ee553fac6dd82080e1fae039b5e9acf7ce15",
-    "sha256": "8d156037347bfcb9c7431ea92e6548517325f57c0ff5d9c12dc8d40a8c3d3bbe",
-    "bytes": 657436,
+    "source_sha256": "329dce378006b8459ad0f5dc119e81dd8c6f9422768c997615c1c5bd9c595c62",
+    "sha256": "eb4cd22dd7cd6226d3f699fee85edece9e45b26564f013c3ed50138791126057",
+    "bytes": 142936,
     "references": [],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Explicitly generic fictional game target; not a named real vehicle or structure.",
-      "Exterior proportions and details are artist approximations; no internals or weapon/radar engineering.",
-      "No wheels/tracks/turret animation, LODs, destruction state or production integration."
-    ]
+      "Explicitly generic game target; not a named real vehicle.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "No moving wheels, tracks, turret or radar; no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "apc",
     "category": "ground",
     "name": "Generic 8-wheel APC",
-    "source_sha256": "0e300a19285931ba99441afea7326eba4a6923eee6cbbd48fdd80e1436403717",
-    "sha256": "bc4bdbc3c33769027e9e7b1c9ee720ed53af3c8c34c39ba63b441a1afa92c58c",
-    "bytes": 675032,
+    "source_sha256": "23d2b0c6451589fd61e9065e388489111c65c0ce5620fb5ea55cf945603f8f38",
+    "sha256": "6432f5fbe05c91fc31b1b2adaa88520397e902d1da5e3865a6e86a1df1db3666",
+    "bytes": 103408,
     "references": [],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Explicitly generic fictional game target; not a named real vehicle or structure.",
-      "Exterior proportions and details are artist approximations; no internals or weapon/radar engineering.",
-      "No wheels/tracks/turret animation, LODs, destruction state or production integration."
-    ]
+      "Explicitly generic game target; not a named real vehicle.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "No moving wheels, tracks, turret or radar; no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "truck",
     "category": "ground",
     "name": "Generic 6-wheel cargo truck",
-    "source_sha256": "a45ae3ff92d781dc46981262ec3ebc94b4bc17bcec435d2e8e28d2e82dc60213",
-    "sha256": "8f5717ae0230473cf0b937e6daa5c617a4c9695bab8343c9c2f9972b4f8281e1",
-    "bytes": 674504,
+    "source_sha256": "75a9616d022a04f462ebbae04810da74013197c32eab393ca9281652170d241e",
+    "sha256": "d38895c6e4d78b4288275a198ff44938471e9ad137e778f2d54526973fbe9c40",
+    "bytes": 86664,
     "references": [],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Explicitly generic fictional game target; not a named real vehicle or structure.",
-      "Exterior proportions and details are artist approximations; no internals or weapon/radar engineering.",
-      "No wheels/tracks/turret animation, LODs, destruction state or production integration."
-    ]
+      "Explicitly generic game target; not a named real vehicle.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "No moving wheels, tracks, turret or radar; no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "bunker",
     "category": "ground",
     "name": "Generic concrete bunker",
-    "source_sha256": "ebab185071f9da2f882a21ded1a6d754a131eae80be96d350394c42ad22c75be",
-    "sha256": "39d0b335e86a8fdbd220121777e22ff39c2fd5afe9c7a6bdc134cdc37841fbb0",
-    "bytes": 117608,
+    "source_sha256": "61d7ff1e8236542c92487fda66db2b3d3ef57317fe2d1305f0a9e7d8e0a22764",
+    "sha256": "5cadfe74ee7cbae06714f22fa759d02e3de5ec1575e477114de86431b6f4ea90",
+    "bytes": 13248,
     "references": [],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Explicitly generic fictional game target; not a named real vehicle or structure.",
-      "Exterior proportions and details are artist approximations; no internals or weapon/radar engineering.",
-      "No wheels/tracks/turret animation, LODs, destruction state or production integration."
-    ]
+      "Explicitly generic game target; not a named real vehicle.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "No moving wheels, tracks, turret or radar; no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "building",
     "category": "ground",
     "name": "Generic industrial building",
-    "source_sha256": "ca06782d1e610925d4ab9ace0d911b50ea18faee14ba21a58bb086b2845a9216",
-    "sha256": "d4fe17fc179eb0421ac4b377ac09a414e6ef57ef6202fa9e01bc29fb2090aa62",
-    "bytes": 697676,
+    "source_sha256": "e22e198ce0dd1e742fbc0a9e642d5382ba2c26f8a54221bfe3988af17ea07c4c",
+    "sha256": "a8e87af73aed2763267de57bd4c499793d976c37d22abe6b3652c11654fbeff2",
+    "bytes": 84556,
     "references": [],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Explicitly generic fictional game target; not a named real vehicle or structure.",
-      "Exterior proportions and details are artist approximations; no internals or weapon/radar engineering.",
-      "No wheels/tracks/turret animation, LODs, destruction state or production integration."
-    ]
+      "Explicitly generic game target; not a named real vehicle.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "No moving wheels, tracks, turret or radar; no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "sam-site",
     "category": "ground",
     "name": "Generic mobile SAM launcher",
-    "source_sha256": "cfa2050068a3345fd331713abe88d18cff73b7e4067166fe77026f545ece73f5",
-    "sha256": "67bd6d5abd50d67bddb7c3761d1bdf391579a2268994fe6bc0ed1dad917f35e9",
-    "bytes": 685612,
+    "source_sha256": "71748260daf236b6fdb0871a5c02d62dc4fe11bcbcdb7e494cd30ac5a31a6bb5",
+    "sha256": "9a08ee95e0497b77d010337d21911754c4ab499bea1a3c71dbea009697776a05",
+    "bytes": 93196,
     "references": [],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Explicitly generic fictional game target; not a named real vehicle or structure.",
-      "Exterior proportions and details are artist approximations; no internals or weapon/radar engineering.",
-      "No wheels/tracks/turret animation, LODs, destruction state or production integration."
-    ]
+      "Explicitly generic game target; not a named real vehicle.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "No moving wheels, tracks, turret or radar; no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "aaa",
     "category": "ground",
     "name": "Generic tracked anti-aircraft vehicle",
-    "source_sha256": "eeddf7a13fa2ca00dc08ca725fae9bdf06b5bf0a7b53c718a3d0a0f8460f309e",
-    "sha256": "b745acbc29f6c6823be383e24561e82e1c54293add88df9dc297612548907a76",
-    "bytes": 636916,
-    "references": [],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
+    "source_sha256": "f0c73ec7a927c4dda82e3617df634bf422ae3615be3a6fa11e17569572454da1",
+    "sha256": "76c34974e963853ba3964092f036ac77970b91876101be2d4bada5c97c523142",
+    "bytes": 123208,
+    "references": [
+      {
+        "url": "https://commons.wikimedia.org/wiki/Category:ZSU-23-4",
+        "use": "exterior photographs: turret, gun and radar layout"
+      }
+    ],
     "source_caveats": [
-      "Explicitly generic fictional game target; not a named real vehicle or structure.",
-      "Exterior proportions and details are artist approximations; no internals or weapon/radar engineering.",
-      "No wheels/tracks/turret animation, LODs, destruction state or production integration."
-    ]
+      "Explicitly generic game target; not a named real vehicle.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "No moving wheels, tracks, turret or radar; no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "sa10",
     "category": "ground",
     "name": "SA-10 / S-300PS-family launcher",
-    "source_sha256": "427dad061c694bd908d0e735210f05e223b0e8097acf50f21b13b6056d42db80",
-    "sha256": "70dbdde79a96e3c27467272f6524929bf87b4367d4f78cd40ab6e6d435dbda6b",
-    "bytes": 672256,
+    "source_sha256": "a924389b5caf51a07b2628d3bd6d6b6c79527fb1d1a43b0eb829d50692321b47",
+    "sha256": "01887125b3052d4aac8797dfca44bbdbdb2d55267a5f88f182297391c45713a8",
+    "bytes": 145788,
     "references": [
       {
         "url": "https://kpopov.ru/travel/avtovaz_pvo_12.htm",
-        "role": "First-party exterior photo or operator identification; no images redistributed; exact variant geometry not certified."
+        "use": "exterior photograph: launcher family layout"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Simplified S-300PS family 8x8 launcher exterior, four raised transport canisters; not a complete battery and not a precise 5P85 subvariant. Cab, chassis, canister proportions and fittings are artist approximations.",
-      "Exterior proportions and details are artist approximations; no internals or weapon/radar engineering.",
-      "No wheels/tracks/turret animation, LODs, destruction state or production integration."
-    ]
+      "One launcher with its canisters raised, not a complete battery and not a precise subvariant.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "No moving wheels, tracks, turret or radar; no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "sa11",
     "category": "ground",
     "name": "SA-11 / Buk-M1-family TELAR",
-    "source_sha256": "e0abb53166e7902aa50c0a986baf752649f02f27d9e7b24f2ef0dc33b067c15e",
-    "sha256": "a0c2c803d3f97b7e430c80b31c367674d18475382da992761b68b9d4240f94c3",
-    "bytes": 628656,
+    "source_sha256": "56d5bb2db9ebbb4be955ce01ed825bdeb99debe35698d2a1de0df23b0096f0d4",
+    "sha256": "413030e002107a2b4e6083a270e292505858b93dc93f3d38b163dde8675a5c3a",
+    "bytes": 156188,
     "references": [
       {
-        "url": "https://www.recomonkey.com/Land-Platforms/Air-defence/Self-Propelled/9K37M1-Buk-M1-SA11-Gadfly/9A310M1-Buk-M1-TELAR",
-        "role": "First-party exterior photo or operator identification; no images redistributed; exact variant geometry not certified."
+        "url": "https://en.wikipedia.org/wiki/Buk_missile_system",
+        "use": "layout: the launcher vehicle is a turret with the radar at the front and four missiles on top"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Buk-M1 family exterior approximation with four visible store shapes and curved front dish silhouette. Museum exterior photo supports broad family recognition; exact dimensions, attachments and variant-specific geometry not verified.",
-      "Exterior proportions and details are artist approximations; no internals or weapon/radar engineering.",
-      "No wheels/tracks/turret animation, LODs, destruction state or production integration."
-    ]
+      "Radar on the turret nose with four missiles above it; radome curve, rails and fittings are simplified.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "No moving wheels, tracks, turret or radar; no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "sa15",
     "category": "ground",
     "name": "SA-15 / Tor-family vehicle",
-    "source_sha256": "e043abe41a556ad8339390e364296a7b0bed28ec7646ebbe9618e8944c2652c6",
-    "sha256": "54bec1569438823fdc508d381c4c87212171b5337108b3cacaff9fc0fad45ba3",
-    "bytes": 642264,
+    "source_sha256": "3faef7516c14274202500a1678f5a55da34d052a1f03efb008e22acf2d1ef57f",
+    "sha256": "c328d47449dfff7ae1e28b0fd395b56b9dfa23ffc270411ee73d1491f766e940",
+    "bytes": 127880,
     "references": [
       {
         "url": "https://pvo.guns.ru/expo/mvsv2008.htm",
-        "role": "First-party exterior photo or operator identification; no images redistributed; exact variant geometry not certified."
-      },
-      {
-        "url": "https://spb.army.gr/a-a-systima-k-v-tor-m1/",
-        "role": "First-party exterior photo or operator identification; no images redistributed; exact variant geometry not certified."
+        "use": "exterior photograph: turret, tracking array and search radar layout"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Tor family tracked vehicle approximation. Tor exhibition exterior photo supports broad family recognition; exact DCS Tor/9A331 details, panel curvature and fittings not verified.",
-      "Exterior proportions and details are artist approximations; no internals or weapon/radar engineering.",
-      "No wheels/tracks/turret animation, LODs, destruction state or production integration."
-    ]
+      "Tracking array and search radar outlines are simplified.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "No moving wheels, tracks, turret or radar; no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "f14b",

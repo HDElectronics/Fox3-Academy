@@ -67,7 +67,7 @@ class Jet:
     def __init__(self, key, name, length, span, paint, tones, references, caveats, metal=(.17, .165, .16), rise=0.0):
         self.key, self.name, self.length, self.span, self.rise = key, name, length, span, rise   # rise lifts the drawing's z = 0
         self.tones, self.references, self.caveats = tones, references, caveats
-        self.objects, self.pivots, self.mats = [], {}, {}
+        self.objects, self.pivots, self.mats, self.ground = [], {}, {}, False
         bpy.ops.wm.read_factory_settings(use_empty=True)
         self.collection = bpy.data.collections.new(name + ' exterior')
         bpy.context.scene.collection.children.link(self.collection)
@@ -423,6 +423,9 @@ class Jet:
         solid = [o for o in self.objects if o.data.materials[0] is not self.mats['glass'] and not o['pivot']]
         still = lambda o: not o['pivot'] or o['pivot'].startswith('wing.swing')
         verts, polys = [], []
+        if self.ground:
+            # Vehicles stand on something: the ground shades their undersides and wheels.
+            verts, polys = [Vector((x, y, self.rise - .01)) for x, y in ((-40, -40), (40, -40), (40, 40), (-40, 40))], [(0, 1, 2, 3)]
         for o in solid:
             base = len(verts)
             verts += [v.co.copy() for v in o.data.vertices]
@@ -498,7 +501,8 @@ class Jet:
         assert .97 < sx < 1.03 and .97 < sy < 1.03, f'{self.key}: drawn {high[0]-low[0]:.2f} x {high[1]-low[1]:.2f} m, wanted {self.span} x {self.length}'
         cy = (high[1] + low[1]) / 2
         self.paint()
-        move = lambda p: Vector((p.x * sx, (p.y - cy) * sy, p.z))
+        drop = low[2] if self.ground else 0
+        move = lambda p: Vector((p.x * sx, (p.y - cy) * sy, p.z - drop))
         for o in self.objects:
             home = self.pivots[o['pivot']].location.copy() if o['pivot'] else None
             for v in o.data.vertices:
@@ -538,7 +542,7 @@ class Jet:
             'dimensions_measured_m': {'span_x': size[0], 'length_z': size[1], 'height_y': size[2]},
             'axis': {'gltf': 'nose -Z, up +Y, right +X', 'units': 'metres', 'origin': 'centred lateral and longitudinal bounds'},
             'references': self.references, 'caveats': self.caveats,
-            'geometry_provenance': 'Original scripted meshes; no downloaded meshes or external textures.',
+            'geometry_provenance': 'Original scripted meshes; no downloaded meshes or external textures.', **({'category': 'ground'} if self.ground else {}),
             'generator': script, 'blender_version': bpy.app.version_string,
             'stats': {'objects': len(self.objects), 'triangles': triangles, 'glb_bytes': path.stat().st_size}}, indent=2) + '\n')
         print('JET_COMPLETE', self.key, 'span/length/height', [round(v, 2) for v in size], 'triangles', triangles, flush=True)
