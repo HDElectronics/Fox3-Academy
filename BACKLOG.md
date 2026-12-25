@@ -43,8 +43,7 @@ top bar (#84) shipped.
 
 - **B16. Remaining device QA.** The [browser QA pass](docs/browser-qa.md) covers live desktop/phone-width
   interactions across every module. Still verify physical key holds (FC3 Space 1 s, Viper TMS Right 1 s,
-  M-2000C 2 s), RWR audio by ear, touch on real tablets (phones get the desktop-only panel), browser Back/Forward scroll restoration across
-  routes, and frame rate on low-end GPUs, including the new exterior assets and the Shkval second viewport.
+  M-2000C 2 s), RWR audio by ear, touch on real tablets (phones get the desktop-only panel), and frame rate on low-end GPUs, including the new exterior assets and the Shkval second viewport.
   Hold cancellation and thresholds have automated regression tests.
 
 ## P4 — Ideas

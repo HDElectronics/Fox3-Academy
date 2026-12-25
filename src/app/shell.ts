@@ -10,6 +10,7 @@
 import { AIRCRAFT } from '../data/aircraft';
 import type { AircraftId } from '../data/types';
 import { routeFor, type RouteDef } from './routes';
+import { focusTitle } from './router';
 import { pickerJets } from './roleGate';
 import { contextualLinks, DESTINATIONS, destinationFor, destinationsFor, pageTitle, type NavLink } from './navigation';
 import { flyLinkFor, lessonSteps, nextText, pathStatus, routeOf, type PathStatus, type StepState } from './lessonPath';
@@ -50,7 +51,11 @@ export function buildShell(root: HTMLElement, app: AppStore) {
       h('label', { class: 'jet-label', for: 'jetSelect' }, 'Jet'), select, unitsBtn),
   );
   const outlet = h('main', { class: 'outlet', id: 'outlet' });
-  root.replaceChildren(bar, contextNav, outlet);
+  // First Tab stop on every page: past the bars (up to 18 stops) to the page itself.
+  const skip = h('button', { type: 'button', class: 'skip-link', onclick: () => focusTitle(outlet, true) }, 'Skip to the page');
+  // The page name, read out when it changes: a hash route tells a screen reader nothing.
+  const announce = h('div', { class: 'ui-sr', role: 'status', 'aria-live': 'polite' });
+  root.replaceChildren(skip, bar, contextNav, outlet, announce);
   // --shell-h: both rows (labs fit the window below it). --shell-sticky-h: the top bar alone, the part that stays on
   // screen while a reading page scrolls (the second row scrolls away), for sticky page chrome and jump offsets.
   const syncHeight = () => {
@@ -169,12 +174,14 @@ export function buildShell(root: HTMLElement, app: AppStore) {
 
   const setActive = (next: RouteDef, nextParams = new URLSearchParams(location.hash.split('?')[1] ?? '')) => {
     // Another page: drop the old page's lesson position (its picker should have withdrawn it on unmount).
-    if (next.path !== route.path) clearLessonPosition();
+    const moved = next.path !== route.path;
+    if (moved) clearLessonPosition();
     route = next;
     params = nextParams;
     fillPicker();
     renderContext();
     document.title = pageTitle(route, params, app.jet);
+    if (moved) announce.textContent = document.title;
   };
   return { outlet, setActive };
 }

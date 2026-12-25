@@ -55,7 +55,9 @@ The app is a single-page application with a hash router (`#/tws`, `#/sortie`, ..
 the top bar, keeps global state in `AppStore` (selected jet, units, lesson progress), and mounts one page at a
 time. Switching jets or units remounts the current page, so pages read the jet once on mount. A route with
 `liveUnits: true` (`src/app/routes.ts`; today Pattern & landing) stays mounted on a units switch and redraws its
-numbers from its own store subscription, so a flight in progress survives.
+numbers from its own store subscription, so a flight in progress survives. A new history entry opens at the top;
+Back, Forward and a reload return to where the entry was scrolled (`src/app/scrollMemory.ts`). Focus lost with the old
+page moves to the new page's `h1`.
 
 `src/app/navigation.ts` maps routes to Learn, Practice, Fly and Reference (`destinationFor`) and names the
 browser tab (`pageTitle`). `src/app/lessonPath.ts` holds the lesson path: `LESSON_LINKS` lists every Learn page

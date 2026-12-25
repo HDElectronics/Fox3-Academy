@@ -21,8 +21,6 @@ const factory: PageFactory = () => {
         const get: ProgressReader = preview ?? (key => ctx.app.getProgress(key));
         const jets = fleetProgress(get);
         const totals = progressTotals(jets);
-        const selected = jets.find(j => j.id === ctx.app.jet);
-        const ordered = selected ? [selected, ...jets.filter(j => j !== selected)] : jets;
         root.replaceChildren(
           pageHeader({
             title: 'Flight log',
@@ -37,7 +35,7 @@ const factory: PageFactory = () => {
             stat('Jets with completions', `${totals.started} / ${jets.length}`),
             stat('Jets complete', `${totals.finished} / ${jets.length}`)),
           ...(totals.completed === 0 ? [h('p', { class: 'progress-empty' }, 'No completed lessons saved yet. Choose a jet below to begin. Your results will appear here.')] : []),
-          h('div', { class: 'progress-grid' }, ordered.map(j => card(j, j.id === ctx.app.jet, get))),
+          h('div', { class: 'progress-grid' }, jets.map(j => card(j, j.id === ctx.app.jet, get))),
           h('p', { class: 'progress-note' }, 'Progress does not sync between devices. Only lessons available for each jet count.'),
         );
       };
