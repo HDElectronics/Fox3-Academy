@@ -15,13 +15,11 @@ Maverick D/H/L share one exterior file. See [A-10/CAS exterior art](a10c.md). Th
 ## Preferred source and rebuild
 
 Editable, original source is in [`scripts/assets/source`](../../scripts/assets/source). The Blender Python
-generators create editable `.blend` scenes and review GLBs. Nine jets (F/A-18C, F-15C, F-16C, F-14B, Mirage 2000C,
-JF-17, Su-27, J-11A, Su-33) and all ground units are built on `source/aircraft/jetkit.py`: outlines read off public
-three-views (named per model in the manifest), paint and contact shade baked into vertex colours, markings that are
-generic on purpose, and hinges for gear, flaps, brakes and hook. To correct a shape, edit the stations in that jet's
-`create_*.py`, rebuild it, and lay the flat views of the 3D models page over the drawing. The A-10/CAS generator
-lives under `source/aircraft/a10c/`; its stores live in `source/stores/generate_stores.py`.
-They share `source/blender_exterior.py` helpers; see [their workflow](a10c.md). OpenVSP is
+generators create editable `.blend` scenes and review GLBs. All twelve jets and all ground units are built on
+`source/aircraft/jetkit.py`: outlines read off public three-views (named per model in the manifest), paint and contact
+shade baked into vertex colours, markings that are generic on purpose, and hinges for gear, flaps, brakes and hook. To correct a shape, edit the stations in that jet's
+`create_*.py`, rebuild it, and lay the flat views of the 3D models page over the drawing. The A-10C and the
+stores it carries are described in [A-10/CAS exterior art](a10c.md). OpenVSP is
 optional and was not used for these models. Blender 5.2.2 generated the integration exports. Rebuild:
 
 ```sh
@@ -37,7 +35,7 @@ rebuild was exercised end to end. Export bytes can differ with Blender/exporter 
 
 `prepare_models.py` reduces dense surfaces, merges static meshes by material, shades smoothly only across gentle
 bends, refuses a paint without a colour, and packs vertices as small integers (`pack_glb.py`,
-`KHR_mesh_quantization`). It keeps the F-14 wing pivots, all nine A-10 pivots and every hinge that carries `fox3_drive`. Assets contain only geometry and material colors, use metres, nose −Z, up +Y and right +X;
+`KHR_mesh_quantization`). It keeps the F-14 wing pivots and every hinge that carries `fox3_drive`. Assets contain only geometry and material colors, use metres, nose −Z, up +Y and right +X;
 ground assets have their base at Y=0. The runtime fits aircraft/missile lengths and ground footprints to the
 existing display contracts. The manifest records review-source and optimized-output SHA-256 hashes;
 its `source_caveats` retain the original review notes, including checks since completed during integration.
@@ -51,9 +49,9 @@ instance, and releases resources on final disposal. Loading or failure leaves a 
 Tactical side colors, shadows and wreck materials also apply when an asset arrives after a state change.
 
 The exterior stays on screen in every configuration. The F-14 wings follow the existing visual sweep schedule and
-carry their flaps. The A-10 and the nine jets on `jetkit.py` move their own gear, flaps, brakes and hook; for a file
-without hinges (MiG-29S) simple procedural parts are added to it. Close to the camera a jet shows its own paint, far
-away its side colour. Detailed gear-door sequencing and LOD chains remain future work.
+carry their flaps. Every jet moves its own gear, flaps, brakes and hook; for a file without hinges simple procedural
+parts are added to it. Close to the camera a jet shows its own paint, far away its side colour; the dark Su-25T also
+gives off a share of its side colour while it is small, so it does not vanish against a forest. Detailed gear-door sequencing and LOD chains remain future work.
 Ground units, SAM sites, A-G stores and tactical missiles use the same loader; gun rounds remain tracers.
 
 The default build embeds all GLBs in its standalone HTML. The web build emits separate hashed assets and
@@ -63,7 +61,7 @@ base64 encoding or transfer compression. Prefer the web build for normal hosting
 Automated checks parse all 59 exports, check coverage, finite positions, embedded resources, sensible bounds,
 ground origin, paint colours, shading, and budgets of 18 meshes / 60000 triangles per asset. Each hinged jet is checked
 for the app's length and span, wheels on the ground line and parts that move the right way. Loader tests cover concurrent users,
-late loads, failure, tint isolation and cleanup. Real F-14 geometry is tested in spread and swept states; the A-10 rig is checked through deployment and retraction.
+late loads, failure, tint isolation and cleanup. Real F-14 geometry is tested in spread and swept states; the A-10's split ailerons and half-stowed wheels are checked too.
 The original 51-model integration had desktop and 390 CSS-pixel browser checks. The A-10/CAS batch has Cycles source/export reviews and a desktop browser gallery check;
 see [A-10/CAS exterior art](a10c.md) for measurements and verification. These checks do not
 establish physical-phone or low-end-GPU frame rates; device QA remains tracked in
