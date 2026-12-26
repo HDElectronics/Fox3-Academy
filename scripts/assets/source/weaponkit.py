@@ -21,7 +21,7 @@ from jetkit import blobs, mix, output_folder, smooth  # noqa: E402,F401
 TRIANGLE_BUDGET = 1800
 # Fin directions, degrees clockwise from the top seen from behind. X is how most of these hang on a jet.
 X, PLUS = (45, 135, 225, 315), (0, 90, 180, 270)
-BLACK, DARK_GREY, BROWN, YELLOW, RED = (.016, .016, .018), (.05, .055, .06), (.10, .042, .020), (.60, .36, .015), (.36, .022, .014)
+BLACK, DARK_GREY, BROWN, YELLOW = (.016, .016, .018), (.05, .055, .06), (.10, .042, .020), (.60, .36, .015)
 COMMON = 'Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.'
 STILL = 'One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round.'
 
@@ -104,7 +104,7 @@ class Weapon:
         if label:
             self.labels.append(name)
 
-    def turn(self, name, rows, seg=24, centre=(0, 0), bands=(), end=None, mat='paint', colour_all=None, label=False):
+    def turn(self, name, rows, seg=24, centre=(0, 0), bands=(), end=None, mat='paint', colour_all=None):
         """A turned body: rows (y, radius) from front to back, closed at both ends. bands: (y0, y1, colour, material) painted
         exactly between two stations. end=(radius, depth) sinks a dark round recess into the back."""
         rows = [tuple(r) for r in rows]
@@ -129,11 +129,11 @@ class Weapon:
             colours += [c] * seg
             mats += [m] * seg
         faces.append(tuple(reversed(range((len(rows) - 1) * seg, len(rows) * seg))))
-        self.shell(name, verts, faces, mat, colours + [last[0]], mats + [last[1]], label=label)
+        self.shell(name, verts, faces, mat, colours + [last[0]], mats + [last[1]])
 
-    def ring(self, name, y0, y1, outer, inner, seg=24, mat='paint', colour=None, lip=0.0):
-        """An open band round the axis (ring tails, tube rims): four sides, nothing across the middle. lip rounds its front."""
-        rows = [(y0, inner), (y0 + lip, outer), (y1, outer), (y1, inner)]
+    def ring(self, name, y0, y1, outer, inner, seg=24, mat='paint', colour=None):
+        """An open band round the axis (ring tails, tube rims): four sides, nothing across the middle."""
+        rows = [(y0, inner), (y0, outer), (y1, outer), (y1, inner)]
         verts = [(r * sin(2 * pi * (j + .5) / seg), y, r * cos(2 * pi * (j + .5) / seg)) for y, r in rows for j in range(seg)]
         faces = [(i * seg + j, (i + 1) % 4 * seg + j, (i + 1) % 4 * seg + (j + 1) % seg, i * seg + (j + 1) % seg) for i in range(4) for j in range(seg)]
         self.shell(name, verts, faces, mat, [colour] * len(faces))
@@ -163,7 +163,7 @@ class Weapon:
         a = math.radians(angle)
         return (sin(a), cos(a)), (cos(a), -sin(a))
 
-    def fins(self, name, outline, angles=X, thick=.007, tip=.42, bevel=(.24, .34), colour=None, mat='paint', most=.07, axis=(0, 0), label=False):
+    def fins(self, name, outline, angles=X, thick=.007, tip=.42, bevel=(.24, .34), colour=None, mat='paint', most=.07):
         """The same fin at each angle. outline: (distance from the axis, leading y, trailing y) from root to tip; the root sits
         inside the body. The section is a flat plate whose long bevels meet in sharp edges, thinner toward the tip."""
         r0, r1 = outline[0][0], outline[-1][0]
@@ -175,11 +175,11 @@ class Weapon:
                 chord = trail - lead
                 f, b = min(bevel[0] * chord, most), min(bevel[1] * chord, most)
                 for y, h in ((lead, 0), (lead + f, half), (trail - b, half), (trail, 0), (trail - b, -half), (lead + f, -half)):
-                    verts.append((axis[0] + ox * r + sx * h, y, axis[1] + oz * r + sz * h))
+                    verts.append((ox * r + sx * h, y, oz * r + sz * h))
             m = len(outline)
             faces = [tuple(range(6)), tuple(range(6 * m - 6, 6 * m))[::-1]]
             faces += [(i * 6 + j, (i + 1) * 6 + j, (i + 1) * 6 + (j + 1) % 6, i * 6 + (j + 1) % 6) for i in range(m - 1) for j in range(6)]
-            self.shell(name, verts, faces, mat, [colour] * len(faces), label=label)
+            self.shell(name, verts, faces, mat, [colour] * len(faces))
 
     def bar(self, name, y0, y1, r0, r1, side, half, angle, mat='paint', colour=None, slope=0.0, back=None, wide=None, ends=''):
         """A block standing on the body: along y0..y1, from r0 to r1 above the axis, side = its offset across, half = its half
