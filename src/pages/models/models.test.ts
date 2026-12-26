@@ -30,7 +30,8 @@ describe('catalogue from the manifest', () => {
     expect(ids('aircraft')).toEqual(AIRCRAFT_ORDER);
     expect(ids('aam')).toEqual([...Object.keys(MISSILES), 'r60']);
     for (const id of ['vikhr', 'kh25ml', 'kh29l', 'kh29t', 'kh58', 's8', 'gbu12', 'agm65', 'apkws', 'tgp', 'gbu38']) expect(ids('ag'), id).toContain(id);
-    expect(ids('sam')).toEqual((Object.keys(SAMS)).flatMap(id => [id, `${id}-missile`]));
+    // The SAM sites and their missiles first, then the other vehicles of the HARM lessons' batteries.
+    expect(ids('sam')).toEqual([...Object.keys(SAMS).flatMap(id => [id, `${id}-missile`]), 'sa6-str', 'sa6-tel', 'sa8', 'sa11-sr', 'sa11-cp', 'sa10-sr', 'sa10-tr']);
     // The generic SAM launcher is a ground unit kind, not one of the modelled SAM sites.
     expect(ids('ground')).toEqual(['tank', 'apc', 'truck', 'bunker', 'building', 'sam-site', 'aaa']);
   });
@@ -198,5 +199,6 @@ describe('where each file is drawn', () => {
     expect(unused.sort()).toEqual(['apkws', 'r60', 'tgp']);
     expect(consumersOf(cat.byId.get('su25t')!).map(c => c.file)).toEqual(['src/render/jets.ts']);
     expect(consumersOf(cat.byId.get('sa11')!).map(c => c.file)).toEqual(['src/render/samSites.ts', 'src/pages/harm/models.ts']);
+    expect(consumersOf(cat.byId.get('sa11-sr')!).map(c => c.file)).toEqual(['src/pages/harm/models.ts']);
   });
 });

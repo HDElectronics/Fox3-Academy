@@ -1,16 +1,17 @@
 /**
  * [OWNER: page-harm] Vehicle gallery: one SAM battery at true size on land, laid out as a site, with a tag over each
  * vehicle (name, RWR symbol or "no radar"). Drag to orbit; a slow auto orbit unless reduced motion. While the
- * radars emit, their antennas turn and a faint pulse and beam mark every radar vehicle. Original art (models.ts).
+ * radars emit, their antennas turn and a faint pulse marks every radar vehicle, with a beam from the antenna face that
+ * turns with it. Original art (models.ts).
  *
  * Scale: this close-up uses its own scene scale (GAL_UNIT_PER_M, 1 unit = 100 m) so the camera can sit at a few
  * metres above the ground; the CameraRig's metre API is fed through `rigM`. Nothing here talks to the sim.
  */
 import {
-  AdditiveBlending, ConeGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, SphereGeometry, type Object3D,
+  AdditiveBlending, ConeGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, SphereGeometry,
 } from 'three';
 import { CameraRig, Stage, isWebGLAvailable, Tag } from '../../render';
-import { VEHICLE_INFO, VEHICLE_SIZE, animateVehicle, buildVehicle, disposeVehicle, modelRig } from './models';
+import { VEHICLE_INFO, VEHICLE_SIZE, animateVehicle, buildVehicle, disposeVehicle, radarPose } from './models';
 import type { SystemId, VehicleId } from './types';
 
 /** Render units per metre in the gallery (1 unit = 100 m). */
@@ -137,7 +138,8 @@ export function mountGallery(host: HTMLElement, opts: GalleryOptions): GalleryHa
     SITE_LAYOUT[sys].forEach((slot, i) => {
       const info = VEHICLE_INFO[slot.id];
       const [, , H] = VEHICLE_SIZE[slot.id];
-      const group = buildVehicle(slot.id, P, { onReady: () => stage.requestRender() });
+      // The file's antenna sits a little off the stand-in's: pose again so the beam starts at it in a still view too.
+      const group = buildVehicle(slot.id, P, { onReady: () => { pose(stage.elapsed); stage.requestRender(); } });
       group.position.set(slot.x, 0, slot.z);
       group.rotation.y = -(slot.headingDeg * Math.PI) / 180;
       root.add(group);
@@ -154,7 +156,6 @@ export function mountGallery(host: HTMLElement, opts: GalleryOptions): GalleryHa
         root.add(pulse);
         beam = new Group();
         beam.name = 'beam';
-        beam.position.y = H * 0.8;
         beam.rotation.order = 'YXZ'; // tilt up, then yaw with the antenna
         beam.rotation.x = 0.1;
         beam.add(new Mesh(beamGeo, beamMat));
@@ -181,8 +182,8 @@ export function mountGallery(host: HTMLElement, opts: GalleryOptions): GalleryHa
     const still = opts.reducedMotion;
     for (const it of items) {
       if (emitting && !still) animateVehicle(it.group, t + it.phase * 3);
-      const spin = modelRig(it.group)?.spin[0];
-      if (it.beam && spin) it.beam.rotation.y = yawIn(spin.obj, it.group);
+      const from = it.beam && radarPose(it.group);
+      if (it.beam && from) { it.beam.position.set(from.x, from.y, from.z); it.beam.rotation.y = from.yaw; }
       if (it.pulse) {
         const k = still ? 0.55 : ((t + it.phase) / PULSE_S) % 1;
         const r = VEHICLE_SIZE[it.slot.id][0] * (0.6 + k * 2.4);
@@ -232,13 +233,6 @@ export function mountGallery(host: HTMLElement, opts: GalleryOptions): GalleryHa
       stage.dispose(); // also disposes the CameraRig (tracked)
     },
   };
-}
-
-/** Yaw of `obj` relative to `ancestor` (sum of y rotations along the chain; antennas only yaw). */
-function yawIn(obj: Object3D, ancestor: Object3D): number {
-  let a = 0;
-  for (let o: Object3D | null = obj; o && o !== ancestor; o = o.parent) a += o.rotation.y;
-  return a;
 }
 
 function fallback(text: string): HTMLElement {

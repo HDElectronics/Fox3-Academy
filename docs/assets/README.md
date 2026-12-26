@@ -56,6 +56,11 @@ without hinges (MiG-29S) simple procedural parts are added to it. Close to the c
 away its side colour. Detailed gear-door sequencing and LOD chains remain future work.
 Ground units, SAM sites, A-G stores and tactical missiles use the same loader; gun rounds remain tracers.
 
+The ten vehicles of the HARM lessons' SAM batteries come from `source/ground/create_ground.py` (SA-10, SA-11 and SA-15
+launchers) and `source/ground/create_sam_vehicles.py` (the other seven). Turrets, launchers and antennas made inside
+`Vehicle.turns(name, at)` sit on an empty with the drive `turn`: a full turn about the vertical. `src/pages/harm/models.ts`
+finds it by name and turns it together with the code-drawn stand-in and the beam.
+
 The default build embeds all GLBs in its standalone HTML. The web build emits separate hashed assets and
 fetches only models needed by the current scene. The complete geometry library is about 6.5 MB before
 base64 encoding or transfer compression. Prefer the web build for normal hosting.
