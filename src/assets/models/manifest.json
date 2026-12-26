@@ -277,384 +277,413 @@
     "id": "r27r",
     "category": "missile",
     "name": "R-27R",
-    "source_sha256": "df3ecd860f915c10cdf13f4e5ad2b6ffbfe01607590d492b7f709d711729c4b8",
-    "sha256": "853cd477adacd75510fd4d270fe35dca3e7422c73565c2a003ce49911874520a",
-    "bytes": 66148,
+    "source_sha256": "6ce11a869c62757457b366f874fba340e9fad9ecd19edf9aef31e5ef7bb6e2e6",
+    "sha256": "2a963c392a48d14967cad4456f69306b9f98eb5ef1f82b07ec9d4dafa641834d",
+    "bytes": 40392,
     "references": [
       {
-        "url": "https://roe.ru/pdfs/pdf_4714.pdf",
-        "role": "Family reference only; no source assets redistributed",
-        "accessed": "2026-09-25"
+        "url": "https://commons.wikimedia.org/wiki/File:AA-10-Alamo.png",
+        "use": "outline of all twelve fins; outside view only, no image or mesh included"
       },
       {
-        "url": "https://commons.wikimedia.org/wiki/File:R-27R_medium-to-long-range_air-to-air_missile_in_Park_Patriot_02.jpg",
-        "role": "Family reference only; no source assets redistributed",
-        "accessed": "2026-09-25"
+        "url": "https://commons.wikimedia.org/wiki/File:\u0420-27\u0420_-_\u041c\u0410\u041a\u0421-2009_01.jpg",
+        "use": "paint, panels and proportions; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://www.ausairpower.net/APA-Rus-BVR-AAM.html",
+        "use": "R-27ER and R-27ET photographs: longer, thicker rear body; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original simplified exterior art. Dimensions, surface outlines, panel joints and palette are artist approximations. No serial or operational marking accuracy is claimed.",
-      "Static deployed exterior only; no attachment, folding, fin or launch animation. No textures or meshes copied from DCS or external sources."
-    ]
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "r27er",
     "category": "missile",
     "name": "R-27ER",
-    "source_sha256": "cf3a38ce44c504fe0173dc29d92c45a6a0de3397a8e2f9a1d92b37d7143517c8",
-    "sha256": "c234e8a46d30c5796e2a18a30490b963899e1a956d9c6654bc2f80fc1b5846cd",
-    "bytes": 66136,
+    "source_sha256": "2215845fe801b0781ab14cc39f477865cb6d74f3c72b052a74b0faf87e1bb315",
+    "sha256": "7c75e526fc03fa992b7808b73b589b071cbf7b7fcfed1ca879ed52412481aff2",
+    "bytes": 41824,
     "references": [
       {
-        "url": "https://roe.ru/pdfs/pdf_4714.pdf",
-        "role": "Family reference only; no source assets redistributed",
-        "accessed": "2026-09-25"
+        "url": "https://commons.wikimedia.org/wiki/File:AA-10-Alamo.png",
+        "use": "outline of all twelve fins; outside view only, no image or mesh included"
       },
       {
-        "url": "https://commons.wikimedia.org/wiki/File:R-27R_medium-to-long-range_air-to-air_missile_in_Park_Patriot_02.jpg",
-        "role": "Family reference only; no source assets redistributed",
-        "accessed": "2026-09-25"
+        "url": "https://commons.wikimedia.org/wiki/File:\u0420-27\u0420_-_\u041c\u0410\u041a\u0421-2009_01.jpg",
+        "use": "paint, panels and proportions; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://www.ausairpower.net/APA-Rus-BVR-AAM.html",
+        "use": "R-27ER and R-27ET photographs: longer, thicker rear body; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original simplified exterior art. Dimensions, surface outlines, panel joints and palette are artist approximations. No serial or operational marking accuracy is claimed.",
-      "Static deployed exterior only; no attachment, folding, fin or launch animation. No textures or meshes copied from DCS or external sources."
-    ]
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "r27t",
     "category": "missile",
     "name": "R-27T",
-    "source_sha256": "faa2d4d5841e62d396ba71538c40a10f62aacbbd4b5426f435155179287e6cf3",
-    "sha256": "bdf3e3ce6057a3bd4823084fcca35ba23b4a93f7bd7fe150479e095d4f9b145b",
-    "bytes": 69848,
+    "source_sha256": "15e9b8967baf54d6f2285321f0fc01bd34124274264ac2d637559024c4f529a0",
+    "sha256": "8a11a155dcc8d33f51e4fe04590b8e0a243dfb79d39ff78cddb5906322495bf0",
+    "bytes": 37368,
     "references": [
       {
-        "url": "https://roe.ru/pdfs/pdf_4714.pdf",
-        "role": "Family reference only; no source assets redistributed",
-        "accessed": "2026-09-25"
+        "url": "https://commons.wikimedia.org/wiki/File:AA-10-Alamo.png",
+        "use": "outline of all twelve fins; outside view only, no image or mesh included"
       },
       {
-        "url": "https://commons.wikimedia.org/wiki/File:R-27R_medium-to-long-range_air-to-air_missile_in_Park_Patriot_02.jpg",
-        "role": "Family reference only; no source assets redistributed",
-        "accessed": "2026-09-25"
+        "url": "https://commons.wikimedia.org/wiki/File:\u0420-27\u0420_-_\u041c\u0410\u041a\u0421-2009_01.jpg",
+        "use": "paint, panels and proportions; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://www.ausairpower.net/APA-Rus-BVR-AAM.html",
+        "use": "R-27ER and R-27ET photographs: longer, thicker rear body; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original simplified exterior art. Dimensions, surface outlines, panel joints and palette are artist approximations. No serial or operational marking accuracy is claimed.",
-      "Static deployed exterior only; no attachment, folding, fin or launch animation. No textures or meshes copied from DCS or external sources."
-    ]
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "r27et",
     "category": "missile",
     "name": "R-27ET",
-    "source_sha256": "c700a3d3905e450f2731b80cd302b9c2958e90ee91ed814cf1184a0398d87214",
-    "sha256": "cfc9289eccea16fa21c35784e202292270c72d44887559f47738dbdb9d98e1ab",
-    "bytes": 69844,
+    "source_sha256": "55ced65ce09af3098f1353a61ea992f5e46a3d1acfb64f3568999f6b26dff95a",
+    "sha256": "07275b6598ab0b448d923d541a1f6827b7043613f255b850182ea45468ddfb25",
+    "bytes": 38756,
     "references": [
       {
-        "url": "https://roe.ru/pdfs/pdf_4714.pdf",
-        "role": "Family reference only; no source assets redistributed",
-        "accessed": "2026-09-25"
+        "url": "https://commons.wikimedia.org/wiki/File:AA-10-Alamo.png",
+        "use": "outline of all twelve fins; outside view only, no image or mesh included"
       },
       {
-        "url": "https://commons.wikimedia.org/wiki/File:R-27R_medium-to-long-range_air-to-air_missile_in_Park_Patriot_02.jpg",
-        "role": "Family reference only; no source assets redistributed",
-        "accessed": "2026-09-25"
+        "url": "https://commons.wikimedia.org/wiki/File:\u0420-27\u0420_-_\u041c\u0410\u041a\u0421-2009_01.jpg",
+        "use": "paint, panels and proportions; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://www.ausairpower.net/APA-Rus-BVR-AAM.html",
+        "use": "R-27ER and R-27ET photographs: longer, thicker rear body; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original simplified exterior art. Dimensions, surface outlines, panel joints and palette are artist approximations. No serial or operational marking accuracy is claimed.",
-      "Static deployed exterior only; no attachment, folding, fin or launch animation. No textures or meshes copied from DCS or external sources."
-    ]
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "r77",
     "category": "missile",
     "name": "R-77",
-    "source_sha256": "4e6cfcf7693ff261790d535423748b78dacffc0b8316bed43f7fc6edb35e67d4",
-    "sha256": "bff7580f3a753842b69f0c8c83c07bc08e77f5c36fcdcad635131f304978ccce",
-    "bytes": 92060,
+    "source_sha256": "c253de0735ac6188867f47555f14d6a885a44c91f9eae320dd863570068deda8",
+    "sha256": "f3d4f8bcc0fa8f185b498b906a9139cb4ba6437c009063bec54120f027fc1cfd",
+    "bytes": 44684,
     "references": [
       {
-        "url": "https://roe.ru/eng/catalog/aerospace-systems/air-to-air-missile/rvv-ae/",
-        "role": "Manufacturer export-family page identified but no exact domestic-variant survey obtained; silhouette approximation",
-        "accessed": "2026-09-25",
-        "access_status": "Direct page fetch timed out; identified via search. Not treated as a verified visual measurement source."
+        "url": "https://commons.wikimedia.org/wiki/File:RVV-AE_profile_view_drawing.svg",
+        "use": "side drawing: outline; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Vympel-R-77-maks2009.jpg",
+        "use": "paint and lattice fins; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original simplified exterior art. Dimensions, surface outlines, panel joints and palette are artist approximations. No serial or operational marking accuracy is claimed.",
-      "Static deployed exterior only; no attachment, folding, fin or launch animation. No textures or meshes copied from DCS or external sources.",
-      "R-73E/RVV-AE export-family references stand in for domestic model exterior. Exact domestic variant fidelity is unverified."
-    ]
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "r73",
     "category": "missile",
     "name": "R-73",
-    "source_sha256": "4801a570fe1a873ec56e2f64c215bf21e427e43157e3225b021b0319e58a5088",
-    "sha256": "403a393549f2234352835e2b4c9bbcb27f055d9ca6ac8d0ecbf20074730dc86b",
-    "bytes": 69852,
+    "source_sha256": "d46d2b89d9940f0664bd567860faab6a144268013de24511a0efda02615fdd30",
+    "sha256": "f43b49cf52d24d316892801bfcafdee4c6a56d3b64ea419e19d4c902459bc8ce",
+    "bytes": 43200,
     "references": [
       {
-        "url": "https://roe.ru/eng/catalog/aerospace-systems/air-to-air-missile/r-73e/",
-        "role": "Manufacturer export-family page identified but no exact domestic-variant survey obtained; silhouette approximation",
-        "accessed": "2026-09-25",
-        "access_status": "Direct page fetch timed out; identified via search. Not treated as a verified visual measurement source."
+        "url": "https://commons.wikimedia.org/wiki/File:AA-11_Archer_missile.PNG",
+        "use": "side and front outline; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:R-73_HuAF.jpg",
+        "use": "paint and bands; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original simplified exterior art. Dimensions, surface outlines, panel joints and palette are artist approximations. No serial or operational marking accuracy is claimed.",
-      "Static deployed exterior only; no attachment, folding, fin or launch animation. No textures or meshes copied from DCS or external sources.",
-      "R-73E/RVV-AE export-family references stand in for domestic model exterior. Exact domestic variant fidelity is unverified."
-    ]
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "aim120b",
     "category": "missile",
     "name": "AIM-120B AMRAAM",
-    "source_sha256": "5f10494ca76458bfaeb730a43a9f5e2aa5a6e602f551e12919958351f815ca3c",
-    "sha256": "76dd171af690a0b36ec3b2d42bbb891065217c20ced322cc70a19a30478cbfbf",
-    "bytes": 73640,
+    "source_sha256": "c03099b37e17151802f042874f0dbcfe3f50b85f297b5b3ff1f0904894b6dc86",
+    "sha256": "879cf448553577852344ce6125197c666ddd30070f71b894e0d9a58ab047746f",
+    "bytes": 41616,
     "references": [
       {
-        "url": "https://www.af.mil/News/Article-Display/Article/104576/aim-120-amraam/",
-        "role": "Family reference only; no source assets redistributed",
-        "accessed": "2026-09-25"
+        "url": "https://commons.wikimedia.org/wiki/File:AIM-120C5.svg",
+        "use": "side drawing: outline, bands, hangers; outside view only, no image or mesh included"
       },
       {
-        "url": "https://www.af.mil/News/Art/igcategory/Observances/igsort/Title/igtag/Missiles/",
-        "role": "Family reference only; no source assets redistributed",
-        "accessed": "2026-09-25"
+        "url": "https://designation-systems.net/dusrm/m-120.html",
+        "use": "overall sizes of A/B and C, photographs; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original simplified exterior art. Dimensions, surface outlines, panel joints and palette are artist approximations. No serial or operational marking accuracy is claimed.",
-      "Static deployed exterior only; no attachment, folding, fin or launch animation. No textures or meshes copied from DCS or external sources."
-    ]
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "aim120c",
     "category": "missile",
     "name": "AIM-120C AMRAAM",
-    "source_sha256": "93dfc8f9057d51dbab8769a1a9b919a80f031c248d3574d8adb3fd7f360ecb0a",
-    "sha256": "a58c56644fcf450df53e8bfe735843485e4c87d123090aa0d300414a0c492c71",
-    "bytes": 73640,
+    "source_sha256": "4e123b319283e0d4899aa2a71252d5b8766c908b537b6df774e7dacfc9f3941c",
+    "sha256": "ac93681a2fb20764095411e5225896aa3a066aa037b69d6d130b59f2fe5e6ac3",
+    "bytes": 41360,
     "references": [
       {
-        "url": "https://www.af.mil/News/Article-Display/Article/104576/aim-120-amraam/",
-        "role": "Family reference only; no source assets redistributed",
-        "accessed": "2026-09-25"
+        "url": "https://commons.wikimedia.org/wiki/File:AIM-120C5.svg",
+        "use": "side drawing: outline, bands, hangers; outside view only, no image or mesh included"
       },
       {
-        "url": "https://www.af.mil/News/Art/igcategory/Observances/igsort/Title/igtag/Missiles/",
-        "role": "Family reference only; no source assets redistributed",
-        "accessed": "2026-09-25"
+        "url": "https://designation-systems.net/dusrm/m-120.html",
+        "use": "overall sizes of A/B and C, photographs; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original simplified exterior art. Dimensions, surface outlines, panel joints and palette are artist approximations. No serial or operational marking accuracy is claimed.",
-      "Static deployed exterior only; no attachment, folding, fin or launch animation. No textures or meshes copied from DCS or external sources."
-    ]
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "aim7m",
     "category": "missile",
     "name": "AIM-7M Sparrow",
-    "source_sha256": "d846b0e350eadbac13f29056b56abc711b8bf7734a9cc5eaf1cbaaaa72174019",
-    "sha256": "5422862c94585c491a391c6abdadb794f6740b07995c5b9acf1905ebd8e12908",
-    "bytes": 72956,
+    "source_sha256": "12b42be7fa435d49fda5e3a44a5422dd083b47289eda392a5f5a275929600bb3",
+    "sha256": "391732b0d5aa09985986cee5daa484a81dd59bce16f569319fa2ad7cfe9605e4",
+    "bytes": 39548,
     "references": [
       {
-        "url": "https://www.af.mil/News/Art/igcategory/Observances/igsort/Title/igtag/Missiles/",
-        "role": "Family reference only; no source assets redistributed",
-        "accessed": "2026-09-25"
+        "url": "https://designation-systems.net/dusrm/m-7.html",
+        "use": "overall sizes, photographs; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:AIM_7_HAFB_Museum.jpg",
+        "use": "wings and tail fins; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original simplified exterior art. Dimensions, surface outlines, panel joints and palette are artist approximations. No serial or operational marking accuracy is claimed.",
-      "Static deployed exterior only; no attachment, folding, fin or launch animation. No textures or meshes copied from DCS or external sources."
-    ]
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "aim9m",
     "category": "missile",
     "name": "AIM-9M Sidewinder",
-    "source_sha256": "d6395135480fda1cf05a5120e96931816b2c309989892502da03a3a2c5cdb524",
-    "sha256": "42122d955cce66b04f5d96f517d88095cc4096e5311682d32eed629c28339c0f",
-    "bytes": 80592,
+    "source_sha256": "cd6f7074c6478cc343c7c790b8351856165e5552a721f69d84c3fccfea1b5167",
+    "sha256": "33bec903a43c4df2ec5607caf6ebed7783b42156a3135d702bffc18dffc405e5",
+    "bytes": 36576,
     "references": [
       {
-        "url": "https://www.af.mil/About-Us/Fact-Sheets/Display/Article/104557/aim-9-sidewinder/",
-        "role": "Family reference only; no source assets redistributed",
-        "accessed": "2026-09-25"
+        "url": "https://designation-systems.net/dusrm/m-9.html",
+        "use": "side silhouettes of the whole family, overall sizes, photographs; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:AIM-9_Sidewinder_profile_view_drawing_(right).jpg",
+        "use": "shape and paint of the M; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original simplified exterior art. Dimensions, surface outlines, panel joints and palette are artist approximations. No serial or operational marking accuracy is claimed.",
-      "Static deployed exterior only; no attachment, folding, fin or launch animation. No textures or meshes copied from DCS or external sources."
-    ]
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "aim9x",
     "category": "missile",
     "name": "AIM-9X Sidewinder",
-    "source_sha256": "fd6763f8aae0ca3fb3218faf809c247c46d6550fe5d6b29f678d9f898534c5c9",
-    "sha256": "83236092045e5c9d9bced75f2ca1ccea1fc6b5025323713ecc8f7a8dcdf4670d",
-    "bytes": 77340,
+    "source_sha256": "55cee881678faef9018edafdc39699bcaaea2e43fbd8a3f5aa03fdc06c2b4b7a",
+    "sha256": "27fd5c5ea585d908e78be3094ef5fd175354354e27497cbffef5eed669b4e1e0",
+    "bytes": 44048,
     "references": [
       {
-        "url": "https://www.af.mil/About-Us/Fact-Sheets/Display/Article/104557/aim-9-sidewinder/",
-        "role": "Family reference only; no source assets redistributed",
-        "accessed": "2026-09-25"
+        "url": "https://designation-systems.net/dusrm/m-9.html",
+        "use": "side silhouettes of the whole family, overall sizes, photographs; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:AIM-9_Sidewinder_profile_view_drawing_(right).jpg",
+        "use": "shape and paint of the M; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original simplified exterior art. Dimensions, surface outlines, panel joints and palette are artist approximations. No serial or operational marking accuracy is claimed.",
-      "Static deployed exterior only; no attachment, folding, fin or launch animation. No textures or meshes copied from DCS or external sources."
-    ]
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "aim54a",
     "category": "missile",
     "name": "AIM-54A Phoenix",
-    "source_sha256": "172fb51772938a290937ea3d565d1556c482d1ba300f1ee3c68bd271eb115b08",
-    "sha256": "894c1791035a7d69ebac079151c3bf5b697d95d135cf5e5e6a5b48fe799e55a5",
-    "bytes": 73628,
+    "source_sha256": "50a1b186c0c7371833a42329fdb06a5f7aa01ae29ef327c68f328b606d46102f",
+    "sha256": "97c5a1c688dd6b51c7ea2f99c2a5ec3b753859cd8d29b02691dd0768207b60eb",
+    "bytes": 40452,
     "references": [
       {
-        "url": "https://www.navair.navy.mil/node/12701",
-        "role": "Family reference only; no source assets redistributed",
-        "accessed": "2026-09-25"
+        "url": "https://designation-systems.net/dusrm/m-54.html",
+        "use": "photographs of A and C, overall sizes; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:AIM-54_PHOENIX_Sideview.png",
+        "use": "side drawing: outline; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Point_Mugu_Missile_Park_Phoenix.jpg",
+        "use": "wings and bands; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original simplified exterior art. Dimensions, surface outlines, panel joints and palette are artist approximations. No serial or operational marking accuracy is claimed.",
-      "Static deployed exterior only; no attachment, folding, fin or launch animation. No textures or meshes copied from DCS or external sources.",
-      "AIM-54A and C intentionally share the family exterior; palette difference is illustrative and is not a reliable variant identifier."
-    ]
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "aim54c",
     "category": "missile",
     "name": "AIM-54C Phoenix",
-    "source_sha256": "8fd75f25fd47f9ea9f964d554a550f137910fe55d7658a90f84bc6a82d93c911",
-    "sha256": "89ca3dd22b5b5531192593983a9b08e1c6b767d08c5cd29f88b670b497c02d04",
-    "bytes": 73632,
+    "source_sha256": "6c6214e090a210e3b163cbd4be15860d21fcfa3c723bfa985647df0570654598",
+    "sha256": "ea7f315ae24d5b279b927a140fc020bdbe8699a4f99f54830dff7f132095bc0d",
+    "bytes": 41252,
     "references": [
       {
-        "url": "https://www.navair.navy.mil/node/12701",
-        "role": "Family reference only; no source assets redistributed",
-        "accessed": "2026-09-25"
+        "url": "https://designation-systems.net/dusrm/m-54.html",
+        "use": "photographs of A and C, overall sizes; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:AIM-54_PHOENIX_Sideview.png",
+        "use": "side drawing: outline; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Point_Mugu_Missile_Park_Phoenix.jpg",
+        "use": "wings and bands; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original simplified exterior art. Dimensions, surface outlines, panel joints and palette are artist approximations. No serial or operational marking accuracy is claimed.",
-      "Static deployed exterior only; no attachment, folding, fin or launch animation. No textures or meshes copied from DCS or external sources.",
-      "AIM-54A and C intentionally share the family exterior; palette difference is illustrative and is not a reliable variant identifier."
-    ]
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "sd10",
     "category": "missile",
     "name": "SD-10",
-    "source_sha256": "1d632467178b0b31e58de39fedf6e7f430b2b62b4b16c9eb83fa1303a88df0cd",
-    "sha256": "6e39d9a3733cd254d2f14a15c5f587eee870c3b30adc7a533bdd42c7b85f846c",
-    "bytes": 63536,
+    "source_sha256": "4f31beebc0698b40d0d9ef0555a7712849ac656fddecce0a6649ced8711c7fee",
+    "sha256": "572fd0254a6196c6f3dbdee6bab29093dd537654d3777bfe592cdaeaedb029b8",
+    "bytes": 38104,
     "references": [
       {
-        "url": "https://www.pac.org.pk/jf-17",
-        "role": "Manufacturer carrier-family context; not a verified store drawing",
-        "accessed": "2026-09-25",
-        "access_status": "Direct page fetch timed out; identified via search. Not treated as a verified visual measurement source."
+        "url": "https://commons.wikimedia.org/wiki/File:JF17-10-113-1736.jpg",
+        "use": "side view of the SD-10A beside a JF-17: outline and paint; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original simplified exterior art. Dimensions, surface outlines, panel joints and palette are artist approximations. No serial or operational marking accuracy is claimed.",
-      "Static deployed exterior only; no attachment, folding, fin or launch animation. No textures or meshes copied from DCS or external sources.",
-      "Chinese family silhouette study: accessible manufacturer material did not verify exact variant proportions. SD-10/PL-5E identification remains approximate and needs reference refinement."
-    ]
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "pl5e",
     "category": "missile",
     "name": "PL-5EII family",
-    "source_sha256": "6a676304ca548f6d46ff3e89433aca7fe949f9bd209bcec18694cccabdaf2859",
-    "sha256": "07fb3b8bf16a9fcd0bc36d6db096442003a86263267699841e1424ac6b359d29",
-    "bytes": 70512,
+    "source_sha256": "e91bba557b27cf1875313525d6e2d59536f285ca6b9a5aef0dce74b0c70ef281",
+    "sha256": "121ccd875237b820ee22be5d2e363f9c6e4a5bc043043566e58e983a464d5d49",
+    "bytes": 30420,
     "references": [
       {
-        "url": "https://www.pac.org.pk/jf-17",
-        "role": "Manufacturer carrier-family context; not a verified store drawing",
-        "accessed": "2026-09-25",
-        "access_status": "Direct page fetch timed out; identified via search. Not treated as a verified visual measurement source."
+        "url": "https://commons.wikimedia.org/wiki/File:JF17-10-113-1736.jpg",
+        "use": "side view of a PL-5E on a JF-17: outline and paint; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Misil_aire-aire_de_corto_alcance_(SRAAM)_PiLi-5_(PL-5)_-_(inertes_para_entrenamiento).jpg",
+        "use": "fins and wings of the PL-5E; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original simplified exterior art. Dimensions, surface outlines, panel joints and palette are artist approximations. No serial or operational marking accuracy is claimed.",
-      "Static deployed exterior only; no attachment, folding, fin or launch animation. No textures or meshes copied from DCS or external sources.",
-      "Chinese family silhouette study: accessible manufacturer material did not verify exact variant proportions. SD-10/PL-5E identification remains approximate and needs reference refinement.",
-      "Application display name is PL-5EII. This uses a provisional PL-5 family exterior stand-in; exact EII variant shape and markings are not verified."
-    ]
+      "Drawn from PL-5E photographs; outside differences of the EII are not verified.",
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "s530d",
     "category": "missile",
     "name": "Super 530D",
-    "source_sha256": "09059902e6a5062998befa841482e877f14ee7ddd741984e195ecdfacea7825c",
-    "sha256": "1798e10a672f2f8290332d44a38e05cea04cb0b1bce5aad5a9d3910dca571b2c",
-    "bytes": 63536,
+    "source_sha256": "649dab35d2376f39cc559c66d2c03341762312a9ec49725ad43ce3e17a4514d4",
+    "sha256": "bb2b47c6f7fb6d09a93b29cc7240717d30f0ba85cd85e66b8b52f930b3bb47e3",
+    "bytes": 42568,
     "references": [
       {
-        "url": "https://www.mbda-systems.com/our-company/our-history",
-        "role": "Manufacturer family identity/history; does not verify shape measurements",
-        "accessed": "2026-09-25"
+        "url": "https://commons.wikimedia.org/wiki/File:Super_530-plan.png",
+        "use": "side outline of the shorter 530F, its rear two thirds; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Magic_II_and_Super_530D.jpg",
+        "use": "530D nose and paint; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original simplified exterior art. Dimensions, surface outlines, panel joints and palette are artist approximations. No serial or operational marking accuracy is claimed.",
-      "Static deployed exterior only; no attachment, folding, fin or launch animation. No textures or meshes copied from DCS or external sources.",
-      "French family silhouette study. Manufacturer history confirms family names, not exact variant geometry; detailed Magic 2/Super 530D fidelity is unverified."
-    ]
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "magic2",
     "category": "missile",
     "name": "R.550 Magic 2",
-    "source_sha256": "8f30b7c64499da93d029a63e182654a6df9f5cfaa1baec7484977705597905c6",
-    "sha256": "a60b42d3c1e99befdc43c02474362167077f6e11c829ecbf134532a4c9ed0801",
-    "bytes": 69804,
+    "source_sha256": "d3c2931e8003d919c5189255d57611c15a8ec2a39152231ca7ee982998cc7326",
+    "sha256": "afe1a4ebbaae3ff7e18ddadf6b2f3062007f0c1d2ca6d371c0e65ec13c89ffc7",
+    "bytes": 40176,
     "references": [
       {
-        "url": "https://www.mbda-systems.com/our-company/our-history",
-        "role": "Manufacturer family identity/history; does not verify shape measurements",
-        "accessed": "2026-09-25"
+        "url": "https://commons.wikimedia.org/wiki/File:Magic_II_and_Super_530D.jpg",
+        "use": "outline and paint; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Matra_Magic_II_-_Aeroscopia.jpg",
+        "use": "fins and paint; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original simplified exterior art. Dimensions, surface outlines, panel joints and palette are artist approximations. No serial or operational marking accuracy is claimed.",
-      "Static deployed exterior only; no attachment, folding, fin or launch animation. No textures or meshes copied from DCS or external sources.",
-      "French family silhouette study. Manufacturer history confirms family names, not exact variant geometry; detailed Magic 2/Super 530D fidelity is unverified."
-    ]
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "vikhr",
@@ -860,26 +889,20 @@
     "id": "r60",
     "category": "missile",
     "name": "R-60 family",
-    "source_sha256": "4eed0bc860dcc3b74e639ff18fb54c26b2f979be8b9aa102e08d9451563a39b0",
-    "sha256": "6d26951d4c689d8004d96c292d1adbfac2712236e8e38139d357add392cdff7c",
-    "bytes": 46992,
+    "source_sha256": "4383bb79a50251f715d9842e54f5fa343d9f1545869aee360913431409d816af",
+    "sha256": "8d55ab49d5e904ee7aaf003b484c0e51e46818a9b8b2e9a9d850c5d4907b6e20",
+    "bytes": 35980,
     "references": [
       {
-        "url": "https://www.digitalcombatsimulator.com/upload/iblock/f6d/DCS_FC3_Flight_Manual_EN.pdf",
-        "publisher": "Eagle Dynamics",
-        "source": "DCS Flaming Cliffs 3 manual",
-        "pdf_page": 171,
-        "figure": "6-11",
-        "use": "Visible exterior silhouette only; no engineering data used"
+        "url": "https://commons.wikimedia.org/wiki/File:AA-8_Aphid_profile_view_drawing.png",
+        "use": "side drawing: outline; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Loadout-only exterior. Reference shows R-60M; exact basic R-60 differences not verified.",
-      "All geometry is an artistic approximation. Metre-like normalization is for game display, not a certified dimension.",
-      "No internals, moving fins, textures, stencils, damage states, LODs or deployment animation.",
-      "No weapon performance, guidance, propulsion or fuze information is encoded."
-    ]
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "s8",
