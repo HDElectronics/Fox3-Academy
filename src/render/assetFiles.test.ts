@@ -70,6 +70,8 @@ describe('production exterior files', () => {
     });
     expect(meshes).toBeLessThanOrEqual(18);
     expect(triangles).toBeLessThan(60000);
+    // Missiles and stores are drawn many at a time and mostly small.
+    if (record.category === 'missile' || record.category === 'store') { expect(triangles).toBeLessThanOrEqual(1800); expect(data.byteLength).toBeLessThan(45 * 1024); }
   });
 
   // The world views stretch a missile to MISSILES' length: a file of another length would come out fat or thin.

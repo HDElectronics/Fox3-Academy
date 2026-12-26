@@ -797,76 +797,70 @@
     "id": "sa10-missile",
     "category": "missile",
     "name": "SA-10 family missile",
-    "source_sha256": "e6a32269f930f9061a5bfe34ea62fa1abf786379590747a2bb08690991ecf776",
-    "sha256": "a482b1b16b967cfffaf43e6182c1e8b25566bf860d66aaf4e56155be3ff2effa",
-    "bytes": 41556,
+    "source_sha256": "1aac843ab123e55a67d76add9c15ca10ebdd99f3887c47063c7a51d5858f68f7",
+    "sha256": "11b4716f4ec14901c9a2dce302113aa296590f3c2ba28205b14153b98ad10099",
+    "bytes": 39112,
     "references": [
       {
-        "url": "https://www.digitalcombatsimulator.com/upload/iblock/f6d/DCS_FC3_Flight_Manual_EN.pdf",
-        "publisher": "Eagle Dynamics",
-        "source": "DCS Flaming Cliffs 3 manual",
-        "pdf_page": null,
-        "figure": null,
-        "use": "Game family/name context only; detailed exterior silhouette unverified"
+        "url": "https://en.wikipedia.org/wiki/S-300_missile_system",
+        "use": "photographs and overall sizes of the 5V55 family; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Generic S-300-family visual stand-in. No exact missile variant or silhouette certification; size follows the existing app display proxy.",
-      "All geometry is an artistic approximation. Metre-like normalization is for game display, not a certified dimension.",
-      "No internals, moving fins, textures, stencils, damage states, LODs or deployment animation.",
-      "No weapon performance, guidance, propulsion or fuze information is encoded."
-    ]
+      "No side view of the bare missile was found: nose length, fins and paint are an estimate.",
+      "Drawn at the length the lessons use.",
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "sa11-missile",
     "category": "missile",
     "name": "SA-11 family missile",
-    "source_sha256": "b47a397c6689dc11467df4dcebc50f3b88b0fc73dd705ea1014fe0f6f785efab",
-    "sha256": "5f1ee16efe8a176f346d906b1ff92aba1df8064089d14507c82d7b388dddaead",
-    "bytes": 44152,
+    "source_sha256": "9c2b3c6d4af6408551e892ae15963d47948d5c5541126e7debd84dc0a78e5cf6",
+    "sha256": "73d23366ecb3efabc682528169b1dcd58b3fa09cce35727aec921ea421f5563f",
+    "bytes": 37060,
     "references": [
       {
-        "url": "https://www.digitalcombatsimulator.com/upload/iblock/f6d/DCS_FC3_Flight_Manual_EN.pdf",
-        "publisher": "Eagle Dynamics",
-        "source": "DCS Flaming Cliffs 3 manual",
-        "pdf_page": null,
-        "figure": null,
-        "use": "Game family/name context only; detailed exterior silhouette unverified"
+        "url": "https://commons.wikimedia.org/wiki/File:9M38M1_9M317_profile_view_drawing.svg",
+        "use": "side drawing: outline; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:9M38_surface-to-air_missile_of_Buk_system.jpg",
+        "use": "paint; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Generic Buk-family visual stand-in. No exact missile variant or silhouette certification; size follows the existing app display proxy.",
-      "All geometry is an artistic approximation. Metre-like normalization is for game display, not a certified dimension.",
-      "No internals, moving fins, textures, stencils, damage states, LODs or deployment animation.",
-      "No weapon performance, guidance, propulsion or fuze information is encoded."
-    ]
+      "Drawn at the length the lessons use.",
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "sa15-missile",
     "category": "missile",
     "name": "SA-15 family missile",
-    "source_sha256": "6b032dd024edde1eafbe234517c96dd4bbddf825db3a0ffff5d782cb42a55b22",
-    "sha256": "e12f36a33041c2946dc83a0adba71cd15aa009a57cf732ac1dfaf54392ec3ace",
-    "bytes": 44148,
+    "source_sha256": "b3dcc09d6891300fc5575a166642af4a7fa153f1836fd307909021b6053f67a4",
+    "sha256": "a6b07e191955a5c14074bb93c9e8acf50357f0f6b7354a3027127a5a6d54b946",
+    "bytes": 34720,
     "references": [
       {
-        "url": "https://www.digitalcombatsimulator.com/upload/iblock/f6d/DCS_FC3_Flight_Manual_EN.pdf",
-        "publisher": "Eagle Dynamics",
-        "source": "DCS Flaming Cliffs 3 manual",
-        "pdf_page": null,
-        "figure": null,
-        "use": "Game family/name context only; detailed exterior silhouette unverified"
+        "url": "https://commons.wikimedia.org/wiki/File:9M330_surface-to-air_missile_of_Tor_system.jpg",
+        "use": "side view: outline and paint; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Surface-to-air_guided_missile_9M330.jpg",
+        "use": "nose and fins; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Generic Tor-family visual stand-in. No exact missile variant or silhouette certification; size follows the existing app display proxy.",
-      "All geometry is an artistic approximation. Metre-like normalization is for game display, not a certified dimension.",
-      "No internals, moving fins, textures, stencils, damage states, LODs or deployment animation.",
-      "No weapon performance, guidance, propulsion or fuze information is encoded."
-    ]
+      "Drawn at the length the lessons use.",
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "r60",

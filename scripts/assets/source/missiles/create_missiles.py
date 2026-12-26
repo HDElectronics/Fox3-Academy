@@ -317,6 +317,43 @@ def agm65(w):
     w.hanger(1.02, .08, .024, .030, colour=SLATE)
 
 
+def sa10(w):
+    """A very large plain rocket: long pointed nose, straight body and four small clipped fins at the very end."""
+    r = .254
+    w.body([*ogive(1.62, r, .014, 9), (6.86, r), (7.0, r * .92)], seg=26, bands=[(0, 1.18, (.52, .51, .45)), (1.18, 1.21, SLATE), (2.60, 2.66, BLACK), (5.60, 5.66, BLACK)],
+           joints=(1.9, 4.1, 6.42), end=(.74, .10))
+    w.fins('Tail fin', [(.22, 6.46, 6.95), (.56, 6.70, 6.985)], thick=.024, most=.10)
+    w.fairing('Cable cover', 1.95, 6.40, 90, .034, .022, ramp=.12)
+    w.fairing('Cable cover', 1.95, 6.40, 270, .034, .022, ramp=.12)
+    w.stencil(2.85, (45, 135, 225, 315), rows=((.42,), (.16, .10)), tall=.030)
+
+
+def sa11(w):
+    """Green with a white nose: a slimmer front, a thicker rear body with long low wings, and four tail fins."""
+    f, r = .168, .200
+    w.body([*ogive(1.10, f, .010, 8), (1.95, f), (2.12, r), (5.30, r), (5.5, r * .96)], seg=26,
+           bands=[(0, .70, (.62, .62, .58), 'mark'), (.70, .74, DARK_GREY), (3.10, 3.13, DARK_GREY), (5.40, 5.5, None, 'metal')], joints=(1.12, 4.55), end=(.74, .08))
+    w.fins('Long wing', [(.17, 2.42, 4.43), (.43, 2.78, 4.43), (.46, 2.82, 4.43)], thick=.020, most=.09)
+    w.fins('Tail fin', [(.17, 4.88, 5.18), (.50, 5.00, 5.22)], thick=.018, colour=(.10, .115, .115))
+    for a in (0, 180):
+        w.fairing('Cable cover', 1.20, 2.36, a, .030, .016, ramp=.08)
+    w.stencil(1.35, rows=((.26,), (.12, .08)), tall=.024, colour=(.62, .62, .58))
+
+
+def sa15(w):
+    """Small and blue-grey: dark cone with a light tip, cropped fins just behind it and larger swept fins at the tail."""
+    r = .1175
+    w.body([*ogive(.66, r, .012, 8, full=1.15), (2.86, r), (3.0, r * .94)],
+           bands=[(0, .10, None), (.10, .42, (.055, .06, .075)), (2.40, 2.43, DARK_GREY)], joints=(.74, 1.36, 1.80), end=(.74, .06))
+    w.fins('Forward fin', [(.09, .48, .74), (.235, .60, .80), (.27, .645, .80)], thick=.013)
+    w.fins('Tail fin', [(.09, 2.52, 2.92), (.325, 2.72, 2.985)], thick=.013)
+    w.patch('Orange strip', 1.02, 1.32, 82, 98, (.42, .17, .02))
+    w.patch('Orange strip', 1.02, 1.32, 262, 278, (.42, .17, .02))
+    for y in (1.50, 2.30):
+        w.hanger(y, .10, .018, .030, colour=SLATE)
+    w.stencil(1.90, rows=((.30,), (.12, .08)), tall=.018)
+
+
 R27 = src((CO + 'AA-10-Alamo.png', 'outline of all twelve fins'), (CO + 'Р-27Р_-_МАКС-2009_01.jpg', 'paint, panels and proportions'),
           ('https://www.ausairpower.net/APA-Rus-BVR-AAM.html', 'R-27ER and R-27ET photographs: longer, thicker rear body'))
 AMRAAM = src((CO + 'AIM-120C5.svg', 'side drawing: outline, bands, hangers'), (DS + 'm-120.html', 'overall sizes of A/B and C, photographs'))
@@ -347,6 +384,9 @@ MODELS = {
     'kh29t': ('Kh-29T', 3.875, WHITE, lambda w: kh29(w, True), src((CO + 'Kh-29T_profile_view_drawing.svg', 'side drawing: outline'), (CO + 'Kh-29T_air-to-surface_missile_in_Park_Patriot_02.jpg', 'wings and tail')), ()),
     'kh58': ('Kh-58', 4.8, (.42, .44, .45), kh58, src((CO + 'Kh-58U_anti-radiation_missile_in_Park_Patriot_01.jpg', 'side view: outline'), (CO + 'Missile_Kh-58U_2008_G1.JPG', 'paint and side ridge')), ()),
     'agm65': ('AGM-65 Maverick', 2.49, (.135, .122, .070), agm65, src((DS + 'm-65.html', 'overall sizes, family photograph'), (CO + 'AGM-65_Maverick_profile_view_drawing.jpg', 'side drawing: outline'), (CO + 'AGM-88_AGM-45_and_AGM-65.jpg', 'view from above')), ('One file for the D, H and L, in the green of the D.',)),
+    'sa10-missile': ('SA-10 missile', 7.0, (.36, .39, .36), sa10, src(('https://en.wikipedia.org/wiki/S-300_missile_system', 'photographs and overall sizes of the 5V55 family')), ('No side view of the bare missile was found: nose length, fins and paint are an estimate.', 'Drawn at the length the lessons use.')),
+    'sa11-missile': ('SA-11 missile', 5.5, (.045, .125, .050), sa11, src((CO + '9M38M1_9M317_profile_view_drawing.svg', 'side drawing: outline'), (CO + '9M38_surface-to-air_missile_of_Buk_system.jpg', 'paint')), ('Drawn at the length the lessons use.',)),
+    'sa15-missile': ('SA-15 missile', 3.0, (.30, .36, .36), sa15, src((CO + '9M330_surface-to-air_missile_of_Tor_system.jpg', 'side view: outline and paint'), (CO + 'Surface-to-air_guided_missile_9M330.jpg', 'nose and fins')), ('Drawn at the length the lessons use.',)),
 }
 
 if __name__ == '__main__':

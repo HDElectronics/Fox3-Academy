@@ -20,8 +20,11 @@ JF-17, Su-27, J-11A, Su-33) and all ground units are built on `source/aircraft/j
 three-views (named per model in the manifest), paint and contact shade baked into vertex colours, markings that are
 generic on purpose, and hinges for gear, flaps, brakes and hook. To correct a shape, edit the stations in that jet's
 `create_*.py`, rebuild it, and lay the flat views of the 3D models page over the drawing. The A-10/CAS generator
-lives under `source/aircraft/a10c/`; its stores live in `source/stores/generate_stores.py`.
-They share `source/blender_exterior.py` helpers; see [their workflow](a10c.md). OpenVSP is
+lives under `source/aircraft/a10c/`; see [its workflow](a10c.md). Missiles (`source/missiles/create_missiles.py`) and
+bombs, rockets and pods (`source/stores/create_stores.py`) share `source/weaponkit.py`: turned bodies with painted
+bands, fins that thin out to an edge, lattice fins, hangers, covers and stencils, all under 1800 triangles and
+45 KB. To correct one, edit its stations in metres from the nose and lay the side view over the drawing named in the
+manifest. OpenVSP is
 optional and was not used for these models. Blender 5.2.2 generated the integration exports. Rebuild:
 
 ```sh
@@ -72,8 +75,5 @@ establish physical-phone or low-end-GPU frame rates; device QA remains tracked i
 ## Hornet JDAM store
 
 `src/assets/models/gbu38.glb` is the original GBU-38 exterior used by the Hornet JDAM trainer.
-Its source is `scripts/assets/source/stores/generate_stores.py` (`--only gbu38`), with the same
-catalog, rebuild and optimization pipeline as the other bombs. The production manifest records
-reference, MIT authorship and artist approximations. Audit: 2292 triangles, 4 mesh/material draws,
-92656 bytes; original approximate exterior, not engineering geometry. Shared flight/impact rendering
+Its source is `scripts/assets/source/stores/create_stores.py` (`--only gbu38`), like the other bombs. Shared flight/impact rendering
 is in `src/render/attack/deliveryVisual.ts`; page code chooses the lesson state.
