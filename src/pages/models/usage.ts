@@ -25,7 +25,7 @@ export const CONSUMERS: readonly Consumer[] = [
   { file: 'src/render/jets.ts', text: 'JetMesh: jets in the 3D world views, the Learn hero, Pattern & landing; scaled to the app length', draws: i => isAircraftId(i.id) },
   { file: 'src/render/missileVisual.ts', text: 'MissileVisual: missiles in flight in the 3D world views; scaled to the app length', draws: i => isMissileId(i.id) || samMissile(i.id) },
   { file: 'src/render/samSites.ts', text: 'SAM site vehicle in the 3D world views', draws: i => i.category === 'sam' && !samMissile(i.id) },
-  { file: 'src/pages/harm/models.ts', text: 'HARM & SEAD battery gallery', draws: i => ['sa10', 'sa11', 'sa15'].includes(i.id) },
+  { file: 'src/pages/harm/models.ts', text: 'HARM & SEAD: the battery gallery and the HARM in flight', draws: i => ['sa10', 'sa11', 'sa15', 'agm88c'].includes(i.id) },
   { file: 'src/render/attack/groundUnits.ts', text: 'Ground units in the attack scenes (Shkval & Vikhr, CAS & JTAC, Targeting pod)', draws: i => i.category === 'ground' },
   { file: 'src/pages/atflir/range.ts', text: 'ATFLIR and JDAM target range', draws: i => i.id === 'truck' },
   { file: 'src/render/attack/attackScene.ts', text: 'AgStoreVisual: stores in flight in the attack scenes', draws: i => agStoreFiles().includes(i.id) },

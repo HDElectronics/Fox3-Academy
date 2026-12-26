@@ -437,8 +437,11 @@ export function setVehicleWreck(group: Object3D, dead: boolean): void {
 
 // ------------------------------------------------------------------------------------------ HARM
 
-/** AGM-88C: slender body with an ogive nose, four mid-body delta wings and four tail fins. One mesh. */
-export function buildHarm(palette: Palette): Group {
+/**
+ * AGM-88C, centred on its length, nose toward −z: the library exterior, with a one-mesh stand-in (slender body, four
+ * mid-body wings, four tail fins) until it loads or when it fails. `onReady` fires once the exterior is on screen.
+ */
+export function buildHarm(palette: Palette, opts: { onReady?: () => void } = {}): Group {
   const L = HARM_LENGTH_M, r = HARM_DIAMETER_M / 2;
   const b = new ModelBuilder();
   b.loft([
@@ -465,10 +468,22 @@ export function buildHarm(palette: Palette): Group {
   const group = new Group();
   group.name = 'harm';
   const inner = new Group();
-  inner.add(mesh);
+  const fallback = new Group();
+  fallback.name = 'fallback';
+  fallback.add(mesh);
+  inner.add(fallback);
   group.add(inner);
+  const asset = new AssetVisual('agm88c', { onReady: visual => {
+    const box = visual.bounds;
+    const length = box ? box.max.z - box.min.z : 0;
+    if (!(length > 0) || !Number.isFinite(length)) return;
+    visual.scale.setScalar(L / length);
+    fallback.visible = false;
+    opts.onReady?.();
+  } });
+  inner.add(asset);
   const alt = new MeshBasicMaterial({ color: palette.smoke.clone(), transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false });
-  const rig: ModelRig = { kind: 'harm', body: inner, fallback: inner, asset: null, spin: [], mats, alt, geos: [geo], state: false };
+  const rig: ModelRig = { kind: 'harm', body: inner, fallback, asset, spin: [], mats, alt, geos: [geo], state: false };
   group.userData.rig = rig;
   group.userData.spin = [];
   return group;
@@ -479,7 +494,8 @@ export function setHarmLost(group: Object3D, lost: boolean): void {
   const rig = modelRig(group);
   if (!rig || rig.kind !== 'harm' || rig.state === lost) return;
   rig.state = lost;
-  rig.body.traverse(o => { if (o instanceof Mesh) o.material = lost ? rig.alt : rig.mats; });
+  rig.fallback.traverse(o => { if (o instanceof Mesh) o.material = lost ? rig.alt : rig.mats; });
+  rig.asset?.setMaterial(lost ? rig.alt : null);
 }
 
 // ------------------------------------------------------------------------------------------ dispose

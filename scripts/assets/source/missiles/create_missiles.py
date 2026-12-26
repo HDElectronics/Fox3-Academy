@@ -317,6 +317,22 @@ def agm65(w):
     w.hanger(1.02, .08, .024, .030, colour=SLATE)
 
 
+def agm88(w):
+    """HARM: long clean body, cranked wings on the middle with straight rear edges, clipped tail fins flush with the end."""
+    r = .127
+    w.body([*ogive(.74, r, .010, 9, full=.86), (3.86, r), (4.17, r * .95)],
+           bands=[(0, .20, LIGHT), (.765, .83, YELLOW), (2.115, 2.16, (.16, .075, .035)), (3.70, 3.712, (.30, .05, .02))], joints=(.205, 1.28, 2.62), end=(.76, .07))
+    w.fins('Wing', [(.10, 1.69, 2.10), (.18, 1.77, 2.10), (.30, 1.876, 2.10), (.56, 2.025, 2.10)], thick=.017, tip=.4)
+    w.fins('Tail fin', [(.10, 3.72, 4.165), (.315, 3.86, 4.165)], thick=.014)
+    for a in (90, 270):
+        w.patch('No step line', 1.74, 2.06, a - 32, a - 30.5, (.34, .05, .03))
+        w.patch('No step line', 1.74, 2.06, a + 30.5, a + 32, (.34, .05, .03))
+    for y in (2.20, 3.10):
+        w.hanger(y, .10, .028, .026)
+    w.stencil(.94, rows=((.20,), (.10, .06), (.14,)), tall=.013)
+    w.stencil(2.70, rows=((.12,), (.08, .05)), tall=.013)
+
+
 def sa10(w):
     """A very large plain rocket: long pointed nose, straight body and four small clipped fins at the very end."""
     r = .254
@@ -384,6 +400,7 @@ MODELS = {
     'kh29t': ('Kh-29T', 3.875, WHITE, lambda w: kh29(w, True), src((CO + 'Kh-29T_profile_view_drawing.svg', 'side drawing: outline'), (CO + 'Kh-29T_air-to-surface_missile_in_Park_Patriot_02.jpg', 'wings and tail')), ()),
     'kh58': ('Kh-58', 4.8, (.42, .44, .45), kh58, src((CO + 'Kh-58U_anti-radiation_missile_in_Park_Patriot_01.jpg', 'side view: outline'), (CO + 'Missile_Kh-58U_2008_G1.JPG', 'paint and side ridge')), ()),
     'agm65': ('AGM-65 Maverick', 2.49, (.135, .122, .070), agm65, src((DS + 'm-65.html', 'overall sizes, family photograph'), (CO + 'AGM-65_Maverick_profile_view_drawing.jpg', 'side drawing: outline'), (CO + 'AGM-88_AGM-45_and_AGM-65.jpg', 'view from above')), ('One file for the D, H and L, in the green of the D.',)),
+    'agm88c': ('AGM-88C HARM', 4.17, WHITE, agm88, src((CO + 'AGM-88B_HARM_(USN).png', 'side drawing: outline'), (CO + 'AGM-88_AGM-45_and_AGM-65.jpg', 'view from above: wings, tail fins and bands'), (DS + 'm-88.html', 'overall sizes, photographs')), ()),
     'sa10-missile': ('SA-10 missile', 7.0, (.36, .39, .36), sa10, src(('https://en.wikipedia.org/wiki/S-300_missile_system', 'photographs and overall sizes of the 5V55 family')), ('No side view of the bare missile was found: nose length, fins and paint are an estimate.', 'Drawn at the length the lessons use.')),
     'sa11-missile': ('SA-11 missile', 5.5, (.045, .125, .050), sa11, src((CO + '9M38M1_9M317_profile_view_drawing.svg', 'side drawing: outline'), (CO + '9M38_surface-to-air_missile_of_Buk_system.jpg', 'paint')), ('Drawn at the length the lessons use.',)),
     'sa15-missile': ('SA-15 missile', 3.0, (.30, .36, .36), sa15, src((CO + '9M330_surface-to-air_missile_of_Tor_system.jpg', 'side view: outline and paint'), (CO + 'Surface-to-air_guided_missile_9M330.jpg', 'nose and fins')), ('Drawn at the length the lessons use.',)),

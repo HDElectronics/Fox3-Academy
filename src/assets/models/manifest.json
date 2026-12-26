@@ -1342,5 +1342,32 @@
       "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
+  },
+  {
+    "id": "agm88c",
+    "category": "store",
+    "name": "AGM-88C HARM",
+    "source_sha256": "5fc465c2ff1b61ea3f1f13f531b132acd0dde7e9bcb657e7e60529acdb355218",
+    "sha256": "865c7aad49d3e94bcb2a403d0e7d52a7843a0afd95559e8cd2a062d6ecd1e168",
+    "bytes": 41600,
+    "references": [
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:AGM-88B_HARM_(USN).png",
+        "use": "side drawing: outline; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:AGM-88_AGM-45_and_AGM-65.jpg",
+        "use": "view from above: wings, tail fins and bands; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://designation-systems.net/dusrm/m-88.html",
+        "use": "overall sizes, photographs; outside view only, no image or mesh included"
+      }
+    ],
+    "source_caveats": [
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   }
 ]
