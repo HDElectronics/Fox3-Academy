@@ -1,7 +1,7 @@
 /** Exterior-only missile replacement. The procedural mesh remains until the optional GLB is ready. */
 import { Group, Vector3 } from 'three';
 import type { MissileId } from '../data/types';
-import { AssetVisual, type AssetId } from './assets';
+import { AssetVisual, tintForSize, type AssetId } from './assets';
 import { createMissileMesh } from './jets';
 import type { Palette } from './palette';
 
@@ -24,6 +24,9 @@ export class MissileVisual extends Group {
     this.exterior.setTint(palette.missile);
     this.add(this.exterior);
   }
+
+  /** Size on screen in pixels: a small missile takes the readable missile colour, a large one shows its own paint and bands. */
+  setScreenSize(px: number): void { this.exterior.setTintMix(tintForSize(px)); }
 
   override dispose(): void {
     if (this.disposed) return;

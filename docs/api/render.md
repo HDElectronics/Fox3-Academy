@@ -239,7 +239,8 @@ pivots follow `setSweep`. WorldView/ReplayView, hangar and flight-ops consumers 
 
 `MissileVisual(fallbackId, assetId, palette, lengthM, onReady?)` fits the asset to display length and keeps
 `createMissileMesh` as fallback. `MissileLike.display.visualAssetId?: AssetId` selects the separate SAM
-exterior while the existing fallback MissileId and gameplay contracts stay intact. Ground/SAM layers fit
+exterior while the existing fallback MissileId and gameplay contracts stay intact. `setScreenSize(px)` applies the jets'
+tint rule: the readable missile colour while small, the file's own paint and bands once large. Ground/SAM layers fit
 footprints to their prior sizes, retain terrain alignment, and dispose on reset/removal. A-G visuals face −Z
 along velocity; gun rounds remain procedural tracers. `apkws.glb` is the seven-tube LAU-131 carriage pod,
 so `AgStoreVisual` deliberately keeps procedural geometry for flying APKWS rockets.

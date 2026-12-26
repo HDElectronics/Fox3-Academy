@@ -766,6 +766,7 @@ export abstract class TacticalScene implements EntitySource {
         const s = this.opts.sizeMode === 'true' ? UNIT_PER_M * this.opts.trueScale : boostedScale(ppu, NOMINAL_MISSILE_M, this.opts.minMissilePx, this.opts.trueScale);
         v.scale = s;
         v.px = len * s * ppu;
+        v.mesh.setScreenSize(v.px);
         v.mesh.position.copy(v.pos);
         // When boosted, fatten the slender body a little so it still reads as a missile.
         const fat = Math.min(2.2, Math.sqrt(s / (UNIT_PER_M * this.opts.trueScale)));
