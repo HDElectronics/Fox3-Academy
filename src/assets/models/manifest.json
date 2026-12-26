@@ -175,23 +175,31 @@
     "id": "mig29s",
     "category": "aircraft",
     "name": "MiG-29S Fulcrum-C",
-    "source_sha256": "70ede6c477091c75bf03964adb5e62f1da3454b41231ea3009f0734d9744f26e",
-    "sha256": "38a46ca170546013683c9ea8a1107734b9bfa10bc1245b5562c32bd182649a50",
-    "bytes": 374128,
+    "source_sha256": "c825ca31e9a3051c33dfd65bd00c9f6d2bd2d8a575050a3526c3ddf8b6658666",
+    "sha256": "b1e901d7bd8ab1f283f1e8831c4a40347918f70d8d25e276002bcb66857f5340",
+    "bytes": 254176,
     "references": [
-      "https://www.digitalcombatsimulator.com/en/products/flaming_cliffs/",
-      "https://www.digitalcombatsimulator.com/en/downloads/screenshots/283/",
-      "https://commons.wikimedia.org/wiki/File:Mikoyan_MiG-29_3-view.svg"
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Mikoyan_MiG-29_3-view.svg",
+        "use": "Three-view of the basic 9-12 (CC BY-SA 3.0): plan, side and front outlines measured as a size reference; no lines or geometry imported"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Mikoyan-Gurevich_MiG-29_Fulcrum-C_LSide_EASM_4Feb2010_(14404358840).jpg",
+        "use": "Photograph of a parked 9-13 (CC BY 2.0): height and shape of the fat back, place of the number, two-tone grey scheme; not used as a texture"
+      },
+      {
+        "url": "https://www.digitalcombatsimulator.com/en/products/flaming_cliffs/",
+        "use": "DCS variant identity"
+      }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original approximate exterior review asset; proportions use Fox3 JET_DIMENSIONS, not validated survey measurements.",
-      "Closed canopy, retracted landing gear, no stores, simplified inlets, exhausts, access panels and antennas.",
-      "Neutral review paint, not an authentic service livery.",
-      "Primary source DCS overview establishes aircraft families; official image gallery access returned HTTP 403 during research. Silhouettes use existing original app geometry plus artist approximation.",
-      "9-13 recognition cues represented: enlarged dorsal hump, broad flat centre body with LERX, raked wedge intakes under the LERX, widely spaced nacelles over a flat tunnel, outboard canted fins with root extensions on the tail booms, boom-mounted tailplanes, beaver tail between the nozzles and nose pitot probe; exact 9-13S panel and antenna fit not verified.",
-      "Planform, side and front proportions measured from the public Wikimedia Commons line drawing \"Mikoyan MiG-29 3-view.svg\" (https://commons.wikimedia.org/wiki/File:Mikoyan_MiG-29_3-view.svg, a 9-12 airframe) as a size reference only; no lines or geometry imported. The 9-13 hump height is an artist estimate."
-    ]
+      "Original artist approximation for a game tutorial; outlines follow a public MiG-29 three-view fitted to the app length of 17.3 m (probe tip to tailplane tip) and 11.4 m span, not survey measurements.",
+      "The drawing shows the 9-12: the fuller 9-13 back is an estimate from a side photograph.",
+      "Closed canopy with a plain pilot and seat outline, no cockpit detail, no stores or pylons.",
+      "Camouflage, number and stars are generic, not a real aircraft. Panel lines are illustrative.",
+      "Gear, flaps and the split tail airbrake move on single hinges to show their position; no real linkage or sequence."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "jf17",
