@@ -13,6 +13,11 @@
   drawings (the JF-17 outline is an estimate) with two-tone paint and markings. The detailed jet stays on screen
   while gear, flaps, brakes and hook move. Near jets wear their own paint; the side colour returns at distance.
   Ground vehicles are redrawn at about a fifth of their old size.
+- The rest of the 3D models, same treatment: the MiG-29S, A-10C and Su-25T with their own gear, flaps and brakes
+  (the A-10's ailerons split, its wheels stay half out); the IL-78M, KC-135 and KC-130 as real aircraft instead of code
+  shapes, with a sliding boom and hoses that leave their pods; seven SAM battery vehicles for the HARM lessons, whose
+  antennas turn with their beams; all 37 missiles, bombs, rockets and pods from photographs and side drawings, at about
+  60 % of their old size, and the AGM-88C as a file. A missile near the camera shows its own paint and bands.
 - World: clouds with height, a modelled carrier and airfield, afterburner flames, rebuilt explosions, name tags that
   keep off the jets, the shared world on the JDAM and ATFLIR range, smooth landing on fast screens.
 - Mechanics: the notch drill rewards the notch and nothing else; an exact F-15C approach is a firm landing, not a
