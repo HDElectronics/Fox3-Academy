@@ -342,7 +342,7 @@ def sa15(v):
 
 def sa11(v):
     """A tracked launcher whose turret nose is the radar: round radome in front, four long missiles on rails above it."""
-    tracked_carrier(v, 9.3, 3.25, 1.58, 7, slope=1.6)
+    tracked_carrier(v, 9.3, 3.25, 1.58, 6, slope=1.6)
     c = 4.75
     v.lathe('Turret ring', (0, c, 1.54), [(0, 1.42), (.16, 1.42)], 26, axis='z', tone='frame')
     with v.turns('turret', (0, c, 1.70)):
@@ -362,14 +362,16 @@ def sa11(v):
             up = Vector((0, sin(rise), cos(rise)))
             at = lambda t, q, r: a + d * t + side * q + up * r
             v.tube('Rail', [tuple(at(.2, 0, -.26)), tuple(at(4.3, 0, -.26))], .065, 'steel', 'plain', 6)
-            body = [(0, .10), (.12, .165), (4.05, .165), (4.55, .150), (5.05, .095), (5.42, .02)]
+            # As the missile file: green, a slim front under a white nose, long low wings, grey tail fins.
             seg = 8
-            verts = [tuple(at(t, r * cos(2 * pi * j / seg), r * sin(2 * pi * j / seg))) for t, r in body for j in range(seg)]
-            n = len(body)
-            v.mesh('Missile', verts, [(i * seg + j, i * seg + (j + 1) % seg, (i + 1) * seg + (j + 1) % seg, (i + 1) * seg + j) for i in range(n - 1) for j in range(seg)] + [tuple(range(seg)), tuple((n - 1) * seg + j for j in range(seg))], 'radome', (.93, .95, .90))
+            for part, body, paint in (('Missile', [(0, .17), (.12, .20), (3.25, .20), (3.45, .168), (4.35, .168), (4.72, .130)], (.09, .25, .11)),
+                                      ('Missile nose', [(4.72, .130), (5.12, .076), (5.42, .015)], (1.05, 1.05, 1.02))):
+                verts = [tuple(at(t, r * cos(2 * pi * j / seg), r * sin(2 * pi * j / seg))) for t, r in body for j in range(seg)]
+                n = len(body)
+                v.mesh(part, verts, [(i * seg + j, i * seg + (j + 1) % seg, (i + 1) * seg + (j + 1) % seg, (i + 1) * seg + j) for i in range(n - 1) for j in range(seg)] + [tuple(range(seg)), tuple((n - 1) * seg + j for j in range(seg))], 'radome', paint)
             for q, r in ((.707, .707), (-.707, .707), (.707, -.707), (-.707, -.707)):
-                for t0, t1, t2, reach in ((.05, .42, .55, .36), (1.35, 1.65, 3.10, .32)):
-                    v.slab('Missile fin', [tuple(at(t0, q * .14, r * .14)), tuple(at(t0, q * reach, r * reach)), tuple(at(t1, q * reach, r * reach)), tuple(at(t2, q * .14, r * .14))], .018, 'radome', (.86, .88, .82), normal=tuple(side * r - up * q))
+                for t0, t1, t2, reach, paint in ((.18, .42, .55, .40, (.24, .27, .27)), (1.02, 2.62, 3.05, .33, (.09, .25, .11))):
+                    v.slab('Missile fin', [tuple(at(t0, q * .14, r * .14)), tuple(at(t0, q * reach, r * reach)), tuple(at(t1, q * reach, r * reach)), tuple(at(t2, q * .14, r * .14))], .018, 'radome', paint, normal=tuple(side * r - up * q))
     v.hatch(-.80, 1.95, 1.59, .27)
     for k in range(4):
         v.block('Engine grille', 0, 8.1 + k * .22, 1.585, 1.7, .12, .04, 'steel', 'plain')

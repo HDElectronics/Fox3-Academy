@@ -1109,9 +1109,9 @@
     "id": "sa11",
     "category": "ground",
     "name": "SA-11 / Buk-M1-family TELAR",
-    "source_sha256": "03d6f35dcf0345d9bc2d5792aeafa6d030323e400a67d4d5db9ab5466ea56547",
-    "sha256": "206b2cb261ef8337657fae60c026b02c0e3b66521e276310ddceaf45b89735fb",
-    "bytes": 158052,
+    "source_sha256": "c1d46d2080d395a2a6513b5fa8a23ff4992aa32a0d8dae1a50d8aae184a197ff",
+    "sha256": "6dbbea51eb698e48179deca5aca19313403a59b164763e89fbc22886ab703aac",
+    "bytes": 154936,
     "references": [
       {
         "url": "https://en.wikipedia.org/wiki/Buk_missile_system",
