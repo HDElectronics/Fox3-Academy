@@ -7,6 +7,7 @@ tread painted in, because these models are mostly seen from kilometres away. Fra
 """
 import math
 import sys
+from contextlib import contextmanager
 from math import cos, pi, sin
 from pathlib import Path
 
@@ -33,10 +34,31 @@ def olive(kind, p, n):
 class Vehicle(Jet):
     def __init__(self, key, name, length, width, caveats, references=()):
         super().__init__(key, name, length, width, OLIVE, olive, list(references), caveats + [COMMON, STILL])
-        self.ground = True
+        self.ground, self.riders, self.carrier = True, [], None
         self.material('rubber', 'rubber dark', (.060, .058, .054), 0, .9)
         self.material('glass', 'smoked glass', (.035, .05, .06), .3, .15)
         self.material('steel', 'dark exterior metal', (.11, .11, .105), .5, .5)
+
+    @contextmanager
+    def turns(self, name, at):
+        """Everything made inside turns about the vertical through `at`, on an empty the app finds by its name (drive
+        'turn', a full circle of travel). One turning part may carry another: an antenna on a turret."""
+        self.pivot(name, 'turn', at, (0, 0, 1), 2 * pi, on=self.carrier)
+        before, self.carrier = self.carrier, name
+        yield
+        self.carrier = before
+
+    def mesh(self, *args, **kw):
+        ob = super().mesh(*args, **kw)
+        if self.carrier:
+            self.riders.append((ob, self.carrier))
+        return ob
+
+    def paint(self):
+        # Turning parts are measured, shaded and shade the hull like the rest: they hang on their pivots only after the paint.
+        super().paint()
+        for ob, name in self.riders:
+            ob['pivot'] = name
 
     def tone(self, kind, p, n, i):
         if kind == 'link':
@@ -472,8 +494,8 @@ VEHICLES = {
 }
 
 
-def build(out, key):
-    name, make, length, width, caveats, references = VEHICLES[key]
+def build(out, key, table=VEHICLES, script='../create_ground.py'):
+    name, make, length, width, caveats, references = table[key]
     v = Vehicle(key, name, length, width, caveats, references)
     if key in ('bunker', 'building'):
         v.material('paint', 'concrete paint', (.42, .41, .37), 0, .95)
@@ -483,7 +505,9 @@ def build(out, key):
     v.palette = v.tones
     v.tones = lambda kind, p, n: (tuple(c * (1 + .10 * blobs(p, 1.0, .5)) * .93 for c in (1, 1, 1)) if kind == 'canvas' else v.palette(kind, p, n))
     make(v)
-    v.finish(out / key, '../create_ground.py')
+    if v.pivots:
+        v.caveats[-1] = 'The turret or antenna turns; no moving wheels or tracks, no damage state.'
+    v.finish(out / key, script)
 
 
 if __name__ == '__main__':
