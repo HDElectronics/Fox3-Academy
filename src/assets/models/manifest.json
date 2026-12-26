@@ -1384,8 +1384,8 @@
     "id": "sa6-str",
     "category": "ground",
     "name": "SA-6 / 1S91 Straight Flush radar vehicle",
-    "source_sha256": "db2e6915658917657891eeda28204f22fb8629b949f53f2d44a14d8282ea09e0",
-    "sha256": "4914f7d0d04f1289326574a6621889c37703802c568f6b3cf562eeee65fbe27a",
+    "source_sha256": "dd30d9b01b3319357da496152de530597e1038f59d1d57695f60dac12ba09353",
+    "sha256": "99fc4b9b379c92ad8f901e6e3a972ee783b2df83191909a7941b48eaaee0b62b",
     "bytes": 157012,
     "references": [
       {
@@ -1432,8 +1432,8 @@
     "id": "sa8",
     "category": "ground",
     "name": "SA-8 / 9A33 Osa",
-    "source_sha256": "452855573d900270e8bc479645bbc5a1489f7706df84e3420f8859c4f615704b",
-    "sha256": "0c3a95eb3b5e93d924ea464f31b48bdce25e65f3aff7f87ea9e62dcf5ba5ac73",
+    "source_sha256": "5dab1c748a1ceb27e614a59eaafa5e283f8a34c85e4048bf5077cba79d4572f4",
+    "sha256": "52ea9342f406cb656e56591045810c8101fcc8af89b81bbc0daea794a59ebb22",
     "bytes": 149848,
     "references": [
       {
@@ -1452,9 +1452,9 @@
     "id": "sa11-sr",
     "category": "ground",
     "name": "SA-11 / 9S18M1 Snow Drift radar vehicle",
-    "source_sha256": "8ce8102dab27f3166e98f9212bdf655d21d36d3c1bd612449c73fb913d8fe601",
-    "sha256": "ae89afd8227723e1784106f632a6e4ad2fc7aae0b1127481b07c678a2592d72d",
-    "bytes": 155332,
+    "source_sha256": "303b48172df04960215a3baecb4fe9d89e95ef77c17cf93840c5042b080f92c4",
+    "sha256": "6048769815fdff5bc5fb49b40a7cf198b819ac04a2a0ecc6fdf1dc09213ffab8",
+    "bytes": 155672,
     "references": [
       {
         "url": "https://www.ausairpower.net/APA-9K37-Buk.html",
