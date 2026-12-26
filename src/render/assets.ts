@@ -146,7 +146,8 @@ export class AssetVisual extends Group {
         node.material = Array.isArray(node.material)
           ? node.material.map(cloneMaterial) : cloneMaterial(node.material);
         this.bindings.push({ mesh: node, material: node.material });
-        node.castShadow = true;
+        // Clear parts let the light through: canopy glass, and a turning propeller that is a faint disc.
+        node.castShadow = !(Array.isArray(node.material) ? node.material : [node.material]).every(m => m.transparent);
         node.receiveShadow = true;
       });
       this.loaded = scene;

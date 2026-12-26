@@ -97,6 +97,18 @@ describe('AssetVisual ownership and optional loading', () => {
     expect(disposeTexture).toHaveBeenCalledTimes(1);
   });
 
+  it('lets clear parts throw no shadow, and every solid part throw one', async () => {
+    const model = fixture(), glass = new MeshStandardMaterial({ transparent: true, opacity: 0.2 });
+    const disc = new Mesh(model.geometry, glass);
+    disc.name = 'propeller disc';
+    model.scene.add(disc);
+    mock.load.mockResolvedValueOnce({ scene: model.scene });
+    const v = visual();
+    await flush();
+    expect(v.content!.getObjectByName('propeller disc')!.castShadow).toBe(false);
+    expect(body(v).castShadow).toBe(true);
+  });
+
   it('disposes a late result after every consumer unmounts, without attaching or calling observers', async () => {
     const model = fixture();
     const pending = deferred<{ scene: Group }>();
