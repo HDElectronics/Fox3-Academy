@@ -322,18 +322,20 @@ def sa15(v):
     """A tracked short-range system: tall turret box, square tracking array on its face, bar-shaped search radar on top."""
     tracked_carrier(v, 7.5, 3.30, 1.55, 7, slope=1.35)
     v.lathe('Turret ring', (0, 4.0, 1.50), [(0, 1.32), (.14, 1.32)], 24, axis='z', tone='frame')
-    v.hull('Turret', [(2.45, [(1.02, 1.64), (1.12, 1.95), (1.02, 3.10)]), (2.75, [(1.22, 1.64), (1.30, 1.90), (1.18, 3.24)]), (5.0, [(1.22, 1.64), (1.30, 1.90), (1.18, 3.24)]), (5.6, [(1.05, 1.64), (1.15, 1.95), (1.0, 3.05)])])
-    v.lathe('Tracking array', (0, 2.42, 2.52), [(-.16, .60), (-.14, .68), (.06, .72)], 24, 'radome', 'plain', axis='y')
-    v.block('Array frame', 0, 2.44, 2.50, 1.66, .12, 1.36, tone='frame')
-    v.block('Camera', .84, 2.45, 3.32, .34, .46, .30, tone='frame', slope=.03)
-    for s in (-1, 1):
-        v.block('Turret pack', s * 1.34, 3.9, 2.45, .18, 1.9, .95, slope=.03)
-        for y in (3.35, 4.25):
-            v.block('Launch cover', s * .48, y, 3.255, .84, .80, .05, tone='frame')
-    v.lathe('Search mast', (0, 5.05, 3.2), [(0, .30), (.22, .24), (.42, .16)], 14, axis='z', tone='frame')
-    v.hull_free('Search radar', [(x, y, z) for x, y, z in ((-1.42, 5.18, 3.66), (1.42, 5.18, 3.66), (1.42, 5.30, 3.60), (-1.42, 5.30, 3.60), (-1.30, 4.94, 4.24), (1.30, 4.94, 4.24), (1.30, 5.08, 4.28), (-1.30, 5.08, 4.28))], 'radome', 'plain')
-    for x in (-.95, -.32, .32, .95):
-        v.tube('Search strut', [(x * .4, 5.12, 3.56), (x, 5.22, 3.95)], .03, 'steel', 'plain', 5)
+    with v.turns('turret', (0, 4.0, 1.62)):
+        v.hull('Turret', [(2.45, [(1.02, 1.64), (1.12, 1.95), (1.02, 3.10)]), (2.75, [(1.22, 1.64), (1.30, 1.90), (1.18, 3.24)]), (5.0, [(1.22, 1.64), (1.30, 1.90), (1.18, 3.24)]), (5.6, [(1.05, 1.64), (1.15, 1.95), (1.0, 3.05)])])
+        v.lathe('Tracking array', (0, 2.42, 2.52), [(-.16, .60), (-.14, .68), (.06, .72)], 24, 'radome', 'plain', axis='y')
+        v.block('Array frame', 0, 2.44, 2.50, 1.66, .12, 1.36, tone='frame')
+        v.block('Camera', .84, 2.45, 3.32, .34, .46, .30, tone='frame', slope=.03)
+        for s in (-1, 1):
+            v.block('Turret pack', s * 1.34, 3.9, 2.45, .18, 1.9, .95, slope=.03)
+            for y in (3.35, 4.25):
+                v.block('Launch cover', s * .48, y, 3.255, .84, .80, .05, tone='frame')
+        with v.turns('search', (0, 5.05, 3.2)):
+            v.lathe('Search mast', (0, 5.05, 3.2), [(0, .30), (.22, .24), (.42, .16)], 14, axis='z', tone='frame')
+            v.hull_free('Search radar', [(x, y, z) for x, y, z in ((-1.42, 5.18, 3.66), (1.42, 5.18, 3.66), (1.42, 5.30, 3.60), (-1.42, 5.30, 3.60), (-1.30, 4.94, 4.24), (1.30, 4.94, 4.24), (1.30, 5.08, 4.28), (-1.30, 5.08, 4.28))], 'radome', 'plain')
+            for x in (-.95, -.32, .32, .95):
+                v.tube('Search strut', [(x * .4, 5.12, 3.56), (x, 5.22, 3.95)], .03, 'steel', 'plain', 5)
     for s in (-1, 1):
         v.hatch(s * .72, 1.55, 1.57, .27)
 
@@ -343,30 +345,31 @@ def sa11(v):
     tracked_carrier(v, 9.3, 3.25, 1.58, 7, slope=1.6)
     c = 4.75
     v.lathe('Turret ring', (0, c, 1.54), [(0, 1.42), (.16, 1.42)], 26, axis='z', tone='frame')
-    v.hull('Turret', [(c - 1.75, [(.96, 1.72), (1.12, 2.0), (1.02, 2.62)]), (c - 1.35, [(1.12, 1.70), (1.24, 2.0), (1.12, 2.74)]), (c + 1.5, [(1.16, 1.70), (1.28, 2.0), (1.12, 2.66)]), (c + 2.05, [(1.0, 1.72), (1.10, 1.95), (.95, 2.42)])])
-    # The radome closes the front of the turret and turns with it.
-    v.loft('Radome', [sec(c - 2.62, .30, 2.02, 2.42, up=.9, dn=.9), sec(c - 2.50, .66, 1.86, 2.62, up=.85, dn=.85), sec(c - 2.18, .92, 1.76, 2.76, up=.8, dn=.8), sec(c - 1.72, 1.03, 1.72, 2.80, up=.75, dn=.75), sec(c - 1.40, 1.03, 1.72, 2.78, up=.75, dn=.75)],
-           'radome', 'plain', steps=1, seg=24)
-    for s in (-1, 1):
-        v.block('Equipment pack', s * 1.36, c + .35, 2.12, .22, 2.1, .52, slope=.03)
-        v.block('Launcher arm', s * .62, c + .75, 2.86, .18, 1.5, .50, tone='frame')
-    v.block('Launcher beam', 0, c + .95, 3.02, 2.55, .34, .22, tone='frame')
-    v.block('Camera', .95, c - 1.15, 2.86, .26, .40, .24, tone='frame')
-    rise = .17
-    for x in (-1.05, -.36, .36, 1.05):
-        a, d = Vector((x, c + 3.05, 2.86)), Vector((0, -cos(rise), sin(rise)))
-        side = Vector((1, 0, 0))
-        up = Vector((0, sin(rise), cos(rise)))
-        at = lambda t, q, r: a + d * t + side * q + up * r
-        v.tube('Rail', [tuple(at(.2, 0, -.26)), tuple(at(4.3, 0, -.26))], .065, 'steel', 'plain', 6)
-        body = [(0, .10), (.12, .165), (4.05, .165), (4.55, .150), (5.05, .095), (5.42, .02)]
-        seg = 8
-        verts = [tuple(at(t, r * cos(2 * pi * j / seg), r * sin(2 * pi * j / seg))) for t, r in body for j in range(seg)]
-        n = len(body)
-        v.mesh('Missile', verts, [(i * seg + j, i * seg + (j + 1) % seg, (i + 1) * seg + (j + 1) % seg, (i + 1) * seg + j) for i in range(n - 1) for j in range(seg)] + [tuple(range(seg)), tuple((n - 1) * seg + j for j in range(seg))], 'radome', (.93, .95, .90))
-        for q, r in ((.707, .707), (-.707, .707), (.707, -.707), (-.707, -.707)):
-            for t0, t1, t2, reach in ((.05, .42, .55, .36), (1.35, 1.65, 3.10, .32)):
-                v.slab('Missile fin', [tuple(at(t0, q * .14, r * .14)), tuple(at(t0, q * reach, r * reach)), tuple(at(t1, q * reach, r * reach)), tuple(at(t2, q * .14, r * .14))], .018, 'radome', (.86, .88, .82), normal=tuple(side * r - up * q))
+    with v.turns('turret', (0, c, 1.70)):
+        v.hull('Turret', [(c - 1.75, [(.96, 1.72), (1.12, 2.0), (1.02, 2.62)]), (c - 1.35, [(1.12, 1.70), (1.24, 2.0), (1.12, 2.74)]), (c + 1.5, [(1.16, 1.70), (1.28, 2.0), (1.12, 2.66)]), (c + 2.05, [(1.0, 1.72), (1.10, 1.95), (.95, 2.42)])])
+        # The radome closes the front of the turret and turns with it.
+        v.loft('Radome', [sec(c - 2.62, .30, 2.02, 2.42, up=.9, dn=.9), sec(c - 2.50, .66, 1.86, 2.62, up=.85, dn=.85), sec(c - 2.18, .92, 1.76, 2.76, up=.8, dn=.8), sec(c - 1.72, 1.03, 1.72, 2.80, up=.75, dn=.75), sec(c - 1.40, 1.03, 1.72, 2.78, up=.75, dn=.75)],
+               'radome', 'plain', steps=1, seg=24)
+        for s in (-1, 1):
+            v.block('Equipment pack', s * 1.36, c + .35, 2.12, .22, 2.1, .52, slope=.03)
+            v.block('Launcher arm', s * .62, c + .75, 2.86, .18, 1.5, .50, tone='frame')
+        v.block('Launcher beam', 0, c + .95, 3.02, 2.55, .34, .22, tone='frame')
+        v.block('Camera', .95, c - 1.15, 2.86, .26, .40, .24, tone='frame')
+        rise = .17
+        for x in (-1.05, -.36, .36, 1.05):
+            a, d = Vector((x, c + 3.05, 2.86)), Vector((0, -cos(rise), sin(rise)))
+            side = Vector((1, 0, 0))
+            up = Vector((0, sin(rise), cos(rise)))
+            at = lambda t, q, r: a + d * t + side * q + up * r
+            v.tube('Rail', [tuple(at(.2, 0, -.26)), tuple(at(4.3, 0, -.26))], .065, 'steel', 'plain', 6)
+            body = [(0, .10), (.12, .165), (4.05, .165), (4.55, .150), (5.05, .095), (5.42, .02)]
+            seg = 8
+            verts = [tuple(at(t, r * cos(2 * pi * j / seg), r * sin(2 * pi * j / seg))) for t, r in body for j in range(seg)]
+            n = len(body)
+            v.mesh('Missile', verts, [(i * seg + j, i * seg + (j + 1) % seg, (i + 1) * seg + (j + 1) % seg, (i + 1) * seg + j) for i in range(n - 1) for j in range(seg)] + [tuple(range(seg)), tuple((n - 1) * seg + j for j in range(seg))], 'radome', (.93, .95, .90))
+            for q, r in ((.707, .707), (-.707, .707), (.707, -.707), (-.707, -.707)):
+                for t0, t1, t2, reach in ((.05, .42, .55, .36), (1.35, 1.65, 3.10, .32)):
+                    v.slab('Missile fin', [tuple(at(t0, q * .14, r * .14)), tuple(at(t0, q * reach, r * reach)), tuple(at(t1, q * reach, r * reach)), tuple(at(t2, q * .14, r * .14))], .018, 'radome', (.86, .88, .82), normal=tuple(side * r - up * q))
     v.hatch(-.80, 1.95, 1.59, .27)
     for k in range(4):
         v.block('Engine grille', 0, 8.1 + k * .22, 1.585, 1.7, .12, .04, 'steel', 'plain')

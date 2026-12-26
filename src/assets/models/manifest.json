@@ -1115,9 +1115,9 @@
     "id": "sa11",
     "category": "ground",
     "name": "SA-11 / Buk-M1-family TELAR",
-    "source_sha256": "312d709597250b8661d773da735d342906da8752fcd58561abcd099c985d2871",
-    "sha256": "fa848a0d958a567cee618f10600ecbefe0efe473ba7715e7995b7d754b6493e7",
-    "bytes": 156188,
+    "source_sha256": "03d6f35dcf0345d9bc2d5792aeafa6d030323e400a67d4d5db9ab5466ea56547",
+    "sha256": "206b2cb261ef8337657fae60c026b02c0e3b66521e276310ddceaf45b89735fb",
+    "bytes": 158052,
     "references": [
       {
         "url": "https://en.wikipedia.org/wiki/Buk_missile_system",
@@ -1127,7 +1127,7 @@
     "source_caveats": [
       "Radar on the turret nose with four missiles above it; radome curve, rails and fittings are simplified.",
       "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "No moving wheels, tracks, turret or radar; no damage state."
+      "The turret or antenna turns; no moving wheels or tracks, no damage state."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1135,9 +1135,9 @@
     "id": "sa15",
     "category": "ground",
     "name": "SA-15 / Tor-family vehicle",
-    "source_sha256": "12e6a93d4617c5200c700a7a729bf2407ba4376ac906339a4de79e947066a2a0",
-    "sha256": "36fda9e6438468022b1d81f6f0547bb7a8422e1d6b5771d194fac4bc3009d929",
-    "bytes": 127880,
+    "source_sha256": "455a29944548a7a745937fe2237179b42f8fb17a1d30680399acbdd90b2988d1",
+    "sha256": "38d5f1cbc384e83ad16cc4bb7f0fc1be7c151750bc952122bc8ba77dd75d4abd",
+    "bytes": 130756,
     "references": [
       {
         "url": "https://pvo.guns.ru/expo/mvsv2008.htm",
@@ -1147,7 +1147,7 @@
     "source_caveats": [
       "Tracking array and search radar outlines are simplified.",
       "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "No moving wheels, tracks, turret or radar; no damage state."
+      "The turret or antenna turns; no moving wheels or tracks, no damage state."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
