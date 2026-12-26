@@ -69,6 +69,8 @@ class Vehicle(Jet):
             return (1, 1, 1)
         if kind == 'rib':
             return (1, 1, 1) if i // 3 % 2 else (.72, .73, .74)
+        if kind == 'ribs':
+            return tuple(c * (1 if (i - 4) // 4 % 4 in (1, 2) else .70) for c in super().tone('skin', p, n, i))
         if kind == 'wall':
             # Weathered concrete: broad stains, darker toward the ground.
             k = .90 + .10 * blobs(p, 3.1, 2.4) + .05 * blobs(p, 7.0, .6)
@@ -105,13 +107,14 @@ class Vehicle(Jet):
         faces += [tuple(range(seg)), tuple((m - 1) * seg + j for j in range(seg))]
         return self.mesh(name, verts, faces, mat, tone)
 
-    def wheel(self, x, y, r, w):
+    def wheel(self, x, y, r, w, seg=20):
         s = math.copysign(1, x)
-        self.lathe('Tyre', (x, y, r), [(-.5 * w, .70 * r), (-.5 * w, .88 * r), (-.36 * w, r), (.36 * w, r), (.5 * w, .88 * r), (.5 * w, .70 * r)], 20, 'rubber', 'tread')
-        self.lathe('Rim', (x, y, r), [(s * .30 * w, .60 * r), (s * .53 * w, .60 * r), (s * .53 * w, .50 * r), (s * .34 * w, .40 * r), (s * .34 * w, .22 * r), (s * .56 * w, .20 * r), (s * .56 * w, .06 * r)], 14)
+        self.lathe('Tyre', (x, y, r), [(-.5 * w, .70 * r), (-.5 * w, .88 * r), (-.36 * w, r), (.36 * w, r), (.5 * w, .88 * r), (.5 * w, .70 * r)], seg, 'rubber', 'tread')
+        self.lathe('Rim', (x, y, r), [(s * .30 * w, .60 * r), (s * .53 * w, .60 * r), (s * .53 * w, .50 * r), (s * .34 * w, .40 * r), (s * .34 * w, .22 * r), (s * .56 * w, .20 * r), (s * .56 * w, .06 * r)], round(seg * .7))
 
-    def track(self, x, w, front, rear, wheels, r, top=None):
-        """One track: front / rear are (y, z, radius) of the end wheels, wheels the road wheel positions, r their radius."""
+    def track(self, x, w, front, rear, wheels, r, seg=13, first=0):
+        """One track: front / rear are (y, z, radius) of the end wheels, wheels the road wheel positions, r their radius.
+        first=1 leaves out the lip on the hidden inner face of the wheels."""
         s = math.copysign(1, x)
         (fy, fz, fr), (ry, rz, rr) = front, rear
         path = [(fy + fr * cos(a), fz + fr * sin(a)) for a in [pi / 2 + k * pi / 7 for k in range(0, 6)]]        # over the front, down
@@ -141,12 +144,12 @@ class Vehicle(Jet):
                 verts.append((x + px, q[0], max(0, q[1])))
         faces = [(i * 4 + k, i * 4 + (k + 1) % 4, (i + 1) % links * 4 + (k + 1) % 4, (i + 1) % links * 4 + k) for i in range(links) for k in range(4)]
         self.mesh('Track', verts, faces, 'rubber', 'link')
-        dish = lambda y, z, q, m=13: self.lathe('Road wheel', (x, y, z), [(-.42 * w, q * .6), (-.42 * w, q), (.44 * w, q), (.44 * w, q * .84), (s * .44 * w if s > 0 else .44 * w, q * .84), (.36 * w, q * .74), (.36 * w, q * .30), (.50 * w, q * .24), (.50 * w, q * .05)] if s > 0
-                                               else [(.42 * w, q * .6), (.42 * w, q), (-.44 * w, q), (-.44 * w, q * .84), (-.36 * w, q * .74), (-.36 * w, q * .30), (-.50 * w, q * .24), (-.50 * w, q * .05)], m)
+        dish = lambda y, z, q, m=13: self.lathe('Road wheel', (x, y, z), ([(-.42 * w, q * .6), (-.42 * w, q), (.44 * w, q), (.44 * w, q * .84), (s * .44 * w if s > 0 else .44 * w, q * .84), (.36 * w, q * .74), (.36 * w, q * .30), (.50 * w, q * .24), (.50 * w, q * .05)] if s > 0
+                                               else [(.42 * w, q * .6), (.42 * w, q), (-.44 * w, q), (-.44 * w, q * .84), (-.36 * w, q * .74), (-.36 * w, q * .30), (-.50 * w, q * .24), (-.50 * w, q * .05)])[first:], m)
         for y in wheels:
-            dish(y, r + .06, r)
-        dish(fy, fz, fr - .09, 12)
-        dish(ry, rz, rr - .09, 12)
+            dish(y, r + .06, r, seg)
+        dish(fy, fz, fr - .09, seg - 1)
+        dish(ry, rz, rr - .09, seg - 1)
 
     def hatch(self, x, y, z, r=.29):
         self.lathe('Hatch', (x, y, z), [(-.05, r * 1.08), (.05, r * 1.08), (.05, r * .94), (.09, r * .80), (.09, .01)], 14, axis='z')
@@ -370,7 +373,7 @@ def sa11(v):
     v.tube('Aerial', [(1.2, 8.5, 1.55), (1.2, 8.6, 2.7)], .012, 'steel', 'plain', 5)
 
 
-def heavy_chassis(v, length, axles):
+def heavy_chassis(v, length, axles, seg=20):
     """An eight-wheeled heavy truck: two narrow cabs either side of the engine, long flat frame."""
     v.block('Frame', 0, length / 2 + .2, 1.12, 1.15, length - .5, .34, 'steel', 'plain')
     for s in (-1, 1):
@@ -378,7 +381,7 @@ def heavy_chassis(v, length, axles):
         v.hull_free('Windscreen', [(s * a, b, c) for a, b, c in ((.60, .235, 1.86), (1.44, .235, 1.86), (1.38, .375, 2.48), (.62, .375, 2.48), (.60, .30, 1.86), (1.44, .30, 1.86), (1.38, .43, 2.48), (.62, .43, 2.48))], 'glass', '')
         v.hull_free('Cab window', [(s * a, b, c) for a, b, c in ((1.505, .62, 1.86), (1.505, 1.45, 1.86), (1.445, 1.45, 2.44), (1.440, .74, 2.44), (1.47, .62, 1.86), (1.47, 1.45, 1.86), (1.41, 1.45, 2.44), (1.41, .74, 2.44))], 'glass', '')
         for y in axles:
-            v.wheel(s * 1.28, y, .72, .48)
+            v.wheel(s * 1.28, y, .72, .48, seg)
         v.hull_free('Running board', [(s * a, b, c) for c in (1.50, 1.58) for a, b in ((1.05, 2.6), (1.56, 2.6), (1.56, length), (1.05, length))], 'paint', 'frame')
         v.lamp(s * 1.0, .12, 1.22)
     v.block('Engine cover', 0, 1.75, 1.70, .92, 2.9, 1.05, slope=.05)
@@ -502,6 +505,7 @@ def build(out, key, table=VEHICLES, script='../create_ground.py'):
         v.material('steel', 'dark exterior metal', (.20, .21, .21), .4, .6)
     v.material('radome', 'radome cover', (.30, .32, .24), 0, .7)
     v.material('canvas', 'canvas cover', (.27, .27, .19), 0, .95)
+    v.material('nose', 'pale nose paint', (.50, .51, .46), 0, .7)
     v.palette = v.tones
     v.tones = lambda kind, p, n: (tuple(c * (1 + .10 * blobs(p, 1.0, .5)) * .93 for c in (1, 1, 1)) if kind == 'canvas' else v.palette(kind, p, n))
     make(v)

@@ -1379,5 +1379,153 @@
       "Review size 2.32 m is an artistic display normalization, not a verified weapon measurement."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
+  },
+  {
+    "id": "sa6-str",
+    "category": "ground",
+    "name": "SA-6 / 1S91 Straight Flush radar vehicle",
+    "source_sha256": "9dde870973b73e4409233c8006cf99555d6836b76a70e7c8823af9c1fa74844e",
+    "sha256": "32b00031d57d47e5cdb78d552f8412da0f98b506c95b88381f3e0eb7c3957223",
+    "bytes": 157012,
+    "references": [
+      {
+        "url": "https://www.ausairpower.net/APA-Engagement-Fire-Control.html",
+        "use": "exterior photographs of the 1S91: outline of both antennas, hull side, front"
+      },
+      {
+        "url": "https://tank-afv.com/coldwar/ussr/1s91.php",
+        "use": "side profile illustration: proportions read off at the published length"
+      }
+    ],
+    "source_caveats": [
+      "Both antennas turn together here; fittings and rails are simplified.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "The turret or antenna turns; no moving wheels or tracks, no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
+  },
+  {
+    "id": "sa6-tel",
+    "category": "ground",
+    "name": "SA-6 / 2P25 launcher",
+    "source_sha256": "268e922b65917c5f5a1fa1716b1f1b4fa75698cd5fce91c70e16e76ff457ec23",
+    "sha256": "61002d0eab62b531e4443435d5dfc8d6d6b8c34565c6ef0cf6d9fc888e89b2e2",
+    "bytes": 158384,
+    "references": [
+      {
+        "url": "https://www.ausairpower.net/APA-Legacy-SAM-TEL-TL.html",
+        "use": "exterior photographs of the 2P25: hull, rails, missile outline"
+      },
+      {
+        "url": "https://tank-afv.com/coldwar/ussr/2K12-Kub.php",
+        "use": "side profile illustration: proportions read off at the published length"
+      }
+    ],
+    "source_caveats": [
+      "Missiles sit a little further back than in photographs, so the vehicle keeps its published overall length.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "The turret or antenna turns; no moving wheels or tracks, no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
+  },
+  {
+    "id": "sa8",
+    "category": "ground",
+    "name": "SA-8 / 9A33 Osa",
+    "source_sha256": "0a7e4fe05e4e83156df0f50e1d432e1908f09d04ada49162601038875286ed32",
+    "sha256": "e9da15c163e4914d12c3e82a2fc3a3061cfa052ecd6b3b52466ed7d6663ea55f",
+    "bytes": 149844,
+    "references": [
+      {
+        "url": "https://www.ausairpower.net/APA-9K33-Osa.html",
+        "use": "exterior photographs: hull, wheels, turret, antenna covers and missile boxes from four sides"
+      }
+    ],
+    "source_caveats": [
+      "Drawn with the search antenna raised; its open lattice is a closed shell here.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "The turret or antenna turns; no moving wheels or tracks, no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
+  },
+  {
+    "id": "sa11-sr",
+    "category": "ground",
+    "name": "SA-11 / 9S18M1 Snow Drift radar vehicle",
+    "source_sha256": "3c340d1dd768e0acc16c078b2a580b13d57d2084778b8c1e7699b002d98466b9",
+    "sha256": "14e5b590fba998651ef447ec0c9d3571167743da66b93198947eacff009f94d1",
+    "bytes": 155332,
+    "references": [
+      {
+        "url": "https://www.ausairpower.net/APA-9K37-Buk.html",
+        "use": "exterior photographs of the 9S18M1 and the 9S470 command post"
+      }
+    ],
+    "source_caveats": [
+      "Drawn from photographs of the front and one side; the rear deck and the height of the raised antenna are estimates.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "The turret or antenna turns; no moving wheels or tracks, no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
+  },
+  {
+    "id": "sa11-cp",
+    "category": "ground",
+    "name": "SA-11 / 9S470M1 command post",
+    "source_sha256": "189bda9194a46046d43979b3ab08f1adb7f726643dbdd610ccd2583b8ccf0c3c",
+    "sha256": "42720055075557f942566cf998804c63f67cb4c73b72211f853f35103a4b99db",
+    "bytes": 139468,
+    "references": [
+      {
+        "url": "https://www.ausairpower.net/APA-9K37-Buk.html",
+        "use": "exterior photographs of the 9S18M1 and the 9S470 command post"
+      }
+    ],
+    "source_caveats": [
+      "Radio mast shortened; the rear deck is an estimate.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "No moving wheels, tracks, turret or radar; no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
+  },
+  {
+    "id": "sa10-sr",
+    "category": "ground",
+    "name": "SA-10 / 64N6E Big Bird radar vehicle",
+    "source_sha256": "df2267f97002f0d22ef7218118e7f556f59b5d3d8f17a72c66152bf3ed363573",
+    "sha256": "ee60ba6593a15ded97ea623ac04606f6d49f8bb3210e6c126cd11fa138c5b555",
+    "bytes": 157396,
+    "references": [
+      {
+        "url": "https://www.ausairpower.net/APA-Grumble-Gargoyle.html",
+        "use": "exterior photographs of the 64N6 and 30N6 vehicles and an outline drawing of the 64N6E train"
+      }
+    ],
+    "source_caveats": [
+      "Antenna raised for use. Tractor and trailer proportions are read off one outline drawing and fitted to the published overall size.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "The turret or antenna turns; no moving wheels or tracks, no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
+  },
+  {
+    "id": "sa10-tr",
+    "category": "ground",
+    "name": "SA-10 / 30N6 Flap Lid radar vehicle",
+    "source_sha256": "21e05ec94ea5048fa5dce492984a78061cd4a89f27d271f94cccd6d9a0315994",
+    "sha256": "e49d188363f0e7f8f67704a9c68c7428b42a9754903621ea2d016e96e57d4f92",
+    "bytes": 129984,
+    "references": [
+      {
+        "url": "https://www.ausairpower.net/APA-Grumble-Gargoyle.html",
+        "use": "exterior photographs of the 64N6 and 30N6 vehicles and an outline drawing of the 64N6E train"
+      }
+    ],
+    "source_caveats": [
+      "The truck-mounted version, not the one on a tall mast. Only the antenna turns here; overall length is an estimate from photographs.",
+      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
+      "The turret or antenna turns; no moving wheels or tracks, no damage state."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   }
 ]

@@ -17,6 +17,7 @@ groups=[(script,ids.split()) for script,ids in [
  ('aircraft/eastern/create_jf17.py','jf17'),
  ('aircraft/eastern/create_flanker.py','su27 j11a su33'),
  ('ground/create_ground.py','tank apc truck bunker building sam-site aaa sa10 sa11 sa15'),
+ ('ground/create_sam_vehicles.py','sa6-str sa6-tel sa8 sa11-sr sa11-cp sa10-sr sa10-tr'),
  ('aircraft/a10c/create_a10c.py','a10c'),
  ('aircraft/eastern/create_fleet.py','mig29s'),
  ('aircraft/eastern/create_su25t.py','su25t'),
