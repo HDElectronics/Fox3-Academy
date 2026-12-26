@@ -27,7 +27,8 @@ describe('catalogue from the manifest', () => {
   });
   it('groups by what the app data says each id is, with no Other group today', () => {
     expect(cat.groups.map(g => g.def.id)).toEqual(['aircraft', 'aam', 'ag', 'ground', 'sam']);
-    expect(ids('aircraft')).toEqual(AIRCRAFT_ORDER);
+    // The picker's jets, then the tankers of the refuelling lessons.
+    expect(ids('aircraft')).toEqual([...AIRCRAFT_ORDER, 'il78m', 'kc135', 'kc130']);
     expect(ids('aam')).toEqual([...Object.keys(MISSILES), 'r60']);
     for (const id of ['vikhr', 'kh25ml', 'kh29l', 'kh29t', 'kh58', 's8', 'gbu12', 'agm65', 'apkws', 'tgp', 'gbu38']) expect(ids('ag'), id).toContain(id);
     expect(ids('sam')).toEqual((Object.keys(SAMS)).flatMap(id => [id, `${id}-missile`]));
