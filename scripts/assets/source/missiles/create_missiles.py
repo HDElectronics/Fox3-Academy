@@ -45,7 +45,7 @@ def r27(w, short=False, extended=False):
     for a in (45, 135, 225, 315):
         w.patch('Side panel', 1.32 + s, 1.65 + s, a + 27, a + 63, SLATE)
     w.fins('Tail fin', [(rear * .8, aft - 1.10, aft - .06), (.245, aft - .90, aft - .035), (.375, aft - .34, aft - .012), (.385, aft - .30, aft)],
-           thick=.013, colour=METAL if extended or not short else None, most=.09)
+           thick=.013, colour=None if short else METAL, most=.09)
     for y in (2.05 + s, aft - 1.18):
         w.hanger(y, .10, .035, .020, colour=SLATE)
     w.stencil(.86 + s, rows=((.12,), (.05, .07), (.09,)))
@@ -256,9 +256,7 @@ def kh25(w):
     w.fins('Wing', [(.12, 2.31, 3.09), (.38, 2.82, 3.09), (.40, 2.84, 3.09)], thick=.015)
     w.fins('Wing flap', [(.13, 3.10, 3.19), (.30, 3.10, 3.18)], thick=.010)
     for a in (90, 270):
-        # The long dark oval on each side of the tail.
-        for y0, y1, open_ in ((3.18, 3.22, 13), (3.22, 3.28, 21), (3.28, 3.44, 25), (3.44, 3.50, 21), (3.50, 3.54, 13)):
-            w.patch('Side oval', y0, y1, a - open_, a + open_, BLACK, lift=.002)
+        w.oval('Side oval', 3.36, .17, a, 25, BLACK)   # the long dark oval on each side of the tail
     for y in (1.40, 2.05):
         w.hanger(y, .13, .034, .030, colour=SLATE)
     w.stencil(1.26, rows=((.24,), (.10, .06), (.14,)), tall=.018)
@@ -270,12 +268,12 @@ def kh29(w, tv):
     r = .19
     if tv:
         nose = [*dome(.125, .150, 5), (.18, .166), (.32, r)]
-        bands, joints = [(0, .125, None, 'glass'), (.1255, .16, METAL)], (.55, 1.30, 2.80)
+        bands, joints = [(0, .125, None, 'glass'), (.1255, .16, METAL)], (.55, 1.30, 2.56)
         front = [(.16, .29, .53), (.30, .36, .56)]
         shoulder = [(.17, .66, 1.00), (.37, .87, 1.00)]
     else:
         nose = [*dome(.10, .064, 4), (.17, .072), (.36, .088), (.385, .10), (.57, r)]
-        bands, joints = [(0, .10, None, 'glass'), (.1005, .125, METAL)], (1.18, 2.80)
+        bands, joints = [(0, .10, None, 'glass'), (.1005, .125, METAL)], (1.18, 2.56)
         front = [(.06, .17, .36), (.13, .23, .375), (.185, .27, .37)]
         shoulder = [(.17, .56, .90), (.37, .76, .90)]
     w.body([*nose, (3.68, r), (3.74, .178), (3.875, .138)], seg=26, bands=[*bands, (3.80, 3.875, METAL)], joints=joints, end=(.78, .08))

@@ -118,7 +118,7 @@ def rocket(w, r, nose, blades, spread, chord, first, colour):
 
 def s8(w):
     rocket(w, .040, [(0, .008), (.02, .012), (.10, .024), (.23, .040)], 6, .19, .055, [(.42, .50, DARK_GREY)], BLACK)
-    w.stencil(.62, rows=((.14,), (.08,)), tall=.007)
+    w.stencil(.80, rows=((.14,), (.08,)), tall=.007)
 
 
 def s13(w):
@@ -205,8 +205,8 @@ MODELS = {
     'gbu38': ('GBU-38 JDAM', 2.35, OLIVE, gbu38, src((DS + 'jdam.html', 'overall sizes, photograph of the tail'), (CO + '500lbJDAM_GAB001.jpg', 'side view with the nose strakes')), ()),
     'kab500kr': ('KAB-500Kr', 3.05, (.24, .245, .25), kab500kr, src((CO + 'KAB-500Kr_aerial_bomb_in_Park_Patriot_01.jpg', 'front and fins'), (CO + 'KAB-500Kr_aerial_bomb_in_Park_Patriot_03.jpg', 'tail')), ()),
     's8': ('S-8 rocket', 1.57, (.235, .25, .235), s8, src((CO + 'S-8_KOM.jpg', 'side view: outline, paint and tail blades')), ()),
-    's13': ('S-13 rocket', 2.95, (.235, .25, .235), s13, src(('https://en.wikipedia.org/wiki/S-13_rocket', 'overall sizes')), ('The outline follows the S-8 at the published S-13 length and body diameter; nose and blades are an estimate.',)),
-    'apkws': ('LAU-131 rocket pod', 1.55, (.44, .45, .43), apkws, src(('https://en.wikipedia.org/wiki/Hydra_70', 'photographs of seven-tube pods, overall sizes')), ()),
+    's13': ('S-13 rocket', 2.97, (.235, .25, .235), s13, src(('https://en.wikipedia.org/wiki/S-13_rocket', 'overall sizes')), ('The outline follows the S-8 at the published S-13 length and body diameter; nose and blades are an estimate.',)),
+    'apkws': ('LAU-131 rocket pod', 1.55, (.44, .45, .43), apkws, src(('https://arnolddefense.com/product/lau-131-a/', 'overall sizes, photograph of the pod'), ('https://en.wikipedia.org/wiki/Hydra_70', 'photographs of seven-tube pods')), ()),
     'tgp': ('Litening pod', 2.20, (.20, .21, .22), tgp, src((CO + 'A-10_Warthog_-_Litening_(Balikatan_2016).JPG', 'tube, slots and tail'), (CO + 'ANAAQ-28_LITENING.JPG', 'side view: outline and paint')), ('The window is an estimate: in the photographs the head is turned away and hides it.',)),
 }
 

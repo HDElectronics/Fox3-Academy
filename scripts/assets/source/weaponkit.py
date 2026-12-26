@@ -238,6 +238,23 @@ class Weapon:
         faces = [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n)]
         self.shell(name, verts, faces, mat, [colour] * n, outward=lambda p: (p[0], 0, p[2]))
 
+    def oval(self, name, y, long, angle, wide, colour, lift=.002, mat='mark'):
+        """A dark or coloured oval on the skin: long = half its length in metres, wide = half its width in degrees."""
+        half = 180 / self.seg
+        inner = [half * k for k in range(math.ceil((angle - wide) / half), math.floor((angle + wide) / half) + 1)]
+        angles = sorted({angle - wide * .94, angle + wide * .94, *(a for a in inner if abs(a - angle) < wide * .9)})
+        cuts = [r[0] for r in self.rows if y - long < r[0] < y + long]
+        verts, faces = [], []
+        for a in angles:
+            reach = long * math.sqrt(1 - ((a - angle) / wide) ** 2)
+            (ox, oz), _ = self.frame(a)
+            for at in (y - reach, *(min(max(c, y - reach), y + reach) for c in cuts), y + reach):
+                r = self.skin(at, a) + lift
+                verts.append((ox * r, at, oz * r))
+        n = len(cuts) + 2
+        faces = [(i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j) for i in range(len(angles) - 1) for j in range(n - 1)]
+        self.shell(name, verts, faces, mat, [colour] * len(faces), outward=lambda p: (p[0], 0, p[2]))
+
     def stencil(self, y, angles=(90, 270), rows=((.16,), (.10, .05), (.07, .03, .05)), tall=.010, colour=BLACK, gap=.55, big=1.7):
         """Lines of small dashes that read as stencilled lettering from a few metres: the first row is the large one."""
         for angle in angles:

@@ -358,8 +358,8 @@
     "id": "r27et",
     "category": "missile",
     "name": "R-27ET",
-    "source_sha256": "55ced65ce09af3098f1353a61ea992f5e46a3d1acfb64f3568999f6b26dff95a",
-    "sha256": "07275b6598ab0b448d923d541a1f6827b7043613f255b850182ea45468ddfb25",
+    "source_sha256": "03e37c7a9c730b79af19ca08a08e7def73c2e2fe2168e405762cd7c16a4b75da",
+    "sha256": "063f74786075067f6e17488369812bec88d165f256e187f833ca98ee0d9f53f8",
     "bytes": 38756,
     "references": [
       {
@@ -709,9 +709,9 @@
     "id": "kh25ml",
     "category": "missile",
     "name": "Kh-25ML",
-    "source_sha256": "cbdd0fb9729d17835ade2baaa1046fa6084f72f650bd7a0b87057786a6e312f5",
-    "sha256": "97f30374a37715d9558bc42b2b066ac80509c7e41f1b8c5588fc9e61b4850299",
-    "bytes": 39776,
+    "source_sha256": "e821764e80d1e46e48d901c489268b811c9b7542da40711d9af1d77819374f96",
+    "sha256": "9f4597de64b44dddf34ba580d392602eea47662ec6029a62af986f6cce6dfa2d",
+    "bytes": 39064,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:KH-25MP_profile_view_drawing.svg",
@@ -732,8 +732,8 @@
     "id": "kh29l",
     "category": "missile",
     "name": "Kh-29L",
-    "source_sha256": "6d189373250631ad63b056674d2854effe63bb2ced7a0ef3d4a87c777085505c",
-    "sha256": "724fa3691c5906b2822f600e51a2b9be8bc2537902fef026d903205abaeec4c7",
+    "source_sha256": "0263155cff09b5c3198777194913ee7b7786bcebcf3a84b91f8e657aa54d9f77",
+    "sha256": "20ee2b373ca92ff384720482088e0e88efa111d9769cfd00f39ef8d487f1b1a3",
     "bytes": 40064,
     "references": [
       {
@@ -751,8 +751,8 @@
     "id": "kh29t",
     "category": "missile",
     "name": "Kh-29T",
-    "source_sha256": "f3c67a53a1a69d37e474d3177ed20384da225259d2a4b60167d5495247d1c244",
-    "sha256": "78661b704337284585ce0f0c6a55c954541061a387663ea6b986ca6dffd25baa",
+    "source_sha256": "e9a616056854e988c861ff932528fe12ef24d5c2d461ec4cf9a433dbc2b6a62f",
+    "sha256": "6f349915691d9d34e0d937eae05a28807f58b95f34ca963472811e79e6fb7ab3",
     "bytes": 40760,
     "references": [
       {
@@ -885,8 +885,8 @@
     "id": "s8",
     "category": "store",
     "name": "S-8 family rocket",
-    "source_sha256": "856d8fa2215669b4d3df4f6d0a0872e58cbb32b99bc3f097e11e46b66c833b2d",
-    "sha256": "66d96374306aed9e26da77990605899b09e5bc6f146647a061745418eaedd19f",
+    "source_sha256": "2f7910e8567386829f1a361fa5758e21cef1448ec4fbd2630c961a6fdd13a182",
+    "sha256": "4d05770a51d99a2f9932d1cab27aa40c3fece21149e03436e9b6634a46472af7",
     "bytes": 15780,
     "references": [
       {
@@ -904,9 +904,9 @@
     "id": "s13",
     "category": "store",
     "name": "S-13 family rocket",
-    "source_sha256": "75e1881a7f9547edecc4d75bc2691c7d8f8d3406a9abe97ef50f87462b5f59df",
-    "sha256": "22f7d4b52e00fe42254a19b46e740521dc508089e42d0ffd52a4054725118ce9",
-    "bytes": 14968,
+    "source_sha256": "81d287e9188d7b50e14dd9c6d81705a3c446f6f12ff9a10b4e7b71c379611161",
+    "sha256": "52b7bcf7c22796046cf7e26b66e0eb572c7da960d7e28d7b13cf1dcd4c6dbbfd",
+    "bytes": 14972,
     "references": [
       {
         "url": "https://en.wikipedia.org/wiki/S-13_rocket",
@@ -1218,8 +1218,12 @@
     "bytes": 36540,
     "references": [
       {
+        "url": "https://arnolddefense.com/product/lau-131-a/",
+        "use": "overall sizes, photograph of the pod; outside view only, no image or mesh included"
+      },
+      {
         "url": "https://en.wikipedia.org/wiki/Hydra_70",
-        "use": "photographs of seven-tube pods, overall sizes; outside view only, no image or mesh included"
+        "use": "photographs of seven-tube pods; outside view only, no image or mesh included"
       }
     ],
     "source_caveats": [
