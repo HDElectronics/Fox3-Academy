@@ -1384,8 +1384,8 @@
     "id": "sa6-str",
     "category": "ground",
     "name": "SA-6 / 1S91 Straight Flush radar vehicle",
-    "source_sha256": "9dde870973b73e4409233c8006cf99555d6836b76a70e7c8823af9c1fa74844e",
-    "sha256": "32b00031d57d47e5cdb78d552f8412da0f98b506c95b88381f3e0eb7c3957223",
+    "source_sha256": "db2e6915658917657891eeda28204f22fb8629b949f53f2d44a14d8282ea09e0",
+    "sha256": "4914f7d0d04f1289326574a6621889c37703802c568f6b3cf562eeee65fbe27a",
     "bytes": 157012,
     "references": [
       {
@@ -1408,8 +1408,8 @@
     "id": "sa6-tel",
     "category": "ground",
     "name": "SA-6 / 2P25 launcher",
-    "source_sha256": "268e922b65917c5f5a1fa1716b1f1b4fa75698cd5fce91c70e16e76ff457ec23",
-    "sha256": "61002d0eab62b531e4443435d5dfc8d6d6b8c34565c6ef0cf6d9fc888e89b2e2",
+    "source_sha256": "3cd7623fb8caa6ce8f9e6b1557745c54753909ebd7f89ab9650a4f637587a459",
+    "sha256": "3e61c27f8c70f67cecfd86b05a2840ee1289329b101939727e92f037ad2bfecc",
     "bytes": 158384,
     "references": [
       {
@@ -1432,9 +1432,9 @@
     "id": "sa8",
     "category": "ground",
     "name": "SA-8 / 9A33 Osa",
-    "source_sha256": "0a7e4fe05e4e83156df0f50e1d432e1908f09d04ada49162601038875286ed32",
-    "sha256": "e9da15c163e4914d12c3e82a2fc3a3061cfa052ecd6b3b52466ed7d6663ea55f",
-    "bytes": 149844,
+    "source_sha256": "452855573d900270e8bc479645bbc5a1489f7706df84e3420f8859c4f615704b",
+    "sha256": "0c3a95eb3b5e93d924ea464f31b48bdce25e65f3aff7f87ea9e62dcf5ba5ac73",
+    "bytes": 149848,
     "references": [
       {
         "url": "https://www.ausairpower.net/APA-9K33-Osa.html",
@@ -1452,8 +1452,8 @@
     "id": "sa11-sr",
     "category": "ground",
     "name": "SA-11 / 9S18M1 Snow Drift radar vehicle",
-    "source_sha256": "3c340d1dd768e0acc16c078b2a580b13d57d2084778b8c1e7699b002d98466b9",
-    "sha256": "14e5b590fba998651ef447ec0c9d3571167743da66b93198947eacff009f94d1",
+    "source_sha256": "8ce8102dab27f3166e98f9212bdf655d21d36d3c1bd612449c73fb913d8fe601",
+    "sha256": "ae89afd8227723e1784106f632a6e4ad2fc7aae0b1127481b07c678a2592d72d",
     "bytes": 155332,
     "references": [
       {
@@ -1492,8 +1492,8 @@
     "id": "sa10-sr",
     "category": "ground",
     "name": "SA-10 / 64N6E Big Bird radar vehicle",
-    "source_sha256": "df2267f97002f0d22ef7218118e7f556f59b5d3d8f17a72c66152bf3ed363573",
-    "sha256": "ee60ba6593a15ded97ea623ac04606f6d49f8bb3210e6c126cd11fa138c5b555",
+    "source_sha256": "2e8fca5011d793753fe47cf246b5915470e3f8c7779a9925ced7d2b0cc846505",
+    "sha256": "1678ec85be46fc1caebe2f8c578662c73ebd74e609efb6a698bb777a6d959005",
     "bytes": 157396,
     "references": [
       {
@@ -1512,9 +1512,9 @@
     "id": "sa10-tr",
     "category": "ground",
     "name": "SA-10 / 30N6 Flap Lid radar vehicle",
-    "source_sha256": "21e05ec94ea5048fa5dce492984a78061cd4a89f27d271f94cccd6d9a0315994",
-    "sha256": "e49d188363f0e7f8f67704a9c68c7428b42a9754903621ea2d016e96e57d4f92",
-    "bytes": 129984,
+    "source_sha256": "3ed18439ca6896c422d0824420adde53bae3dce48cc665c3466756f6d4bbaa3c",
+    "sha256": "153886ae3038255a442dbf79460072354b3c53227776fc870966cf1f5dca74c8",
+    "bytes": 129980,
     "references": [
       {
         "url": "https://www.ausairpower.net/APA-Grumble-Gargoyle.html",

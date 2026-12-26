@@ -16,7 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from create_ground import VEHICLES as GROUND, build, heavy_chassis  # noqa: E402
 from jetkit import digits, output_folder, squash  # noqa: E402
 
-COVER = (.98, .84, .62)          # tan antenna covers of the 9A33
+FACE = (.40, .42, .32)           # antenna faces and missiles: a step lighter than the hull, so they read from the lesson's camera
+COVER = (.98, .84, .62)          # tan antenna covers of the 9A33, on that
 NUMBER = (.50, .51, .46)
 
 
@@ -92,20 +93,20 @@ def panels(v, ys, side):
                 v.hull_free('Panel joint', [(s * (x + dx), y + dy, z) for x, z in ((x0, z0), (x1, z1)) for dx, dy in ((-.02, -.012), (.007, -.012), (.007, .012), (-.02, .012))], 'paint', 'seam')
 
 
-def missile(v, at, length, r, nose, wings, tail='radome'):
+def missile(v, at, length, r, nose, wings):
     """A missile outline along at(t, right, up), t from the tail. wings: (t0, t1, t2, reach) in an X."""
     seg = 10
     point = lambda t, q: [tuple(at(t, q * cos(2 * pi * j / seg), q * sin(2 * pi * j / seg))) for j in range(seg)]
     tube = lambda rows: ([p for t, q in rows for p in point(t, q)], [(i * seg + j, i * seg + (j + 1) % seg, (i + 1) * seg + (j + 1) % seg, (i + 1) * seg + j) for i in range(len(rows) - 1) for j in range(seg)]
                          + [tuple(range(seg)), tuple((len(rows) - 1) * seg + j for j in range(seg))])
     body = length - nose
-    v.mesh('Missile', *tube([(0, r * .72), (.10, r), (body, r)]), 'radome', (.86, .90, .80))
+    v.mesh('Missile', *tube([(0, r * .72), (.10, r), (body, r)]), 'radome', (.80, .84, .74))
     v.mesh('Missile nose', *tube([(body - .01, r), (body + nose * .3, r * .88), (body + nose * .62, r * .58), (body + nose * .9, r * .2), (length, .012)]), 'nose', 'plain')
     side, up = Vector(at(0, 1, 0)) - Vector(at(0, 0, 0)), Vector(at(0, 0, 1)) - Vector(at(0, 0, 0))
     for q, w in ((.707, .707), (-.707, .707), (.707, -.707), (-.707, -.707)):
         for t0, t1, t2, reach in wings:
             v.slab('Missile fin', [tuple(at(t0, q * r * .8, w * r * .8)), tuple(at(t0, q * reach, w * reach)), tuple(at(t1, q * reach, w * reach)), tuple(at(t2, q * r * .8, w * r * .8))],
-                   .02, 'radome', (.74, .78, .70), normal=tuple(side * w - up * q))
+                   .02, 'radome', (.68, .72, .64), normal=tuple(side * w - up * q))
 
 
 # ------------------------------------------------------------------------------------------ SA-6
@@ -199,7 +200,7 @@ def sa6_tel(v):
             v.hull_free('Rail', [tuple(at(t, q, r, x)) for t, low in ((.15, -.22), (3.95, -.16)) for q, r in ((-.09, low), (.09, low), (.09, .10), (-.09, .10))], 'paint', 'frame')
             missile(v, lambda t, q, r, x=x: at(t, q, r + .30, x), 5.80, .168, 1.42, ((.02, .42, .70, .44), (2.35, 2.72, 3.35, .56)))
             for q, r in ((.17, .0), (-.17, .0), (0, .17), (0, -.17)):
-                v.tube('Missile duct', [tuple(at(t, q, r + .30, x)) for t in (.15, 2.35, 2.62)], .062, 'radome', (.80, .84, .74), 5, end=.02)
+                v.tube('Missile duct', [tuple(at(t, q, r + .30, x)) for t in (.15, 2.35, 2.62)], .062, 'radome', (.72, .76, .66), 5, end=.02)
         for s in (-1, 1):
             for t0, t1 in ((-.05, .85), (3.0, 3.95)):
                 hoop(v, [tuple(at(t0, s * 1.30, -.12)), tuple(at(t0 - .02, s * 1.40, .62)), tuple(at(t1, s * 1.40, .62)), tuple(at(t1, s * 1.30, -.12)), tuple(at(t0, s * 1.30, -.12))])
@@ -515,7 +516,16 @@ VEHICLES = {
 }
 assert not set(VEHICLES) & set(GROUND)
 
+
+def lighter(make):
+    def run(v):
+        v.material('radome', 'antenna cover', FACE, 0, .7)
+        make(v)
+    return run
+
+
 if __name__ == '__main__':
     folder, ids = output_folder(list(VEHICLES))
+    table = {key: (name, lighter(make), *rest) for key, (name, make, *rest) in VEHICLES.items()}
     for one in ids:
-        build(folder, one, VEHICLES, '../create_sam_vehicles.py')
+        build(folder, one, table, '../create_sam_vehicles.py')
