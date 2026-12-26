@@ -18,6 +18,8 @@
   shapes, with a sliding boom and hoses that leave their pods; seven SAM battery vehicles for the HARM lessons, whose
   antennas turn with their beams; all 37 missiles, bombs, rockets and pods from photographs and side drawings, at about
   60 % of their old size, and the AGM-88C as a file. A missile near the camera shows its own paint and bands.
+- Shkval & Vikhr, CAS & JTAC and Targeting pod: the Chase camera flies 60 m behind the left wing instead of 420 m, and
+  turns with the jet, so you see your aircraft and what is ahead of it. Scroll to zoom out, drag to look around.
 - World: clouds with height, a modelled carrier and airfield, afterburner flames, rebuilt explosions, name tags that
   keep off the jets, the shared world on the JDAM and ATFLIR range, smooth landing on fast screens.
 - Mechanics: the notch drill rewards the notch and nothing else; an exact F-15C approach is a firm landing, not a

@@ -12,6 +12,7 @@ import { RibbonGeometry } from './ribbon';
 import { sampleIndex } from './replay';
 import { f14SweepForMach, getJetModel, getMissileGeometry, JET_DIMENSIONS, smokeDensity } from './jets';
 import { CameraRig, fitDistance, orbitBasis } from './cameras';
+import { ATTACK_CHASE, chaseAttackJet } from './attack/chase';
 import type { Stage } from './stage';
 import type { EntitySource } from './tactical';
 
@@ -226,6 +227,26 @@ describe('camera rig', () => {
     const a0 = Math.atan2(before.x, before.z), a1 = Math.atan2(camera.position.x, camera.position.z);
     expect(Math.abs(((a1 - a0 + 3 * Math.PI) % (2 * Math.PI)) - Math.PI)).toBeGreaterThan(0.3); // ≈ 0.52 rad
     rig.dispose(); // no DOM element: must not throw
+  });
+
+  it('attack chase sits close behind the left wing, keeps the way ahead in frame and turns with the jet', () => {
+    const { stage, camera, step } = fakeStage(16 / 9);
+    const jet = { x: 0, y: 1500, z: 0 };
+    let heading = 0;
+    const rig = new CameraRig(stage, { interactive: false, source: { ...source({ me: jet }), headingOf: () => heading } });
+    chaseAttackJet(rig, 'me');
+    for (const h of [0, Math.PI / 2]) {
+      heading = h;
+      step(240);
+      const back = { x: camera.position.x / UNIT_PER_M - jet.x, z: camera.position.z / UNIT_PER_M - jet.z };
+      const ahead = { x: Math.sin(h), z: -Math.cos(h) }, right = { x: Math.cos(h), z: Math.sin(h) };
+      expect(Math.hypot(back.x, back.z)).toBeCloseTo(ATTACK_CHASE.distance * Math.cos((ATTACK_CHASE.elevationDeg * Math.PI) / 180), 0);
+      expect(back.x * ahead.x + back.z * ahead.z).toBeLessThan(-0.8 * ATTACK_CHASE.distance); // behind
+      expect(back.x * right.x + back.z * right.z).toBeLessThan(-0.3 * ATTACK_CHASE.distance); // off the left wing
+      expect(inView(camera, jet)).toBe(true);
+      expect(inView(camera, { x: jet.x + ahead.x * 8000, y: 100, z: jet.z + ahead.z * 8000 })).toBe(true); // target area
+    }
+    rig.dispose();
   });
 
   it('padlock keeps both the jet and a lofted missile high above in frame', () => {

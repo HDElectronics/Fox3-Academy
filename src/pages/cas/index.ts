@@ -28,7 +28,7 @@ import { shkvalAimPoint } from '../../sim/shkval';
 import { CAS_CAVEATS } from '../../data/cas';
 import { AG_WEAPONS } from '../../data/agWeapons';
 import { Stage, WorldView, CameraRig, ForwardView, isWebGLAvailable, FramePriority } from '../../render';
-import { AttackScene, ImpactTrail, ShkvalTv } from '../../render/attack';
+import { AttackScene, ImpactTrail, ShkvalTv, chaseAttackJet } from '../../render/attack';
 import { ccrpSolution, predictImpact } from '../../sim/agWeapons';
 import {
   h, cleanup, labLayout, consolePanel, segmented, button, coachBox, checklist, eventLog, readouts, callout, placard,
@@ -308,8 +308,7 @@ const factory: PageFactory = (): Page => {
         rig.setMode('orbit', { focus: { x: sc.target.x, y: sc.groundM, z: sc.target.z }, distance: 1400, instant: true });
         rig.setView({ headingDeg: 200, elevationDeg: 26 }, true);
       } else {
-        rig.setMode('orbit', { focus: me.id, distance: 420, instant: true });
-        rig.setView({ headingDeg: me.heading * R2D + 24, elevationDeg: 8 }, true);
+        chaseAttackJet(rig, me.id);
       }
     }
 

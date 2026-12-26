@@ -484,7 +484,7 @@ damping, distance 20 m … 1500 km, never below the surface. Mode and focus chan
 
 | Method | |
 |---|---|
-| `setMode(mode, { focus?, lookAt?, distance? (m), instant? })` | chase default distance 88 m |
+| `setMode(mode, { focus?, lookAt?, distance? (m), bearingDeg?, elevationDeg?, instant? })` | chase default distance 88 m, straight behind; `bearingDeg` turns the view right of the heading, `elevationDeg` sets the height above the jet. The ground-attack pages use `chaseAttackJet(rig, id)` (`attack/chase.ts`) |
 | `focusOn(idOrPointM \| null, { distance?, instant? })` | works before the entity's first frame (distance applied when it resolves) |
 | `frame(targets, { follow = true, padding = 1.25, headingDeg?, elevationDeg?, minRadius = 3000, fit = 'sphere', instant? })` | fit a group; with `follow` it tracks the group centre and zooms out as it spreads until the user zooms. `fit: 'viewport'` fits the group's real extent seen from that heading / elevation against both fields of view, so a long, flat group (shooter → target) fills a wide viewport instead of a bounding sphere against the narrow one |
 | `setView({ headingDeg?, elevationDeg?, distance? }, instant?)` | heading = compass direction the camera looks toward |

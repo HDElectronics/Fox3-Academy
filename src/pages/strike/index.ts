@@ -22,7 +22,7 @@ import { LASER_LIMIT_S, shkvalAimPoint } from '../../sim/shkval';
 import { ccrpSolution, predictImpact } from '../../sim/agWeapons';
 import { samRingM } from '../../sim/sam';
 import { Stage, WorldView, CameraRig, ForwardView, isWebGLAvailable, FramePriority } from '../../render';
-import { AttackScene, ImpactTrail, ShkvalTv } from '../../render/attack';
+import { AttackScene, ImpactTrail, ShkvalTv, chaseAttackJet } from '../../render/attack';
 import {
   h, cleanup, labLayout, consolePanel, segmented, button, coachBox, checklist, eventLog, readouts,
   callout, placard, bindKeys, disclosure, modal, select, toggle, lessonPicker, lessonHref, onlyChanged, type ModalHandle, type Tone,
@@ -245,9 +245,7 @@ const factory: PageFactory = (): Page => {
         rig.setMode('orbit', { focus: { x: p.x, y: p.y, z: p.z }, distance: 900, instant: true });
         rig.setView({ headingDeg: 340, elevationDeg: 24 }, true);
       } else {
-        // Left-rear quarter, looking past the jet toward the target: the laser line and the missile smoke stay in frame.
-        rig.setMode('orbit', { focus: me.id, distance: 420, instant: true });
-        rig.setView({ headingDeg: me.heading * R2D + 24, elevationDeg: 8 }, true);
+        chaseAttackJet(rig, me.id);
       }
     }
 

@@ -4,7 +4,7 @@
  * focus changes blend smoothly; frame() fits a group of entities and can keep following it.
  * Public positions and distances are sim metres.
  */
-import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
+import { Euler, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { EntityId } from '../sim/types';
 import type { Stage } from './stage';
@@ -40,6 +40,10 @@ export interface ModeOptions {
   lookAt?: EntityId | null;
   /** Distance to the focus in metres (orbit/chase), or height above it (top). */
   distance?: number;
+  /** Chase: turn the view this many degrees right of the jet's heading (the camera sits behind its left wing). Default 0. */
+  bearingDeg?: number;
+  /** Chase: camera elevation above the jet (deg). Default about 13. */
+  elevationDeg?: number;
   instant?: boolean;
 }
 
@@ -206,7 +210,11 @@ export class CameraRig {
     }
     if (mode === 'chase') {
       const d = (o.distance ?? 88) * UNIT_PER_M;
-      this.chaseOffset.set(0, d * 0.24, d);
+      if (o.bearingDeg === undefined && o.elevationDeg === undefined) this.chaseOffset.set(0, d * 0.24, d);
+      else {
+        const b = MathUtils.degToRad(o.bearingDeg ?? 0), e = MathUtils.degToRad(o.elevationDeg ?? 13);
+        this.chaseOffset.set(-Math.sin(b) * Math.cos(e), Math.sin(e), Math.cos(b) * Math.cos(e)).multiplyScalar(d);
+      }
       this.chaseYawInit = false;
       this.padInit = false;
     }
