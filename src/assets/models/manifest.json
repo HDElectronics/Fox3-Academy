@@ -908,101 +908,83 @@
     "id": "s8",
     "category": "store",
     "name": "S-8 family rocket",
-    "source_sha256": "170d28f0fcd438146e384b06813e143e63c35f8e1f3e8eef7c7e1ce04ee58da6",
-    "sha256": "46117864c363d588e82e20fad3d1bb96dea62370ab6eed254037e8e1f9d55676",
-    "bytes": 43796,
+    "source_sha256": "856d8fa2215669b4d3df4f6d0a0872e58cbb32b99bc3f097e11e46b66c833b2d",
+    "sha256": "66d96374306aed9e26da77990605899b09e5bc6f146647a061745418eaedd19f",
+    "bytes": 15780,
     "references": [
       {
-        "url": "https://www.digitalcombatsimulator.com/upload/iblock/f6d/DCS_FC3_Flight_Manual_EN.pdf",
-        "publisher": "Eagle Dynamics",
-        "source": "DCS Flaming Cliffs 3 manual",
-        "pdf_page": null,
-        "figure": null,
-        "use": "Game family/name context only; detailed exterior silhouette unverified"
+        "url": "https://commons.wikimedia.org/wiki/File:S-8_KOM.jpg",
+        "use": "side view: outline, paint and tail blades; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Individual rocket family stand-in with deployed fins; exact rocket subtype and detailed silhouette not verified. No launch pod.",
-      "All geometry is an artistic approximation. Metre-like normalization is for game display, not a certified dimension.",
-      "No internals, moving fins, textures, stencils, damage states, LODs or deployment animation.",
-      "No weapon performance, guidance, propulsion or fuze information is encoded."
-    ]
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "s13",
     "category": "store",
     "name": "S-13 family rocket",
-    "source_sha256": "99147bee6bc41c8391f7999458ace5fe0d074a9035706492276c30eb9daa7b05",
-    "sha256": "06ed0e16273632314d0a39b23a65ca03aab9f16ab5d64128471e078298594b32",
-    "bytes": 44024,
+    "source_sha256": "75e1881a7f9547edecc4d75bc2691c7d8f8d3406a9abe97ef50f87462b5f59df",
+    "sha256": "22f7d4b52e00fe42254a19b46e740521dc508089e42d0ffd52a4054725118ce9",
+    "bytes": 14968,
     "references": [
       {
-        "url": "https://www.digitalcombatsimulator.com/upload/iblock/f6d/DCS_FC3_Flight_Manual_EN.pdf",
-        "publisher": "Eagle Dynamics",
-        "source": "DCS Flaming Cliffs 3 manual",
-        "pdf_page": null,
-        "figure": null,
-        "use": "Game family/name context only; detailed exterior silhouette unverified"
+        "url": "https://en.wikipedia.org/wiki/S-13_rocket",
+        "use": "overall sizes; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Individual rocket family stand-in with deployed fins; exact rocket subtype and detailed silhouette not verified. No launch pod.",
-      "All geometry is an artistic approximation. Metre-like normalization is for game display, not a certified dimension.",
-      "No internals, moving fins, textures, stencils, damage states, LODs or deployment animation.",
-      "No weapon performance, guidance, propulsion or fuze information is encoded."
-    ]
+      "The outline follows the S-8 at the published S-13 length and body diameter; nose and blades are an estimate.",
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "kab500kr",
     "category": "store",
     "name": "KAB-500Kr",
-    "source_sha256": "07f9ea2cd6176771931923ecca3f87e66fc0531494003838c430816ae03e47b4",
-    "sha256": "bb517653cf1bfe41feaef6db821e125d38a994b62fa06e77181ee5e7921cd9c6",
-    "bytes": 37044,
+    "source_sha256": "a49fea01482ab9a65a46275c3e49786a39c900956f47e8fde8028b5736a425ea",
+    "sha256": "5c197261f0e8872d6a295902a7f68e107cc4b9a4311292a62847d2f85e3b8de4",
+    "bytes": 43140,
     "references": [
       {
-        "url": "https://www.digitalcombatsimulator.com/upload/iblock/f6d/DCS_FC3_Flight_Manual_EN.pdf",
-        "publisher": "Eagle Dynamics",
-        "source": "DCS Flaming Cliffs 3 manual",
-        "pdf_page": 202,
-        "figure": "7-19",
-        "use": "Visible exterior silhouette only; no engineering data used"
+        "url": "https://commons.wikimedia.org/wiki/File:KAB-500Kr_aerial_bomb_in_Park_Patriot_01.jpg",
+        "use": "front and fins; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:KAB-500Kr_aerial_bomb_in_Park_Patriot_03.jpg",
+        "use": "tail; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Rounded forward window and broad rear fins; simplified original exterior, dimensions approximate.",
-      "All geometry is an artistic approximation. Metre-like normalization is for game display, not a certified dimension.",
-      "No internals, moving fins, textures, stencils, damage states, LODs or deployment animation.",
-      "No weapon performance, guidance, propulsion or fuze information is encoded."
-    ]
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "fab250",
     "category": "store",
     "name": "FAB-250 family bomb",
-    "source_sha256": "c77f66b987fa43c5d936cc52c55f026671b6b87132cbc33111edb515c55beb20",
-    "sha256": "7e828d5848314fcbd5bf99e1b3ed4a5702d44597e5b3241326208b792918b3bf",
-    "bytes": 36952,
+    "source_sha256": "6fa371c31adaaea7f8eff337d0743fcf008c64890b50a4f252ba4e5b59b8ab56",
+    "sha256": "e608d94ec6769e8635146cc48ac87fe775a7a5fc8e8707ac073e417883d99f19",
+    "bytes": 35252,
     "references": [
       {
-        "url": "https://www.digitalcombatsimulator.com/upload/iblock/f6d/DCS_FC3_Flight_Manual_EN.pdf",
-        "publisher": "Eagle Dynamics",
-        "source": "DCS Flaming Cliffs 3 manual",
-        "pdf_page": 199,
-        "figure": "7-12",
-        "use": "Visible exterior silhouette only; no engineering data used"
+        "url": "https://commons.wikimedia.org/wiki/File:FAB-250-M62.JPG",
+        "use": "side view: outline and paint; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Rounded body with boxed tail silhouette; exact FAB-250 subvariant not verified.",
-      "All geometry is an artistic approximation. Metre-like normalization is for game display, not a certified dimension.",
-      "No internals, moving fins, textures, stencils, damage states, LODs or deployment animation.",
-      "No weapon performance, guidance, propulsion or fuze information is encoded."
-    ]
+      "Drawn as the slim M62; which FAB-250 the DCS stores list means is not verified.",
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "tank",
@@ -1207,24 +1189,18 @@
     "id": "gbu12",
     "category": "store",
     "name": "GBU-12 Paveway II",
-    "source_sha256": "bc00ff3a4db0ffb54820ba38331783e4d7094574f4b01dfb05735a0969c8c1a6",
-    "sha256": "cb06bcf8af246ceb6f6c12bf1b51fae97c1c4654256fdff3670ee3c601ca2270",
-    "bytes": 118776,
+    "source_sha256": "ab27958ed871fb37b4f461c6dbc4f4710fb86223b2a4312b75d2cbede316ab3c",
+    "sha256": "e2d2902403be60d5fd01e38fb93e868feee059cdf68da7c9742a431c9520c0d8",
+    "bytes": 42444,
     "references": [
       {
-        "url": "https://commons.wikimedia.org/wiki/File:Fairchild_Republic_A-10_Thunderbolt_II_3-view.svg",
-        "use": "Three-view exterior silhouette inspected 2026-09-28; family reference, not exact C II fitting certification; no image included in assets"
-      },
-      {
-        "url": "https://www.digitalcombatsimulator.com/en/products/planes/tank_killer/",
-        "use": "DCS variant identity and store family context"
+        "url": "https://designation-systems.net/dusrm/app5/paveway-2.html",
+        "use": "side photograph, family poster, overall sizes; outside view only, no image or mesh included"
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; no weapon internals or engineering data.",
-      "No copied meshes, source image textures, cockpit interior, authentic livery or LOD chain.",
-      "Small C II-specific fittings and store subvariants are simplified; not a claim of exact DCS mesh parity.",
-      "Tail fins shown extended; no deployment animation."
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1257,24 +1233,18 @@
     "id": "apkws",
     "category": "store",
     "name": "LAU-131 seven-tube APKWS carriage pod",
-    "source_sha256": "f1d794dca704306e3c527c7abd97941806c39515dc4d02caf8db15d78d51e158",
-    "sha256": "16922749eecdbf1c8dcf8d7f487b16b6973223e05f2ce93a672314d3018342d7",
-    "bytes": 85212,
+    "source_sha256": "58acef8a3a40ee5bec2eae882f1179d98d4c8bb28495d686614b7682b1c40f5b",
+    "sha256": "8bfc24a55bb3b99434f3a0ecf53505abd345df9bd5823769004c913702dd46d2",
+    "bytes": 36540,
     "references": [
       {
-        "url": "https://commons.wikimedia.org/wiki/File:Fairchild_Republic_A-10_Thunderbolt_II_3-view.svg",
-        "use": "Three-view exterior silhouette inspected 2026-09-28; family reference, not exact C II fitting certification; no image included in assets"
-      },
-      {
-        "url": "https://www.digitalcombatsimulator.com/en/products/planes/tank_killer/",
-        "use": "DCS variant identity and store family context"
+        "url": "https://en.wikipedia.org/wiki/Hydra_70",
+        "use": "photographs of seven-tube pods, overall sizes; outside view only, no image or mesh included"
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; no weapon internals or engineering data.",
-      "No copied meshes, source image textures, cockpit interior, authentic livery or LOD chain.",
-      "Small C II-specific fittings and store subvariants are simplified; not a claim of exact DCS mesh parity.",
-      "LAU-131 seven-opening carriage pod only; flying APKWS projectiles retain procedural geometry."
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1282,23 +1252,22 @@
     "id": "mk82",
     "category": "store",
     "name": "Mk 82 low-drag bomb",
-    "source_sha256": "b8f68fd7200dc569bddc07f189512ad48df32e6e56accbc4981c536c27834dac",
-    "sha256": "e081425213ef0c90856cbcad3d3cc60d9b26b90ac39736627a7e3ee8aee3e029",
-    "bytes": 81552,
+    "source_sha256": "4334c4db39d3cbfe2aa0702ba90393756ca19cfb1c4f8d182db48c40acb45a20",
+    "sha256": "94c302e09ebc91b9dc319dfb9052a6940c88f4e00c366a892f892e9e11ff90a9",
+    "bytes": 32140,
     "references": [
       {
-        "url": "https://commons.wikimedia.org/wiki/File:Fairchild_Republic_A-10_Thunderbolt_II_3-view.svg",
-        "use": "Three-view exterior silhouette inspected 2026-09-28; family reference, not exact C II fitting certification; no image included in assets"
+        "url": "https://commons.wikimedia.org/wiki/File:500LB.jpg",
+        "use": "bomb body and tail cone; outside view only, no image or mesh included"
       },
       {
-        "url": "https://www.digitalcombatsimulator.com/en/products/planes/tank_killer/",
-        "use": "DCS variant identity and store family context"
+        "url": "https://en.wikipedia.org/wiki/Mark_82_bomb",
+        "use": "overall sizes; outside view only, no image or mesh included"
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; no weapon internals or engineering data.",
-      "No copied meshes, source image textures, cockpit interior, authentic livery or LOD chain.",
-      "Small C II-specific fittings and store subvariants are simplified; not a claim of exact DCS mesh parity."
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1306,23 +1275,18 @@
     "id": "cbu97",
     "category": "store",
     "name": "CBU-97 closed canister",
-    "source_sha256": "a36c9934b7d5512269950ec256b2253a2c60e5114e484eff2127ba62007a4e8b",
-    "sha256": "81f3cf022d61f0839c8af0b49e67437d968238d16006284fcf02aade3379bbcb",
-    "bytes": 80876,
+    "source_sha256": "c554a2c94c80c5c59bed6388c3a598366715fcaf90a81f1a40f1869962280005",
+    "sha256": "19dd3a7bc9bd7ffb93acb70e8c645ab6fb0877fa5ff8a70112537dfc5ed61968",
+    "bytes": 31164,
     "references": [
       {
-        "url": "https://commons.wikimedia.org/wiki/File:Fairchild_Republic_A-10_Thunderbolt_II_3-view.svg",
-        "use": "Three-view exterior silhouette inspected 2026-09-28; family reference, not exact C II fitting certification; no image included in assets"
-      },
-      {
-        "url": "https://www.digitalcombatsimulator.com/en/products/planes/tank_killer/",
-        "use": "DCS variant identity and store family context"
+        "url": "https://designation-systems.net/dusrm/app5/wcmd.html",
+        "use": "overall sizes, photographs of the closed canister; outside view only, no image or mesh included"
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; no weapon internals or engineering data.",
-      "No copied meshes, source image textures, cockpit interior, authentic livery or LOD chain.",
-      "Small C II-specific fittings and store subvariants are simplified; not a claim of exact DCS mesh parity."
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1330,23 +1294,23 @@
     "id": "tgp",
     "category": "store",
     "name": "Litening targeting pod",
-    "source_sha256": "6aa4622ea343bc508da68e31a2c669eca39089b38f85e9a2f3506b17eb0374d0",
-    "sha256": "1d857c96300576e09a9853867b0cb45d12e410cb04e99ee7ea678dcb65af7646",
-    "bytes": 37896,
+    "source_sha256": "aada2cda30c000d15db9dad4e588dbc363b677e8d13148cd40bcb0b121c43115",
+    "sha256": "81e3436e9223a00f3ccd1dfa6150c249535fa42b2803087ff6f80d96a29e7677",
+    "bytes": 37248,
     "references": [
       {
-        "url": "https://commons.wikimedia.org/wiki/File:Fairchild_Republic_A-10_Thunderbolt_II_3-view.svg",
-        "use": "Three-view exterior silhouette inspected 2026-09-28; family reference, not exact C II fitting certification; no image included in assets"
+        "url": "https://commons.wikimedia.org/wiki/File:A-10_Warthog_-_Litening_(Balikatan_2016).JPG",
+        "use": "tube, slots and tail; outside view only, no image or mesh included"
       },
       {
-        "url": "https://www.digitalcombatsimulator.com/en/products/planes/tank_killer/",
-        "use": "DCS variant identity and store family context"
+        "url": "https://commons.wikimedia.org/wiki/File:ANAAQ-28_LITENING.JPG",
+        "use": "side view: outline and paint; outside view only, no image or mesh included"
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; no weapon internals or engineering data.",
-      "No copied meshes, source image textures, cockpit interior, authentic livery or LOD chain.",
-      "Small C II-specific fittings and store subvariants are simplified; not a claim of exact DCS mesh parity."
+      "The window is an estimate: in the photographs the head is turned away and hides it.",
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1380,26 +1344,22 @@
     "id": "gbu38",
     "category": "store",
     "name": "GBU-38 JDAM",
-    "source_sha256": "d4022e6febacb6287714c1ea57ed63cc793747798e82669917476624b8c83d15",
-    "sha256": "c178c69205c92a0c127106c9a1abf7ed435dea75f8f908e3a9a5864e1fbd0997",
-    "bytes": 92656,
+    "source_sha256": "c50d02f55987e6d0c6ff0a63209b47998d8c2e6afabeaf24a761a4bed38f6a7c",
+    "sha256": "3a8adbc7b52bf110d14964f56f7c686b451ced044b6f343bfa6f14c01804d5af",
+    "bytes": 36600,
     "references": [
       {
-        "url": "https://www.digitalcombatsimulator.com/en/downloads/documentation/dcs-hornet_early_access_guide_en/",
-        "publisher": "Eagle Dynamics",
-        "source": "DCS F/A-18C Early Access Guide, 24 March 2024",
-        "pdf_pages": [
-          35,
-          329
-        ],
-        "use": "JDAM family exterior photograph and GBU-38 identity. Perspective family reference, not a GBU-38 three-view or measurement source."
+        "url": "https://designation-systems.net/dusrm/app5/jdam.html",
+        "use": "overall sizes, photograph of the tail; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:500lbJDAM_GAB001.jpg",
+        "use": "side view with the nose strakes; outside view only, no image or mesh included"
       }
     ],
     "source_caveats": [
-      "Original simplified exterior for a game tutorial; artist proportions, not certified dimensions or exact DCS mesh parity.",
-      "GBU-38 family silhouette uses a rounded bomb shell, shallow body strakes and compact tail fins. Exact variant fittings and rear geometry are approximations.",
-      "No weapon internals, performance data, moving fins, stencils, textures or LODs.",
-      "Review size 2.32 m is an artistic display normalization, not a verified weapon measurement."
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   }

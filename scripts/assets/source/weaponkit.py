@@ -104,7 +104,7 @@ class Weapon:
         if label:
             self.labels.append(name)
 
-    def turn(self, name, rows, seg=24, centre=(0, 0), bands=(), end=None, mat='paint', label=False):
+    def turn(self, name, rows, seg=24, centre=(0, 0), bands=(), end=None, mat='paint', colour_all=None, label=False):
         """A turned body: rows (y, radius) from front to back, closed at both ends. bands: (y0, y1, colour, material) painted
         exactly between two stations. end=(radius, depth) sinks a dark round recess into the back."""
         rows = [tuple(r) for r in rows]
@@ -114,7 +114,7 @@ class Weapon:
                 if a[0] + 5e-4 < y < b[0] - 5e-4:
                     rows.insert(i + 1, (y, a[1] + (b[1] - a[1]) * (y - a[0]) / (b[0] - a[0])))
                     break
-        zone = lambda y: next(((b[2], b[3] if len(b) > 3 else None) for b in reversed(bands) if b[0] - 6e-4 <= y <= b[1] + 6e-4), (None, None))
+        zone = lambda y: next(((b[2], b[3] if len(b) > 3 else None) for b in reversed(bands) if b[0] - 6e-4 <= y <= b[1] + 6e-4), (colour_all, None))
         look = [zone((a[0] + b[0]) / 2) for a, b in zip(rows, rows[1:])]
         first, last = zone(rows[0][0]), (None, 'dark')
         if end:
@@ -130,6 +130,13 @@ class Weapon:
             mats += [m] * seg
         faces.append(tuple(reversed(range((len(rows) - 1) * seg, len(rows) * seg))))
         self.shell(name, verts, faces, mat, colours + [last[0]], mats + [last[1]], label=label)
+
+    def ring(self, name, y0, y1, outer, inner, seg=24, mat='paint', colour=None, lip=0.0):
+        """An open band round the axis (ring tails, tube rims): four sides, nothing across the middle. lip rounds its front."""
+        rows = [(y0, inner), (y0 + lip, outer), (y1, outer), (y1, inner)]
+        verts = [(r * sin(2 * pi * (j + .5) / seg), y, r * cos(2 * pi * (j + .5) / seg)) for y, r in rows for j in range(seg)]
+        faces = [(i * seg + j, (i + 1) % 4 * seg + j, (i + 1) % 4 * seg + (j + 1) % seg, i * seg + (j + 1) % seg) for i in range(4) for j in range(seg)]
+        self.shell(name, verts, faces, mat, [colour] * len(faces))
 
     def body(self, rows, seg=24, bands=(), joints=(), end=(.62, .05), name='Body'):
         """The main body on the axis; other parts sit on it through radius(y). joints: section lines, painted as thin dark rings."""
@@ -191,6 +198,13 @@ class Weapon:
         """A rail shoe or lug: a low bevelled block seated in the skin."""
         r = self.radius(y)
         self.bar('Hanger', y - length / 2, y + length / 2, r * .97, r + height, 0, half, angle, mat, colour, slope=min(height * .8, length * .3), wide=half * .72)
+
+    def eye(self, y, angle=0, wide=.045, tall=.045, bar=.012, mat='metal', colour=None):
+        """A suspension lug: a small upright loop on the back of a bomb."""
+        r = self.radius(y)
+        for s in (-1, 1):
+            self.bar('Lug', y + s * wide / 2 - bar / 2, y + s * wide / 2 + bar / 2, r * .96, r + tall, 0, bar * .6, angle, mat, colour, ends='')
+        self.bar('Lug', y - wide / 2 - bar / 2, y + wide / 2 + bar / 2, r + tall - bar, r + tall, 0, bar * .6, angle, mat, colour, slope=bar * .5)
 
     def fairing(self, name, y0, y1, angle, half, height, mat='paint', colour=None, ramp=.06, back=None, seat=.93):
         """A long rounded cover along the skin (cable cover, spine): five-sided section, ramped at both ends."""

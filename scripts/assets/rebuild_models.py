@@ -21,7 +21,8 @@ groups=[(script,ids.split()) for script,ids in [
  ('aircraft/eastern/create_fleet.py','mig29s'),
  ('aircraft/eastern/create_su25t.py','su25t'),
  ('missiles/create_missiles.py','r27r r27er r27t r27et r77 r73 r60 aim120b aim120c aim7m aim9m aim9x aim54a aim54c sd10 pl5e s530d magic2'),
- ('stores/generate_stores.py','vikhr kh25ml kh29l kh29t kh58 sa10-missile sa11-missile sa15-missile s8 s13 kab500kr fab250 gbu12 gbu38 agm65 apkws mk82 cbu97 tgp'),
+ ('stores/create_stores.py','fab250 mk82 cbu97 gbu12 gbu38 kab500kr s8 s13 apkws tgp'),
+ ('stores/generate_stores.py','vikhr kh25ml kh29l kh29t kh58 sa10-missile sa11-missile sa15-missile agm65'),
 ]]
 review=a.work.resolve()/'review';review.mkdir(parents=True,exist_ok=True);(review/'fleet.json').write_text(json.dumps(catalog,indent=2)+'\n')
 for script,ids in groups:
