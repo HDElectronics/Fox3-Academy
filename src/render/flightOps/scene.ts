@@ -218,7 +218,7 @@ export class FlightOpsScene {
     this.tanker?.dispose();
     this.tanker = null;
     if (id) {
-      this.tanker = new TankerMesh(this.stage.shared, this.stage.palette, id);
+      this.tanker = new TankerMesh(this.stage.shared, this.stage.palette, id, { onReady: () => this.stage.requestRender() });
       this.root.add(this.tanker);
     }
     this.runway.visible = !id && !this.carrier;

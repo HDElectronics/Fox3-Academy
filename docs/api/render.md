@@ -617,14 +617,19 @@ metres, origin at the landing threshold centreline, x east, y up, z south, landi
     behind the receiver's tail, 4.5 m up, in line with the probe tip, looking at the basket or boom nozzle); both
     ride with the tanker without smoothing and fall back to `'chase'` without a tanker. Chase looks between the jet
     and the tanker while the tanker is ahead. Display choices.
-- `TankerMesh(shared, palette, tankerId)` (`flightOps/tanker.ts`, #28): low-poly IL-78M (high wing, T-tail, UPAZ
-  pods under the outer wings and one on the rear fuselage), KC-135 (swept low wing, boom with ruddevators under the
-  tail), KC-135 MPRS (hose pods, boom stowed) and KC-130 (straight high wing, props), local x right, y up, z aft.
-  `airframe` banks with `aar.tankerBank`; `rig` (hose, basket, boom) stays in the sim's level tanker frame. The hose
-  runs from the pod to the basket (`basketRest`, or the drawn tip when connected) as a tube (`flightOps/hose.ts`) with a thin
-  screen-space line in its core for the far view; the basket is `flightOps/basket.ts`. On the
-  IL-78M it carries the UPAZ colour bands painted by distance from the cone (caution / ok / warning tokens), so the
-  band at the pod exit is the band the pilot reads. The boom follows `aar.boom` (elevation, azimuth, extension).
+- `TankerMesh(shared, palette, tankerId, { onReady? })` (`flightOps/tanker.ts`, #28): the IL-78M, KC-135, KC-135 MPRS
+  and KC-130, local x right, y up, z aft. The airframe is an exterior file drawn by `AssetVisual` (`il78m`, `kc135` for
+  both KC-135s, `kc130`; made by `scripts/assets/source/aircraft/tankers/`); the simple shapes of `TANKER_LAYOUT` stand in
+  while it loads and when it fails. `flightOps/tankerModel.ts` (`bindTankerModel(content, tanker)`) reads the file's
+  nodes by their `fox3_drive`: `hose` (where the hose leaves a pod), `boom` and `boom.inner`, `pods` (MPRS only),
+  `propeller`. The sim owns the geometry: the file is moved until its hose exit is `drogue.pod` or its boom hinge is
+  `boom.pivot`, and `tankerModel.test.ts` checks that no receiver touches the airframe. `airframe` banks with
+  `aar.tankerBank` and carries the boom; `rig` (hose, basket, stand-in boom) stays in the sim's level tanker frame. The
+  hose runs from the pod to the basket (`basketRest`, or the drawn tip when connected) as a tube
+  (`flightOps/hose.ts`) with a thin screen-space line in its core for the far view; on the IL-78M it carries the UPAZ
+  colour bands painted by distance from the cone (caution / ok / warning tokens), so the band at the pod exit is the
+  band the pilot reads. The basket is `flightOps/basket.ts`. The boom nozzle follows `aar.boom` (elevation, azimuth,
+  extension): the hinge turns and the inner tube slides. Propellers turn with the distance flown.
   `update(aar, tip?)`, `toWorld(v)`, `toFrame(p)`, `dispose()`. Pure helpers: `TANKER_LAYOUT`, `tankerLocal(v)`,
   `rollPoint(v, bankRad)`, `hosePoints(pod, basket, n, sagM)`, `hoseMarkAt(bands, fromConeM)`, `bandStripes(band)`.
   Drawing values; no hose or boom mechanics.
