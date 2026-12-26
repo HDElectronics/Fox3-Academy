@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from weaponkit import BLACK, BROWN, YELLOW, Weapon, dome, ogive, output_folder  # noqa: E402
+from weaponkit import BLACK, BROWN, DARK_GREY, PLUS, YELLOW, Weapon, dome, ogive, output_folder  # noqa: E402
 
 WHITE, GREY, LIGHT = (.62, .625, .60), (.36, .39, .41), (.47, .50, .51)
 CREAM, METAL, SLATE = (.60, .55, .42), (.20, .20, .195), (.115, .12, .125)
@@ -230,6 +230,93 @@ def magic2(w):
     w.stencil(1.06, rows=((.20,), (.08, .05)), tall=.014)
 
 
+def vikhr(w):
+    """A long thin tube with a pointed nose, four small fins that spring out behind it and four curved blades at the tail."""
+    r = .0625
+    dark = (.10, .115, .13)
+    w.body([*ogive(.40, r, .010, 7), (1.52, r), (1.54, .0585), (2.72, .0585), (2.8, .052)], seg=20,
+           bands=[(0, .035, None, 'metal'), (.035, .34, (.17, .165, .095)), (1.50, 1.54, dark)], joints=(.44, .98, 2.30), end=(.7, .05))
+    w.fins('Forward fin', [(.045, .60, .72), (.17, .70, .78)], thick=.007, mat='metal')
+    w.fins('Tail blade', [(.045, 2.52, 2.66), (.135, 2.58, 2.70)], angles=PLUS, thick=.006, colour=dark)
+    for a in PLUS:
+        w.bar('Blade tip', 2.58, 2.70, .131, .136, .018, .020, a, colour=dark)
+    for a in (45, 135, 225, 315):
+        w.patch('Slot', .74, 1.00, a - 5, a + 5, DARK_GREY)
+    for y in (1.30, 1.86):
+        w.hanger(y, .07, .014, .020, colour=SLATE)
+    w.stencil(1.08, rows=((.22,), (.10, .06)), tall=.011)
+
+
+def kh25(w):
+    """A glass-tipped tapering nose, swept fins on the shoulder, and wings set well ahead of a rounded tail."""
+    r = .1375
+    w.body([*dome(.075, .078, 4), (.17, .094), (.40, .118), (.68, .134), (.80, r), (3.28, r), (3.52, .118), (3.65, .092), (3.70, .070)], seg=24,
+           bands=[(0, .075, None, 'glass'), (.075, .17, None, 'metal')], joints=(.72, 1.16, 1.86, 2.24), end=(.7, .04))
+    w.fins('Forward fin', [(.12, .80, 1.10), (.27, .99, 1.12)], thick=.013)
+    w.fins('Wing', [(.12, 2.31, 3.09), (.38, 2.82, 3.09), (.40, 2.84, 3.09)], thick=.015)
+    w.fins('Wing flap', [(.13, 3.10, 3.19), (.30, 3.10, 3.18)], thick=.010)
+    for a in (90, 270):
+        # The long dark oval on each side of the tail.
+        for y0, y1, open_ in ((3.18, 3.22, 13), (3.22, 3.28, 21), (3.28, 3.44, 25), (3.44, 3.50, 21), (3.50, 3.54, 13)):
+            w.patch('Side oval', y0, y1, a - open_, a + open_, BLACK, lift=.002)
+    for y in (1.40, 2.05):
+        w.hanger(y, .13, .034, .030, colour=SLATE)
+    w.stencil(1.26, rows=((.24,), (.10, .06), (.14,)), tall=.018)
+
+
+def kh29(w, tv):
+    """A fat missile with fins on the shoulder and wide wings. L: a thin nose tube with its own four fins and a small dark tip.
+    T: the full body width runs up to a big round glass front."""
+    r = .19
+    if tv:
+        nose = [*dome(.125, .150, 5), (.18, .166), (.32, r)]
+        bands, joints = [(0, .125, None, 'glass'), (.1255, .16, METAL)], (.55, 1.30, 2.80)
+        front = [(.16, .29, .53), (.30, .36, .56)]
+        shoulder = [(.17, .66, 1.00), (.37, .87, 1.00)]
+    else:
+        nose = [*dome(.10, .064, 4), (.17, .072), (.36, .088), (.385, .10), (.57, r)]
+        bands, joints = [(0, .10, None, 'glass'), (.1005, .125, METAL)], (1.18, 2.80)
+        front = [(.06, .17, .36), (.13, .23, .375), (.185, .27, .37)]
+        shoulder = [(.17, .56, .90), (.37, .76, .90)]
+    w.body([*nose, (3.68, r), (3.74, .178), (3.875, .138)], seg=26, bands=[*bands, (3.80, 3.875, METAL)], joints=joints, end=(.78, .08))
+    w.fins('Nose fin', front, thick=.012)
+    w.fins('Forward fin', shoulder, thick=.016)
+    w.fins('Wing', [(.17, 2.19, 3.43), (.53, 3.16, 3.43), (.55, 3.20, 3.43)], thick=.020, most=.10)
+    w.fins('Wing flap', [(.20, 3.44, 3.665), (.55, 3.44, 3.665)], thick=.015)
+    for y in (1.40, 2.60):
+        w.hanger(y, .16, .040, .036, colour=SLATE)
+    w.stencil(2.62, rows=((.42,), (.12, .08)), tall=.022)
+
+
+def kh58(w):
+    """Long dark nose cone, big swept wings behind the middle, smaller tail fins and a ridge down both sides."""
+    r = .19
+    w.body([*ogive(1.12, r, .012, 9), (4.46, r), (4.62, .176), (4.8, .150)], seg=26,
+           bands=[(0, .06, None, 'metal'), (.06, 1.06, (.085, .095, .11))], joints=(1.07, 1.62, 2.24, 3.90), end=(.72, .07))
+    w.fins('Wing', [(.17, 2.34, 3.72), (.555, 3.36, 3.80), (.585, 3.46, 3.80)], thick=.019, most=.10)
+    w.fins('Tail fin', [(.16, 4.02, 4.58), (.40, 4.38, 4.72)], thick=.015)
+    for a in (90, 270):
+        w.fairing('Side ridge', 1.66, 4.30, a, .040, .030, ramp=.20)
+    for y in (1.90, 2.90):
+        w.hanger(y, .16, .040, .036, colour=SLATE)
+    w.stencil(1.24, rows=((.34,), (.12, .08), (.18,)), tall=.022)
+
+
+def agm65(w):
+    """A thick tube with a glass front, straight-edged wings that grow all the way back, and square tail fins right behind."""
+    r = .1525
+    w.body([*dome(.062, .098, 5), (.10, .120), (.17, .141), (.26, r), (2.44, r), (2.49, r * .97)], seg=26,
+           bands=[(0, .062, None, 'glass'), (.062, .072, (.20, .05, .025)), (.555, .605, BLACK), (.735, .775, YELLOW), (2.19, 2.245, (.085, .036, .018))], end=(.72, .06))
+    w.fins('Long wing', [(.13, .76, 2.165), (.345, 2.10, 2.165), (.36, 2.115, 2.165)], thick=.016, most=.05)
+    w.fins('Tail fin', [(.13, 2.26, 2.42), (.355, 2.28, 2.43)], thick=.014)
+    w.fairing('Front saddle', .64, .90, 0, .060, .034, ramp=.09)
+    w.fairing('Rear saddle', 1.30, 2.12, 0, .050, .026, ramp=.05)
+    for a in (90, 270):
+        w.stencil(.92, (a,), rows=((.42,), (.14, .10), (.20,)), tall=.020)
+        w.stencil(.36, (a,), rows=((.05,),), tall=.012, colour=YELLOW)
+    w.hanger(1.02, .08, .024, .030, colour=SLATE)
+
+
 R27 = src((CO + 'AA-10-Alamo.png', 'outline of all twelve fins'), (CO + 'Р-27Р_-_МАКС-2009_01.jpg', 'paint, panels and proportions'),
           ('https://www.ausairpower.net/APA-Rus-BVR-AAM.html', 'R-27ER and R-27ET photographs: longer, thicker rear body'))
 AMRAAM = src((CO + 'AIM-120C5.svg', 'side drawing: outline, bands, hangers'), (DS + 'm-120.html', 'overall sizes of A/B and C, photographs'))
@@ -254,6 +341,12 @@ MODELS = {
     'pl5e': ('PL-5EII', 2.89, WHITE, pl5, src((CO + 'JF17-10-113-1736.jpg', 'side view of a PL-5E on a JF-17: outline and paint'), (CO + 'Misil_aire-aire_de_corto_alcance_(SRAAM)_PiLi-5_(PL-5)_-_(inertes_para_entrenamiento).jpg', 'fins and wings of the PL-5E')), ('Drawn from PL-5E photographs; outside differences of the EII are not verified.',)),
     's530d': ('Super 530D', 3.8, LIGHT, s530, src((CO + 'Super_530-plan.png', 'side outline of the shorter 530F, its rear two thirds'), (CO + 'Magic_II_and_Super_530D.jpg', '530D nose and paint')), ()),
     'magic2': ('R.550 Magic 2', 2.75, WHITE, magic2, src((CO + 'Magic_II_and_Super_530D.jpg', 'outline and paint'), (CO + 'Matra_Magic_II_-_Aeroscopia.jpg', 'fins and paint')), ()),
+    'vikhr': ('Vikhr', 2.8, (.22, .26, .285), vikhr, src((CO + 'Vikhr-1_mockup_at_ARMY-2022b.JPG', 'outline and paint')), ('The nose colour under the red cover of the photographed one is a guess.',)),
+    'kh25ml': ('Kh-25ML', 3.7, WHITE, kh25, src((CO + 'KH-25MP_profile_view_drawing.svg', 'side drawing of a sister: wings and tail'), (CO + 'Kh-25ML_air-to-surface_missile_in_Park_Patriot_01.jpg', 'nose, forward fins and paint')), ()),
+    'kh29l': ('Kh-29L', 3.875, WHITE, lambda w: kh29(w, False), src((CO + 'Kh-29L_profile_view_drawing.svg', 'side drawing: outline')), ()),
+    'kh29t': ('Kh-29T', 3.875, WHITE, lambda w: kh29(w, True), src((CO + 'Kh-29T_profile_view_drawing.svg', 'side drawing: outline'), (CO + 'Kh-29T_air-to-surface_missile_in_Park_Patriot_02.jpg', 'wings and tail')), ()),
+    'kh58': ('Kh-58', 4.8, (.42, .44, .45), kh58, src((CO + 'Kh-58U_anti-radiation_missile_in_Park_Patriot_01.jpg', 'side view: outline'), (CO + 'Missile_Kh-58U_2008_G1.JPG', 'paint and side ridge')), ()),
+    'agm65': ('AGM-65 Maverick', 2.49, (.135, .122, .070), agm65, src((DS + 'm-65.html', 'overall sizes, family photograph'), (CO + 'AGM-65_Maverick_profile_view_drawing.jpg', 'side drawing: outline'), (CO + 'AGM-88_AGM-45_and_AGM-65.jpg', 'view from above')), ('One file for the D, H and L, in the green of the D.',)),
 }
 
 if __name__ == '__main__':

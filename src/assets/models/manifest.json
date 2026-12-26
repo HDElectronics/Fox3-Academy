@@ -689,126 +689,109 @@
     "id": "vikhr",
     "category": "missile",
     "name": "Vikhr",
-    "source_sha256": "71db40fc0e379e924b1c4768575e932347a25a30da1af1cd7b6e06e58b5ee3c2",
-    "sha256": "714c13aa64af5611246cdcd60c2b111f6bc404104949e5bfbaaaf6b44dbd0238",
-    "bytes": 49452,
+    "source_sha256": "e8f90f5e74b6b83ff5794cabb182dea6023df60aaafe492c4558dfb22ceeaa82",
+    "sha256": "f4cb63b3ea4b7067087caea89e693efe14743f314a838bf8a4b841fb9c7e5411",
+    "bytes": 29924,
     "references": [
       {
-        "url": "https://www.digitalcombatsimulator.com/upload/iblock/f6d/DCS_FC3_Flight_Manual_EN.pdf",
-        "publisher": "Eagle Dynamics",
-        "source": "DCS Flaming Cliffs 3 manual",
-        "pdf_page": 190,
-        "figure": "7-5",
-        "use": "Visible exterior silhouette only; no engineering data used"
+        "url": "https://commons.wikimedia.org/wiki/File:Vikhr-1_mockup_at_ARMY-2022b.JPG",
+        "use": "outline and paint; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "A slim exterior study with deployed fin silhouette; proportions approximate.",
-      "All geometry is an artistic approximation. Metre-like normalization is for game display, not a certified dimension.",
-      "No internals, moving fins, textures, stencils, damage states, LODs or deployment animation.",
-      "No weapon performance, guidance, propulsion or fuze information is encoded."
-    ]
+      "The nose colour under the red cover of the photographed one is a guess.",
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "kh25ml",
     "category": "missile",
     "name": "Kh-25ML",
-    "source_sha256": "1d5d36decf28df77c2c0988aeb165b6f633e29ff2d2bd5200f664394570516f6",
-    "sha256": "5b22102075bbec8183d60a5774b11855929971eb5393d5219698e9b32f287dcd",
-    "bytes": 54468,
+    "source_sha256": "cbdd0fb9729d17835ade2baaa1046fa6084f72f650bd7a0b87057786a6e312f5",
+    "sha256": "97f30374a37715d9558bc42b2b066ac80509c7e41f1b8c5588fc9e61b4850299",
+    "bytes": 39776,
     "references": [
       {
-        "url": "https://www.digitalcombatsimulator.com/upload/iblock/f6d/DCS_FC3_Flight_Manual_EN.pdf",
-        "publisher": "Eagle Dynamics",
-        "source": "DCS Flaming Cliffs 3 manual",
-        "pdf_page": 187,
-        "figure": "7-1",
-        "use": "Visible exterior silhouette only; no engineering data used"
+        "url": "https://commons.wikimedia.org/wiki/File:KH-25MP_profile_view_drawing.svg",
+        "use": "side drawing of a sister: wings and tail; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Kh-25ML_air-to-surface_missile_in_Park_Patriot_01.jpg",
+        "use": "nose, forward fins and paint; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Simplified exterior study; panel layout and visible nose window approximate.",
-      "All geometry is an artistic approximation. Metre-like normalization is for game display, not a certified dimension.",
-      "No internals, moving fins, textures, stencils, damage states, LODs or deployment animation.",
-      "No weapon performance, guidance, propulsion or fuze information is encoded."
-    ]
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "kh29l",
     "category": "missile",
     "name": "Kh-29L",
-    "source_sha256": "51806736b49cabf19d15cf09d66bd47dfd12bdcfa7859a938b08c91c05af9e2b",
-    "sha256": "b3ffadc1d6b8f7d12f5e9cc4c6806f84f3bc7b3cba6e2bd424f4828a10191de5",
-    "bytes": 54252,
+    "source_sha256": "6d189373250631ad63b056674d2854effe63bb2ced7a0ef3d4a87c777085505c",
+    "sha256": "724fa3691c5906b2822f600e51a2b9be8bc2537902fef026d903205abaeec4c7",
+    "bytes": 40064,
     "references": [
       {
-        "url": "https://www.digitalcombatsimulator.com/upload/iblock/f6d/DCS_FC3_Flight_Manual_EN.pdf",
-        "publisher": "Eagle Dynamics",
-        "source": "DCS Flaming Cliffs 3 manual",
-        "pdf_page": 188,
-        "figure": "7-2",
-        "use": "Visible exterior silhouette only; no engineering data used"
+        "url": "https://commons.wikimedia.org/wiki/File:Kh-29L_profile_view_drawing.svg",
+        "use": "side drawing: outline; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Simplified long-body exterior with narrow dark nose window.",
-      "All geometry is an artistic approximation. Metre-like normalization is for game display, not a certified dimension.",
-      "No internals, moving fins, textures, stencils, damage states, LODs or deployment animation.",
-      "No weapon performance, guidance, propulsion or fuze information is encoded."
-    ]
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "kh29t",
     "category": "missile",
     "name": "Kh-29T",
-    "source_sha256": "8654a5a3368fe792ed7b3e108a944e5a0a315600739fd08be6ffecb5a5e1659c",
-    "sha256": "05e2b9acfaf90b63ac18ae36965a4c3bc2756b8dd8a3be67faf1de14a493d119",
-    "bytes": 54252,
+    "source_sha256": "f3c67a53a1a69d37e474d3177ed20384da225259d2a4b60167d5495247d1c244",
+    "sha256": "78661b704337284585ce0f0c6a55c954541061a387663ea6b986ca6dffd25baa",
+    "bytes": 40760,
     "references": [
       {
-        "url": "https://www.digitalcombatsimulator.com/upload/iblock/f6d/DCS_FC3_Flight_Manual_EN.pdf",
-        "publisher": "Eagle Dynamics",
-        "source": "DCS Flaming Cliffs 3 manual",
-        "pdf_page": 188,
-        "figure": "7-3",
-        "use": "Visible exterior silhouette only; no engineering data used"
+        "url": "https://commons.wikimedia.org/wiki/File:Kh-29T_profile_view_drawing.svg",
+        "use": "side drawing: outline; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Kh-29T_air-to-surface_missile_in_Park_Patriot_02.jpg",
+        "use": "wings and tail; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Shared Kh-29 family shell; rounded broad dark nose window distinguishes this review variant.",
-      "All geometry is an artistic approximation. Metre-like normalization is for game display, not a certified dimension.",
-      "No internals, moving fins, textures, stencils, damage states, LODs or deployment animation.",
-      "No weapon performance, guidance, propulsion or fuze information is encoded."
-    ]
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "kh58",
     "category": "missile",
     "name": "Kh-58",
-    "source_sha256": "bded3055a307c1764f3fcece8df017e508c69f2eb57c1ae10822ab296cb91cb0",
-    "sha256": "25b2725c8f420033a1dbe07b6acdc1c9de45042f8b554d37f3d84b2f81ee9dde",
-    "bytes": 46832,
+    "source_sha256": "5c3eb74b4a6dd696c22c7cf189b1b63e0df5ddf8cc8810876cb26af0df044964",
+    "sha256": "6a2fd76767cd10afda3b135c8a2ecddd76590b7f70c48fc793bccafca26f5575",
+    "bytes": 39916,
     "references": [
       {
-        "url": "https://www.digitalcombatsimulator.com/upload/iblock/f6d/DCS_FC3_Flight_Manual_EN.pdf",
-        "publisher": "Eagle Dynamics",
-        "source": "DCS Flaming Cliffs 3 manual",
-        "pdf_page": 193,
-        "figure": "7-8",
-        "use": "Visible exterior silhouette only; no engineering data used"
+        "url": "https://commons.wikimedia.org/wiki/File:Kh-58U_anti-radiation_missile_in_Park_Patriot_01.jpg",
+        "use": "side view: outline; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Missile_Kh-58U_2008_G1.JPG",
+        "use": "paint and side ridge; outside view only, no image or mesh included"
       }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original broad-fin exterior study; subvariant details not verified.",
-      "All geometry is an artistic approximation. Metre-like normalization is for game display, not a certified dimension.",
-      "No internals, moving fins, textures, stencils, damage states, LODs or deployment animation.",
-      "No weapon performance, guidance, propulsion or fuze information is encoded."
-    ]
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "sa10-missile",
@@ -1208,24 +1191,27 @@
     "id": "agm65",
     "category": "store",
     "name": "AGM-65 Maverick family (D/H/L shared exterior)",
-    "source_sha256": "9b8cf8987e3a03fe9b1795bed863f536d5251f3bb50e8d367a81a50af70acb92",
-    "sha256": "81e64e111bd92e9b4dc212b8c0077d43f552a35d8f5fa5f7d521c2f1433375d4",
-    "bytes": 76412,
+    "source_sha256": "4a63c7c9b65a4037ca1b47c3f6ff0d480533090b6c51a8070ab409f316cd365b",
+    "sha256": "e94b602c2178a2b5b7408bbc7e6ef3985f1dd57293473c67ab0ff77d2b270f4e",
+    "bytes": 37904,
     "references": [
       {
-        "url": "https://commons.wikimedia.org/wiki/File:Fairchild_Republic_A-10_Thunderbolt_II_3-view.svg",
-        "use": "Three-view exterior silhouette inspected 2026-09-28; family reference, not exact C II fitting certification; no image included in assets"
+        "url": "https://designation-systems.net/dusrm/m-65.html",
+        "use": "overall sizes, family photograph; outside view only, no image or mesh included"
       },
       {
-        "url": "https://www.digitalcombatsimulator.com/en/products/planes/tank_killer/",
-        "use": "DCS variant identity and store family context"
+        "url": "https://commons.wikimedia.org/wiki/File:AGM-65_Maverick_profile_view_drawing.jpg",
+        "use": "side drawing: outline; outside view only, no image or mesh included"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:AGM-88_AGM-45_and_AGM-65.jpg",
+        "use": "view from above; outside view only, no image or mesh included"
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; no weapon internals or engineering data.",
-      "No copied meshes, source image textures, cockpit interior, authentic livery or LOD chain.",
-      "Small C II-specific fittings and store subvariants are simplified; not a claim of exact DCS mesh parity.",
-      "D/H/L share one simplified external shell; variant-specific optical windows not represented."
+      "One file for the D, H and L, in the green of the D.",
+      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
+      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
