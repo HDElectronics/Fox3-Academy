@@ -175,9 +175,9 @@
     "id": "mig29s",
     "category": "aircraft",
     "name": "MiG-29S Fulcrum-C",
-    "source_sha256": "c825ca31e9a3051c33dfd65bd00c9f6d2bd2d8a575050a3526c3ddf8b6658666",
-    "sha256": "b1e901d7bd8ab1f283f1e8831c4a40347918f70d8d25e276002bcb66857f5340",
-    "bytes": 254176,
+    "source_sha256": "9e156fc820c3ea28d136995dd5f82925a36a592920fd2f151653291a4a1550db",
+    "sha256": "80ebf4d692f7f75b461b08400e1a6c1780db7076e4b8f96cd37db929785791be",
+    "bytes": 254448,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Mikoyan_MiG-29_3-view.svg",
@@ -1339,25 +1339,33 @@
     "id": "a10c",
     "category": "aircraft",
     "name": "A-10C II Tank Killer",
-    "source_sha256": "dedf8b206d2d60f23be2404062de687bed31a5a9ffa543273586a7383cc6b176",
-    "sha256": "7265934e29f9eeba9b0946a3f8099fe594f230aa30cdb9b1e5f8ae48cfda5435",
-    "bytes": 501160,
+    "source_sha256": "20f6bac31fad32e94f208198d4cdd72103aeb1a0838b9a241f21657bc3bd0ce4",
+    "sha256": "951c033bf7fdab51e50589998ea19df701f3d0f9ef256736e0e662f9f975d96e",
+    "bytes": 259684,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Fairchild_Republic_A-10_Thunderbolt_II_3-view.svg",
-        "use": "Three-view exterior silhouette inspected 2026-09-28; family reference, not exact C II fitting certification; no image included in assets"
+        "use": "Three-view (CC BY-SA 3.0): plan, side and front outlines measured as a size reference; no lines or geometry imported"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:A-10C_Thunderbolt_II.jpg",
+        "use": "Photograph (public domain): two-tone grey, wheels, markings; not used as a texture"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:A-10C_Thunderbolt_(19945086211).jpg",
+        "use": "Photograph of the nose (CC BY 2.0): muzzle face, windshield frame, fan face and nose lines as seen from outside"
       },
       {
         "url": "https://www.digitalcombatsimulator.com/en/products/planes/tank_killer/",
-        "use": "DCS variant identity and store family context"
+        "use": "DCS A-10C II variant identity"
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; no weapon internals or engineering data.",
-      "No copied meshes, source image textures, cockpit interior, authentic livery or LOD chain.",
-      "Small C II-specific fittings and store subvariants are simplified; not a claim of exact DCS mesh parity.",
-      "App envelope: 16.26 m length and 17.53 m span. Closed canopy and eleven empty pylons.",
-      "Three gear, two flap and four deceleron pivots; no gear-door sequencing or aileron-roll animation."
+      "Original artist approximation for a game tutorial; outlines follow a public A-10 three-view fitted to 16.26 m length and 17.53 m span, not survey measurements.",
+      "Closed canopy with a plain pilot and seat outline, no cockpit detail. The gun is a plain muzzle outline; the engines show a plain fan face.",
+      "Eleven empty pylons, no stores, no targeting pod.",
+      "Two-tone grey paint, number, tail code and insignia are generic, not a real unit. Panel lines are illustrative.",
+      "Gear, flaps and the split ailerons that serve as speedbrakes move on single hinges to show their position; no real linkage or sequence."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },

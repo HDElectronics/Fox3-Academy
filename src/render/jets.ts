@@ -14,7 +14,6 @@ import { MISSILES } from '../data/missiles';
 import { ModelBuilder, S, Slot, SLOT_COUNT, type SlotId } from './modelBuilder';
 import { sideColor, type Palette, type VisualSide } from './palette';
 import { AssetVisual, tintForSize } from './assets';
-import { A10_HINGES, bindA10Rig } from './a10Rig';
 import { bindJetRig, type JetRig, type RigDrive } from './jetRig';
 
 export interface JetModel {
@@ -317,20 +316,23 @@ function su25t(): BufferGeometry {
  */
 function a10c(): BufferGeometry {
   const b = new ModelBuilder();
-  // Blunt nose, cockpit forward, straight fuselage tapering to the tail.
+  // Blunt nose with the gun muzzle under it, cockpit forward, slab sides tapering to the tail.
   b.loft([
-    S(0, 0, 0, 0, 0), S(0.5, 0.4, 0.4, 0.4, 0), S(2.0, 0.7, 0.75, 0.7, 0.05), S(5.0, 0.75, 0.8, 0.75, 0.05),
-    S(10.0, 0.6, 0.65, 0.6, 0.1), S(13.5, 0.35, 0.4, 0.35, 0.2), S(15.2, 0.15, 0.2, 0.15, 0.3),
+    S(0.2, 0.05, 0.05, 0.05, -0.4), S(0.5, 0.36, 0.3, 0.3, -0.3), S(1.6, 0.63, 0.62, 0.62, -0.2), S(5.0, 0.69, 0.98, 0.8, 0),
+    S(9.8, 0.68, 0.72, 0.66, 0), S(13.0, 0.52, 0.54, 0.51, 0), S(15.3, 0.39, 0.39, 0.41, 0), S(16.2, 0.06, 0.06, 0.06, 0),
   ], { seg: 12 });
+  b.cyl(0, 2, 0.12, 0.2, { x: -0.09, y: -0.72 });
   // Two engine pods high on the rear fuselage.
-  b.loft([S(9.0, 0.5, 0.5, 0.5, 1.05), S(10.0, 0.6, 0.6, 0.6, 1.05), S(12.2, 0.55, 0.55, 0.55, 1.05), S(12.8, 0.4, 0.4, 0.4, 1.05)], { x: 1.35, mirror: true, frontCap: Slot.dark, seg: 10 });
-  // Straight, low-mounted wing.
-  b.plate([[0.6, 6.3], [8.76, 7.0], [8.76, 8.9], [0.6, 9.4]], { t: 0.3, y: -0.3 });
+  b.loft([S(9.66, 0.6, 0.6, 0.6, 0.78), S(10.0, 0.76, 0.75, 0.75, 0.78), S(12.1, 0.74, 0.74, 0.74, 0.66), S(13.0, 0.5, 0.5, 0.5, 0.62)], { x: 1.45, mirror: true, frontCap: Slot.dark, seg: 10 });
+  // Thick straight wing: a flat middle, then dihedral out to the tips; a gear pod where the two meet.
+  b.plate([[0.6, 6.87], [2.8, 6.92], [2.8, 9.93], [0.6, 9.93]], { t: 0.45, y: -0.48 });
+  b.plate([[2.8, 6.92], [8.76, 7.6], [8.76, 9.56], [2.8, 9.93]], { t: 0.34, y: -0.48, dihedral: 6 });
+  b.loft([S(5.86, 0.05, 0.05, 0.05, -0.86), S(6.95, 0.32, 0.38, 0.38, -0.74), S(8.7, 0.29, 0.26, 0.26, -0.6), S(9.6, 0.04, 0.04, 0.04, -0.58)], { x: 2.6, mirror: true, seg: 8 });
   // Tailplane and the twin fins at its tips.
-  b.plate([[0.2, 14.4], [2.9, 14.6], [2.9, 16.0], [0.2, 16.0]], { t: 0.14, y: 0.35 });
-  b.fin([[14.1, -0.9], [14.8, 2.0], [15.8, 2.0], [16.26, -0.9]], { x: 2.9, y: 0.35, t: 0.16 });
-  b.canopy(2.2, 4.4, 0.5, 0.55, 0.7);
-  navLights(b, 8.7, 8.0, -0.3);
+  b.plate([[0.2, 14.1], [2.86, 14.1], [2.86, 15.98], [0.2, 15.98]], { t: 0.16, y: -0.15 });
+  b.fin([[14.1, -0.8], [13.86, -0.4], [14.24, 1.9], [14.5, 2.16], [15.6, 2.14], [16.02, -0.4]], { x: 2.86, y: 0, t: 0.18 });
+  b.canopy(1.6, 4.9, 0.5, 0.47, 0.85);
+  navLights(b, 8.7, 8.4, 0.12);
   return b.build(16.26);
 }
 
@@ -467,20 +469,20 @@ const PART_SPECS: Partial<Record<AircraftId, PartsSpec>> = {
       maxDeg: 60,
     },
   },
-  // A-10 procedural fallback: visual hinge positions follow the authored exterior.
+  // A-10 stand-in: hinge positions follow the authored exterior.
   a10c: {
-    L: 16.26, groundY: -1.95,
-    nose: { x: 0, y: -0.55, z: 2.33, wheelR: 0.3 },
+    L: 16.26, groundY: -2.42,
+    nose: { x: 0, y: -0.8, z: 3.08, wheelR: 0.34 },
     // Mains retract forward into pods under the wing.
-    main: { x: 2.1, y: -0.68, z: 7.90, wheelR: 0.42 },
-    flap: { xi: 1.05, zi: 10.13, xo: 5.60, zo: 9.89, chord: 0.9, y: -0.32, maxDeg: 30 },
-    // Split decelerons at the wingtips: one half opens up, the other down.
+    main: { x: 2.62, y: -0.6, z: 8.26, wheelR: 0.48 },
+    flap: { xi: 1.05, zi: 9.93, xo: 5.02, zo: 9.8, chord: 1.15, y: -0.4, maxDeg: 30 },
+    // Split ailerons near the wingtips: one half opens up, the other down.
     brake: {
       plates: [
-        { x0: 5.72, x1: 8.33, z0: 9.02, z1: 9.80, y: -0.19, up: true, mirror: true },
-        { x0: 5.72, x1: 8.33, z0: 9.02, z1: 9.80, y: -0.27, up: false, mirror: true },
+        { x0: 5.13, x1: 8.02, z0: 8.73, z1: 9.7, y: -0.02, up: true, mirror: true },
+        { x0: 5.13, x1: 8.02, z0: 8.73, z1: 9.7, y: -0.12, up: false, mirror: true },
       ],
-      maxDeg: 60,
+      maxDeg: 55,
     },
   },
   f16c: {
@@ -634,8 +636,8 @@ export function jetMaterials(p: Palette, side: VisualSide): Material[] {
 }
 
 /** A jet instance with an asynchronously loaded exterior and a procedural fallback.
- * A loaded exterior stays on screen in every configuration. Files with their own hinges (jetRig.ts, the A-10's
- * a10Rig.ts) move them in setConfig; for the drives a file does not carry, the simple parts below are added to it.
+ * A loaded exterior stays on screen in every configuration. Files with their own hinges (jetRig.ts) move them in
+ * setConfig; for the drives a file does not carry, the simple parts below are added to it.
  * F-14 asset wings retain the authored approximate pivots and follow the same visual sweep schedule.
  */
 export class JetMesh extends Group {
@@ -696,8 +698,7 @@ export class JetMesh extends Group {
           this.applyAssetSweep();
         }
       }
-      const a10 = id === 'a10c' ? bindA10Rig(this.asset.content) : null;
-      this.rig = a10 ? { drives: new Set(A10_HINGES.map(h => h.drive)), apply: a10 } : bindJetRig(this.asset.content);
+      this.rig = bindJetRig(this.asset.content);
       this.applyConfig();
       opts.onReady?.();
     } });

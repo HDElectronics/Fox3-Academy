@@ -1,4 +1,3 @@
-import { A10_HINGES } from './a10Rig';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Box3, BoxGeometry, Color, Group, Material, Mesh, MeshBasicMaterial, Object3D, PropertyBinding, Vector3 } from 'three';
 import { JetMesh, jetMaterials } from './jets';
@@ -139,25 +138,34 @@ describe('aircraft asset adoption', () => {
 });
 
 
-describe('A-10 animated exterior adoption', () => {
+describe('Rigged exterior adoption', () => {
+  /** The hinges an exterior file carries, as jetkit.py writes them. */
+  const HINGES = [
+    { name: 'gear.nose', fox3_drive: 'gear', fox3_travel: 1.6 }, { name: 'gear.port', fox3_drive: 'gear', fox3_travel: 1.3, fox3_stays: 1 },
+    { name: 'flap.port', fox3_drive: 'flaps', fox3_travel: 0.5 }, { name: 'deceleron.port.upper', fox3_drive: 'speedbrake', fox3_travel: 0.9 },
+  ] as const;
+
   it('applies a pre-load configuration and keeps the exterior visible through repeated deployment', async () => {
     const j = jet('a10c'), a = exterior(j), content = new Group();
-    for (const { name } of A10_HINGES) {
-      const pivot = new Group(); pivot.name = PropertyBinding.sanitizeNodeName(name); content.add(pivot);
+    for (const { name, ...hinge } of HINGES) {
+      const pivot = new Group(); pivot.name = PropertyBinding.sanitizeNodeName(name);
+      Object.assign(pivot.userData, hinge, { fox3_axis: [1, 0, 0] }); content.add(pivot);
     }
+    const turn = (name: string) => content.getObjectByName(PropertyBinding.sanitizeNodeName(name))!.rotation.x;
     j.setConfig({ gear: 1, flaps: .5, speedbrake: 1 });
     await a.finish(content);
     expect(j.usingAsset).toBe(true); expect(j.body.visible).toBe(false);
-    for (const { name, drive, radians } of A10_HINGES) {
-      expect(content.getObjectByName(PropertyBinding.sanitizeNodeName(name))!.rotation.x).toBeCloseTo(j.config[drive] * radians);
-    }
+    // Gear is authored down, everything else closed.
+    for (const h of HINGES) expect(turn(h.name)).toBeCloseTo(h.fox3_travel * (h.fox3_drive === 'gear' ? 0 : j.config[h.fox3_drive]));
     expect(j.children.filter(n => n.name.startsWith('part:')).every(n => !n.visible)).toBe(true);
     j.setConfig({ gear: 0, flaps: 0, speedbrake: 0 });
     expect(j.usingAsset).toBe(true);
-    for (const node of content.children) expect(node.rotation.x).toBeCloseTo(0);
+    for (const h of HINGES) expect(turn(h.name)).toBeCloseTo(h.fox3_drive === 'gear' ? h.fox3_travel : 0);
+    // A stowed leg disappears, unless its wheel stays half out of the pod.
+    expect(content.children.map(n => n.visible)).toEqual([false, true, true, true]);
   });
 
-  it('adds the simple parts to the exterior when the A-10 rig is incomplete', async () => {
+  it('adds the simple parts to the exterior when a file carries no hinges', async () => {
     const j = jet('a10c'); await exterior(j).finish();
     expect(j.usingAsset).toBe(true);
     j.setConfig({ speedbrake: 1 });

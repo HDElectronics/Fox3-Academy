@@ -230,11 +230,11 @@ new consumer is added without an entry there.
 `setScreenSize(px)` drives that mix (WorldView calls it each frame); Pattern & landing uses side `neutral`.
 A loaded exterior stays on screen in every configuration. `jetRig.ts` (`bindJetRig(content)`) moves the hinges a
 file carries: nodes with `fox3_drive` (`gear`, `flaps`, `speedbrake`, `hook`), `fox3_axis` and `fox3_travel` in
-`userData`, authored by `scripts/assets/source/aircraft/jetkit.py`; stowed gear is hidden. The A-10 exterior binds nine
-named pivots in `a10Rig.ts`, including both halves of each split deceleron. For a drive the file does not carry (or an
-incomplete A-10 rig) the simple procedural parts are added to the exterior; the whole procedural airframe is only for
-loading and failure. Ground clearance is 1.95 m
-for this artist model, not a measured aircraft fact. F-14 exterior wing
+`userData`, authored by `scripts/assets/source/aircraft/jetkit.py`; stowed gear is hidden, except a leg with
+`fox3_stays` (the A-10's main wheels stay half out of their pods). For a drive the file does not carry the simple
+procedural parts are added to the exterior; the whole procedural airframe is only for loading and failure.
+`groundClearanceM` is read off the same drawings
+for these artist models, not a measured aircraft fact. F-14 exterior wing
 pivots follow `setSweep`. WorldView/ReplayView, hangar and flight-ops consumers own disposal.
 
 `MissileVisual(fallbackId, assetId, palette, lengthM, onReady?)` fits the asset to display length and keeps

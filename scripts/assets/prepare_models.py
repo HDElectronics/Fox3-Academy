@@ -18,24 +18,15 @@ for record in catalog:
   shader=m.node_tree and next((n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'),None)
   assert not shader or min(shader.inputs['Base Color'].default_value[:3])<.98,f'{id}: material "{m.name}" has no paint colour'
  meshes=[o for o in bpy.context.scene.objects if o.type=='MESH'];pivots={}
- if id=='a10c':
-  names=['gear.nose','gear.port','gear.starboard','flap.port','flap.starboard','deceleron.port.upper','deceleron.port.lower','deceleron.starboard.upper','deceleron.starboard.lower']
-  for name in names:
-   ob=bpy.data.objects.get(name);assert ob,name;pivots[name]=ob.matrix_world.copy()
  if id=='f14b':
   for name in ['wing.swing.port','wing.swing.starboard']:
    ob=bpy.data.objects.get(name);assert ob,name;pivots[name]=ob.matrix_world.copy()
  # Hinges authored by source/aircraft/jetkit.py: each keeps its node and its drive, axis and travel (see src/render/jetRig.ts).
- rig={o.name:{k:(list(o[k]) if k=='fox3_axis' else o[k]) for k in ('fox3_drive','fox3_axis','fox3_travel')} for o in bpy.context.scene.objects if 'fox3_drive' in o}
+ rig={o.name:{k:(list(o[k]) if k=='fox3_axis' else o[k]) for k in ('fox3_drive','fox3_axis','fox3_travel','fox3_stays') if k in o} for o in bpy.context.scene.objects if 'fox3_drive' in o}
  carried={name:bpy.data.objects[name].parent.name for name in rig if bpy.data.objects[name].parent and bpy.data.objects[name].parent.name in rig}
  for name in rig:pivots[name]=bpy.data.objects[name].matrix_world.copy()
  def part(o):
   if o.parent and o.parent.name in rig:return o.parent.name
-  if id=='a10c':
-   parent=o.parent
-   while parent:
-    if parent.name in pivots:return parent.name
-    parent=parent.parent
   if id=='f14b':
    for name in pivots:
     if o.name.startswith(name):return name
