@@ -19,7 +19,7 @@ groups=[(script,ids.split()) for script,ids in [
  ('ground/create_ground.py','tank apc truck bunker building sam-site aaa sa10 sa11 sa15'),
  ('ground/create_sam_vehicles.py','sa6-str sa6-tel sa8 sa11-sr sa11-cp sa10-sr sa10-tr'),
  ('aircraft/a10c/create_a10c.py','a10c'),
- ('aircraft/eastern/create_fleet.py','mig29s'),
+ ('aircraft/eastern/create_mig29s.py','mig29s'),
  ('aircraft/eastern/create_su25t.py','su25t'),
  ('missiles/generate_missiles.py','r27r r27er r27t r27et r77 r73 aim120b aim120c aim7m aim9m aim9x aim54a aim54c sd10 pl5e s530d magic2'),
  ('stores/generate_stores.py','vikhr kh25ml kh29l kh29t kh58 sa10-missile sa11-missile sa15-missile r60 s8 s13 kab500kr fab250 gbu12 gbu38 agm65 apkws mk82 cbu97 tgp'),

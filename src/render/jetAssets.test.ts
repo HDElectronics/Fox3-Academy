@@ -1,12 +1,11 @@
-import { A10_HINGES } from './a10Rig';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Box3, BoxGeometry, Color, Group, Material, Mesh, MeshBasicMaterial, Object3D, PropertyBinding, Vector3 } from 'three';
+import { Box3, BoxGeometry, Color, Group, Material, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PropertyBinding, Vector3 } from 'three';
 import { JetMesh, jetMaterials } from './jets';
 import type { Palette } from './palette';
 
 vi.mock('./assets', async () => {
   const { Box3, Group, Vector3 } = await import('three');
-  return { tintForSize: (px: number) => px, AssetVisual: class extends Group {
+  return { TINT_FAR: 0.65, TINT_NEAR: 0.08, tintForSize: (px: number) => px, AssetVisual: class extends Group {
     ready = false;
     content: Group | null = null;
     bounds = new Box3(new Vector3(-9, -1, -10), new Vector3(9, 4, 10));
@@ -138,26 +137,63 @@ describe('aircraft asset adoption', () => {
   });
 });
 
+describe('dark camouflage at a distance', () => {
+  // The mocked tintForSize returns its argument, so 0.65 is a small far jet and 0.08 a large near one.
+  const painted = async (id: 'su25t' | 'a10c') => {
+    const j = jet(id), content = new Group(), paint = new MeshStandardMaterial(), glass = new MeshStandardMaterial();
+    paint.name = id + ' airframe paint'; glass.name = 'canopy glass';
+    content.add(new Mesh(new BoxGeometry(), paint), new Mesh(new BoxGeometry(), glass));
+    await exterior(j).finish(content);
+    return { j, paint, glass };
+  };
 
-describe('A-10 animated exterior adoption', () => {
+  it('lifts the Su-25T with its side colour while it is small, and never close up or without a side', async () => {
+    const { j, paint, glass } = await painted('su25t');
+    j.setScreenSize(0.65);
+    expect(paint.emissive.b).toBeGreaterThan(0.3); expect(paint.emissive.r).toBe(0); expect(glass.emissive.b).toBe(0);
+    j.setSide('red', palette); j.setScreenSize(0.65);
+    expect(paint.emissive.r).toBeGreaterThan(0.3); expect(paint.emissive.b).toBe(0);
+    j.setScreenSize(0.08);
+    expect(paint.emissive.getHex()).toBe(0);
+    j.setScreenSize(0.65); j.setSide('neutral', palette); j.setScreenSize(0.65);
+    expect(paint.emissive.getHex()).toBe(0);
+  });
+
+  it('leaves the light grey jets alone', async () => {
+    const { j, paint } = await painted('a10c');
+    j.setScreenSize(0.65);
+    expect(paint.emissive.getHex()).toBe(0);
+  });
+});
+
+describe('Rigged exterior adoption', () => {
+  /** The hinges an exterior file carries, as jetkit.py writes them. */
+  const HINGES = [
+    { name: 'gear.nose', fox3_drive: 'gear', fox3_travel: 1.6 }, { name: 'gear.port', fox3_drive: 'gear', fox3_travel: 1.3, fox3_stays: 1 },
+    { name: 'flap.port', fox3_drive: 'flaps', fox3_travel: 0.5 }, { name: 'deceleron.port.upper', fox3_drive: 'speedbrake', fox3_travel: 0.9 },
+  ] as const;
+
   it('applies a pre-load configuration and keeps the exterior visible through repeated deployment', async () => {
     const j = jet('a10c'), a = exterior(j), content = new Group();
-    for (const { name } of A10_HINGES) {
-      const pivot = new Group(); pivot.name = PropertyBinding.sanitizeNodeName(name); content.add(pivot);
+    for (const { name, ...hinge } of HINGES) {
+      const pivot = new Group(); pivot.name = PropertyBinding.sanitizeNodeName(name);
+      Object.assign(pivot.userData, hinge, { fox3_axis: [1, 0, 0] }); content.add(pivot);
     }
+    const turn = (name: string) => content.getObjectByName(PropertyBinding.sanitizeNodeName(name))!.rotation.x;
     j.setConfig({ gear: 1, flaps: .5, speedbrake: 1 });
     await a.finish(content);
     expect(j.usingAsset).toBe(true); expect(j.body.visible).toBe(false);
-    for (const { name, drive, radians } of A10_HINGES) {
-      expect(content.getObjectByName(PropertyBinding.sanitizeNodeName(name))!.rotation.x).toBeCloseTo(j.config[drive] * radians);
-    }
+    // Gear is authored down, everything else closed.
+    for (const h of HINGES) expect(turn(h.name)).toBeCloseTo(h.fox3_travel * (h.fox3_drive === 'gear' ? 0 : j.config[h.fox3_drive]));
     expect(j.children.filter(n => n.name.startsWith('part:')).every(n => !n.visible)).toBe(true);
     j.setConfig({ gear: 0, flaps: 0, speedbrake: 0 });
     expect(j.usingAsset).toBe(true);
-    for (const node of content.children) expect(node.rotation.x).toBeCloseTo(0);
+    for (const h of HINGES) expect(turn(h.name)).toBeCloseTo(h.fox3_drive === 'gear' ? h.fox3_travel : 0);
+    // A stowed leg disappears, unless its wheel stays half out of the pod.
+    expect(content.children.map(n => n.visible)).toEqual([false, true, true, true]);
   });
 
-  it('adds the simple parts to the exterior when the A-10 rig is incomplete', async () => {
+  it('adds the simple parts to the exterior when a file carries no hinges', async () => {
     const j = jet('a10c'); await exterior(j).finish();
     expect(j.usingAsset).toBe(true);
     j.setConfig({ speedbrake: 1 });

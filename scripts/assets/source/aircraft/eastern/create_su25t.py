@@ -1,470 +1,138 @@
-"""Original Su-25T exterior for Fox3: a stocky straight-wing attack jet, recognition-level shape only.
-blender --background --threads 2 --python create_su25t.py -- --out REVIEW --only su25t
+"""Original Su-25T exterior for Fox3, recognition-level shape only.
+blender --background --threads 2 --python create_su25t.py -- --out REVIEW [--only su25t]
 
-What the silhouette has to say, read off the public drawings listed in REFERENCES:
-a shoulder wing sitting on two slab-sided nacelles, tall oval cheek intakes beside the cockpit, a short
-deep nose that ends in a flat raked optical window, a raised canopy running into the T variant's dorsal
-hump, one tall fin over a slender tail boom, tailplanes with dihedral and blunt airbrake pods at the
-wingtips. Closed canopy, gear up, empty pylons. No internals, no engineering data.
-
-Author frame: x = right, y = metres aft of the nose probe tips, z = up (0 is about the engine axis).
-Export: glTF with nose toward -Z and up +Y, bounds centred on x and y, fitted to LENGTH and SPAN.
-It shares the material set and the lofted-section approach of create_fleet.py, which runs its build
-loop on import and so cannot be imported here.
+What the silhouette has to say, read off the drawing and photographs in REFERENCES: a deep short nose cut off by a flat
+raked window under two long probes, a cockpit that runs straight into the T's fat back, slab-sided engines with oval
+intakes tight against the body, a straight-edged shoulder wing with a step in its front edge and blunt pods on its tips,
+one tall fin over a slim tail. See ../jetkit.py for the frame and the helpers.
 """
-import argparse
-import json
-import math
 import sys
 from math import cos, pi, sin
 from pathlib import Path
 
-import bmesh
-import bpy
-from mathutils import Vector
-
-ID = 'su25t'
-NAME = 'Su-25T'
-LENGTH = 15.3   # JET_DIMENSIONS.su25t in src/render/jets.ts, nose probes included
-SPAN = 14.4
-PAINT = (.40, .42, .31)
-# prepare_models.py decimates an aircraft above about 18 900 triangles; stay under it so the
-# authored sections reach the app untouched.
-TRIANGLE_BUDGET = 18000
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from jetkit import Jet, blobs, digits, mix, outlined, output_folder, sec, smooth, star  # noqa: E402
 
 REFERENCES = [
-    {'url': 'https://commons.wikimedia.org/wiki/File:Suchoi_Su-25.svg',
-     'use': 'Three-view of the basic Su-25 inspected 2026-11-16 for plan, side and front proportions; '
-            'family reference, the T nose and hump are artist approximations; no image included in assets'},
-    {'url': 'https://commons.wikimedia.org/wiki/File:Sukhoi_Su-25_two-view_silhouette.png',
-     'use': 'Plan and head-on silhouette inspected 2026-11-16 as a recognition check'},
-    {'url': 'https://www.digitalcombatsimulator.com/en/products/world/',
-     'use': 'DCS variant identity: the Su-25T attack jet included with DCS World'},
+    {'url': 'https://commons.wikimedia.org/wiki/File:Suchoi_Su-25.svg', 'use': 'Three-view of the basic Su-25 (CC BY-SA 3.0): wing, engine, tail and front proportions measured as a size reference; no lines or geometry imported'},
+    {'url': 'https://commons.wikimedia.org/wiki/File:Su-25T5.jpg', 'use': 'Side photograph of a parked Su-25T (GFDL 1.2): nose window, back, taller fin and brown-green-blue scheme; not used as a texture'},
+    {'url': 'https://commons.wikimedia.org/wiki/File:Sukhoi_Su-25TM_%E2%80%9911_red%E2%80%99_(24267294888).jpg', 'use': 'Photograph of the sister Su-25TM (CC BY-SA): tail, wingtip pod and camouflage from behind; not used as a texture'},
+    {'url': 'https://www.digitalcombatsimulator.com/en/products/world/', 'use': 'DCS variant identity: the Su-25T attack jet included with DCS World'},
 ]
 CAVEATS = [
-    'Original artist approximation for a game tutorial; proportions follow a public three-view of the basic '
-    'Su-25 fitted to the Fox3 envelope of 15.3 m length and 14.4 m span, not survey measurements.',
-    'T variant cues are approximate: the dorsal hump behind the canopy, the deeper nose and the flat raked '
-    'optical window in its tip. Exact fairing outlines and window size are not verified.',
-    'Shoulder wing on the nacelles with about 20 degrees of leading-edge sweep and slight anhedral, blunt '
-    'wingtip airbrake pods shown closed, five empty pylons per side, tailplanes with dihedral.',
-    'Closed canopy, retracted landing gear, no stores, no gun, antennas or sensors beyond two nose probes; '
-    'simplified intakes and plain exhausts.',
-    'Neutral review paint, not an authentic service livery.',
+    'Original artist approximation for a game tutorial; outlines follow a public three-view of the basic Su-25 fitted to 15.3 m length and 14.4 m span, not survey measurements.',
+    'No free three-view of the T was found: nose, back, fin height and tail pods are read off a side photograph and are good to about 10 cm.',
+    'Closed canopy with a plain pilot and seat outline, no cockpit detail; the nose window is a plain pane. Ten empty wing pylons, no stores.',
+    'Camouflage, number and stars are generic, not a real aircraft. Panel lines are illustrative.',
+    'The real jet stands slightly nose high; here it stands level. Gear, flaps and the split wingtip airbrakes move on single hinges to show their position; no real linkage or sequence.',
 ]
-
-objects = []
-collection = None
-mats = {}
-
-
-# ------------------------------------------------------------------------------------ mesh helpers
-
-def blender_point(v):
-    """Author (x, y aft of nose, z up) to Blender, where +Y is the nose."""
-    return (v[0], LENGTH / 2 - v[1], v[2])
+RED, WHITE = (.42, .02, .018), (.75, .76, .76)
+PAINT = (.40, .50, .56)
+share = lambda c: tuple(a / b for a, b in zip(c, PAINT))
+BLUE, GREEN, BROWN, SAND, TIP = share((.27, .43, .52)), share((.145, .175, .108)), share((.150, .118, .094)), share((.32, .272, .20)), share((.115, .185, .095))
 
 
-def material(name, colour, metal=0, rough=.5):
-    m = bpy.data.materials.new(name)
-    m.diffuse_color = (*colour, 1)
-    m.use_nodes = True
-    shader = m.node_tree.nodes.get('Principled BSDF')
-    shader.inputs['Base Color'].default_value = (*colour, 1)
-    shader.inputs['Metallic'].default_value = metal
-    shader.inputs['Roughness'].default_value = rough
-    return m
-
-
-def make_materials():
-    """The eastern fleet's material set; names decide what the app may tint (src/render/assets.ts)."""
-    tone = lambda k: tuple(min(1, c * k) for c in PAINT)
-    mats.update(
-        paint=material(NAME + ' satin paint', PAINT, .22, .46),
-        light=material('Light control panels', tone(1.10), .18, .48),
-        frame=material('Canopy structural frame', tone(.64), .4, .32),
-        glass=material('Tinted canopy', (.028, .087, .106), .52, .18),
-        window=material('Nose optical window glass', (.11, .21, .25), .55, .16),
-        dark=material('Deep recess', (.008, .012, .014), .1, .62),
-        seam=material('Restrained panel seam', (.18, .23, .24), .15, .6),
-        steel=material('Heat-darkened exhaust metal', (.17, .16, .14), .78, .32),
-        red=material('Port lens', (.35, .012, .012), .3, .22),
-        green=material('Starboard lens', (.02, .29, .08), .3, .22),
-    )
-    for key in ('glass', 'window'):
-        mats[key].node_tree.nodes.get('Principled BSDF').inputs['Coat Weight'].default_value = .55
-
-
-def mesh(name, verts, faces, mat='paint', smooth=True, recalc=True):
-    """One object from author-frame vertices. Quads shade smooth, caps and plates stay flat."""
-    data = bpy.data.meshes.new(name)
-    data.from_pydata([blender_point(v) for v in verts], [], faces)
-    data.update()
-    if recalc:
-        bm = bmesh.new()
-        bm.from_mesh(data)
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        bm.to_mesh(data)
-        bm.free()
-    ob = bpy.data.objects.new(name, data)
-    collection.objects.link(ob)
-    data.materials.append(mats[mat])
-    for face in data.polygons:
-        face.use_smooth = smooth and len(face.vertices) == 4
-    objects.append(ob)
-    return ob
-
-
-def curve(name, points, radius=.008, mat='seam', sides=1):
-    """A thin round bead through the points: frames, lips, seams, probes."""
-    data = bpy.data.curves.new(name, 'CURVE')
-    data.dimensions = '3D'
-    data.bevel_depth = radius
-    data.bevel_resolution = sides
-    spline = data.splines.new('POLY')
-    spline.points.add(len(points) - 1)
-    for point, v in zip(spline.points, points):
-        point.co = (*blender_point(v), 1)
-    ob = bpy.data.objects.new(name, data)
-    collection.objects.link(ob)
-    data.materials.append(mats[mat])
-    objects.append(ob)
-    return ob
-
-
-def spline(stations, steps):
-    """Catmull-Rom rows through the stations. The first value (the station position) runs linearly;
-    the others are clamped to their span so a steep change never overshoots into a bulge."""
-    rows = []
-    last = len(stations) - 1
-    for i in range(last):
-        a, b, c, d = stations[max(0, i - 1)], stations[i], stations[i + 1], stations[min(last, i + 2)]
-        for j in range(steps):
-            t = j / steps
-            row = [b[0] + (c[0] - b[0]) * t]
-            for k in range(1, len(b)):
-                v = .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t
-                          + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3)
-                row.append(min(max(v, min(b[k], c[k])), max(b[k], c[k])))
-            rows.append(tuple(row))
-    return rows + [tuple(stations[-1])]
-
-
-def ring(y, half_width, z_bottom, z_top, x=0, rake=0, power=.72):
-    """A body cross-section at y. power 1 is an ellipse, lower values square it toward a slab.
-    rake leans the section: metres the top sits ahead of the centre per metre of height."""
-    return (y, half_width, z_bottom, z_top, x, rake, power)
-
-
-def squash(v, power):
-    return math.copysign(abs(v) ** power, v)
-
-
-def ring_points(row, segments, scale=1, shift=0):
-    y, half_width, z_bottom, z_top, x, rake, power = row
-    centre = (z_bottom + z_top) / 2
-    half_height = max(.001, (z_top - z_bottom) / 2) * scale
-    half_width = max(.001, half_width) * scale
-    points = []
-    for j in range(segments):
-        a = 2 * pi * j / segments
-        dz = half_height * squash(sin(a), power)
-        points.append((x + half_width * squash(cos(a), power), y + shift - rake * dz, centre + dz))
-    return points
-
-
-def tube(name, rings, mat='paint', steps=3, segments=40, front_cap=True, back_cap=True):
-    """Loft a closed skin through body sections, nose to tail."""
-    rows = spline(rings, steps)
-    verts = [p for row in rows for p in ring_points(row, segments)]
-    faces = []
-    for i in range(len(rows) - 1):
-        for j in range(segments):
-            q = i * segments + j
-            r = i * segments + (j + 1) % segments
-            faces.append((q, r, r + segments, q + segments))
-    if front_cap:
-        faces.append(tuple(range(segments - 1, -1, -1)))
-    if back_cap:
-        faces.append(tuple((len(rows) - 1) * segments + j for j in range(segments)))
-    return mesh(name, verts, faces, mat)
-
-
-def disc(name, points, mat, aft=False):
-    """A flat face through a ring of points, facing the nose unless aft is set."""
-    placed = [Vector(blender_point(p)) for p in points]
-    normal = sum((placed[j].cross(placed[(j + 1) % len(placed)]) for j in range(len(placed))), Vector())
-    order = range(len(points))
-    if (normal.y < 0) != aft:   # Blender +Y is the nose
-        order = reversed(order)
-    return mesh(name, points, [tuple(order)], mat, smooth=False, recalc=False)
-
-
-def band(name, front, back, mat):
-    """A short wall between two rings of equal point count: intake and exhaust throats."""
-    n = len(front)
-    return mesh(name, front + back, [(j, (j + 1) % n, (j + 1) % n + n, j + n) for j in range(n)], mat)
-
-
-def foil(name, stations, mat='paint', side=1, upright=False, steps=3, segments=32):
-    """A lifting surface with a rounded leading edge and a thin trailing edge (artist section, no
-    aerofoil data). Stations: (span, leading-edge y, trailing-edge y, datum z, half thickness).
-    Flat surfaces spread along x at height datum; an upright one stands on datum at x = 0."""
-    rows = spline(stations, steps)
-    verts = []
-    for span, lead, trail, datum, half_thickness in rows:
-        for j in range(segments):
-            a = 2 * pi * j / segments
-            u = (1 - cos(a)) / 2
-            y = lead + (trail - lead) * u
-            h = half_thickness * sin(a) * max(.02, 1 - u) ** .38
-            verts.append((h, y, datum + span) if upright else (side * span, y, datum + h))
-    faces = []
-    for i in range(len(rows) - 1):
-        for j in range(segments):
-            q = i * segments + j
-            r = i * segments + (j + 1) % segments
-            faces.append((q, r, r + segments, q + segments))
-    faces.append(tuple(range(segments - 1, -1, -1)))
-    faces.append(tuple((len(rows) - 1) * segments + j for j in range(segments)))
-    return mesh(name, verts, faces, mat)
-
-
-def slab(name, outline_yz, x, thickness, mat='paint'):
-    """A flat-sided plate standing in the y-z plane: pylons."""
-    n = len(outline_yz)
-    verts = [(x + d, y, z) for d in (-thickness / 2, thickness / 2) for y, z in outline_yz]
-    faces = [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
-    faces += [(j, (j + 1) % n, (j + 1) % n + n, j + n) for j in range(n)]
-    return mesh(name, verts, faces, mat, smooth=False)
-
-
-def canopy(name, stations, bows=()):
-    """A closed glazed shell (upper half sections only) with sills and frame bows. Stations:
-    (y, half width, height, sill z)."""
-    rows = spline(stations, 5)
-    n = 25
-    verts = [(w * cos(pi * j / (n - 1)), y, z + h * sin(pi * j / (n - 1))) for y, w, h, z in rows for j in range(n)]
-    faces = []
-    for i in range(len(rows) - 1):
-        for j in range(n - 1):
-            q = i * n + j
-            faces.append((q, q + 1, q + n + 1, q + n))
-    mesh(name, verts, faces, 'glass')
-    for s in (-1, 1):
-        curve(name + ' sill ' + str(s), [(s * w, y, z + .008) for y, w, h, z in rows], .028, 'frame')
-    for at in bows:
-        y, w, h, z = min(rows, key=lambda row: abs(row[0] - at))
-        curve(name + ' bow %.2f' % at, [(w * cos(pi * j / 24), y, z + h * sin(pi * j / 24) + .006) for j in range(25)], .026, 'frame')
-
-
-def drape(host, name, points_xy):
-    """Lay a seam on the upper surface of a host mesh along (x, y) points."""
-    path = []
-    for x, y in points_xy:
-        hit, location, normal, face = host.ray_cast(Vector(blender_point((x, y, 8))), Vector((0, 0, -1)))
-        if hit:
-            path.append((location.x, LENGTH / 2 - location.y, location.z + .007))
-    if len(path) > 1:
-        curve(name, path, .007, 'seam', sides=0)
-
-
-# ------------------------------------------------------------------------------------ the aircraft
-
-def aircraft():
-    # Fuselage: the nose is short and deep and starts at a flat face raked back toward the chin (the
-    # optical window). The belly runs flat to the exhausts, then the body thins into a slim tail boom
-    # that carries the fin and tailplanes.
-    body = [
-        ring(1.18, .29, -.74, -.10, rake=.55, power=.82),
-        ring(1.62, .36, -.78, -.04, power=.76),
-        ring(2.05, .43, -.80, .05),
-        ring(2.55, .49, -.83, .16),
-        ring(3.05, .52, -.85, .30),
-        ring(3.70, .53, -.86, .44),
-        ring(4.60, .53, -.86, .52),
-        ring(6.00, .53, -.86, .56),
-        ring(9.00, .52, -.85, .58),
-        ring(10.40, .48, -.76, .66),
-        ring(11.40, .42, -.52, .80, power=.8),
-        ring(12.40, .34, -.14, .88, power=.86),
-        ring(13.40, .28, .16, .90, power=.9),
-        ring(14.30, .23, .38, .93, power=.9),
-        ring(15.00, .19, .52, .97, power=.9),
-        ring(15.30, .14, .62, .95, power=.9),
-    ]
-    tube('01 Fuselage with deep nose and tail boom', body, front_cap=False)
-    # The window: the raked face closes the nose, with a framed glass panel just proud of it.
-    disc('Nose face', ring_points(body[0], 40), 'paint')
-    pane = ring_points(body[0], 40, scale=.8, shift=-.012)
-    disc('Nose optical window', pane, 'window')
-    curve('Nose window frame', pane + [pane[0]], .016, 'frame')
-    # Two nose probes, the starboard one a little shorter.
-    curve('Port nose probe', [(-.27, 0, -.23), (-.27, 1.8, -.23)], .022, 'frame')
-    curve('Starboard nose probe', [(.27, .16, -.23), (.27, 1.8, -.23)], .022, 'frame')
-
-    # Raised single-seat canopy, then the T variant's dorsal hump from the canopy back to the fin.
-    canopy('Raised single-seat canopy', [
-        (3.02, .04, .02, .30), (3.30, .31, .30, .29), (3.75, .40, .62, .30), (4.20, .42, .72, .31),
-        (4.70, .42, .70, .34), (5.10, .41, .69, .35), (5.45, .39, .69, .36),
-    ], bows=(3.80, 4.75))
-    tube('02 Dorsal hump', [
-        ring(4.90, .30, -.3, .66, power=1), ring(5.40, .44, -.3, 1.04, power=1), ring(6.30, .47, -.3, 1.12, power=1),
-        ring(7.60, .47, -.3, 1.10, power=1), ring(9.40, .43, -.2, 1.03, power=1), ring(10.80, .34, 0, .96, power=1),
-        ring(12.00, .22, .3, .92, power=1), ring(12.70, .12, .5, .90, power=1),
-    ], segments=28)
-
-    # One tall fin with a dorsal fillet, standing on the boom.
-    foil('Single tall fin', [
-        (0, 10.75, 14.08, .80, .11), (.45, 11.42, 14.02, .80, .10), (1.00, 11.86, 13.95, .80, .085),
-        (2.00, 12.60, 13.82, .80, .065), (2.75, 13.14, 13.72, .80, .045), (2.82, 13.22, 13.70, .80, .035),
-    ], upright=True, segments=28)
-
-    for s in (-1, 1):
-        tag = 'Port' if s < 0 else 'Starboard'
-        # Slab-sided nacelle along the fuselage side under the wing root. The raked oval intake stands
-        # just clear of the fuselage beside the cockpit; the exhaust ends well ahead of the tail.
-        nacelle = [
-            ring(5.62, .32, -.72, .22, x=s * .93, rake=.12, power=.8),
-            ring(6.15, .39, -.84, .34, x=s * .93, power=.68),
-            ring(7.20, .40, -.86, .36, x=s * .93, power=.68),
-            ring(9.60, .40, -.86, .36, x=s * .93, power=.68),
-            ring(10.50, .39, -.80, .34, x=s * .90, power=.72),
-            ring(11.00, .36, -.62, .24, x=s * .85, power=.9),
-            ring(11.25, .33, -.50, .16, x=s * .82, power=1),
-        ]
-        tube(tag + ' engine nacelle', nacelle, segments=36, front_cap=False)
-        throat = ring_points(nacelle[0], 36, scale=.9, shift=.22)
-        band(tag + ' intake throat', ring_points(nacelle[0], 36), throat, 'dark')
-        disc(tag + ' intake shadow', throat, 'dark')
-        lip = ring_points(nacelle[0], 48)
-        curve(tag + ' intake lip', lip + [lip[0]], .034, 'light')
-        # Plain round exhaust pipe.
-        pipe = [ring(11.15, .335, -.505, .165, x=s * .82, power=1), ring(11.60, .30, -.47, .13, x=s * .82, power=1)]
-        tube(tag + ' exhaust pipe', pipe, 'steel', steps=1, segments=28, front_cap=False, back_cap=False)
-        disc(tag + ' exhaust cavity', ring_points(ring(11.52, .29, -.46, .12, x=s * .82, power=1), 28), 'dark', aft=True)
-
-        # Shoulder wing on top of the nacelle: about 20 degrees of leading-edge sweep, straight trailing
-        # edge, strong taper and slight anhedral.
-        wing = foil(tag + ' straight shoulder wing', [
-            (.45, 6.77, 10.10, .46, .165), (1.32, 7.08, 10.08, .425, .155), (3.20, 7.75, 10.07, .345, .12),
-            (5.10, 8.43, 10.07, .265, .085), (6.86, 9.05, 10.07, .19, .055),
-        ], side=s)
-        leading = lambda x: 6.61 + .356 * x
-        drape(wing, tag + ' flap and aileron line', [(s * x, 10.07 - .27 * (10.07 - leading(x))) for x in (1.4, 2.6, 3.8, 5.0, 6.2, 6.8)])
-        drape(wing, tag + ' flap break', [(s * 4.6, y) for y in (9.38, 9.6, 9.85, 10.05)])
-
-        # Wingtip airbrake pod: blunt, clearly thicker than the wing, closed, with the split line
-        # of the two petals around its back half.
-        px, pz = s * 6.97, .185
-        tube(tag + ' wingtip airbrake pod', [
-            ring(8.45, .03, pz - .025, pz + .025, x=px, power=.85), ring(8.62, .16, pz - .11, pz + .11, x=px, power=.85),
-            ring(8.95, .225, pz - .155, pz + .155, x=px, power=.85), ring(10.20, .23, pz - .16, pz + .16, x=px, power=.85),
-            ring(10.56, .20, pz - .14, pz + .14, x=px, power=.85),
-        ], steps=2, segments=20)
-        curve(tag + ' airbrake split line', [(px + d, y, pz) for d, y in ((.236, 9.65), (.236, 10.2), (.208, 10.57), (-.208, 10.57), (-.236, 10.2), (-.236, 9.65))], .008, 'seam', sides=0)
-        curve(tag + ' navigation light', [(s * 7.185, 8.98, pz), (s * 7.185, 9.16, pz)], .024, 'red' if s < 0 else 'green')
-
-        # Five empty pylons under the wing: four large, one small outboard.
-        for j, x in enumerate((2.08, 2.87, 3.66, 4.43, 5.16)):
-            top = .46 - .042 * (x - .45)
-            depth, reach = (.40, 1.30) if j < 4 else (.26, .85)
-            front = leading(x)
-            slab('%s pylon %d' % (tag, j + 1), [
-                (front - .30, top - depth + .13), (front - .16, top - depth), (front + reach - .15, top - depth),
-                (front + reach, top), (front + .05, top),
-            ], s * x, .09)
-
-        # Tailplane with visible dihedral.
-        foil(tag + ' tailplane', [
-            (.15, 12.34, 14.22, .80, .075), (1.00, 12.72, 14.18, .89, .06), (2.00, 13.17, 14.10, .995, .04),
-            (2.34, 13.36, 13.98, 1.03, .028),
-        ], 'light', side=s, segments=24)
-
-
-# ------------------------------------------------------------------------------------ export
-
-def fit_and_export(path):
-    """Convert beads to meshes, centre the bounds on x and y, fit them to SPAN and LENGTH, export."""
-    global objects
-    bpy.ops.object.select_all(action='DESELECT')
-    for ob in objects:
-        ob.select_set(True)
-    bpy.context.view_layer.objects.active = objects[0]
-    bpy.ops.object.convert(target='MESH')
-    objects = list(bpy.context.selected_objects)
-    bpy.context.view_layer.update()
-    points = [ob.matrix_world @ v.co for ob in objects for v in ob.data.vertices]
-    low = [min(p[k] for p in points) for k in range(3)]
-    high = [max(p[k] for p in points) for k in range(3)]
-    scale_x, scale_y = SPAN / (high[0] - low[0]), LENGTH / (high[1] - low[1])
-    centre_x, centre_y = (high[0] + low[0]) / 2, (high[1] + low[1]) / 2
-    for ob in objects:
-        world = ob.matrix_world.copy()
-        for v in ob.data.vertices:
-            p = world @ v.co
-            v.co = ((p.x - centre_x) * scale_x, (p.y - centre_y) * scale_y, p.z)
-        ob.matrix_world.identity()
-    root = bpy.data.objects.new(NAME + ' | Visual review prototype', None)
-    collection.objects.link(root)
-    for ob in objects:
-        ob.parent = root
-    root['scope'] = 'Original approximate exterior visual study only; no engineering or performance model.'
-    root['configuration'] = 'Clean airframe, gear retracted, empty pylons, neutral review paint.'
-    bpy.ops.object.select_all(action='DESELECT')
-    for ob in objects:
-        ob.select_set(True)
-    bpy.context.view_layer.objects.active = objects[0]
-    bpy.ops.export_scene.gltf(filepath=str(path), export_format='GLB', use_selection=True, export_apply=True,
-                              export_yup=True, export_cameras=False, export_lights=False)
-    points = [v.co for ob in objects for v in ob.data.vertices]
-    size = [max(p[k] for p in points) - min(p[k] for p in points) for k in range(3)]
-    triangles = 0
-    for ob in objects:
-        ob.data.calc_loop_triangles()
-        triangles += len(ob.data.loop_triangles)
-    return {'span_x': size[0], 'length_z': size[1], 'height_y': size[2]}, {
-        'objects': len(objects), 'triangles': triangles,
-        'vertices': sum(len(ob.data.vertices) for ob in objects), 'glb_bytes': path.stat().st_size}
+def tones(kind, p, n):
+    x, y, z = p
+    w = (x + .6 * abs(x), y, z)   # the two sides differ a little, as on the sprayed jets
+    c = mix(GREEN, BROWN, smooth(-.05, .05, blobs(w, 1.9, 1.75) - .04))
+    c = mix(c, SAND, smooth(-.05, .05, blobs(w, 4.4, 1.55) - .43))
+    # Light blue below: a wavy line along the sides, the undersides of wings and tailplanes.
+    line = -.64 + .42 * smooth(1.2, 6.8, y) + .12 * blobs(p, 3.3, 1.1) + .55 * smooth(11.0, 13.0, y)
+    side = smooth(line + .05, line - .05, z) if abs(x) < 1.6 else 0
+    c = mix(c, BLUE, max(side, smooth(-.15, -.5, n[2])))
+    if y > 14.62 or (z > 2.92 and abs(x) < .3):
+        c = TIP
+    if z < .3:
+        hot = smooth(11.15, 11.4, y) * smooth(1.2, 1.0, abs(x)) * smooth(.4, .55, abs(x))
+        c = mix(c, (.40, .30, .24), hot * .8)
+    k = 1 + .05 * blobs(p, 6.0, .7)
+    return tuple(v * k for v in c)
 
 
 def build(out):
-    global collection
-    out.mkdir(parents=True, exist_ok=True)
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    objects.clear()
-    mats.clear()
-    collection = bpy.data.collections.new(NAME + ' | Original visual exterior')
-    bpy.context.scene.collection.children.link(collection)
-    make_materials()
-    aircraft()
-    measured, stats = fit_and_export(out / 'model.glb')
-    assert stats['triangles'] <= TRIANGLE_BUDGET, 'Over the triangle budget: prepare_models.py would decimate it'
-    bpy.ops.wm.save_as_mainfile(filepath=str(out / 'model.blend'))
-    manifest = {
-        'id': ID, 'name': NAME, 'status': 'review', 'length_m': LENGTH, 'span_m': SPAN,
-        'dimensions_measured_m': measured,
-        'axis': {'gltf': 'nose -Z, up +Y, right +X', 'blender': 'nose +Y, up +Z, right +X', 'units': 'metres',
-                 'origin': 'centered lateral and longitudinal bounds'},
-        'references': REFERENCES, 'caveats': CAVEATS,
-        'geometry_provenance': 'Original scripted meshes; no downloaded meshes or external textures.',
-        'generator': '../create_su25t.py',
-        'rebuild_command': 'Blender --background --python create_su25t.py -- --out OUTPUT --only ' + ID,
-        'blender_version': bpy.app.version_string, 'stats': stats,
-    }
-    (out / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
-    print('SU25T_MODEL_COMPLETE', measured, stats, flush=True)
+    j = Jet('su25t', 'Su-25T', 15.3, 14.4, PAINT, tones, REFERENCES, CAVEATS)
+    face = sec(1.05, .27, -.94, -.585, None, .62, .62, 0, .42)
+    j.loft('Fuselage', [
+        face, sec(1.62, .345, -.97, -.30, -.62, .62, .55, 0, .06), sec(2.1, .41, -.975, -.13, -.55, .68, .5), sec(2.6, .455, -.98, .0, -.45, .74, .45), sec(3.1, .48, -.985, .085, -.4, .74, .42), sec(4.0, .485, -.985, .155, -.35, .6, .42),
+        sec(4.8, .485, -.985, .36, -.3, .6, .42), sec(5.6, .485, -.98, .72, -.2, .7, .42), sec(7.6, .485, -.965, .76, -.1, .7, .42), sec(9.3, .43, -.94, .77, 0, .75, .5), sec(10.4, .385, -.77, .775, .1, .8, .65),
+        sec(11.5, .345, -.44, .78, .2, .85, .8), sec(12.6, .30, -.13, .78, .35, .9, .9), sec(13.7, .25, .18, .78, .48, .9, .9), sec(14.62, .22, .38, .78, .58, .8, .8), sec(14.92, .17, .43, .72, .58, .8, .8), sec(15.05, .06, .53, .64, .585)], steps=2, seg=32)
+    # The flat window: a plain blue-grey pane in a frame just proud of the cut nose.
+    pane = lambda k, d: [((p[0]) * k, p[1] + d, -.77 + (p[2] + .77) * k) for p in j.ring(face, 24)]
+    j.mesh('Nose window', pane(.86, -.012), [tuple(range(24))], 'gear', (.21, .37, .43), lambda c: (0, -1, -.8))
+    j.ribbon('Nose window frame', pane(.89, -.004) + pane(.89, -.004)[:1], .035, lambda p: (0, -1, -.84), lift=.014, tone='frame')
+    for s in (-1, 1):
+        j.tube('Nose probe %d' % s, [(s * .26, 0 if s < 0 else .12, -.375), (s * .26, .62, -.375)], .014, tone='frame', seg=6)
+        j.tube('Nose probe root %d' % s, [(s * .26, .60, -.375), (s * .26, 1.75, -.375)], .027, tone='frame', seg=8)
+    j.loft('Back', [sec(4.95, .425, -.2, 1.045, .38, .8), sec(5.35, .455, -.2, 1.125, .35, .82), sec(6.0, .47, -.2, 1.14, .32, .85), sec(7.2, .465, -.2, 1.075, .3, .88), sec(8.4, .445, -.15, .965, .3, .9), sec(9.6, .405, -.1, .865, .3, .9),
+                    sec(10.8, .35, 0, .815, .35, .95), sec(12.2, .25, .2, .79, .45)], steps=2, seg=26)
+    j.canopy([(2.94, .03, .02, .07), (3.12, .28, .115, .085), (3.45, .385, .335, .105), (3.85, .43, .565, .135), (4.3, .445, .665, .205), (4.7, .45, .70, .285), (4.95, .45, .715, .335), (5.03, .445, .715, .35)],
+             bows=[(4.07, -.24), (4.95, .05)], pilot=[4.28], seg=20, steps=3, frame=.06)
+    for s in (-1, 1):
+        j.drape('Canopy glass', 'Windshield post %d' % s, [(s * .20, 3.02, 3), (s * .185, 3.78, 3)], (0, 0, -1), width=.08, lift=.012, tone='frame', every=.2)
+        j.drape('Canopy glass', 'Canopy rail %d' % s, [(s * 3, 3.98, .67), (s * 3, 4.93, .93)], (-s, 0, 0), width=.07, lift=.012, tone='frame', every=.24)
+
+    j.foil('Fin', [(.62, 10.72, 14.0, 0, .10), (1.0, 11.02, 13.95, 0, .10), (2.92, 12.44, 13.65, 0, .055)], 1, upright=True, gap=.4)
+    j.foil('Fin tip', [(2.92, 12.44, 13.65, 0, .055), (3.32, 12.74, 13.585, 0, .045), (3.44, 12.92, 13.565, 0, .035), (3.48, 13.12, 13.50, 0, .015)], 1, upright=True, mat='side')
+    j.tube('Dorsal intake', [(0, 10.72, .88), (0, 11.4, .88)], .06, tone='frame', seg=8)
+    j.slab('Whip aerial', [(0, 8.12, .96), (0, 8.42, 1.40), (0, 8.46, 1.40), (0, 8.20, .96)], .02, tone='frame')
+    for z, y0 in ((2.62, 13.45), (2.44, 13.40), (1.55, 13.52)):
+        j.tube(f'Fin rod {z}', [(0, y0, z), (0, y0 + .5, z)], .035, tone='frame', seg=6)
+    for s in (-1, 1):
+        j.drape('Fin', 'Rudder %d' % s, [(s * 5, 13.92, 1.12), (s * 5, 13.16, 1.12), (s * 5, 13.14, 2.42), (s * 5, 13.7, 2.42)], (-s, 0, 0), every=.6)
+        j.loft('Flare pod %d' % s, [sec(12.85, .02, .98, 1.02, x=s * .235), sec(13.02, .10, .90, 1.10, x=s * .235), sec(13.4, .135, .865, 1.135, x=s * .235), sec(14.66, .135, .865, 1.135, x=s * .235)], steps=1, seg=12)
+
+    wing = [(.42, 6.68, 9.99, .335, .20), (1.34, 7.02, 9.99, .32, .195), (3.84, 7.95, 9.99, .205, .14), (3.86, 7.84, 9.99, .205, .14), (6.75, 8.96, 9.99, .055, .075)]
+    j.wing('Wing', wing, (1.42, 4.36), cut=.80, droop=35, gap=.24)
+    for s, word in ((-1, 'port'), (1, 'starboard')):
+        j.intake('Engine ' + word, [sec(5.64, .34, -.66, .185, x=s * .945, up=.72, dn=.75, lean=.08), sec(6.1, .35, -.84, .30, x=s * .94, up=.7, dn=.75), sec(6.9, .375, -.955, .44, x=s * .905, up=.6, dn=.62), sec(7.8, .40, -.965, .465, x=s * .88, up=.55, dn=.6),
+                                    sec(9.3, .40, -.94, .375, x=s * .88, up=.6, dn=.62), sec(10.4, .38, -.81, .22, x=s * .87, up=.75, dn=.75), sec(11.1, .325, -.67, .07, x=s * .81, up=.95, dn=.95), sec(11.46, .285, -.595, -.025, x=s * .77)],
+                 lip=.045, depth=.7, seg=30, steps=2, back=False)
+        rear(j, word, s * .77, 11.46, -.31, .285)
+        j.nozzle('Exhaust ' + word, s * .77, -.31, 11.05, 11.66, .20, .135, petals=9, bend=.7)
+        j.foil('Tailplane ' + word, [(.15, 12.28, 14.10, .60, .09), (.36, 12.37, 14.12, .615, .085), (2.20, 13.17, 13.94, .775, .038), (2.31, 13.34, 13.88, .785, .016)], s, gap=.4)
+        tip_pod(j, word, s * 6.965, .05)
+        for n, (x, front, foot) in enumerate(((2.06, 6.74, -.23), (2.84, 7.02, -.26), (3.61, 7.27, -.30), (4.38, 7.52, -.34), (5.14, 8.10, -.22)), 1):
+            under, reach = .16 - .027 * (x - 1.3), 2.35 if n < 5 else 1.35
+            j.slab(f'Pylon {n} ' + word, [(s * x, front, foot + .10), (s * x, front + .10, foot), (s * x, front + reach, foot), (s * x, front + reach + .25, under), (s * x, front + .42, under)], .14 if n < 5 else .11, tone=BLUE)
+        j.drape('Wing ', 'Slat ' + word, [(s * 1.45, 7.36, 2), (s * 6.6, 9.10, 2)], (0, 0, -1), every=.7)
+        j.drape('Wing ', 'Aileron ' + word, [(s * 4.45, 9.60, 2), (s * 6.45, 9.80, 2), (s * 6.47, 9.95, 2)], (0, 0, -1), every=.7)
+        j.drape('Tailplane', 'Elevator ' + word, [(s * .45, 13.52, 2), (s * 2.1, 13.68, 2)], (0, 0, -1), every=.7)
+        for y in (1.98, 3.16):
+            j.drape('Fuselage', f'Frame {y} ' + word, [(s * 3, y, -.15 if y < 3 else .02), (s * 3, y, -.88)], (-s, 0, 0), every=.12)
+        j.drape('Back', 'Back frame ' + word, [(s * 3, 5.45, 1.0), (s * 3, 5.45, .45)], (-s, 0, 0), every=.12)
+        j.drape('Back', 'Back seam ' + word, [(s * 3, 5.45, .5), (s * 3, 6.6, .62), (s * 3, 9.0, .60)], (-s, 0, 0), every=.4)
+        for y in (6.7, 8.7, 10.45):
+            j.drape('Engine ' + word, f'Engine frame {y} ' + word, [(s * 5, y, .05), (s * 5, y, -.72)], (-s, 0, 0), every=.12)
+        j.gear_leg(word, (s * 1.22, 8.33, -1.48), (s * 1.02, 8.0, -.70), .42, .30, ('x', 97), drag=(s * .95, 7.3, -.75), door=[(s * 1.22, 7.5, -.86), (s * 1.34, 7.5, -1.24), (s * 1.34, 8.3, -1.24), (s * 1.22, 8.3, -.86)])
+        mark = lambda r: [(WHITE, star(r * 1.2)), (RED, star(r * .98))]
+        j.decal('Star fin', 'Fin', (s * 5, 12.95, 2.2), (-s, 0, 0), (0, 0, 1), mark(.36))
+        j.decal('Number', 'Fuselage', (s * 3, 3.72, -.30), (-s, 0, 0), (0, 0, 1), outlined(digits('08', .50, RED), .022, WHITE), lift=.012, step=.018)
+        j.decal('Star wing', 'Wing ', (s * 5.5, 9.18, 3), (0, 0, -1), (0, -1, 0), mark(.34))
+        j.decal('Star wing low', 'Wing ', (s * 5.7, 9.22, -3), (0, 0, 1), (0, -1, 0), mark(.34))
+    j.gear_leg('nose', (0, 4.85, -1.59), (0, 4.55, -.90), .31, .20, ('x', 98), drag=(0, 5.2, -.92), door=[(.20, 4.2, -.96), (.24, 4.2, -1.24), (.24, 5.0, -1.24), (.20, 5.0, -.96)])
+    j.finish(out / 'su25t', '../create_su25t.py')
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--out', type=Path, required=True)
-    parser.add_argument('--only', nargs='*')
-    args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
-    if args.only and set(args.only) != {ID}:
-        parser.error('This builder makes ' + ID + ' only')
-    build(args.out.resolve() / ID)
+def rear(j, word, x, y, z, r):
+    """The open end of an engine body: a thin bright edge and a dark hollow round the exhaust pipe."""
+    rim = lambda d, q: [(x + q * cos(2 * pi * k / 30), y + d, z + q * sin(2 * pi * k / 30)) for k in range(30)]
+    quad = [(k, (k + 1) % 30, 30 + (k + 1) % 30, 30 + k) for k in range(30)]
+    j.mesh('Engine rear lip ' + word, rim(0, r - .004) + rim(-.01, r - .035), quad, 'metal', 'burnt', lambda c: (0, 1, 0))
+    j.mesh('Engine rear ' + word, rim(-.01, r - .035) + rim(-.35, r - .06), quad + [tuple(range(30, 60))], 'dark', '', lambda c: (x - c[0], .4, z - c[2]))
+
+
+def tip_pod(j, word, x, z):
+    """The blunt pod on each wingtip; its tail splits into an upper and a lower airbrake."""
+    row = lambda y, w, h: sec(y, w, z - h, z + h, x=x, up=.75, dn=.75)
+    j.loft('Tip pod ' + word, [row(8.34, .02, .015), row(8.42, .11, .06), row(8.62, .19, .10), row(8.95, .235, .125), row(9.99, .24, .125)], steps=1, seg=20)
+    for part, way in (('upper', 1), ('lower', -1)):
+        node = f'speedbrake.{word}.{part}'
+        j.pivot(node, 'speedbrake', (x, 9.99, z), (1, 0, 0), way * .95)
+        half = lambda y, w, h: sec(y, w, z if way > 0 else z - h, z + h if way > 0 else z, z, .75, .75, x)
+        j.loft(f'Tip brake {part} ' + word, [half(9.98, .239, .1245), half(10.45, .225, .10), half(10.82, .17, .05)], steps=1, seg=20, pivot=node)
 
 
 if __name__ == '__main__':
-    main()
+    folder, _ = output_folder(['su25t'])
+    build(folder)

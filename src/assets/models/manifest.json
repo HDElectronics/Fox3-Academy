@@ -175,23 +175,31 @@
     "id": "mig29s",
     "category": "aircraft",
     "name": "MiG-29S Fulcrum-C",
-    "source_sha256": "70ede6c477091c75bf03964adb5e62f1da3454b41231ea3009f0734d9744f26e",
-    "sha256": "38a46ca170546013683c9ea8a1107734b9bfa10bc1245b5562c32bd182649a50",
-    "bytes": 374128,
+    "source_sha256": "005c7099e0ff00c9be8ca6cd9000cf690d2f924ba02258a3443df38905d0a5c6",
+    "sha256": "9680417a6f7d2e0a4b473082443bee1d0f6713bdf518ad7e83c27d0c958fd30e",
+    "bytes": 254448,
     "references": [
-      "https://www.digitalcombatsimulator.com/en/products/flaming_cliffs/",
-      "https://www.digitalcombatsimulator.com/en/downloads/screenshots/283/",
-      "https://commons.wikimedia.org/wiki/File:Mikoyan_MiG-29_3-view.svg"
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Mikoyan_MiG-29_3-view.svg",
+        "use": "Three-view of the basic 9-12 (CC BY-SA 3.0): plan, side and front outlines measured as a size reference; no lines or geometry imported"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Mikoyan-Gurevich_MiG-29_Fulcrum-C_LSide_EASM_4Feb2010_(14404358840).jpg",
+        "use": "Photograph of a parked 9-13 (CC BY 2.0): height and shape of the fat back, place of the number, two-tone grey scheme; not used as a texture"
+      },
+      {
+        "url": "https://www.digitalcombatsimulator.com/en/products/flaming_cliffs/",
+        "use": "DCS variant identity"
+      }
     ],
-    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.",
     "source_caveats": [
-      "Original approximate exterior review asset; proportions use Fox3 JET_DIMENSIONS, not validated survey measurements.",
-      "Closed canopy, retracted landing gear, no stores, simplified inlets, exhausts, access panels and antennas.",
-      "Neutral review paint, not an authentic service livery.",
-      "Primary source DCS overview establishes aircraft families; official image gallery access returned HTTP 403 during research. Silhouettes use existing original app geometry plus artist approximation.",
-      "9-13 recognition cues represented: enlarged dorsal hump, broad flat centre body with LERX, raked wedge intakes under the LERX, widely spaced nacelles over a flat tunnel, outboard canted fins with root extensions on the tail booms, boom-mounted tailplanes, beaver tail between the nozzles and nose pitot probe; exact 9-13S panel and antenna fit not verified.",
-      "Planform, side and front proportions measured from the public Wikimedia Commons line drawing \"Mikoyan MiG-29 3-view.svg\" (https://commons.wikimedia.org/wiki/File:Mikoyan_MiG-29_3-view.svg, a 9-12 airframe) as a size reference only; no lines or geometry imported. The 9-13 hump height is an artist estimate."
-    ]
+      "Original artist approximation for a game tutorial; outlines follow a public MiG-29 three-view fitted to the app length of 17.3 m (probe tip to tailplane tip) and 11.4 m span, not survey measurements.",
+      "The drawing shows the 9-12: the fuller 9-13 back is an estimate from a side photograph.",
+      "Closed canopy with a plain pilot and seat outline, no cockpit detail, no stores or pylons.",
+      "Camouflage, number and stars are generic, not a real aircraft. Panel lines are illustrative.",
+      "Gear, flaps and the split tail airbrake move on single hinges to show their position; no real linkage or sequence."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
   {
     "id": "jf17",
@@ -247,17 +255,21 @@
     "id": "su25t",
     "category": "aircraft",
     "name": "Su-25T Frogfoot",
-    "source_sha256": "c89463a5f3990bacf87255ab66a6a5353620fa1538f98bc8141f5691c23c00aa",
-    "sha256": "2640d10e78245077567df972e3c2f2424ebf8b6c27abea579058e04f09e2c570",
-    "bytes": 354668,
+    "source_sha256": "d4aa37dfd3bd351a2de44e5d06b44e76a633782ac9c78006b079bb4338c30748",
+    "sha256": "107642e5fab4eb3829e114e3163c5464fa40e64a562efb4141eb5aec8a5fc487",
+    "bytes": 236020,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Suchoi_Su-25.svg",
-        "use": "Three-view of the basic Su-25 inspected 2026-11-16 for plan, side and front proportions; family reference, the T nose and hump are artist approximations; no image included in assets"
+        "use": "Three-view of the basic Su-25 (CC BY-SA 3.0): wing, engine, tail and front proportions measured as a size reference; no lines or geometry imported"
       },
       {
-        "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-25_two-view_silhouette.png",
-        "use": "Plan and head-on silhouette inspected 2026-11-16 as a recognition check"
+        "url": "https://commons.wikimedia.org/wiki/File:Su-25T5.jpg",
+        "use": "Side photograph of a parked Su-25T (GFDL 1.2): nose window, back, taller fin and brown-green-blue scheme; not used as a texture"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-25TM_%E2%80%9911_red%E2%80%99_(24267294888).jpg",
+        "use": "Photograph of the sister Su-25TM (CC BY-SA): tail, wingtip pod and camouflage from behind; not used as a texture"
       },
       {
         "url": "https://www.digitalcombatsimulator.com/en/products/world/",
@@ -265,11 +277,11 @@
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; proportions follow a public three-view of the basic Su-25 fitted to the Fox3 envelope of 15.3 m length and 14.4 m span, not survey measurements.",
-      "T variant cues are approximate: the dorsal hump behind the canopy, the deeper nose and the flat raked optical window in its tip. Exact fairing outlines and window size are not verified.",
-      "Shoulder wing on the nacelles with about 20 degrees of leading-edge sweep and slight anhedral, blunt wingtip airbrake pods shown closed, five empty pylons per side, tailplanes with dihedral.",
-      "Closed canopy, retracted landing gear, no stores, no gun, antennas or sensors beyond two nose probes; simplified intakes and plain exhausts.",
-      "Neutral review paint, not an authentic service livery."
+      "Original artist approximation for a game tutorial; outlines follow a public three-view of the basic Su-25 fitted to 15.3 m length and 14.4 m span, not survey measurements.",
+      "No free three-view of the T was found: nose, back, fin height and tail pods are read off a side photograph and are good to about 10 cm.",
+      "Closed canopy with a plain pilot and seat outline, no cockpit detail; the nose window is a plain pane. Ten empty wing pylons, no stores.",
+      "Camouflage, number and stars are generic, not a real aircraft. Panel lines are illustrative.",
+      "The real jet stands slightly nose high; here it stands level. Gear, flaps and the split wingtip airbrakes move on single hinges to show their position; no real linkage or sequence."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1331,25 +1343,33 @@
     "id": "a10c",
     "category": "aircraft",
     "name": "A-10C II Tank Killer",
-    "source_sha256": "dedf8b206d2d60f23be2404062de687bed31a5a9ffa543273586a7383cc6b176",
-    "sha256": "7265934e29f9eeba9b0946a3f8099fe594f230aa30cdb9b1e5f8ae48cfda5435",
-    "bytes": 501160,
+    "source_sha256": "f05e871fdae06af094f736cc5684e98662c0a510b27fb6ee0730d8918692a146",
+    "sha256": "d5a2feb0bc4f282beec02a3d90787d04adf0cd5048f5714cf52ab235cf7a9b1b",
+    "bytes": 259684,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Fairchild_Republic_A-10_Thunderbolt_II_3-view.svg",
-        "use": "Three-view exterior silhouette inspected 2026-09-28; family reference, not exact C II fitting certification; no image included in assets"
+        "use": "Three-view (CC BY-SA 3.0): plan, side and front outlines measured as a size reference; no lines or geometry imported"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:A-10C_Thunderbolt_II.jpg",
+        "use": "Photograph (public domain): two-tone grey, wheels, markings; not used as a texture"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:A-10C_Thunderbolt_(19945086211).jpg",
+        "use": "Photograph of the nose (CC BY 2.0): muzzle face, windshield frame, fan face and nose lines as seen from outside"
       },
       {
         "url": "https://www.digitalcombatsimulator.com/en/products/planes/tank_killer/",
-        "use": "DCS variant identity and store family context"
+        "use": "DCS A-10C II variant identity"
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; no weapon internals or engineering data.",
-      "No copied meshes, source image textures, cockpit interior, authentic livery or LOD chain.",
-      "Small C II-specific fittings and store subvariants are simplified; not a claim of exact DCS mesh parity.",
-      "App envelope: 16.26 m length and 17.53 m span. Closed canopy and eleven empty pylons.",
-      "Three gear, two flap and four deceleron pivots; no gear-door sequencing or aileron-roll animation."
+      "Original artist approximation for a game tutorial; outlines follow a public A-10 three-view fitted to 16.26 m length and 17.53 m span, not survey measurements.",
+      "Closed canopy with a plain pilot and seat outline, no cockpit detail. The gun is a plain muzzle outline; the engines show a plain fan face.",
+      "Eleven empty pylons, no stores, no targeting pod.",
+      "Two-tone grey paint, number, tail code and insignia are generic, not a real unit. Panel lines are illustrative.",
+      "Gear, flaps and the split ailerons that serve as speedbrakes move on single hinges to show their position; no real linkage or sequence."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },

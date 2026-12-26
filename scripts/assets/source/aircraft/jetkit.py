@@ -4,9 +4,10 @@ intakes, canopy with a pilot's outline, exhausts, landing gear, flush markings, 
 Author frame: x = right, y = metres aft of the nose tip, z = up. Export: glTF nose -Z, up +Y, metres.
 Recognition-level exterior art only: outlines are read off public three-views, nothing here is engineering data.
 
-Moving parts hang on empties that carry three custom properties, kept through prepare_models.py and read by
+Moving parts hang on empties that carry custom properties, kept through prepare_models.py and read by
 src/render/jetRig.ts: fox3_drive (gear, flaps, speedbrake, hook), fox3_axis (glTF axis) and fox3_travel (radians).
-Gear is authored down (stowed = turned by travel and hidden); flaps, speedbrake and hook are authored closed.
+Gear is authored down (stowed = turned by travel and hidden, unless fox3_stays is set); flaps, speedbrake and hook are
+authored closed.
 """
 import json
 import math
@@ -68,6 +69,7 @@ class Jet:
         self.key, self.name, self.length, self.span, self.rise = key, name, length, span, rise   # rise lifts the drawing's z = 0
         self.tones, self.references, self.caveats = tones, references, caveats
         self.objects, self.pivots, self.mats, self.ground = [], {}, {}, False
+        self.labels = []   # part names kept in the shipped file (scene extras partNames)
         bpy.ops.wm.read_factory_settings(use_empty=True)
         self.collection = bpy.data.collections.new(name + ' exterior')
         bpy.context.scene.collection.children.link(self.collection)
@@ -177,7 +179,8 @@ class Jet:
     def foil(self, name, stations, side=1, upright=False, mat='paint', tone='skin', cut=None, part='all', gap=.35, pivot=None):
         """A wing, tailplane or fin through stations given exactly (corners stay crisp).
         Flat: (span, leading y, trailing y, z, half thickness). Upright: (height z, leading y, trailing y, x, half thickness).
-        cut=share of the chord: part='main' stops there with a blunt face, part='flap' is the piece behind it."""
+        cut=share of the chord: part='main' stops there with a blunt face, part='flap' is the piece behind it, 'upper' and
+        'lower' are that piece split along its middle."""
         rows = []
         for a, b in zip(stations, stations[1:]):
             n = max(1, round(math.hypot(b[0] - a[0], (b[1] - a[1]) * .5) / gap / 2))
@@ -186,11 +189,14 @@ class Jet:
         us = [u for u, _ in CHORD]
         if part == 'main':
             us = [u for u in us if u < cut - .02] + [cut]
-        elif part == 'flap':
+        elif part != 'all':
             us = [cut, cut + .012, cut + .05] + [u for u in us if u > cut + .06]
         profile = [(u, thickness(u) * (.35 if part == 'flap' and i == 0 else 1)) for i, u in enumerate(us)]
         closed = profile[0][1] == 0
         loop = [(u, t) for u, t in profile] + [(u, -t) for u, t in reversed(profile[1:] if closed else profile)]
+        if part in ('upper', 'lower'):
+            way = 1 if part == 'upper' else -1
+            loop = [(u, way * t) for u, t in profile] + [(1, way * .01), (cut, way * .01)]
         verts = []
         for s, lead, trail, base, half in rows:
             for u, t in loop:
@@ -210,26 +216,40 @@ class Jet:
                 return tuple(a[k] + (b[k] - a[k]) * t for k in range(5))
         raise ValueError(s)
 
-    def wing(self, name, stations, flap, cut=.78, droop=35, gap=.35, swing=None):
+    def between(self, stations, s0, s1):
+        """The stations from span s0 to s1, cut exactly at both ends."""
+        inside = [s for s in stations if s0 + 1e-6 < s[0] < s1 - 1e-6]
+        return [self.station_at(stations, s0), *inside, self.station_at(stations, s1)]
+
+    def wing(self, name, stations, flap, cut=.78, droop=35, gap=.35, swing=None, outer=None, split=None):
         """Both wings with a trailing-edge flap between two spans that really hinges. swing=(x, y, z) hangs each wing on a
-        vertical pivot named wing.swing.port / starboard, which the app turns with speed."""
-        s0, s1 = flap
-        a, b = self.station_at(stations, s0), self.station_at(stations, s1)
-        inner = [s for s in stations if s[0] < s0 - 1e-6] + [a]
-        middle = [a] + [s for s in stations if s0 + 1e-6 < s[0] < s1 - 1e-6] + [b]
-        outer = [b] + [s for s in stations if s[0] > s1 + 1e-6]
+        vertical pivot named wing.swing.port / starboard, which the app turns with speed. outer: a second flap further out;
+        split: a span whose rear part opens up and down as the speedbrake (the A-10's split ailerons)."""
+        spans = [('flap', *flap)] + ([('outer flap', *outer)] if outer else []) + ([('split', *split)] if split else [])
         for side, word in ((-1, 'port'), (1, 'starboard')):
             on = None
             if swing:
                 on = 'wing.swing.' + word
                 self.pivot(on, 'sweep', (side * swing[0], *swing[1:]), (0, 0, 1), radians(48))
-            self.foil(name + ' root ' + word, inner, side, gap=gap, pivot=on)
-            self.foil(name + ' flap bay ' + word, middle, side, cut=cut, part='main', gap=gap, pivot=on)
-            self.foil(name + ' tip ' + word, outer, side, gap=gap, pivot=on)
-            hinge = [(side * s[0], s[1] + (s[2] - s[1]) * cut, s[3]) for s in (a, b)]
-            self.pivot('flap.' + word, 'flaps', hinge[0], (hinge[1][0] - hinge[0][0], hinge[1][1] - hinge[0][1], hinge[1][2] - hinge[0][2]),
-                       radians(droop), down=True, on=on)
-            self.foil(name + ' flap ' + word, middle, side, cut=cut, part='flap', pivot='flap.' + word)
+            done = stations[0][0]
+            for what, s0, s1 in spans:
+                if s0 > done + 1e-6:
+                    self.foil(f'{name} {"root" if done == stations[0][0] else "rib " + what} {word}', self.between(stations, done, s0), side, gap=gap, pivot=on)
+                middle, done = self.between(stations, s0, s1), s1
+                self.foil(f'{name} {what} bay {word}', middle, side, cut=cut, part='main', gap=gap, pivot=on)
+                hinge = [(side * s[0], s[1] + (s[2] - s[1]) * cut, s[3]) for s in (middle[0], middle[-1])]
+                axis = tuple(b - a for a, b in zip(*hinge))
+                if what == 'split':
+                    for part, travel in (('upper', -1), ('lower', 1)):
+                        node = f'deceleron.{word}.{part}'
+                        # The mirrored side runs its hinge line the other way.
+                        self.pivot(node, 'speedbrake', hinge[0], axis, travel * side * radians(55), on=on)
+                        self.foil(f'{name} split {part} {word}', middle, side, cut=cut, part=part, gap=gap, pivot=node)
+                    continue
+                node = ('flap.' if what == 'flap' else 'flap.outer.') + word
+                self.pivot(node, 'flaps', hinge[0], axis, radians(droop), down=True, on=on)
+                self.foil(f'{name} {what} {word}', middle, side, cut=cut, part='flap', pivot=node)
+            self.foil(name + ' tip ' + word, self.between(stations, done, stations[-1][0]), side, gap=gap, pivot=on)
 
     def slab(self, name, outline, thick, mat='paint', tone='skin', pivot=None, normal=(1, 0, 0)):
         """A flat plate: outline points in space, thickness along normal."""
@@ -349,18 +369,27 @@ class Jet:
                 out.append((self.to_author(best[0]), (best[1].x, -best[1].y, best[1].z)))
         return out
 
-    def decal(self, name, host, centre, look, up, shapes, lift=.009, pivot=None):
+    def decal(self, name, host, centre, look, up, shapes, lift=.009, pivot=None, step=.004):
         """Flat marking shapes [(colour, [(right, up) metres, ...])] thrown onto a host surface."""
         look, up = Vector(look).normalized(), Vector(up).normalized()
         right = up.cross(look)   # the author frame is left-handed
-        for i, (colour, outline) in enumerate(shapes):
-            pts = [tuple(Vector(centre) + right * a + up * b) for a, b in outline]
-            hits = self.shoot(host, pts, look)
-            if len(hits) != len(pts):
+        n = -look
+        placed, bulge = [], 0.0
+        for colour, outline in shapes:
+            pts = [Vector(centre) + right * a + up * b for a, b in outline]
+            middles = [(p + q) / 2 for p, q in zip(pts, pts[1:] + pts[:1])]
+            hits = [Vector(p) for p, _ in self.shoot(host, [tuple(p) for p in pts + middles], look)]
+            if len(hits) != 2 * len(pts):
                 raise AssertionError(f'{self.key}: marking {name} misses {host}')
-            n = tuple(-look)
-            verts = [tuple(Vector(p) + Vector(n) * (lift + .004 * i)) for p, _ in hits]
-            self.mesh(f'{name} {i}', verts, [tuple(range(len(verts)))], 'mark', colour, lambda c: n, pivot)
+            at = hits[:len(pts)]
+            # Flat shapes would sink into a skin that swells between their corners: raise the whole marking by the most it does.
+            bulge = max(bulge, *((m - (p + q) / 2).dot(n) for m, p, q in zip(hits[len(pts):], at, at[1:] + at[:1])))
+            placed.append((colour, at))
+        level, last = -1, None   # each new colour lies one step higher; strokes of one colour share a level
+        for i, (colour, at) in enumerate(placed):
+            level, last = level + (colour != last), colour
+            verts = [tuple(p + n * (lift + bulge + step * level)) for p in at]
+            self.mesh(f'{name} {i}', verts, [tuple(range(len(verts)))], 'mark', colour, lambda c: tuple(n), pivot)
 
     def tip_missile(self, word, x, y, z):
         """A short-range missile outline on a wingtip rail, nose at y."""
@@ -390,12 +419,15 @@ class Jet:
         self.collection.objects.link(node)
         self.pivots[name] = node
 
-    def gear_leg(self, word, foot, top, wheel, width, fold, twin=False, drag=None, door=None, fork=0.0):
+    def gear_leg(self, word, foot, top, wheel, width, fold, twin=False, drag=None, door=None, fork=0.0, stays=False):
         """A leg with wheel(s) and a door, standing on the ground line. foot: wheel centre; top: hinge on the airframe.
-        fold: glTF x or z axis turn that stows it, e.g. ('x', 95) swings a nose leg forward."""
+        fold: glTF x or z axis turn that stows it, e.g. ('x', 95) swings a nose leg forward. stays: the stowed wheel is
+        still seen (half out of its pod), so the app must not hide the leg."""
         name = 'gear.' + word
         axis = {'x': (1, 0, 0), 'z': (0, 1, 0)}[fold[0]]
         self.pivot(name, 'gear', top, axis, radians(fold[1]))
+        if stays:
+            self.pivots[name]['fox3_stays'] = 1
         side = 0 if abs(foot[0]) < .05 else math.copysign(1, foot[0])
         axle_top = (foot[0] + fork * side, foot[1], foot[2] + wheel * 1.25)
         self.tube(name + ' strut', [top, tuple(Vector(top).lerp(Vector(axle_top), .55))], .075, 'gear', 'strut', 10, name)
@@ -419,7 +451,8 @@ class Jet:
     # -------------------------------------------------------------------------------------- paint and export
 
     def paint(self):
-        """Colour = scheme tone x contact shade, one value per vertex. Works on the paint, metal and gear meshes."""
+        """Colour = scheme tone x contact shade, one value per vertex and side: where a skin meets an end face each keeps its
+        own, so the closing faces inside a wing joint cast no dark band on the skin. Works on the paint, metal and gear meshes."""
         solid = [o for o in self.objects if o.data.materials[0] is not self.mats['glass'] and not o['pivot']]
         still = lambda o: not o['pivot'] or o['pivot'].startswith('wing.swing')
         verts, polys = [], []
@@ -441,15 +474,32 @@ class Jet:
             if mat in (self.mats['glass'], self.mats['dark']):
                 continue
             mesh = o.data
+            sides, corner = [], [0] * len(mesh.loops)   # (vertex, normal) and which one each face corner uses
+            around = [[] for _ in mesh.vertices]
+            for f in mesh.polygons:
+                for l in f.loop_indices:
+                    around[mesh.loops[l].vertex_index].append((l, f))
+            for i, faces in enumerate(around):
+                groups = []
+                for l, f in sorted(faces, key=lambda e: -e[1].area):
+                    home = next((g for g in groups if g[0].normalized().dot(f.normal) > .5), None)
+                    if not home:
+                        home = [Vector(), []]
+                        groups.append(home)
+                    home[0] += f.normal * f.area
+                    home[1].append(l)
+                for n, loops in groups:
+                    for l in loops:
+                        corner[l] = len(sides)
+                    sides.append((i, n.normalized() if n.length > 1e-12 else mesh.vertices[i].normal))
             shade = []
-            for v in mesh.vertices:
-                n = v.normal
+            for i, n in sides:
                 u = n.orthogonal().normalized()
                 w = n.cross(u)
                 lit, inside = 0.0, 0
                 for x, y, z in rays:
                     d = u * x + w * y + n * z
-                    hit, normal, _, dist = tree.ray_cast(v.co + n * .012, d, 2.4)
+                    hit, normal, _, dist = tree.ray_cast(mesh.vertices[i].co + n * .012, d, 2.4)
                     if hit is None:
                         lit += 1
                     elif normal.dot(d) > 0:
@@ -458,19 +508,21 @@ class Jet:
                         lit += min(1, dist / 2.4) ** .6
                 shade.append(None if inside > 9 else lit / len(rays))
             # Points buried in another shell take the shade of the skin next to them, so no dark fringe creeps out of a joint.
-            seen = [i for i, s in enumerate(shade) if s is not None]
+            seen = [k for k, s in enumerate(shade) if s is not None]
             if seen:
                 near = KDTree(len(seen))
-                for i in seen:
-                    near.insert(mesh.vertices[i].co, i)
+                for k in seen:
+                    near.insert(mesh.vertices[sides[k][0]].co, k)
                 near.balance()
-                shade = [s if s is not None else shade[near.find(mesh.vertices[i].co)[1]] for i, s in enumerate(shade)]
-            layer = mesh.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
-            for i, v in enumerate(mesh.vertices):
-                p = self.to_author(v.co)
-                tone = self.tone(o['tone'], p, v.normal, i)
-                k = 1 if not still(o) or mat is self.mats['mark'] else .52 + .48 * (shade[i] if shade[i] is not None else 1)
-                layer.data[i].color = (*(min(1, max(0, c * k)) for c in tone), 1)
+                shade = [s if s is not None else shade[near.find(mesh.vertices[sides[k][0]].co)[1]] for k, s in enumerate(shade)]
+            colours = []
+            for (i, n), s in zip(sides, shade):
+                tone = self.tone(o['tone'], self.to_author(mesh.vertices[i].co), n, i)
+                k = 1 if not still(o) or mat is self.mats['mark'] else .52 + .48 * (s if s is not None else 1)
+                colours.append((*(min(1, max(0, c * k)) for c in tone), 1))
+            layer = mesh.color_attributes.new('Color', 'FLOAT_COLOR', 'CORNER')
+            for l, k in enumerate(corner):
+                layer.data[l].color = colours[k]
             mesh.color_attributes.active_color = layer
 
     def tone(self, kind, p, n, i):
@@ -543,6 +595,7 @@ class Jet:
             'axis': {'gltf': 'nose -Z, up +Y, right +X', 'units': 'metres', 'origin': 'centred lateral and longitudinal bounds'},
             'references': self.references, 'caveats': self.caveats,
             'geometry_provenance': 'Original scripted meshes; no downloaded meshes or external textures.', **({'category': 'ground'} if self.ground else {}),
+            **({'part_names': self.labels} if self.labels else {}),
             'generator': script, 'blender_version': bpy.app.version_string,
             'stats': {'objects': len(self.objects), 'triangles': triangles, 'glb_bytes': path.stat().st_size}}, indent=2) + '\n')
         print('JET_COMPLETE', self.key, 'span/length/height', [round(v, 2) for v in size], 'triangles', triangles, flush=True)
@@ -598,6 +651,12 @@ def digits(text, h, colour):
     use = {'0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg'}
     step, x0 = w + b * 1.1, -(len(text) * (w + b * 1.1) - b * 1.1) / 2
     return [(colour, [(x + x0 + i * step, y - h / 2) for x, y in segments[k]]) for i, d in enumerate(text) for k in use[d]]
+
+
+def outlined(shapes, edge, colour):
+    """Block shapes (bars, digits) with a border of another colour round every stroke."""
+    grow = lambda s: [(a + (edge if a == max(q[0] for q in s) else -edge), b + (edge if b == max(q[1] for q in s) else -edge)) for a, b in s]
+    return [(colour, grow(s)) for _, s in shapes] + shapes
 
 
 def output_folder(ids):
