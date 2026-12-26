@@ -291,6 +291,30 @@ export function presetTitle(id: PresetId, c: Pick<CueNames, 'rmax' | 'rne'>): st
   return PRESET_TITLES[id];
 }
 
+/** Chip label of a comparison in the lesson picker. */
+export function presetLabel(id: PresetId, c: Pick<CueNames, 'rmax' | 'rne'>): string {
+  return ({ 'high-fast': 'High or low', 'hot-cold': 'Hot or cold', 'rmax-cold': c.rmax, rne: c.rne, loft: 'Loft' } satisfies Record<PresetId, string>)[id];
+}
+
+/** The question a comparison answers, asked before the shots fly (the answer is lessons.ts `presetTakeaway`). */
+export function presetQuestion(id: PresetId, c: Pick<CueNames, 'rmax' | 'rne'>): string {
+  switch (id) {
+    case 'high-fast': return 'Same missile, same range. One shot leaves high and fast, the other low and slow. Which one gets there?';
+    case 'hot-cold': return 'Same missile, same range. One target flies at you, the other runs away. Which one can you hit?';
+    case 'rmax-cold': return `You shoot at ${c.rmax}. He flies on, or he turns cold. What does ${c.rmax} promise you?`;
+    case 'rne': return `You shoot just inside ${c.rne}. He turns cold at once and runs in burner. Does he get away?`;
+    case 'loft': return 'The same long shot, once with the climb at the start and once flat. What does the climb buy?';
+  }
+}
+
+/** Progress key of one flown comparison; the lesson is done ('missiles:<ac>:done') when all have flown. */
+export const presetKey = (ac: FighterId, id: PresetId): string => `missiles:${ac}:${id}`;
+/** The next comparison not flown yet, after `from` first, then from the start; null when all are done. */
+export function nextPreset(from: PresetId | null, isDone: (id: PresetId) => boolean): PresetId | null {
+  const i = from ? PRESET_IDS.indexOf(from) : -1;
+  return [...PRESET_IDS.slice(i + 1), ...PRESET_IDS.slice(0, i + 1)].find(id => !isDone(id)) ?? null;
+}
+
 /** Round a range to a whole km or nm (so readouts stay clean). */
 export function roundRange(m: number, u: Units): number {
   const v = rangeToUser(m, u);

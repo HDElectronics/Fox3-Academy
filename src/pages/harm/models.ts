@@ -1,16 +1,18 @@
 /**
  * [OWNER: page-harm] Original low-poly art for the HARM page: the SAM vehicles it teaches and the AGM-88C.
  * Artist approximations from public photographs and the sizes in docs/research/fa18c-harm.md (S2); no copied
- * geometry, no internals. Metres, base at y = 0, nose toward −z, up +y. SA-11 TELAR, SA-15 and the SA-10 launcher
- * use the bundled library exteriors (AssetVisual) over a procedural fallback, exactly as render/samSites.ts does.
- * Every other vehicle is procedural: parts merged per moving piece with ModelBuilder, a handful of meshes each.
+ * geometry, no internals. Metres, base at y = 0, nose toward −z, up +y. Every vehicle draws its library exterior
+ * (AssetVisual, scripts/assets/source/ground); the code shapes here stand in until the file has loaded, or for
+ * good when it cannot: parts merged per moving piece with ModelBuilder, a handful of meshes each.
+ * A turning part has the same name in the file (an empty with the drive 'turn') and in the stand-in; both turn by
+ * one angle, and the gallery's beam reads that angle (radarPose).
  */
 import {
   CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, BoxGeometry,
   type BufferGeometry, type Material, type Object3D,
 } from 'three';
 import { ModelBuilder, S, Slot, type SlotId } from '../../render/modelBuilder';
-import { AssetVisual } from '../../render/assets';
+import { AssetVisual, type AssetId } from '../../render/assets';
 import { fitGroundAsset } from '../../render/attack/groundUnits';
 import type { Palette } from '../../render/palette';
 import type { VehicleId } from './types';
@@ -44,42 +46,61 @@ export const VEHICLE_INFO: Readonly<Record<VehicleId, VehicleInfo>> = {
 };
 
 /**
- * Drawn size of each model, L × W × H (m). The sourced dims where S2 gives them; the others are the art's own
- * proportions (display only, not data). Scenes use it for pixel floors and label heights.
+ * Drawn size of each model as deployed, L × W × H (m), measured on the exterior files (models.test.ts compares them).
+ * Display only, not data: the sourced sizes are in VEHICLE_INFO. Scenes fit the files to the length and use the rest
+ * for pixel floors and label heights. The SA-10 launcher is drawn at its true truck size, canisters up, so that it
+ * matches the Flap Lid on the same truck; S2's figures for it are smaller.
  */
 export const VEHICLE_SIZE: Readonly<Record<VehicleId, [number, number, number]>> = {
   'sa6-str': [7.38, 3.73, 5.88],
-  'sa6-tel': [7.389, 3.18, 3.45],
-  sa8: [9.14, 2.8, 4.2],
-  'sa11-sr': [9.6, 6.2, 5.6],
-  'sa11-telar': [9.3, 3.25, 4.2],
-  'sa11-cp': [9, 3.25, 5.7],
-  sa15: [7.5, 3.3, 4.1],
-  'sa10-sr': [20.2, 5.75, 8.68],
-  'sa10-tr': [14.5, 3.6, 9.2],
-  'sa10-ln': [9.4, 3.1, 3.7],
+  'sa6-tel': [7.39, 3.2, 3.47],
+  sa8: [9.14, 2.8, 4.85],
+  'sa11-sr': [9.59, 3.25, 7.31],
+  'sa11-telar': [9.3, 3.25, 3.81],
+  'sa11-cp': [9.3, 3.25, 6.18],
+  sa15: [7.5, 3.3, 4.28],
+  'sa10-sr': [20.2, 5.75, 8.66],
+  'sa10-tr': [13.02, 3.92, 7.63],
+  'sa10-ln': [12.93, 4.24, 8.57],
 };
 
 /** AGM-88C drawn length and body diameter (m, S2). */
 export const HARM_LENGTH_M = 4.17;
 export const HARM_DIAMETER_M = 0.254;
 
-/** Library exterior used for a vehicle, if any. */
-const ASSET: Partial<Record<VehicleId, 'sa11' | 'sa15' | 'sa10'>> = { 'sa11-telar': 'sa11', sa15: 'sa15', 'sa10-ln': 'sa10' };
+/** Library exterior of each vehicle. */
+export const VEHICLE_ASSET: Readonly<Record<VehicleId, AssetId>> = {
+  'sa6-str': 'sa6-str', 'sa6-tel': 'sa6-tel', sa8: 'sa8', 'sa11-sr': 'sa11-sr', 'sa11-telar': 'sa11', 'sa11-cp': 'sa11-cp',
+  sa15: 'sa15', 'sa10-sr': 'sa10-sr', 'sa10-tr': 'sa10-tr', 'sa10-ln': 'sa10',
+};
 
-/** True when the vehicle draws a library exterior (procedural fallback until it loads). */
-export function usesAsset(id: VehicleId): boolean { return ASSET[id] !== undefined; }
+/** Share of the sand colour in every vehicle's paint on this page. */
+const BLEACH = 0.12;
+
+/** Middle of the antenna face on the radar vehicles: height above the ground and distance ahead of the turning axis (m). */
+const RADAR_FACE: Partial<Record<VehicleId, [up: number, ahead: number]>> = {
+  'sa6-str': [3.55, 0.9], sa8: [4.15, 0.4], 'sa11-sr': [4.8, 0.3], 'sa11-telar': [2.25, 2.2], sa15: [3.95, 0.1],
+  'sa10-sr': [6.15, 2.1], 'sa10-tr': [5.8, 0.1],
+};
 
 // ------------------------------------------------------------------------------------------ rig
 
 /** A rotating antenna: continuous spin (sweep 0) or a sector sweep of ±sweep rad. */
-export interface SpinPart { obj: Object3D; rate: number; sweep: number }
+export interface SpinPart {
+  /** The stand-in's pivot; it holds the angle, whatever is drawn. */
+  obj: Object3D;
+  /** The node of the same name in the loaded file, turned with it. */
+  file: Object3D | null;
+  rate: number;
+  sweep: number;
+}
 
 /** Everything a scene needs to animate, wreck and dispose a model. Stored on `group.userData.rig`. */
 export interface ModelRig {
   kind: VehicleId | 'harm';
   /** Squashed for wrecks; the caller owns the outer group's position, rotation and scale. */
   body: Group;
+  /** The code-drawn shapes: all there is to a HARM, the stand-in of a vehicle until its file has loaded. */
   fallback: Group;
   asset: AssetVisual | null;
   spin: SpinPart[];
@@ -101,12 +122,12 @@ function std(c: MeshStandardMaterial['color']): MeshStandardMaterial {
   return new MeshStandardMaterial({ color: c, roughness: 0.88, metalness: 0.06, flatShading: true, side: DoubleSide });
 }
 
-/** Ground-unit colours (render/attack/groundUnits.ts conventions), indexed by slot. */
+/** The stand-ins' olive, near the paint of the files so nothing flashes dark while they load; indexed by slot. */
 function vehicleMaterials(P: Palette): Material[] {
-  const hull = P.dark.clone().lerp(P.earth, 0.35);
-  const accent = hull.clone().lerp(P.smoke, 0.18);
+  const hull = P.fieldA.clone().lerp(P.forest, 0.35);
+  const lighter = (k: number) => std(hull.clone().lerp(P.sand, k));
   const dark = std(P.dark.clone());
-  return [std(hull), std(accent), std(P.missile.clone().lerp(P.smoke, 0.25)), dark, std(P.smoke.clone().lerp(P.dark, 0.35)), dark];
+  return [std(hull), lighter(0.18), lighter(0.4), dark, lighter(0.55), dark];
 }
 
 class Kit {
@@ -122,13 +143,13 @@ class Kit {
     parent.add(m);
     return m;
   }
-  /** A pivot group; with a rate it is an animated antenna. */
+  /** A pivot group named as in the exterior file; with a rate it is an animated antenna. */
   pivot(parent: Object3D, x: number, y: number, z: number, name: string, rate = 0, sweep = 0): Group {
     const g = new Group();
     g.position.set(x, y, z);
     g.name = name;
     parent.add(g);
-    if (rate) this.spin.push({ obj: g, rate, sweep });
+    if (rate) this.spin.push({ obj: g, file: null, rate, sweep });
     return g;
   }
 }
@@ -211,7 +232,7 @@ const sa6Str: Builder = (k, root) => {
   tracked(b, L, 3.2, deck);
   b.box(0, deck + 0.35, 2, 2.6, 0.7, 2.4, ACCENT);
   k.mesh(b, root, 'chassis');
-  const tur = k.pivot(root, 0, deck, -0.6, 'antenna:turret', 1.1);
+  const tur = k.pivot(root, 0, deck, -0.6, 'turret', 1.1);
   const t = new ModelBuilder();
   put(t, ACCENT, new CylinderGeometry(1.15, 1.25, 0.9, 12), { y: 0.45 });
   t.box(0, 2.25, 0.6, 0.5, 2.7, 0.5, DARK);
@@ -254,7 +275,7 @@ const sa8: Builder = (k, root) => {
   t.box(0, 1.35, 0.35, 0.4, 0.9, 0.4, DARK);
   for (const s of [-1, 1]) for (const y of [0.3, 0.62, 0.94]) missileShape(t, s * 1.18, y, -1.6, 3.15, 0.1);
   k.mesh(t, tur, 'turret');
-  const ant = k.pivot(tur, 0, 1.78, 0.35, 'antenna:search', 1.6);
+  const ant = k.pivot(tur, 0, 1.78, 0.35, 'search', 1.6);
   const a = new ModelBuilder();
   panel(a, 2.4, 0.95, 0, 0.05, 0, 0.25, 0.2);
   k.mesh(a, ant, 'search');
@@ -267,11 +288,11 @@ const sa11Sr: Builder = (k, root) => {
   tracked(b, L, 3.25, deck);
   b.box(0, deck + 0.45, -3.3, 3.0, 0.9, 2.2, ACCENT);
   k.mesh(b, root, 'chassis');
-  const ant = k.pivot(root, 0, deck, 1.6, 'antenna:search', 0.9);
+  const ant = k.pivot(root, 0, deck, 1.6, 'antenna', 0.9);
   const a = new ModelBuilder();
   put(a, ACCENT, new CylinderGeometry(1.2, 1.3, 0.5, 12), { y: 0.25 });
   for (const s of [-1, 1]) a.box(s * 1.1, 1.3, 0.2, 0.3, 1.7, 0.3, DARK);
-  panel(a, 6.2, 2.3, 0, 2.6, 0, 0.3);
+  panel(a, 2.7, 4, 0, 3.5, 0, 0.17);
   k.mesh(a, ant, 'antenna');
 };
 
@@ -307,7 +328,7 @@ const sa10Sr: Builder = (k, root) => {
   b.box(0, 3.3, -1.5, 3.0, 2.4, 4.0, ACCENT);
   for (const s of [-1, 1]) for (const z of [6.9, 8.1, 9.3]) wheel(b, s * 1.25, z, 0.6, 0.5);
   k.mesh(b, root, 'vehicle');
-  const ant = k.pivot(root, 0, 2.1, 3.6, 'antenna:search', 0.6);
+  const ant = k.pivot(root, 0, 2.1, 3.6, 'antenna', 0.6);
   const a = new ModelBuilder();
   put(a, ACCENT, new CylinderGeometry(1.5, 1.6, 0.6, 14), { y: 0.3 });
   a.box(0, 1.5, 0, 1.0, 1.8, 1.0, DARK);
@@ -325,7 +346,7 @@ const sa10Tr: Builder = (k, root) => {
   b.box(0, 3.15, 3.2, 3.0, 2.6, 5.0, ACCENT);
   for (const s of [-1, 1]) for (const z of [5.4, 6.6]) wheel(b, s * 1.25, z, 0.6, 0.5);
   k.mesh(b, root, 'vehicle');
-  const ant = k.pivot(root, 0, 4.45, 2.2, 'antenna:track', 0.5, 0.6);
+  const ant = k.pivot(root, 0, 4.45, 2.2, 'antenna', 0.5, 0.6);
   const a = new ModelBuilder();
   put(a, ACCENT, new CylinderGeometry(0.9, 1.0, 0.4, 12), { y: 0.2 });
   a.box(0, 1.0, 0.3, 0.7, 1.4, 0.7, DARK);
@@ -344,7 +365,7 @@ const sa15: Builder = (k, root) => {
   t.box(0, 0.8, 0, 2.6, 1.6, 3.0, ACCENT);
   panel(t, 1.8, 1.4, 0, 0.9, -1.6, -0.15, 0.2);
   k.mesh(t, tur, 'turret');
-  const ant = k.pivot(tur, 0, 1.6, 0.3, 'antenna:search', 1.5);
+  const ant = k.pivot(tur, 0, 1.6, 0.3, 'search', 1.5);
   const a = new ModelBuilder();
   panel(a, 2.6, 0.9, 0, 0.5, 0, 0.3, 0.16);
   k.mesh(a, ant, 'search');
@@ -356,7 +377,7 @@ const sa11Telar: Builder = (k, root) => {
   const b = new ModelBuilder();
   tracked(b, 9.3, 3.25, deck);
   k.mesh(b, root, 'chassis');
-  const tur = k.pivot(root, 0, deck, 0.5, 'antenna:turret', 0.4, 0.5);
+  const tur = k.pivot(root, 0, deck, 0.5, 'turret', 0.4, 0.5);
   const t = new ModelBuilder();
   put(t, ACCENT, new CylinderGeometry(1.2, 1.3, 0.5, 12), { y: 0.25 });
   for (const x of [-0.9, -0.3, 0.3, 0.9]) put(t, STORE, new CylinderGeometry(0.2, 0.2, 5.5, 8), { rx: -(Math.PI / 2 - 0.35), x, y: 1.4, z: 0.8 });
@@ -364,15 +385,14 @@ const sa11Telar: Builder = (k, root) => {
   k.mesh(t, tur, 'turret');
 };
 
-/** SA-10 launcher fallback: 8×8 truck with four transport canisters laid on the back. */
+/** SA-10 launcher fallback: 8×8 truck with its four canisters raised at the back. */
 const sa10Ln: Builder = (k, root) => {
   const b = new ModelBuilder();
-  b.box(0, 1.3, 0.2, 3.0, 1.2, 9.0, HULL);
-  b.box(0, 2.6, -3.7, 3.0, 1.4, 2.0, ACCENT);
-  for (const s of [-1, 1]) for (const z of [-3.5, -2, 1.6, 3.1]) wheel(b, s * 1.2, z, 0.6, 0.5);
-  for (const [x, y] of [[-0.45, 2.35], [0.45, 2.35], [-0.45, 3.25], [0.45, 3.25]] as const) {
-    put(b, STORE, new CylinderGeometry(0.42, 0.42, 7.2, 10), { rx: Math.PI / 2 - 0.06, x, y, z: 1 });
-  }
+  b.box(0, 1.3, -0.6, 3.0, 0.7, 11.6, HULL);
+  b.box(0, 2.1, -5.2, 3.0, 1.2, 2.4, ACCENT);
+  b.box(0, 2.4, -1.5, 2.9, 1.7, 2.3, ACCENT);
+  for (const s of [-1, 1]) for (const z of [-4.5, -2.4, 1.6, 3.4]) wheel(b, s * 1.25, z, 0.72, 0.5);
+  for (const x of [-0.56, 0.56]) for (const z of [4.8, 5.9]) put(b, STORE, new CylinderGeometry(0.5, 0.5, 7.7, 10), { x, y: 4.7, z });
   k.mesh(b, root, 'vehicle');
 };
 
@@ -383,8 +403,8 @@ const BUILDERS: Record<VehicleId, Builder> = {
 
 /**
  * Build one vehicle (metres). The returned group's userData.rig (modelRig) holds the antenna pivots, the
- * materials and the library exterior; userData.spin lists the antenna pivots. `onReady` fires when a
- * library exterior has loaded (request a render).
+ * materials and the library exterior; userData.spin lists the antenna pivots. `onReady` fires when the
+ * library exterior has loaded and replaced the stand-in (request a render).
  */
 export function buildVehicle(id: VehicleId, palette: Palette, opts: { onReady?: () => void } = {}): Group {
   const mats = vehicleMaterials(palette);
@@ -397,17 +417,19 @@ export function buildVehicle(id: VehicleId, palette: Palette, opts: { onReady?: 
   body.add(fallback);
   group.add(body);
   BUILDERS[id](k, fallback);
-  let asset: AssetVisual | null = null;
-  const assetId = ASSET[id];
-  if (assetId) {
-    const len = VEHICLE_SIZE[id][0];
-    asset = new AssetVisual(assetId, { onReady: visual => {
-      fitGroundAsset(visual, len);
-      fallback.visible = false;
-      opts.onReady?.();
-    } });
-    body.add(asset);
-  }
+  const asset = new AssetVisual(VEHICLE_ASSET[id], { onReady: visual => {
+    fitGroundAsset(visual, VEHICLE_SIZE[id][0]);
+    for (const part of k.spin) {
+      part.file = turningNode(visual.content, part.obj.name);
+      if (part.file) part.file.rotation.y = part.obj.rotation.y;
+    }
+    fallback.visible = false;
+    opts.onReady?.();
+  } });
+  // Sun-bleached a little, all ten alike: the olive of the files sinks into the dark green fields at lesson distance.
+  asset.setTint(palette.sand);
+  asset.setTintMix(BLEACH);
+  body.add(asset);
   const rig: ModelRig = {
     kind: id, body, fallback, asset, spin: k.spin, mats, alt: std(palette.soot.clone()), geos: k.geos, state: false,
   };
@@ -416,13 +438,44 @@ export function buildVehicle(id: VehicleId, palette: Palette, opts: { onReady?: 
   return group;
 }
 
+/** The empty an exterior file turns a part on (Vehicle.turns in create_ground.py), or null when it has none of that name. */
+function turningNode(content: Object3D | null, name: string): Object3D | null {
+  let found: Object3D | null = null;
+  content?.traverse(o => { if (o.userData.fox3_drive === 'turn' && (o.userData.name ?? o.name) === name) found = o; });
+  return found;
+}
+
 /** Turn the antennas to their pose at time t (s). Wrecks stay still. */
 export function animateVehicle(group: Object3D, t: number): void {
   const rig = modelRig(group);
   if (!rig || rig.state || rig.kind === 'harm') return;
   for (const s of rig.spin) {
-    s.obj.rotation.y = s.sweep ? Math.sin(t * s.rate) * s.sweep : (t * s.rate) % (Math.PI * 2);
+    const angle = s.sweep ? Math.sin(t * s.rate) * s.sweep : (t * s.rate) % (Math.PI * 2);
+    s.obj.rotation.y = angle;
+    if (s.file) s.file.rotation.y = angle;
   }
+}
+
+/**
+ * Where the radar of a vehicle looks from, in the vehicle's own metres: the middle of its antenna face and the yaw of
+ * the part that carries it. A scene puts its beam there, so beam and antenna can only move together. Null without a radar.
+ */
+export function radarPose(group: Object3D): { x: number; y: number; z: number; yaw: number } | null {
+  const rig = modelRig(group);
+  const face = rig && rig.kind !== 'harm' ? RADAR_FACE[rig.kind] : undefined;
+  const part = rig?.spin[0];
+  if (!rig || !face || !part) return null;
+  const node = part.file ?? part.obj;
+  let yaw = 0, x = 0, z = 0;
+  // Turning parts only yaw, and the parts between them only move and scale.
+  for (let o: Object3D | null = node; o && o !== rig.body; o = o.parent) {
+    const c = Math.cos(o.rotation.y), s = Math.sin(o.rotation.y);
+    const px = x * o.scale.x, pz = z * o.scale.z;
+    x = o.position.x + px * c + pz * s;
+    z = o.position.z - px * s + pz * c;
+    yaw += o.rotation.y;
+  }
+  return { x: x - Math.sin(yaw) * face[1], y: face[0], z: z - Math.cos(yaw) * face[1], yaw };
 }
 
 /** Wreck look: soot material and a squashed body. Idempotent. */
@@ -437,8 +490,11 @@ export function setVehicleWreck(group: Object3D, dead: boolean): void {
 
 // ------------------------------------------------------------------------------------------ HARM
 
-/** AGM-88C: slender body with an ogive nose, four mid-body delta wings and four tail fins. One mesh. */
-export function buildHarm(palette: Palette): Group {
+/**
+ * AGM-88C, centred on its length, nose toward −z: the library exterior, with a one-mesh stand-in (slender body, four
+ * mid-body wings, four tail fins) until it loads or when it fails. `onReady` fires once the exterior is on screen.
+ */
+export function buildHarm(palette: Palette, opts: { onReady?: () => void } = {}): Group {
   const L = HARM_LENGTH_M, r = HARM_DIAMETER_M / 2;
   const b = new ModelBuilder();
   b.loft([
@@ -465,10 +521,22 @@ export function buildHarm(palette: Palette): Group {
   const group = new Group();
   group.name = 'harm';
   const inner = new Group();
-  inner.add(mesh);
+  const fallback = new Group();
+  fallback.name = 'fallback';
+  fallback.add(mesh);
+  inner.add(fallback);
   group.add(inner);
+  const asset = new AssetVisual('agm88c', { onReady: visual => {
+    const box = visual.bounds;
+    const length = box ? box.max.z - box.min.z : 0;
+    if (!(length > 0) || !Number.isFinite(length)) return;
+    visual.scale.setScalar(L / length);
+    fallback.visible = false;
+    opts.onReady?.();
+  } });
+  inner.add(asset);
   const alt = new MeshBasicMaterial({ color: palette.smoke.clone(), transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false });
-  const rig: ModelRig = { kind: 'harm', body: inner, fallback: inner, asset: null, spin: [], mats, alt, geos: [geo], state: false };
+  const rig: ModelRig = { kind: 'harm', body: inner, fallback, asset, spin: [], mats, alt, geos: [geo], state: false };
   group.userData.rig = rig;
   group.userData.spin = [];
   return group;
@@ -479,7 +547,8 @@ export function setHarmLost(group: Object3D, lost: boolean): void {
   const rig = modelRig(group);
   if (!rig || rig.kind !== 'harm' || rig.state === lost) return;
   rig.state = lost;
-  rig.body.traverse(o => { if (o instanceof Mesh) o.material = lost ? rig.alt : rig.mats; });
+  rig.fallback.traverse(o => { if (o instanceof Mesh) o.material = lost ? rig.alt : rig.mats; });
+  rig.asset?.setMaterial(lost ? rig.alt : null);
 }
 
 // ------------------------------------------------------------------------------------------ dispose

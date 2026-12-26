@@ -359,7 +359,7 @@ export class HarmScene implements EntitySource {
   }
 
   private createHarm(h: Harm): HarmVis {
-    const group = buildHarm(this.stage.palette);
+    const group = buildHarm(this.stage.palette, { onReady: () => this.stage.requestRender() });
     this.root.add(group);
     const hv: HarmVis = { id: h.id, data: h, group, pts: [], lastSample: -1e9, diedAt: null, order: ++this.harmOrder, seen: 0 };
     this.harms.set(h.id, hv);
@@ -392,6 +392,7 @@ export class HarmScene implements EntitySource {
     jet.position.copy(jp);
     orientationQuaternion(v.jet.headingRad, v.jet.pitchRad, 0, jet.quaternion);
     jet.scale.setScalar(boostedScale(this.ppuAt(jp), jet.lengthM, this.jetMinPx * px));
+    jet.setScreenSize(jet.lengthM * jet.scale.x * this.ppuAt(jp));
     const jetU = this.jetU.copy(jp);
 
     // Sites

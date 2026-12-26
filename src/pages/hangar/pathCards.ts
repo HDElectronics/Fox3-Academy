@@ -12,7 +12,7 @@ import type { AircraftId, AircraftSpec } from '../../data/types';
 import { cx, h } from '../../ui';
 import { LESSONS as STRIKE_LESSONS } from '../strike/lessons';
 import { lessonsFor as casLessons } from '../cas/lessons';
-import type { PathProgress, StepProgress } from '../progress/model';
+import { goalName, type PathProgress, type StepProgress } from '../progress/model';
 import { lessonLine } from './facts';
 
 export type CardState = 'done' | 'next' | 'todo';
@@ -29,6 +29,8 @@ export interface PathCard {
   /** Route path and query the card opens: the first lesson left on that page, else the page. */
   path: string;
   foot: string | null;
+  /** A page with several lessons: each by name, so any of them is one click from here. Empty for a one-lesson page. */
+  lessons: { name: string; full: string; path: string; done: boolean; next: boolean }[];
 }
 
 /** Route titles open with the jets they teach ("Su-25T: find..."); the card sits under the jet's name already. */
@@ -46,16 +48,13 @@ function card(step: StepProgress, i: number, isNext: boolean, spec: AircraftSpec
   const stateText = step.complete ? 'Done' : several ? `${step.done} of ${step.total}` : isNext ? 'Next' : 'Not flown';
   const line = spec && isSingleFlag(route) ? lessonLine(route, spec, units) : ownTitle(routeFor(route).title);
   let foot: string | null = null;
-  if (several) {
-    // The page's first lesson often shares the page's name (Pattern & landing): then say how many there are.
-    foot = !step.next ? 'Every lesson done'
-      : step.next.label === step.link.label ? `${step.total} lessons on this page` : 'Next: ' + step.next.label;
-  } else if (spec && isSingleFlag(route)) {
+  if (!several && spec && isSingleFlag(route)) {
     const others = doneElsewhere(route, spec.id, get);
     if (others.length) foot = 'Done in ' + (others.length > 3 ? `${others.length} other jets` : others.map(o => AIRCRAFT[o].short).join(', '));
   }
   return { num: i + 1, route, label: step.link.label, title: step.link.title, line, state, stateText,
-    path: step.next?.path ?? step.link.path, foot };
+    path: step.next?.path ?? step.link.path, foot,
+    lessons: several ? step.goals.map(g => ({ name: goalName(g), full: g.label, path: g.path, done: g.done, next: g === step.next })) : [] };
 }
 
 /** One card per step. `spec` is the fighter (for the BVR lesson lines); null for an attack jet. */
@@ -75,15 +74,21 @@ export function flyCard(p: PathProgress, spec: AircraftSpec | null, units: Units
 // ------------------------------------------------------------------------------------------ DOM
 
 function cardEl(c: PathCard): HTMLElement {
-  return h('a', {
-    class: 'hg-lesson', href: '#/' + c.path, dataset: { state: c.state, route: c.route }, id: `hg-lesson-${c.route}`,
-    'aria-label': `${c.num}. ${c.label}: ${c.title}. ${c.stateText}.`,
+  // The whole card is one link; a card with several lessons is a box with a link in its title and one per lesson.
+  const several = c.lessons.length > 0;
+  const link = { href: '#/' + c.path, 'aria-label': `${c.num}. ${c.label}: ${c.title}. ${c.stateText}.` };
+  return h(several ? 'div' : 'a', {
+    class: 'hg-lesson', dataset: { state: c.state, route: c.route }, id: `hg-lesson-${c.route}`, ...(several ? {} : link),
   },
   h('span', { class: 'hg-lesson__num', 'aria-hidden': 'true' }, String(c.num)),
   h('span', { class: 'hg-lesson__route' }, c.label),
   h('span', { class: 'hg-lesson__state' }, h('span', { class: 'hg-lesson__lamp', 'aria-hidden': 'true' }), c.stateText),
-  h('span', { class: 'hg-lesson__title' }, c.title),
-  h('span', { class: 'hg-lesson__line' }, c.line),
+  several ? h('a', { class: 'hg-lesson__title', ...link }, c.title) : h('span', { class: 'hg-lesson__title' }, c.title),
+  several
+    ? h('ol', { class: 'hg-lesson__list', 'aria-label': `${c.label} lessons` }, c.lessons.map((l, i) => h('li', null,
+      h('a', { class: 'hg-sub', href: '#/' + l.path, title: l.full, dataset: { done: String(l.done), next: String(l.next) } },
+        h('span', { class: 'hg-sub__num', 'aria-hidden': 'true' }, String(i + 1)), h('span', null, l.name), l.done ? h('span', { class: 'ui-sr' }, ', done') : null))))
+    : h('span', { class: 'hg-lesson__line' }, c.line),
   c.foot ? h('span', { class: 'hg-lesson__foot' }, c.foot) : null);
 }
 

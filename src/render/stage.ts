@@ -10,6 +10,7 @@ import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { readTheme, type Theme } from '../ui/theme';
 import { Environment, type EnvironmentOptions } from './environment';
 import { paletteFromTheme, type Palette } from './palette';
+import { ScreenBuffer } from './screenBuffer';
 import { createSharedUniforms, type SharedUniforms } from './shared';
 import { M_PER_UNIT, pxPerUnitAt, UNIT_PER_M } from './units';
 import { MAX_VIEW_ASPECT, wideViewZoom } from './viewFov';
@@ -28,7 +29,7 @@ export interface FrameOptions {
 }
 
 export interface StageOptions {
-  /** Default true. */
+  /** Smooth edges, 4 samples per pixel in the Stage's own buffer (screenBuffer.ts). Default true. */
   antialias?: boolean;
   /** Device pixel ratio cap. Default 2. */
   maxDpr?: number;
@@ -125,6 +126,8 @@ export class Stage {
   private ro: ResizeObserver | null = null;
   private io: IntersectionObserver | null = null;
   private overlay: HTMLDivElement | null = null;
+  /** The smoothed picture buffer (null with `antialias: false`: straight to the canvas). */
+  private readonly screen: ScreenBuffer | null;
   private maxDpr: number;
   private readonly maxViewAspect: number;
   private cleanup: (() => void)[] = [];
@@ -145,12 +148,15 @@ export class Stage {
     container.appendChild(root);
     this.root = root;
 
+    const smooth = opts.antialias ?? true;
     let renderer: WebGLRenderer;
     try {
       renderer = new WebGLRenderer({
-        antialias: opts.antialias ?? true,
+        // Never the canvas's own smoothing: see screenBuffer.ts. With our buffer the canvas needs no depth either.
+        antialias: false,
         logarithmicDepthBuffer: true,
-        stencil: true,
+        depth: !smooth,
+        stencil: !smooth,
         alpha: false,
         powerPreference: 'high-performance',
       });
@@ -159,6 +165,7 @@ export class Stage {
       throw new WebGLUnavailableError(e);
     }
     this.renderer = renderer;
+    this.screen = smooth ? this.track(new ScreenBuffer(renderer)) : null;
     renderer.outputColorSpace = SRGBColorSpace;
     const tm = opts.toneMapping ?? 'neutral';
     renderer.toneMapping = tm === 'aces' ? ACESFilmicToneMapping : tm === 'agx' ? AgXToneMapping : tm === 'none' ? NoToneMapping : NeutralToneMapping;
@@ -325,7 +332,8 @@ export class Stage {
 
   private draw(): void {
     this.syncProjection();
-    this.renderer.render(this.scene, this.camera);
+    if (this.screen) this.screen.render(this.scene, this.camera);
+    else this.renderer.render(this.scene, this.camera);
     if (this.labelRenderer) this.labelRenderer.render(this.labels, this.camera);
   }
 
@@ -353,6 +361,7 @@ export class Stage {
     this.width = w; this.height = h; this.dpr = dpr;
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
+    this.screen?.setSize(this.canvas.width, this.canvas.height);
     this.labelRenderer?.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.zoom = wideViewZoom(this.camera.aspect, this.maxViewAspect);

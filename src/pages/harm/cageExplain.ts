@@ -19,9 +19,9 @@ const TOO_EMS = [
 ];
 const EW_C: [number, number] = [120, 128];
 const SP_EMS = [
-  { key: '6', a: 0.35, r: 50 },
-  { key: 'SD', a: -0.9, r: 90 },
-  { key: '8', a: 1.4, r: 90 },
+  { key: '6', a: 0.35, r: 90 },
+  { key: 'SD', a: -0.9, r: 50 },
+  { key: '8', a: 1.4, r: 50 },
 ];
 
 const SCRIPT: Record<CageMode, { steps: string[]; marks: number[]; end: number }> = {
@@ -38,7 +38,7 @@ const SCRIPT: Record<CageMode, { steps: string[]; marks: number[]; end: number }
   },
   sp: {
     steps: [
-      'SP: targeting is automatic. The HARM is cued to the highest threat by itself, the 6 that locked you (inner ring), so there is nothing to hand off (p365, p368).',
+      'SP: targeting is automatic. The HARM is cued to the highest threat by itself, the 6 that locked you (outer ring), so there is nothing to hand off (p365, p368).',
       'HARM Sequence (I) steps the cue to the other threats; the missile follows the box (p365).',
       'Cage/Uncage (C) in SP is not a hand-off: it puts the cue back on the highest threat, the same as RSET (p365).',
     ],

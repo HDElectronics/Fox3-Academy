@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AIRCRAFT } from '../data/aircraft';
-import { jetNameParts, jetNamePattern, jetNameTokens } from './jetName';
+import { jetNameParts, jetNamePattern, jetNameTokens, jetNickname } from './jetName';
 
 const jets = (text: string) => (jetNameParts(text) ?? []).filter(p => p.jet).map(p => p.text);
 
@@ -41,5 +41,14 @@ describe('jet names in prose', () => {
     expect(jetNameParts('XF-16 and F-16C', re)).toEqual([
       { text: 'XF-16 and ', jet: false }, { text: 'F-16C', jet: true },
     ]);
+  });
+});
+
+describe('jet nicknames', () => {
+  it('drops the designation shown beside them', () => {
+    expect(jetNickname('su27')).toBe('Flanker-B');
+    expect(jetNickname('fa18c')).toBe('Hornet Lot 20');
+    expect(jetNickname('m2000c')).toBe('Mirage 2000C');
+    expect(jetNickname('a10c')).toBe('Tank Killer');
   });
 });

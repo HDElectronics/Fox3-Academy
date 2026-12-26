@@ -336,6 +336,9 @@ function fallbackRanges(missile: MissileId, shooterAlt: number, meanAlt: number,
 
 // ---- table lookup ---------------------------------------------------------------------------------------
 
+/** Share of Rmax a heat-seeker loses per unit of extra target speed on the beam (fitted to findRange at 200 to 290 m/s). */
+const IR_CROSSING = 0.7;
+
 const _idx = [0, 0, 0, 0];
 const _w = [0, 0, 0, 0];
 
@@ -406,6 +409,8 @@ export function dlzFor(shooterPos: Vector3, shooterVel: Vector3, targetPos: Vect
     const tofMax = interp4(t, t.tofMax), tofNe = interp4(t, t.tofNe);
     rmax = interp4(t, t.rmaxKm) * 1000 + (vT - t.refTargetSpeed) * Math.cos(aspect) * tofMax;
     rne = interp4(t, t.rneKm) * 1000 - (vT - t.refTargetSpeed) * tofNe;
+    // A heat-seeker has little speed left at the end: a faster crossing target shortens its zone beyond the closing term.
+    if (MISSILES[missile].seeker === 'ir') rmax *= clamp(1 - IR_CROSSING * (vT / t.refTargetSpeed - 1) * Math.sin(aspect) ** 2, 0.5, 1.3);
     const f = refDrift(missile, t, alt + off / 2, aspect);
     rmax *= f; rne *= f;
   } else {
@@ -424,7 +429,10 @@ export function dlzFor(shooterPos: Vector3, shooterVel: Vector3, targetPos: Vect
   return { rmax, rne, rmin, rpi: rmax, rtr: rne };
 }
 
-/** Grid used by the table generator (radar missiles fine, IR coarse). Includes ED's 1 / 5 / 10 km reference altitudes. */
+/**
+ * Grid used by the table generator. Includes ED's 1 / 5 / 10 km reference altitudes, where the model's speed curve
+ * bends. IR ranges fall steeply just behind the beam, so their aspect steps are finer than the radar missiles'.
+ */
 export const DLZ_GRID = {
   radar: {
     alts: [500, 1000, 3000, 5000, 7500, 10000, 12500, 15000],
@@ -433,9 +441,9 @@ export const DLZ_GRID = {
     offsets: [-6000, -3000, 0, 3000, 6000],
   },
   ir: {
-    alts: [500, 3000, 6000, 10000, 15000],
+    alts: [500, 1000, 3000, 5000, 7500, 10000, 15000],
     machs: [0.6, 1.2],
-    aspects: [0, 90, 180],
+    aspects: [0, 30, 60, 90, 120, 150, 180],
     offsets: [-3000, 0, 3000],
   },
   refTargetSpeed: REF_SPEED,

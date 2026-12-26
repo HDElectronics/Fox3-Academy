@@ -5,8 +5,8 @@
 import { AIRCRAFT, FIGHTER_ORDER, MISSILES, PROCEDURES, RWRS } from '../../data';
 import type { FighterId, AircraftSpec, JetSpec, MissileId, MissileSpec, RadarModeId } from '../../data/types';
 import { fmtRange, fmtSpeed, rangeUnit, rangeValue, type Units } from '../../app/format';
-import { MPS_PER_KT } from '../../sim/math';
-import { createRadarState } from '../../sim/radar';
+import { MPS_PER_KT } from '../../sim/units';
+import { defaultScan as scanPattern } from '../../sim/scanPattern';
 import { gunSpecFor } from '../../data/wvr';
 
 const R2D = 180 / Math.PI;
@@ -76,7 +76,7 @@ export interface ScanSummary { azHalfDeg: number; bars: number; frameS: number; 
 
 /** The default search pattern the sim starts in (same as the Radar lab). */
 export function defaultScan(spec: AircraftSpec): ScanSummary {
-  const st = createRadarState(spec);
+  const st = scanPattern(spec);
   return {
     azHalfDeg: Math.round(st.azHalf * R2D),
     bars: st.bars,

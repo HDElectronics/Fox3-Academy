@@ -59,7 +59,14 @@ export interface Scene {
   radarOff?: boolean;
 }
 
-export interface StepText { id: string; text: string; keys?: string }
+export interface StepText {
+  id: string;
+  text: string;
+  /** The keys that do this step. radarLab.test.ts presses exactly these: never show a key that does not move the step. */
+  keys?: string;
+  /** Keys that put the radar cursor on the contact first (the lock key works on what is under it). */
+  cursor?: string;
+}
 
 /** What the evaluator knows about one target right now. Angles in degrees, distances in metres. */
 export interface TargetSnap {
@@ -103,8 +110,9 @@ export interface Snap {
   azHalfDeg: number;
   azCenterDeg: number;
   elCenterDeg: number;
-  cursorRange: number;
-  /** Coverage at the cursor range (m, absolute). */
+  /** Where the coverage is read (m): the expected range on the FC3 Russian HUDs, the radar cursor on the others. */
+  readRange: number;
+  /** Coverage at that range (m, absolute). */
   covTop: number;
   covBottom: number;
   selectedId: string | null;
@@ -339,16 +347,19 @@ const low: ExerciseDef = {
   steps(ac, u, k) {
     const sc = this.scene(ac, u), tg = sc.targets[0];
     return [
-      { id: 'cursor', text: `Cursor to his range, ${rng(tg.range, u)}`, keys: isRu(ac) ? k.expRange ?? k.cursor ?? undefined : k.cursor ?? undefined },
-      { id: 'tilt', text: `Tilt down until ${alt(tg.alt, u)} is inside the coverage`, keys: k.elev ?? undefined },
-      { id: 'paint', text: 'Hold it until he paints' },
+      isRu(ac)
+        ? { id: 'cursor', text: `Set the expected range to his range, ${rng(tg.range, u)}`, keys: k.expRange ?? undefined }
+        : { id: 'cursor', text: `Cursor to his range, ${rng(tg.range, u)}`, keys: k.cursor ?? undefined },
+      { id: 'tilt', text: `${isRu(ac) ? 'Lower the height difference' : 'Tilt down'} until ${alt(tg.alt, u)} is inside the coverage`, keys: k.elev ?? undefined },
+      { id: 'paint', text: 'Keep him inside until he paints', keys: k.elev ?? undefined },
     ];
   },
   evaluate(s, mem) {
     const tg = s.targets[0];
     const u = s.units;
     if (!tg) return { steps: [false, false, false], current: 0, text: '', why: '', done: false };
-    const cursorOk = Math.abs(s.cursorRange - tg.groundRange) <= 0.15 * tg.groundRange;
+    const ru = isRu(s.ac);
+    const cursorOk = Math.abs(s.readRange - tg.groundRange) <= 0.15 * tg.groundRange;
     const steps = [latch(mem, 0, cursorOk), latch(mem, 1, tg.inBars && (mem.latched[0] || cursorOk)), latch(mem, 2, tg.seenNow && tg.inBars)];
     const done = steps[2];
     if (done) { mem.latched = [true, true, true]; }
@@ -360,10 +371,10 @@ const low: ExerciseDef = {
       why = `Coverage ≈ range × tan(angle): at ${rng(tg.groundRange, u)} one degree is ${alt(perDeg, u)} of altitude.`;
       tone = 'ok';
     } else if (!steps[0]) {
-      text = `GCI: single bandit, ${rng(tg.groundRange, u)} on the nose, ${alt(tg.alt, u)}, hot. You are at ${alt(s.ownAlt, u)} with the antenna level. Put the cursor at ${rng(tg.groundRange, u)}.`;
-      why = 'The two coverage numbers are only true at the cursor range: read them where the bandit is.';
+      text = `GCI: single bandit, ${rng(tg.groundRange, u)} on the nose, ${alt(tg.alt, u)}, hot. You are at ${alt(s.ownAlt, u)} with the antenna level. ${ru ? 'Set the expected range to' : 'Put the cursor at'} ${rng(tg.groundRange, u)}.`;
+      why = `The two coverage numbers are only true at the ${ru ? 'expected' : 'cursor'} range: read them where the bandit is.`;
     } else if (!tg.inBars) {
-      text = `At ${rng(s.cursorRange, u)} your bars cover ${alt(Math.max(0, s.covBottom), u)} to ${alt(s.covTop, u)}. He is at ${alt(tg.alt, u)}: tilt the antenna ${need < 0 ? 'down' : 'up'} about ${Math.abs(need).toFixed(0)}°.`;
+      text = `At ${rng(s.readRange, u)} your bars cover ${alt(Math.max(0, s.covBottom), u)} to ${alt(s.covTop, u)}. He is at ${alt(tg.alt, u)}: ${ru ? `bring the height difference from ${dAlt(s.readRange * Math.tan(s.elCenterDeg / R2D), u)} toward ${dAlt(tg.alt - s.ownAlt, u)}` : `tilt the antenna ${need < 0 ? 'down' : 'up'} about ${Math.abs(need).toFixed(0)}°`}.`;
       why = `At ${rng(tg.groundRange, u)}, 1° of antenna moves the coverage ${alt(perDeg, u)}.`;
     } else if (tg.beyond) {
       text = `He is inside the bars but beyond your look-down range (${rng(tg.detectRange, u)}). Hold the tilt while you close.`;
@@ -669,7 +680,7 @@ const centre: ExerciseDef = {
     }
     return [
       { id: 'frame', text: 'Frame time cut at least in half', keys: k.width ?? undefined },
-      { id: 'cover', text: 'All three inside: slew the centre, tilt the antenna', keys: [k.zone, k.elev].filter(Boolean).join(' / ') || undefined },
+      { id: 'cover', text: 'All three inside: slew the centre, tilt the antenna', keys: [k.elev, k.zone].filter(Boolean).join(' / ') || undefined },
       { id: 'paint', text: 'All three painted at that setting' },
     ];
   },
@@ -768,7 +779,7 @@ const jam: ExerciseDef = {
     return [
       { id: 'strobe', text: 'See the strobe: a bearing, no range' },
       { id: 'refused', text: 'Try a normal lock: the radar refuses' },
-      { id: 'jamlock', text: `Jam lock: click the strobe${k.lock ? ', or put the cursor on it and lock' : ''}`, keys: k.lock ?? undefined },
+      { id: 'jamlock', text: `Jam lock: click the strobe${k.lock ? ', or put the cursor on it and lock' : ''}`, keys: k.lock ?? undefined, cursor: k.lock ? k.cursor ?? undefined : undefined },
       { id: 'burn', text: `Hold it to burn-through, ${rng(f.burnThroughM, u)}${BURN_THROUGH_M[ac].verified ? '' : ' (simplified)'}: range, altitude and aspect appear` },
     ];
   },
@@ -847,7 +858,7 @@ const iff: ExerciseDef = {
   },
   steps(ac, _u, k) {
     const f = iffFacts(ac);
-    const lock = { id: 'lock', text: f.auto ? 'Lock the one that is not friendly: click it on the scope' : 'Lock the hostile: click it on the scope', keys: k.lock ?? undefined };
+    const lock = { id: 'lock', text: f.auto ? 'Lock the one that is not friendly: click it on the scope' : 'Lock the hostile: click it on the scope', keys: k.lock ?? undefined, cursor: k.lock ? k.cursor ?? undefined : undefined };
     if (f.auto) return [{ id: 'cue', text: `See the friend marked by itself: ${f.cue.charAt(0).toLowerCase()}${f.cue.slice(1)}` }, lock];
     return [
       { id: 'unknown', text: 'Both look the same: unknown' },
@@ -987,8 +998,8 @@ const dl: ExerciseDef = {
     if (f.radarOnFirst) out.push({ id: 'on', text: 'Switch the radar on: the AWACS picture appears', keys: f.radarKey ?? undefined });
     out.push({ id: 'awacs', text: 'See the AWACS track beyond your radar' });
     if (f.wingType) out.push({ id: 'donor', text: 'See your wingman\'s track' });
-    out.push({ id: 'corr', text: 'Bring your radar onto it: it correlates' });
-    out.push({ id: 'lock', text: 'Lock it with your own radar: click it on the scope', keys: k.lock ?? undefined });
+    out.push({ id: 'corr', text: 'Bring your radar onto it: it correlates', keys: k.zone ?? undefined });
+    out.push({ id: 'lock', text: 'Lock it with your own radar: click it on the scope', keys: k.lock ?? undefined, cursor: k.lock ? k.cursor ?? undefined : undefined });
     return out;
   },
   evaluate(s, mem) {

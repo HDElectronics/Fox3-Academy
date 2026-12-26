@@ -43,7 +43,7 @@ import {
 | `AG_WEAPONS` / `AG_WEAPON_ORDER` | `Record<AgWeaponId, AgWeaponSpec>` / `AgWeaponId[]` | Su-25T air-to-ground stores: HUD label (9А4172, 25МЛ, 29Л, 29Т, 500Кр, С8, С13, АБ, ВПУ, 58), kind, guidance (`beam-riding`, `laser`, `tv`, `ballistic`, `anti-radiation`), needs lock / laser / emitter, hold-to-impact, pairable, gameplay `rangeKm` band (`rangeVerified: false` on all), pilot rule. |
 | `SU25T_LOADOUTS` / `SU25T_GUN_ROUNDS` | `AgLoadout[]` / `number` | Trainer loadouts by station (`vikhr`, `laser`, `tv`, `unguided`, `sead`); 200 cannon rounds per S1. |
 | `AG_CAVEATS` | `string[]` | Every unverified air-to-ground value (range bands, simplified laser heat/recovery, gun, stations, Shkval FOV and slew stops). |
-| `SOURCES` | `Source[]` | 130 deduplicated research sources, ids 1..n. |
+| `SOURCES` | `Source[]` | 136 deduplicated research sources, ids 1..n. |
 | `SOURCE_ID` | `Record<SourceKey, number>` | Stable key → id (e.g. `SOURCE_ID.edF15cManual`). |
 | `SOURCE_TOPICS` / `sourcesFor(topic)` | `Record<SourceTopic, number[]>` / `Source[]` | Topic = any `AircraftId`, `MissileId`, `RwrId`, or `'notch' 'chaff' 'rwr-logic' 'datalink' 'kinematics' 'ai' 'tactics' 'binds-fc3' 'fc3-tws' 'sam' 'cas'`. |
 | `NINE_LINE_FIELDS` / `NINE_LINE_REMARKS` | `NineLineFieldSpec[]` `{ line, id, label, hint }` / `NineLineRemarksSpec` | `src/data/cas.ts`. The nine lines in the order the DCS JTAC reads them (IP, heading and offset, distance, elevation MSL, target, UTM grid, mark, friendlies, egress), then remarks (weapon, weather, attack headings). `NineLineId` names each line. |
@@ -247,7 +247,7 @@ callouts.push(...AIRCRAFT_CAVEATS[app.aircraft]);        // "simplified here" no
 - **maxMach** is the Lua `Mach_max` field (e.g. R-27R 4.5 > R-27ER 4.0): legacy/AI data, not flight results.
 
 ### RWR
-- SPO-15: number of power-ring lamps and separate primary/secondary type rows not confirmed; `unknown` → no lamp.
+- SPO-15: number of power-ring segments (13 in the ED figure) and their fill direction not checked in game; `unknown` → no lamp.
 - ALR-56C: `JF` and `M2` postdate the 2014 table; `U` for unknown is not in the FC3 manual.
 - ALR-67: airborne modifier shape from ED graphics only; Chuck's guide disagrees on ring order (ED and Heatblur
   used). The Hornet guide confirms a steady SAM lock lamp but not launch flashing; the shared renderer follows
@@ -357,8 +357,8 @@ and shown on the page:
   DCS AI policy. `Site.evaded` records the shutdown across all its emitters and resets with a new `HarmSim`.
   Returning radars stay on so the Live lesson can be completed with the four loaded HARMs.
 - TOO: only azimuth limits the 30° field of view; heights on the format are drawn at half the depression angle.
-- The EW page is a single ring; the pullback label's HUD position and several DDI layout details are trainer
-  layout (comments in `ddi.ts`, `ew.ts`, `hud.ts`).
+- The EW page has two rings: a radar that locked you on the outer one, as on the ALR-67, searching ones inside it.
+  The pullback label's HUD position and several DDI layout details are trainer layout (comments in `ddi.ts`, `ew.ts`, `src/ui/displays/hornet/hud.ts`).
 - Encyclopedia vehicle sizes and ranges (S2 in the research note) are not checked in game.
 
 ### HARM troubleshooting cases (`src/pages/harm/troubleshooting.ts`)

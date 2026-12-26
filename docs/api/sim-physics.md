@@ -137,7 +137,7 @@ after launch never changes a missile already in flight. TGTS selection and separ
 detection behavior remain simplified (NORM active distance).
 
 **Defences:**
-- **Notch.** Active and semi-active seekers lose the target after it has sat in the Doppler gate for 0.6 s. The test is `math.inDopplerNotch` from the missile position; the gate is ~25–32 m/s per missile in look-down, ×0.4 in look-up, and narrower inside 8 km. The missile then flies to the extrapolated memory point. It can re-acquire if the target leaves the gate while still in its cone, else it misses `notched`.
+- **Notch.** Active and semi-active seekers lose the target after it has sat in the Doppler gate for 0.6 s. The test is `math.inDopplerNotch` from the missile position; the gate is ~25–32 m/s per missile in look-down, ×0.4 in look-up, and narrower inside 8 km. The missile then flies to the extrapolated memory point. It can find the target again once it has been out of the gate for the same 0.6 s and is still in its cone, else it misses `notched`.
 - **Chaff.** A bundle inside a 6° cone and within 700 m of the tracked (or notched) target, while the missile is inside 12 km, gets one roll: `chaffSusceptibility × 0.35 × notch depth`. Depth is 1 at zero radial speed, 0.5 at the gate edge and 0 at twice the gate, so head-on chaff does nothing. If the roll succeeds the seeker locks the chaff, `seeker-lost` `chaff`, and the missile misses `chaff`.
 - **Flares vs IR.** Each flare near the target, with the missile inside 5 km, rolls `0.5·ccm/(ccm+0.5)` (×0.6 with afterburner on), where ccm is the Lua ccm_k0: AIM-9X 0.2, most 0.5, Magic II 1.
 - **Energy.** The missile gives up below its minimum speed (`kinematic`), after its battery time (`timeout`), or when a target it chases keeps opening for 2 s after burnout (`kinematic`).
@@ -193,8 +193,9 @@ DLZ_GRID, gridTargetAlt(shooterAlt, offset)                          // generato
 and runs with afterburner), `rmin` (gameplay minimum: Lua `D_min`, up to 1.6× against a cold target),
 plus `rpi = rmax` and `rtr = rne` for F-15C-style labels. The lookup:
 1. Interpolates the tables (shooter altitude 0.5–15 km, shooter Mach 0.5–1.5, aspect 0–180°, target
-   altitude offset ±6 km; IR missiles on a coarser grid).
-2. Corrects for target speed (range ± Δv·cos(aspect)·time of flight).
+   altitude offset ±6 km; IR missiles: aspect every 30°, seven altitudes, two Mach numbers, offset ±3 km).
+2. Corrects for target speed (range ± Δv·cos(aspect)·time of flight). For heat-seekers a faster crossing
+   target shortens Rmax further (`IR_CROSSING`).
 3. Takes off up to 30% when the shooter's nose is off the target (a crank shot is shorter).
 4. Rescales if `data/missiles.ts` `ref` changed after the tables were generated.
 
@@ -276,18 +277,18 @@ Reference geometry (ED's launch table, research section A): shooter and target b
 | R-27R | 35 / 35.0 (+0%) / 34.8 | 12 / 12.0 (+0%) / 12.0 | 16 / 16.0 (+0%) / 16.0 | 21 / 21.0 (-0%) | 16.2 | 3.8 | 60 s |
 | R-27ER | 59 / 56.8 (-4%) / 56.6 | 27 / 27.0 (+0%) / 26.8 | 25.5 / 25.5 (+0%) / 25.3 | 35 / 34.9 (-0%) | 28.8 | 4.4 | 60 s |
 | R-27T | 31 / 30.9 (-0%) / 30.9 | 11 / 11.0 (+0%) / 10.9 | 14 / 13.9 (-0%) / 13.9 | 19 / 19.0 (-0%) | 15.0 | 2.7 | 40 s |
-| R-27ET | 58 / 55.3 (-5%) / 55.2 | 25.5 / 25.5 (+0%) / 25.2 | 24 / 24.0 (+0%) / 24.0 | 33 / 33.0 (-0%) | 27.4 | 4.4 | 60 s |
+| R-27ET | 58 / 55.3 (-5%) / 55.2 | 25.5 / 25.5 (+0%) / 25.2 | 24 / 24.0 (+0%) / 23.8 | 33 / 33.0 (-0%) | 27.4 | 4.4 | 60 s |
 | R-77 | 45 / 44.8 (-0%) / 44.8 | 18 / 18.0 (+0%) / 17.9 | 17.7 / 17.7 (+0%) / 17.6 | 25 / 24.9 (-0%) | 20.5 | 3.4 | 54 s |
 | R-73 | 27 / 26.9 (-0%) / 26.9 | 12 / 11.9 (-0%) / 11.9 | 11 / 11.0 (+0%) / 10.9 | 15 / 15.0 (-0%) | 16.5 | 2.4 | 30 s |
 | AIM-120B | 65 / 64.7 (-0%) / 64.9 | 19.5 / 19.4 (-0%) / 19.4 | 21.5 / 21.5 (+0%) / 21.4 | 33 / 33.4 (+1%) | 22.2 | 4.0 | 80 s |
 | AIM-120C | 75 / 75.0 (+0%) / 74.4 | 21.5 / 21.5 (-0%) / 21.5 | 25 / 25.0 (+0%) / 24.9 | 35 / 34.6 (-1%) | 22.6 | 3.6 | 100 s |
 | AIM-7M | 38 / 37.8 (-0%) / 37.9 | 12 / 12.0 (+0%) / 12.0 | 19 / 19.0 (+0%) / 19.0 | 27 / 26.9 (-0%) | 15.8 | 2.7 | 75 s |
-| AIM-9M | 27 / 26.9 (-0%) / 26.8 | 10 / 10.0 (+0%) / 9.9 | 10.5 / 10.5 (+0%) / 10.4 | 15.5 / 15.5 (+0%) | 14.8 | 2.3 | 34 s |
-| AIM-9X | 27 / 27.0 (+0%) / 26.8 | 10 / 10.0 (+0%) / 9.9 | 10.5 / 10.5 (-0%) / 10.4 | 15.5 / 15.5 (-0%) | 14.8 | 2.3 | 34 s |
+| AIM-9M | 27 / 26.9 (-0%) / 26.8 | 10 / 10.0 (+0%) / 9.9 | 10.5 / 10.5 (+0%) / 10.3 | 15.5 / 15.5 (+0%) | 14.8 | 2.3 | 34 s |
+| AIM-9X | 27 / 27.0 (+0%) / 26.8 | 10 / 10.0 (+0%) / 9.9 | 10.5 / 10.5 (-0%) / 10.3 | 15.5 / 15.5 (-0%) | 14.8 | 2.3 | 34 s |
 | AIM-54A | 120 / 120.0 (+0%) / 119.2 | 46 / 45.8 (-0%) / 45.5 | 44 / 44.0 (+0%) / 43.8 | 72 / 73.3 (+2%) | 36.5 | 3.4 | 200 s |
 | AIM-54C | 120 / 120.0 (+0%) / 119.2 | 46 / 45.8 (-0%) / 45.5 | 44 / 44.0 (+0%) / 43.8 | 72 / 73.3 (+2%) | 36.5 | 3.4 | 200 s |
 | SD-10 | 80 / 80.0 (+0%) / 79.4 | 25 / 25.0 (+0%) / 24.9 | 25 / 25.0 (+0%) / 24.9 | 37 / 37.6 (+2%) | 26.4 | 4.2 | 100 s |
-| PL-5EII | 27 / 27.0 (+0%) / 26.8 | 10 / 10.0 (+0%) / 9.9 | 10.5 / 10.5 (-0%) / 10.4 | 15.5 / 15.5 (+0%) | 14.8 | 2.3 | 34 s |
+| PL-5EII | 27 / 27.0 (+0%) / 26.8 | 10 / 10.0 (+0%) / 9.9 | 10.5 / 10.5 (-0%) / 10.3 | 15.5 / 15.5 (+0%) | 14.8 | 2.3 | 34 s |
 | Super 530D | 46 / 43.8 (-5%) / 43.8 | 18 / 18.0 (+0%) / 18.0 | 19 / 18.9 (-0%) / 18.9 | 28 / 29.4 (+5%) | 23.1 | 4.8 | 45 s |
 | Magic II | 16 / 15.9 (-0%) / 15.6 | 6 / 6.0 (+0%) / 5.7 | 7.5 / 7.5 (-0%) / 7.3 | 10 / 10.0 (-0%) | 10.9 | 1.9 | 20 s |
 
@@ -305,11 +306,11 @@ change the pilot's beam error and the chaff dice). Perfect shooter support throu
 
 | Missile (30 km, 10 km alt, 12 seeds) | none | crank | beam | notch-chaff | turn-cold |
 |---|---|---|---|---|---|
-| aim120c | 12/12 hit | 12/12 hit | 8/12 hit (notched 4) | 1/12 hit (chaff 6, notched 2, overshoot 3) | 0/12 hit (kinematic 12) |
-| r77 | 12/12 hit | 12/12 hit | 6/12 hit (notched 6) | 0/12 hit (chaff 7, kinematic 4, notched 1) | 0/12 hit (kinematic 12) |
-| r27er | 12/12 hit | 12/12 hit | 10/12 hit (notched 2) | 0/12 hit (chaff 10, overshoot 1, timeout 1) | 12/12 hit |
-| aim54c | 12/12 hit | 12/12 hit | 11/12 hit (notched 1) | 5/12 hit (chaff 6, notched 1) | 12/12 hit |
-| sd10 | 12/12 hit | 12/12 hit | 11/12 hit (notched 1) | 7/12 hit (chaff 4, notched 1) | 0/12 hit (kinematic 12) |
+| aim120c | 12/12 hit | 12/12 hit | 5/12 hit (notched 7) | 0/12 hit (chaff 5, notched 4, overshoot 3) | 0/12 hit (kinematic 12) |
+| r77 | 12/12 hit | 12/12 hit | 5/12 hit (notched 7) | 0/12 hit (chaff 7, kinematic 4, notched 1) | 0/12 hit (kinematic 12) |
+| r27er | 12/12 hit | 12/12 hit | 7/12 hit (notched 5) | 0/12 hit (chaff 9, overshoot 2, kinematic 1) | 12/12 hit |
+| aim54c | 12/12 hit | 12/12 hit | 9/12 hit (notched 3) | 5/12 hit (chaff 6, notched 1) | 12/12 hit |
+| sd10 | 12/12 hit | 12/12 hit | 10/12 hit (notched 2) | 7/12 hit (chaff 4, notched 1) | 0/12 hit (kinematic 12) |
 
 That is the DCS lesson the model is built to teach:
 - Straight or cranking targets die.
@@ -346,7 +347,7 @@ the old tables. Both are approximations.
   - the steep rise of AMRAAM range between 5 and 7.5 km is partly the loft switching in;
   - SD-10 lofts here because data says `lofts: true` (research: AI shots were seen flat).
 - **Notch / chaff / flares** use gameplay picks. ED does not publish these formulas.
-  - Notch gate 25–32 m/s in look-down, ×0.4 in look-up, halved inside 8 km, 0.6 s hold. The missile sees ground clutter whenever the target is 50 m or more below it (`math.isLookDown`).
+  - Notch gate 25–32 m/s in look-down, ×0.4 in look-up, halved inside 8 km, 0.6 s to lose the target and 0.6 s back in view to find it again. The missile sees ground clutter whenever the target is 50 m or more below it (`math.isLookDown`).
   - Chaff: `chaffSusceptibility × 0.35 × depth` per bundle, inside 12 km.
   - Flares: from ccm_k0, inside 5 km.
 - **Not modelled:** home-on-jam and ECM, the R-27 multi-target gate and glint (2.9.20+), seeker gimbal
@@ -355,7 +356,7 @@ the old tables. Both are approximations.
 - **Radar support is optional in `simulateShot`.** Perfect support remains the default for repeatable
   reach comparisons. The Lab's Radar model option lets a semi-active shot lose the shooter's lock.
 - **dlzFor:**
-  - it is an interpolation of 800-cell tables (IR: 90 cells, coarse), with first-order corrections for target speed and nose-off angle;
+  - it is an interpolation of 800-cell tables (IR: 294 cells), with first-order corrections for target speed and nose-off angle;
   - inputs outside the grid are clamped (above 15 km altitude, Mach 0.5–1.5, offsets beyond ±6 km);
   - a few low-and-slow IR cells, and some low R-27R/AIM-7 climbing shots, are empty (genuine no-shot geometry in the model), where Rmax falls back to Rmin.
 - **Guns:** one bullet speed, straight line, no drop, one target size, damage pool; not DCS ballistics or damage.

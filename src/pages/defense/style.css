@@ -3,7 +3,7 @@
 
 .dfn-page { display: flex; flex-direction: column; min-width: 0; }
 .dfn-page [hidden] { display: none !important; }
-.dfn-lab { --lab-console-w: clamp(320px, 27vw, 392px); }
+.dfn-lab { --lab-console-w: clamp(20rem, 27vw, 24.5rem); }
 .dfn-viewport { background: var(--sky-top); }
 .dfn-canvas { display: block; width: 100%; height: 100%; }
 .dfn-no3d {
@@ -11,12 +11,12 @@
   background: var(--screen); color: var(--sym); font-family: var(--font-mono); font-size: var(--fs-s);
 }
 
-/* ---- strip ---- */
-.ui-lab__strip > .ui-bezel.dfn-gauge { flex: 1.25 1 340px; min-width: 300px; }
+/* ---- main display (RWR, readouts) and strip (the gate) ---- */
+.ui-lab__strip > .ui-bezel.dfn-gauge { flex: 1.25 1 21.25rem; min-width: 18.75rem; }
 .ui-lab__strip > .ui-bezel.dfn-gauge > .ui-bezel__glass { min-width: 0; }
 .dfn-gauge .ui-bezel__status, .dfn-rwr .ui-bezel__status { font-size: 0.66rem; }
-.dfn-rwr .ui-switch { --ui-cap-h: 20px; font-size: 0.66rem; }
-.ui-lab__strip > .dfn-readouts { flex: 1 1 250px; min-width: 230px; max-width: 360px; gap: 6px; }
+.dfn-rwr .ui-switch { --ui-cap-h: 1.25rem; font-size: 0.66rem; }
+.ui-lab__strip > .dfn-readouts { flex: 1 1 15.625rem; min-width: 14.375rem; gap: 0.375rem; }
 .dfn-readouts > div { display: flex; flex-direction: column; gap: 4px; }
 .dfn-readouts .ui-readout { padding: 3px 0; }
 .dfn-readouts .ui-readout__value { font-size: var(--fs-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -24,10 +24,8 @@
 /* ---- drill panel ---- */
 /* The drill list is the shared lesson picker (ui-lessons, picker.ts). */
 .dfn-goal { margin: 10px 0 2px; font-size: var(--fs-s); line-height: 1.45; color: var(--s-ink); }
-.dfn-cue {
-  margin: 0 0 8px; font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--s-label);
-}
-.dfn-setup { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.dfn-setup { display: flex; flex-direction: column; gap: 10px; margin: 0.625rem 0 0.25rem; }
+#dfn-setup { margin-bottom: 0.625rem; }
 .dfn-setup[hidden], .dfn-summary[hidden] { display: none; }
 .dfn-row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .dfn-row2 .ui-select, .dfn-row2 select { min-width: 0; width: 100%; }
@@ -39,7 +37,24 @@
   font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.06em; text-transform: uppercase; color: var(--s-ink);
 }
 
+/* "Show me" beside Start; the press of the demo pilot. */
+.dfn-startrow { display: flex; gap: 6px; align-items: stretch; }
+.dfn-startrow > :first-child { flex: 1 1 auto; }
+.dfn-startrow > :last-child .ui-btn__legend { white-space: nowrap; }
+.dfn-lab .ui-btn.is-pressed { transform: translateY(2px); outline: 3px solid var(--caution); outline-offset: 1px; }
+.dfn-presses { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: var(--fs-m); line-height: 1.4; }
+.dfn-presses li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.dfn-presses li > :last-child { flex: 1 1 12em; }
+.dfn-presses__t { min-width: 4.6em; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--s-label); }
+
+/* While flying, the drill list and goal fold away (the summary keeps "Change setup"): the moves stay on the screen. */
+.dfn-lab.is-flying #dfn-lessons, .dfn-lab.is-flying .dfn-goal, .dfn-lab.is-flying .sam-setup { display: none; }
+.sam-setup { display: grid; gap: 0.875rem; }
+.dfn-lab.is-flying #dfn-drill-panel:has(.sam-setup) { display: none; }
+
 /* ---- defend panel ---- */
+/* The coach asks for this move now. */
+.dfn-man-btn.is-asked { outline: 2px solid var(--caution); outline-offset: 1px; }
 .dfn-lamps { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
 .dfn-locked {
   margin: 0 0 8px; padding: 6px 9px; border-radius: var(--r-1); background: var(--screen); color: var(--caution);
@@ -47,8 +62,8 @@
 }
 .dfn-locked[hidden] { display: none; }
 .dfn-mans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
-.dfn-mans > .dfn-man-btn:last-child { grid-column: 1 / -1; }
-.dfn-man-btn { --ui-cap-h: 46px; justify-content: space-between; padding-inline: 10px; min-width: 0; white-space: normal; }
+.dfn-mans > .dfn-man-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.dfn-man-btn { --ui-cap-h: 2.875rem; justify-content: space-between; padding-inline: 0.625rem; min-width: 0; white-space: normal; }
 .dfn-man-btn .ui-btn__legend { min-width: 0; }
 .dfn-man { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; min-width: 0; }
 .dfn-man small {
@@ -147,7 +162,7 @@
 .dfx-diagram .dfx-arc { fill: none; stroke: var(--ground-muted); stroke-width: 1; }
 .dfx-diagram .dfx-fill-ink { fill: var(--ground-ink); }
 .dfx-diagram .dfx-fill-hi { fill: var(--sym-hi); }
-.dfx-diagram .dfx-t { fill: var(--ground-muted); font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; }
+.dfx-diagram .dfx-t { fill: var(--ground-muted); font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.04em; }
 .dfx-diagram .dfx-hi { fill: var(--sym-hi); }
 .dfx-diagram .dfx-end { text-anchor: end; }
 .dfx-diagram .dfx-mid { text-anchor: middle; }
@@ -160,18 +175,16 @@
   .dfn-lab #dfn-fly-panel { order: 3; }
   .dfn-lab .ui-lab__strip { order: 4; }
   .dfn-lab #dfn-log-panel { order: 5; }
-  .dfn-lab .ui-lab__console > .ui-callout { order: 6; }
-  /* While flying, the drill list and goal fold away (the summary keeps "Change setup"). */
-  .dfn-lab.is-running #dfn-lessons, .dfn-lab.is-running .dfn-goal { display: none; }
+  .dfn-lab .ui-lab__console-in > .ui-callout { order: 6; }
   .ui-lab__strip > .ui-bezel.dfn-gauge { flex: 1 1 100%; min-width: 0; max-width: none; }
-  .ui-lab__strip > .ui-bezel.dfn-gauge > .ui-bezel__glass { height: 220px; }
-  .ui-lab__strip > .dfn-readouts { max-width: none; flex: 1 1 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ui-lab__strip > .ui-bezel.dfn-gauge > .ui-bezel__glass { height: 13.75rem; }
+  .ui-lab__strip > .dfn-readouts { max-width: none; flex: 1 1 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; }
 }
 @media (max-width: 600px) {
   .dfn-lab .ui-lab__hud--tl { top: 46px; }
   .dfn-lab .ui-lab__hud { padding: 6px; gap: 4px; }
   .dfn-lab .ui-lab__hud--bl { max-width: 100%; }
-  .ui-lab__strip > .ui-bezel.dfn-rwr { max-width: 300px; }
+  .ui-lab__strip > .ui-bezel.dfn-rwr { max-width: 18.75rem; }
 }
 @media (max-width: 520px) {
   .ui-lab__strip > .dfn-readouts { grid-template-columns: minmax(0, 1fr); }

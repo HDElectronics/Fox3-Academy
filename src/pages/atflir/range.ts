@@ -14,6 +14,9 @@ export class AtflirRange extends THREE.Group {
   private readonly thermal: { material: THREE.MeshStandardMaterial; color: THREE.Color; emissive: THREE.Color; intensity: number }[] = [];
   private readonly obscurer = new THREE.Group();
   private readonly heatColor: THREE.Color;
+  /** The range's own ground, hills and scrub: the sensor picture keeps them, the range view stands in the shared world. */
+  private readonly bareGround: THREE.Mesh[] = [];
+  setBareGround(on: boolean): void { for (const m of this.bareGround) m.visible = on; }
   private infrared = false;
   private disposed = false;
 
@@ -217,6 +220,7 @@ export class AtflirRange extends THREE.Group {
       if (!geometry) continue;
       this.geometry.add(geometry);
       const mesh = new THREE.Mesh(geometry, material); mesh.castShadow = true; mesh.receiveShadow = true; this.add(mesh);
+      if (material.name === 'desert sand' || material.name === 'dry earth' || material.name === 'desert scrub') this.bareGround.push(mesh);
     }
     this.batches.clear();
   }

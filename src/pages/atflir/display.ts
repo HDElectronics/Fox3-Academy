@@ -2,7 +2,7 @@ import { DeliveryVisual, type DeliveryVisualState } from '../../render/attack/de
 import type { LaserDeliverySession } from './delivery';
 import { LGB_TRAINING_TIMING } from '../../data/fa18cLgb';
 /** 3D pod view with a separate crisp instrument overlay. Owns and disposes its GPU resources. */
-import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGLRenderer, PCFShadowMap, SRGBColorSpace, ACESFilmicToneMapping } from 'three';
+import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGLRenderer, PCFShadowMap, SRGBColorSpace, ACESFilmicToneMapping, NeutralToneMapping } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { readTheme } from '../../ui/theme';
 import { h } from '../../ui';
@@ -11,6 +11,7 @@ import { POD_FOV, podAim, setPodCamera } from './camera';
 import { AtflirRange } from './range';
 import { SensorFilter } from './sensorFilter';
 import { wideViewZoom } from '../../render/viewFov';
+import { RangeWorld } from './rangeWorld';
 
 export class PodView {
   readonly el = h('div', { class: 'atflir-screen' });
@@ -22,6 +23,8 @@ export class PodView {
   private readonly overview = new PerspectiveCamera(48, 1, .001, 5);
   private readonly orbit: OrbitControls;
   private readonly range: AtflirRange;
+  /** Sky, fields and haze of the range view; made on first use, never in the sensor picture. */
+  private world: RangeWorld | null = null;
   private readonly deliveryVisual: DeliveryVisual;
   private readonly filter: SensorFilter;
   private readonly observer: ResizeObserver;
@@ -37,6 +40,7 @@ export class PodView {
   private nightVision = true;
   private obscured = false;
   private isOverview = false;
+  private readonly sensorLights: (HemisphereLight | DirectionalLight)[] = [];
   private followBomb = true;
   private following = false;
   setFollowBomb(value: boolean): void { this.followBomb = value; }
@@ -53,7 +57,7 @@ export class PodView {
 
   constructor(session: AtflirSession, weapon: 'gbu12' | 'gbu38' = 'gbu12', flightSeconds: number = LGB_TRAINING_TIMING.flight) {
     this.session = session; this.aim.copy(podAim(session)); this.fov = POD_FOV[session.fov]!;
-    this.renderer = new WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+    this.renderer = new WebGLRenderer({ antialias: false /* SensorFilter's buffer is smoothed; see render/screenBuffer.ts */, alpha: false, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = PCFShadowMap;
@@ -66,7 +70,8 @@ export class PodView {
     this.el.append(this.renderer.domElement, this.overlay,
       h('div', { class: 'atflir-context-error', role: 'status' }, '3D image paused. Waiting for graphics to recover.'));
     this.scene.background = new Color(this.theme.earth);
-    this.scene.add(new HemisphereLight(this.theme.skyHorizon, this.theme.earth, 1.4));
+    const hemi = new HemisphereLight(this.theme.skyHorizon, this.theme.earth, 1.4);
+    this.scene.add(hemi);
     const sun = new DirectionalLight(this.theme.placard, 2.4);
     sun.position.set(-.25, .55, .28); sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -75,6 +80,7 @@ export class PodView {
     sun.shadow.camera.near = .05; sun.shadow.camera.far = 2;
     sun.shadow.bias = -.00015; sun.shadow.normalBias = .0008;
     this.scene.add(sun, sun.target);
+    this.sensorLights.push(hemi, sun);
     this.filter = new SensorFilter(this.renderer, this.theme);
     this.range = new AtflirRange(this.theme, () => { if (!this.disposed) this.renderer.shadowMap.needsUpdate = true; });
     this.range.scale.setScalar(.001); this.scene.add(this.range);
@@ -104,11 +110,22 @@ export class PodView {
     this.session = session; this.nightVision = nightVision; this.isOverview = overview;
     this.orbit.enabled = overview; this.el.dataset.view = overview ? 'range' : 'pod';
     this.range.setObscured(session.obscured); this.range.setInfrared(session.ir && !overview);
+    this.showWorld(overview);
     // Obstruction and channel changes are rare; refresh static shadows only on user actions.
     if (this.obscured !== session.obscured) this.renderer.shadowMap.needsUpdate = true;
     this.obscured = session.obscured;
     if (snap || this.reducedMotion) { this.aim.copy(podAim(session)); this.fov = POD_FOV[session.fov]!; }
     if (!deferRender) this.render(snap ? 1 : 0, 0);
+  }
+  /** The range view uses the shared world (sky, sun, fields, haze); the sensor picture keeps its own ground and light. */
+  private showWorld(on: boolean): void {
+    if (on === (this.world?.visible ?? false)) return;
+    this.world ??= new RangeWorld(this.renderer, this.scene, this.overview, this.theme);
+    this.world.visible = on;
+    this.range.setBareGround(!on);
+    for (const l of this.sensorLights) l.visible = !on;
+    this.renderer.toneMapping = on ? NeutralToneMapping : ACESFilmicToneMapping;
+    this.renderer.shadowMap.needsUpdate = true;
   }
   private resize(): void {
     if (this.disposed) return;
@@ -141,6 +158,7 @@ export class PodView {
       }
       this.following = active; this.orbit.enabled = !active; this.orbit.update();
     }
+    if (this.isOverview) this.world?.update(this.reducedMotion ? 0 : dt);
     this.filter.render(this.scene, this.isOverview ? this.overview : this.camera, {
       infrared: s.ir && !this.isOverview, whiteHot: s.whiteHot, nightVision: this.nightVision && !this.isOverview,
       time: this.reducedMotion ? 0 : time,
@@ -154,7 +172,14 @@ export class PodView {
     c.strokeStyle = t.sym; c.fillStyle = t.sym;
     c.shadowColor = t.screen; c.shadowBlur = 4; c.lineWidth = 1.25;
     c.font = `14px ${t.fontMono}`; c.textAlign = 'left';
-    const text = (v: string, x: number, y: number) => c.fillText(v, x, y);
+    const text = (v: string, x: number, y: number) => {
+      if (this.isOverview) { // a dark plate: the range view has bright sky and concrete behind its labels
+        const m = c.measureText(v), left = c.textAlign === 'center' ? x - m.width / 2 : x;
+        c.save(); c.shadowBlur = 0; c.globalAlpha = .8; c.fillStyle = t.screen;
+        c.fillRect(left - 5, y - m.actualBoundingBoxAscent - 4, m.width + 10, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent + 8); c.restore();
+      }
+      c.fillText(v, x, y);
+    };
     if (this.isOverview) {
       text('TRAINING RANGE', 24, 34);
       c.font = `11px ${t.fontMono}`; text('Bomb enlarged ×4 · illustrative path / impact', 24, 54);
@@ -218,7 +243,7 @@ export class PodView {
     cancelAnimationFrame(this.raf); this.observer.disconnect(); this.visibility.disconnect(); this.orbit.dispose();
     this.renderer.domElement.removeEventListener('webglcontextlost', this.onLost);
     this.renderer.domElement.removeEventListener('webglcontextrestored', this.onRestored);
-    this.deliveryVisual.dispose(); this.range.dispose(); this.filter.dispose();
+    this.world?.dispose(); this.deliveryVisual.dispose(); this.range.dispose(); this.filter.dispose();
     this.scene.traverse(o => { if (o instanceof DirectionalLight) o.shadow.dispose(); });
     this.scene.clear(); this.renderer.dispose(); this.renderer.forceContextLoss(); this.el.remove();
   }

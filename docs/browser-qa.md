@@ -47,7 +47,6 @@ touch behavior. Existing aircraft models and DCS fact sources were unchanged.
   cover the thresholds and cancellation paths; browser automation used discrete key presses.
 - Listen to RWR cues and test autoplay/resume behavior by ear.
 - Use real phone touch gestures, including camera manipulation, slider dragging and persistent actions.
-- Check browser Back/Forward scroll restoration across all routes.
 - Benchmark sustained frame rate and memory on low-end GPUs and longer sessions.
 - Radar-volume coverage annotations can still overlap nearby aircraft labels in crowded views; this
   separate annotation layout deserves another visual pass.

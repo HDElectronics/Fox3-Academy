@@ -6,6 +6,7 @@
  * `h()` gets this for free. Use `jetName(s)` to wrap one name explicitly.
  */
 import { AIRCRAFT } from '../data/aircraft';
+import type { AircraftId } from '../data/types';
 
 export const JET_NAME_CLASS = 'jet-name';
 
@@ -77,4 +78,11 @@ export function proseNodes(text: string): Node[] {
   const parts = jetNameParts(text);
   if (!parts) return [document.createTextNode(text)];
   return parts.map(p => p.jet ? jetName(p.text) : document.createTextNode(p.text));
+}
+
+/** The name beside the designation: 'Su-27S Flanker-B' beside 'Su-27' reads 'Flanker-B'. */
+export function jetNickname(id: AircraftId): string {
+  const { name } = AIRCRAFT[id];
+  if (!name.includes('-')) return name;   // 'Mirage 2000C' beside 'M-2000C'
+  return name.includes(' II ') ? name.slice(name.indexOf(' II ') + 4) : name.slice(name.indexOf(' ') + 1);
 }

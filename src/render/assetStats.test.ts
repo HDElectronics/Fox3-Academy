@@ -26,6 +26,16 @@ describe('meshStats', () => {
     expect(s.triangles).toBe(24);
     expect(s.vertices).toBe(48);
   });
+  it('counts hidden parts but leaves them out of the bounds', () => {
+    const root = new Group(), stowed = new Group();
+    stowed.add(new Mesh(new BoxGeometry(1, 20, 1), new MeshBasicMaterial()));
+    stowed.visible = false;
+    root.add(new Mesh(new BoxGeometry(2, 1, 8), new MeshBasicMaterial()), stowed);
+    root.visible = false; // the caller's own switch is not the model's
+    const s = meshStats(root);
+    expect(s.size.y).toBeCloseTo(1, 6);
+    expect(s.triangles).toBe(24);
+  });
   it('counts non-indexed triangles, skips lines and reports an empty object as zero size', () => {
     const tri = new BufferGeometry();
     tri.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1, 0, 1, 1]), 3));

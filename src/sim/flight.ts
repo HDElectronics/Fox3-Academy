@@ -170,10 +170,11 @@ export function stepAircraft(world: World, ac: Aircraft, dt: number): void {
   // ---- speed: autothrottle and energy ---------------------------------------------------------------
   const drag = c.K * cd(M) * q + c.Ci * n * n / q + (q > c.qMax ? 40 * (q / c.qMax - 1) : 0);
   const grav = G0 * Math.sin(gamma);
-  const tMax = cmd.afterburner ? thrustAB(s, M) : thrustMil(s, M);
+  const mil = thrustMil(s, M), tMax = cmd.afterburner ? thrustAB(s, M) : mil;
   const want = Number.isFinite(cmd.speed) ? cmd.speed : v;
   const aReq = clamp(0.4 * (want - v), -6, 6);
   const thrust = clamp(aReq + drag + grav, IDLE_ACCEL, tMax);
+  ac.burner = cmd.afterburner && thrust > mil * 1.02;
   v = clamp(v + (thrust - drag - grav) * dt, MIN_SPEED, c.maxMach * a);
 
   // ---- integrate ----------------------------------------------------------------------------------------
@@ -272,6 +273,7 @@ function stepBfm(world: World, ac: Aircraft, c: FlightConst, dt: number): void {
   const ci = Math.max(c.Ci * 0.2, (tAb - d0) * q / (ns * ns));
   const drag = d0 * (b.speedbrake ? 1 + SPEEDBRAKE_DRAG : 1) + ci * n * n / q;
   const thrust = b.throttle === 'ab' ? tAb : b.throttle === 'mil' ? thrustMil(s, M) : IDLE_THRUST;
+  ac.burner = b.throttle === 'ab';
   const vNew = clamp(v + (thrust - drag - G0 * u.y) * dt, MIN_SPEED, c.maxMach * a);
 
   // turn: lift plus the part of gravity across the flight path

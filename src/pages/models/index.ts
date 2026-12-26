@@ -149,7 +149,7 @@ const factory: PageFactory = () => {
           lede: 'Every exterior the app ships, at true size. Check the shape, then put two side by side.',
         },
         viewport,
-        console: [catalogue.el, comparePanel.el, factsPanel.el],
+        console: [catalogue.el, factsPanel.el, comparePanel.el],
       });
       bag.add(() => lab.destroy());
       lab.overlay('tl', plate);

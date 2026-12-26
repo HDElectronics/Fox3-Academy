@@ -5,7 +5,7 @@
  * Every component takes colour from these tokens. Never hard-code colours outside this file
  * (canvas/WebGL code reads them via ui/theme.ts).
  */
-:root {
+:root, [data-cockpit="us"] {
   /* Western default (US gull grey, FS 36231 darkened) */
   --ground: #101315;
   --ground-ink: #e2e7ea;       /* text placed straight on the page ground */
@@ -14,7 +14,7 @@
   --panel-2: #464d54;
   --panel-3: #2d3237;
   --panel-ink: #eef1f2;
-  --panel-muted: #a6b0b7;
+  --panel-muted: #bcc5cb;
   --panel-line: #58616a;
   --placard: #f4f6f7;          /* white stencil labels on the panel */
 
@@ -49,13 +49,13 @@
   --font-mono: 'B612 Mono', 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
 
   --r-1: 3px;
-  --r-2: 6px;
-  --gap-1: 4px;
-  --gap-2: 8px;
-  --gap-3: 12px;
-  --gap-4: 16px;
-  --gap-5: 24px;
-  --gap-6: 40px;
+  --r-2: 0.375rem;
+  --gap-1: 0.25rem;
+  --gap-2: 0.5rem;
+  --gap-3: 0.75rem;
+  --gap-4: 1rem;
+  --gap-5: 1.5rem;
+  --gap-6: 2.5rem;
 
   --fs-xs: 0.72rem;
   --fs-s: 0.84rem;
@@ -64,12 +64,12 @@
   --fs-xl: 1.7rem;
   --fs-xxl: clamp(2rem, 4.5vw, 3.2rem);
 
-  --topbar-h: 52px;
+  --topbar-h: 3.25rem;
   color-scheme: dark;
 }
 
 /* Soviet cockpit: turquoise paint, black glass, yellow-green HUD symbology, amber lamps. */
-:root[data-cockpit="ru"] {
+:root[data-cockpit="ru"], [data-cockpit="ru"] {
   --ground: #0c1c1d;
   --ground-ink: #d9eeee;
   --ground-muted: #7fa8a8;
@@ -95,3 +95,10 @@
   --btn-on: #ffc53d;           /* amber lamp */
   --btn-on-ink: #1c1300;
 }
+
+/*
+ * One scale. Every size that matters is in rem, and the root size follows the window: 16 px (or the size set in the
+ * browser) up to 1700 px wide, about 17 px at 1920 x 1080 and 20 px at 2560 x 1440, less on short windows. Write
+ * new lengths in rem, so text, caps, panels and displays grow together; hairlines and shadows stay in px.
+ */
+:root { font-size: clamp(100%, min(50% + 0.46vw, 1.85vh), 200%); }

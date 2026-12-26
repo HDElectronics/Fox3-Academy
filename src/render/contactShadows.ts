@@ -2,7 +2,7 @@
  * Soft contact shadows: one instanced draw call of ground-aligned ellipses. Under ground units (`sync`) they are a
  * little longer than the vehicle and pushed away from the sun, with a darker scorch under wrecks, which seats the
  * vehicles on the terrain in the 3D view and keeps them separable from the ground in the Shkval TV and pod pictures.
- * `put` places any blob (the flight-ops jet near the runway). Authored in metres (add under a 0.001-scaled root).
+ * `put` places any blob. Authored in metres (add under a 0.001-scaled root).
  * Drawing choices only.
  */
 import { CircleGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, ShaderMaterial, Vector3 } from 'three';

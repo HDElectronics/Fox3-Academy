@@ -19,6 +19,7 @@ import { iffFacts } from './iff';
 import { IFF, IFF_CAVEATS, IFF_RANGE_FACTOR } from '../../data/iff';
 import { DATALINK_CAVEATS } from '../../data/datalink';
 import { dlFacts } from './datalink';
+import { highlightNote } from '../../ui/displays/geometry';
 
 /** "Simplified here" lines for this page: the sim's radar model plus the jet's scan/detection caveats. */
 export function simplifiedLines(ac: FighterId): string[] {
@@ -32,6 +33,8 @@ export function simplifiedLines(ac: FighterId): string[] {
     'The 3D view and the side view show the truth. The radar display shows only what the radar has painted.',
     'Jamming is one burn-through range per radar; a jammer shows as a strobe out to 1.75 × the head-on detection range (trainer value). Home-on-jam missiles fly pure pursuit.',
   ];
+  const yellow = highlightNote(ac);
+  if (yellow) lines.push(yellow);
   lines.push(...IFF_CAVEATS);
   lines.push(...DATALINK_CAVEATS);
   const ld = lookDownCaveat(ac);

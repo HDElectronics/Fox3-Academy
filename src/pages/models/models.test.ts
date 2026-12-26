@@ -12,7 +12,7 @@ import {
   parseState, referenceParts, stateQuery, stepItem, storesWithoutModel, type ManifestRecord,
 } from './catalogue';
 import { orbitBasis } from '../../render/cameras';
-import { VIEW_ANGLES, frameBounds, pairLayout, placedBounds } from './framing';
+import { VIEW_ANGLES, VIEW_LENS, frameBounds, pairLayout, placedBounds } from './framing';
 import { CONSUMERS, consumersOf } from './usage';
 
 const RECORDS = manifest as ManifestRecord[];
@@ -27,10 +27,12 @@ describe('catalogue from the manifest', () => {
   });
   it('groups by what the app data says each id is, with no Other group today', () => {
     expect(cat.groups.map(g => g.def.id)).toEqual(['aircraft', 'aam', 'ag', 'ground', 'sam']);
-    expect(ids('aircraft')).toEqual(AIRCRAFT_ORDER);
+    // The picker's jets, then the tankers of the refuelling lessons.
+    expect(ids('aircraft')).toEqual([...AIRCRAFT_ORDER, 'il78m', 'kc135', 'kc130']);
     expect(ids('aam')).toEqual([...Object.keys(MISSILES), 'r60']);
     for (const id of ['vikhr', 'kh25ml', 'kh29l', 'kh29t', 'kh58', 's8', 'gbu12', 'agm65', 'apkws', 'tgp', 'gbu38']) expect(ids('ag'), id).toContain(id);
-    expect(ids('sam')).toEqual((Object.keys(SAMS)).flatMap(id => [id, `${id}-missile`]));
+    // The SAM sites and their missiles first, then the other vehicles of the HARM lessons' batteries.
+    expect(ids('sam')).toEqual([...Object.keys(SAMS).flatMap(id => [id, `${id}-missile`]), 'sa6-str', 'sa6-tel', 'sa8', 'sa11-sr', 'sa11-cp', 'sa10-sr', 'sa10-tr']);
     // The generic SAM launcher is a ground unit kind, not one of the modelled SAM sites.
     expect(ids('ground')).toEqual(['tank', 'apc', 'truck', 'bunker', 'building', 'sam-site', 'aaa']);
   });
@@ -167,6 +169,16 @@ describe('placement and framing', () => {
       }
     }
   });
+  it('draws near and far parts at almost one scale in the flat views', () => {
+    const placed = placedBounds([{ box: jet, offset: pairLayout(jet, null).a }]);
+    for (const view of ['side', 'top', 'front'] as const) {
+      const f = frameBounds(placed, view, VIEW_LENS[view], 1.4, 1.15);
+      const toward = f.target.clone().sub(f.position).normalize(), size = placed.getSize(new Vector3());
+      const depth = Math.abs(size.x * toward.x) + Math.abs(size.y * toward.y) + Math.abs(size.z * toward.z);
+      // Scale of the nearest part over the farthest: 1 is a drawing. A 30 degree lens gives 1.7 from the front.
+      expect((f.distance + depth / 2) / (f.distance - depth / 2), view).toBeLessThan(1.1);
+    }
+  });
 });
 
 describe('where each file is drawn', () => {
@@ -188,5 +200,6 @@ describe('where each file is drawn', () => {
     expect(unused.sort()).toEqual(['apkws', 'r60', 'tgp']);
     expect(consumersOf(cat.byId.get('su25t')!).map(c => c.file)).toEqual(['src/render/jets.ts']);
     expect(consumersOf(cat.byId.get('sa11')!).map(c => c.file)).toEqual(['src/render/samSites.ts', 'src/pages/harm/models.ts']);
+    expect(consumersOf(cat.byId.get('sa11-sr')!).map(c => c.file)).toEqual(['src/pages/harm/models.ts']);
   });
 });

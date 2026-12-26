@@ -7,7 +7,7 @@
  * WebGL2 (it must compile under SwiftShader); identifiers carry a `w` / `atmo` prefix so they never collide with
  * three.js chunks. Scene units are kilometres (1 unit = 1 km).
  */
-import { Color, Vector3, Vector4, type MeshStandardMaterial } from 'three';
+import { Color, Vector3, Vector4, type MeshStandardMaterial, type Texture } from 'three';
 import type { Palette } from './palette';
 
 type U<T> = { value: T };
@@ -28,6 +28,8 @@ export interface AtmosphereUniforms {
   uCloudCover: U<number>;
   uCloudShadow: U<number>;
   uClock: U<number>;
+  /** Baked cloud pattern (clouds.ts bakeCloudMap); null without an Environment (then uCloudCover is 0). */
+  uCloudMap: U<Texture | null>;
   /** 0: sea with a coastline (BVR); 1: land with lakes (airfields, SAM ranges). */
   uLandMode: U<number>;
   uFieldA: U<Color>; uFieldB: U<Color>; uFieldC: U<Color>; uFieldD: U<Color>;
@@ -43,7 +45,7 @@ export function createAtmosphereUniforms(p: Palette, sunDir: Vector3, clock: U<n
     uZenith: c(p.zenith), uSkyMid: c(p.skyMid), uHorizon: c(p.horizon), uAirHaze: c(p.airHaze),
     uHazeKm: { value: hazeKm },
     uCloudAlt: { value: 2.2 }, uCloudCover: { value: 0 }, uCloudShadow: { value: 0.42 },
-    uClock: clock,
+    uClock: clock, uCloudMap: { value: null },
     uLandMode: { value: 0 },
     uFieldA: c(p.fieldA), uFieldB: c(p.fieldB), uFieldC: c(p.fieldC), uFieldD: c(p.fieldD),
     uForest: c(p.forest), uScrub: c(p.scrub), uSoil: c(p.soil), uRock: c(p.rock), uSand: c(p.sand),
@@ -115,6 +117,13 @@ vec3 atmoApply(vec3 col, vec3 cam, vec3 p) {
   return mix(col, atmoHaze(v), fog);
 }`;
 
+/** Side of the baked cloud pattern (km); mirrored beyond it. */
+export const CLOUD_MAP_KM = 160;
+
+/** The cloud pattern as noise: groups and cells, no puff detail. Only the bake (clouds.ts) evaluates it. */
+export const W_CLOUD_PATTERN = /* glsl */ `
+float wCloudPattern(vec2 q) { return wFbm5(q * 0.1) * 0.62 + (wFbm3(q * 0.03 + 1.7) - 0.5) * 0.45 + 0.09; }`;
+
 /** Broken cumulus deck: a 2D density field at one altitude, shared by the deck and its ground shadows. */
 export const W_CLOUD = /* glsl */ `
 uniform float uCloudAlt;
@@ -122,8 +131,11 @@ uniform float uCloudCover;
 uniform float uCloudShadow;
 uniform float uClock;
 vec2 wCloudQ(vec2 p) { return p + vec2(uClock * 0.004, uClock * 0.0016); }
+uniform sampler2D uCloudMap;
+/** Added to the pattern in the deck and in its shadows alike. */
+#define CLOUD_LIFT 0.05
 /** Cloud groups and cells (no puff detail): enough for shadows, and to skip clear sky early. */
-float wCloudBase(vec2 q) { return wFbm5(q * 0.1) * 0.62 + (wFbm3(q * 0.03 + 1.7) - 0.5) * 0.45 + 0.09; }
+float wCloudBase(vec2 q) { return texture2D(uCloudMap, q / ${CLOUD_MAP_KM.toFixed(1)}).r; }
 float wCloudField(vec2 p) { vec2 q = wCloudQ(p); return wCloudBase(q) + wFbm3(q * 0.55 + 7.0) * 0.2; }
 float wCloudThr() { return mix(0.7, 0.4, uCloudCover); }
 float wCloudAlpha(float n) { float t = wCloudThr(); return smoothstep(t, t + 0.06, n); }
@@ -132,7 +144,7 @@ float wCloudShade(vec3 pos) {
   if (uCloudCover <= 0.0) return 1.0;
   float t = (uCloudAlt - pos.y) / max(uSunDir.y, 0.08);
   if (t <= 0.0) return 1.0;
-  float n = wCloudBase(wCloudQ(pos.xz + uSunDir.xz * t)) + 0.1;
+  float n = wCloudBase(wCloudQ(pos.xz + uSunDir.xz * t)) + CLOUD_LIFT;
   float th = wCloudThr();
   return 1.0 - uCloudShadow * smoothstep(th - 0.03, th + 0.08, n);
 }`;
@@ -371,7 +383,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uGridColor, (wGridLine(wP, uGridKm) * 0
 #endif
 gl_FragColor.rgb = atmoApply(gl_FragColor.rgb, cameraPosition, vWorldPos);`);
   };
-  material.customProgramCacheKey = () => `world-surface-v2:${o.kind}:${detail ? 1 : 0}`;
+  material.customProgramCacheKey = () => `world-surface-v3:${o.kind}:${detail ? 1 : 0}`;
 }
 
 /**

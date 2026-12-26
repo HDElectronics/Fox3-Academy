@@ -14,7 +14,7 @@ export const Shape = {
   diamond: 4,   // diamond outline
   dot: 5,       // filled disc
   cross: 6,     // X
-  puff: 7,      // soft lumpy disc (smoke, chaff)
+  puff: 7,      // a ball of smoke with a ragged edge, lit from above (smoke, chaff, fire)
   brackets: 8,  // four corner brackets (selection)
   ringDash: 9,  // dashed ring (coasting track)
   triangle: 10, // triangle outline
@@ -53,6 +53,12 @@ varying vec4 vColor;
 varying float vShape;
 varying float vSize;
 varying float vSeed;
+float puffHash(vec2 p) { vec3 h = fract(vec3(p.xyx) * 0.1031); h += dot(h, h.yzx + 33.33); return fract((h.x + h.y) * h.z); }
+float puffNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(puffHash(i), puffHash(i + vec2(1.0, 0.0)), f.x), mix(puffHash(i + vec2(0.0, 1.0)), puffHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 float stroke(float d, float halfW, float px) { return 1.0 - smoothstep(halfW - px * 0.5, halfW + px * 0.5, abs(d)); }
 void main() {
   vec2 p = gl_PointCoord * 2.0 - 1.0;
@@ -61,7 +67,7 @@ void main() {
   float lw = clamp(1.6 * px, 0.0, 0.5);        // stroke half-width ~0.8 px
   float r = length(p);
   int shape = int(vShape + 0.5);
-  float a = 0.0;
+  float a = 0.0, shade = 1.0;
   if (shape == 0) {
     a = exp(-r * r * 5.0) * (1.0 - smoothstep(0.85, 1.0, r));
   } else if (shape == 1) {
@@ -81,10 +87,12 @@ void main() {
     float d = min(abs(p.x - p.y), abs(p.x + p.y)) * 0.7071;
     a = stroke(d, lw, px) * (1.0 - smoothstep(0.9, 1.0, max(abs(p.x), abs(p.y))));
   } else if (shape == 7) {
-    float ang = atan(p.y, p.x);
-    float lump = 0.82 + 0.1 * sin(ang * 5.0 + vSeed * 6.283) + 0.06 * sin(ang * 9.0 - vSeed * 11.0);
-    float d = r / lump;
-    a = (1.0 - smoothstep(0.55, 1.0, d)) * (0.75 + 0.25 * (1.0 - d));
+    // Smoke: a ball eaten away by noise, brighter toward the top where the light comes from.
+    vec2 q = p * 1.7 + vSeed * vec2(37.0, 17.0);
+    float n = puffNoise(q) * 0.55 + puffNoise(q * 2.3 + 5.0) * 0.3 + puffNoise(q * 5.1 + 9.0) * 0.15;
+    float body = 1.0 - r + (n - 0.5) * 0.95 * (1.0 - 0.35 * r);
+    a = smoothstep(0.02, 0.5, body) * (1.0 - smoothstep(0.82, 1.0, r));
+    shade = 0.78 + 0.3 * smoothstep(-0.8, 0.9, p.y + (n - 0.5) * 1.6);
   } else if (shape == 8) {
     vec2 q = abs(p);
     float edge = 1.0 - 2.0 * px;
@@ -102,7 +110,7 @@ void main() {
   }
   a *= vColor.a;
   if (a < 0.004) discard;
-  gl_FragColor = vec4(vColor.rgb, a);
+  gl_FragColor = vec4(vColor.rgb * shade, a);
   ${FRAG_END}
 }`;
 

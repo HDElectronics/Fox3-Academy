@@ -6,9 +6,7 @@ export const D2R = Math.PI / 180;
 export const R2D = 180 / Math.PI;
 export const G0 = 9.80665;
 
-export const M_PER_NM = 1852;
-export const M_PER_FT = 0.3048;
-export const MPS_PER_KT = 0.514444;
+export { M_PER_FT, M_PER_NM, MPS_PER_KT } from './units';
 
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 export const lerp = (a: number, b: number, k: number) => a + (b - a) * k;

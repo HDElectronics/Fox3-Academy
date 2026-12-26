@@ -89,6 +89,16 @@ function tintable(material: ColoredMaterial): boolean {
   return true;
 }
 
+/** Share of the tactical colour in the paint: full for a small far model, a trace once it is large enough to show its own. */
+export const TINT_FAR = 0.65, TINT_NEAR = 0.08;
+/** Tint share for a model `px` pixels long on screen: full up to 55 px, easing to a trace at 120 px. */
+export function tintForSize(px: number): number {
+  const t = Math.min(1, Math.max(0, (px - 55) / 65));
+  return TINT_FAR + (TINT_NEAR - TINT_FAR) * t * t * (3 - 2 * t);
+}
+/** Painted panels (fin tips) that keep the full side colour at any size. */
+const SIDE_MARK = /side marking/i;
+
 export interface AssetVisualOptions {
   /** Called only after attachment, and never after disposal. */
   onReady?: (visual: AssetVisual) => void;
@@ -104,6 +114,7 @@ export class AssetVisual extends Group {
   private disposed = false;
   private loaded: Group | null = null;
   private tint: Color | null = null;
+  private tintMix = TINT_FAR;
   private overrideMaterial: Material | null = null;
   private ownMaterials = new Map<Material, Material>();
   private bindings: { mesh: Mesh; material: Material | Material[] }[] = [];
@@ -135,7 +146,8 @@ export class AssetVisual extends Group {
         node.material = Array.isArray(node.material)
           ? node.material.map(cloneMaterial) : cloneMaterial(node.material);
         this.bindings.push({ mesh: node, material: node.material });
-        node.castShadow = true;
+        // Clear parts let the light through: canopy glass, and a turning propeller that is a faint disc.
+        node.castShadow = !(Array.isArray(node.material) ? node.material : [node.material]).every(m => m.transparent);
         node.receiveShadow = true;
       });
       this.loaded = scene;
@@ -159,6 +171,15 @@ export class AssetVisual extends Group {
     this.applyTint();
   }
 
+  /** How much of the tint the paint takes (0..1, default TINT_FAR). Cheap to call every frame: small changes are skipped. */
+  setTintMix(mix: number): void {
+    if (this.disposed || !Number.isFinite(mix)) return;
+    const next = Math.min(1, Math.max(0, mix));
+    if (Math.abs(next - this.tintMix) < 0.01) return;
+    this.tintMix = next;
+    this.applyTint();
+  }
+
   /** Borrow a ghost/dead material; null restores the instance's normal tinted materials. */
   setMaterial(material: Material | null): void {
     if (this.disposed) return;
@@ -170,7 +191,7 @@ export class AssetVisual extends Group {
     for (const [original, copy] of this.ownMaterials) {
       if (!colored(original) || !colored(copy)) continue;
       copy.color.copy(original.color);
-      if (this.tint && tintable(original)) copy.color.lerp(this.tint, 0.65);
+      if (this.tint && tintable(original)) copy.color.lerp(this.tint, SIDE_MARK.test(original.name) ? Math.max(TINT_FAR, this.tintMix) : this.tintMix);
     }
   }
 

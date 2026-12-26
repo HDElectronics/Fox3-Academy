@@ -9,7 +9,7 @@
  * a type code under each radar the missile can attack, a circle on the locked emitter, and the slewed square.
  */
 import { Gfx, Surface } from './surface';
-import { alpha } from '../theme';
+import { behindGlass } from './glass';
 import { CCRP_TOL_DEG } from '../../sim/agWeapons';
 
 export interface HudStation { station: number; label: string; count: number; selected: boolean }
@@ -46,8 +46,6 @@ export const CCRP_SCALE_S = 10;
 export const HUD_FOV_DEG = 26;
 /** Boresight (aircraft datum) height on the HUD, as a fraction of the height from the top. */
 export const HUD_BORE_Y = 0.42;
-/** Tint over the see-through world picture so the symbology stays readable (0 = none, 1 = the display glass). */
-export const HUD_WORLD_TINT = 0.35;
 
 /** Shared Kh-58 symbol/cursor projection, including the HUD edge clamps. */
 export function projectArmHudPoint(p: { xDeg: number; yDeg: number }): { xDeg: number; yDeg: number } {
@@ -110,15 +108,15 @@ export class Su25tHud {
     const u = Math.min(W, H) / 100;
     g.setup(sf.dpr, u, 0.8, th);
     g.reset();
-    ctx.fillStyle = th.screen;
-    ctx.fillRect(0, 0, W, H);
-    if (this.world) {
-      ctx.drawImage(this.world, 0, 0, W, H);
-      ctx.fillStyle = alpha(th.screen, HUD_WORLD_TINT);
-      ctx.fillRect(0, 0, W, H);
-    }
-    const s = this.last;
-    if (!s) return;
+    ctx.clearRect(0, 0, W, H);
+    if (this.last) this.paint(this.last, W, H, u);
+    g.reset();
+    behindGlass(ctx, th, W, H, sf.dpr, this.world);
+  }
+
+  /** The symbology alone, on a clear canvas. */
+  private paint(s: Su25tHudState, W: number, H: number, u: number): void {
+    const g = this.g, th = this.surf.theme, ctx = this.surf.ctx;
     const ppd = W / HUD_FOV_DEG;
     const cx = W / 2, cy = H * HUD_BORE_Y;
     const at = (xDeg: number, yDeg: number) => [cx + xDeg * ppd, cy - yDeg * ppd] as const;

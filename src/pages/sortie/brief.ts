@@ -106,7 +106,7 @@ export function mountBrief(host: HTMLElement, o: BriefOptions): { dispose(): voi
   });
   const jamKey = jammerKey(jetKeyMap(ac)).key;
   const iffK = iffKey(jetKeyMap(ac)).key;
-  const fly = button({ id: 'sortie-go', label: 'Fly the sortie', variant: 'primary', size: 'l', block: true, keys: 'Enter', onClick: () => o.onFly({ ...s }) });
+  const fly = button({ id: 'sortie-go', label: 'Fly the sortie', variant: 'primary', size: 'l', keys: 'Enter', onClick: () => o.onFly({ ...s }) });
 
   // Brief text (rebuilt on every change: small).
   const title = h('h2', { class: 'sortie-brief__title' });
@@ -213,9 +213,10 @@ export function mountBrief(host: HTMLElement, o: BriefOptions): { dispose(): voi
       title: 'Sortie',
       meta: `${spec.short} · ${spec.radar.name} · ${spec.module === 'fc3' ? 'FC3' : 'full fidelity'}`,
       lede: 'Fly a full BVR fight against AI that shoots back, then debrief it like Tacview: every shot, every warning, what you did about it.',
+      actions: h('div', { class: 'sortie-go' }, fly.el, h('p', { class: 'sortie-go__best' }, bestLine)),
     }),
     h('div', { class: 'sortie-brief__grid' },
-      consolePanel({ title: 'Mission', class: 'sortie-brief__form', children: [scen.el, enemySel.el, skill.el, range.el, myAlt.el, enemyAlt.el, samCount.el, samType.el, ecm.el, awacs.el, time.el, fly.el, h('p', { class: 'sortie-note' }, bestLine)] }).el,
+      consolePanel({ title: 'Mission', class: 'sortie-brief__form', children: [scen.el, enemySel.el, skill.el, range.el, myAlt.el, enemyAlt.el, samCount.el, samType.el, ecm.el, awacs.el, time.el] }).el,
       consolePanel({ title: 'Brief', class: 'sortie-brief__text', children: [title, h('div', { class: 'sortie-brief__cols' }, h('div', null, lines), h('div', { class: 'sortie-brief__side' }, picture, zonesEl))] }).el,
     ),
     h('div', { class: 'sortie-brief__foot' },

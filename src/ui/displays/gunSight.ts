@@ -16,12 +16,10 @@ import { diamond as diamondGlyph } from './glyphs';
 import type { GunSightPicture } from './gunSightModel';
 import type { SightPoint } from '../../sim/guns';
 import { drawAcm, type AcmPicture } from './acmCues';
-import { alpha } from '../theme';
+import { behindGlass, darkEdge } from './glass';
 
 /** Boresight height of the HUD format (0 top, 1 bottom); the overlay format uses the camera centre. */
 export const GUN_HUD_BORE_Y = 0.32;
-/** Tint over the see-through world so the sight stays readable (fraction of the display glass colour). */
-export const GUN_HUD_WORLD_TINT = 0.35;
 
 const FT = 0.3048;
 
@@ -79,14 +77,16 @@ export class GunSightDisplay {
     const k = Math.min(W, H) / 100;
     g.setup(s.dpr, k, this.o.glow, th);
     g.reset();
-    if (this.o.overlay) ctx.clearRect(0, 0, W, H);
-    else {
-      ctx.fillStyle = th.screen; ctx.fillRect(0, 0, W, H);
-      if (this.world) {
-        ctx.drawImage(this.world, 0, 0, W, H);
-        ctx.fillStyle = alpha(th.screen, GUN_HUD_WORLD_TINT); ctx.fillRect(0, 0, W, H);
-      }
-    }
+    ctx.clearRect(0, 0, W, H);
+    this.paint(W, H, k);
+    g.reset();
+    if (this.o.overlay) darkEdge(ctx, th, W, H, s.dpr);
+    else behindGlass(ctx, th, W, H, s.dpr, this.world);
+  }
+
+  /** The symbology alone, on a clear canvas. */
+  private paint(W: number, H: number, k: number): void {
+    const g = this.g, th = this.surf.theme;
     const p = this.last;
     if (!p) {
       if (!this.o.overlay) { g.ink(th.symDim, 0, 0.3); g.font(3.4); g.text('NO GUN DATA', W / 2, H / 2); }
@@ -213,7 +213,7 @@ export class GunSightDisplay {
       g.text('SHOOT', cx, Math.min(box.b - 8 * k, cy + 22 * k), 'center', 'middle');
     }
     if (p.firing && blinkOn(4)) { g.ink(th.symHi, 1, 0.3); g.font(fs, 700); g.text('GUN', cx, box.b, 'center', 'bottom'); }
-    else { g.ink(dim, 0, 0.3); g.font(fs * 0.8); g.text('SIMPLIFIED', cx, box.b, 'center', 'bottom'); }
+    else { g.ink(ink, 0, 0.3); g.font(fs * 0.8); g.text('SIMPLIFIED', cx, box.b, 'center', 'bottom'); }
     g.reset();
     if (this.acm) {
       const D = Math.PI / 180;

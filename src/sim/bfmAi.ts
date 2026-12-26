@@ -51,6 +51,9 @@ export const AI_BURST_S = 0.8;
 export const AI_PAUSE_S = 0.7;
 /** Pursuit ranges (m): lag beyond LAG_RANGE_M, lead inside it, guns inside the gun range. */
 export const LAG_RANGE_M = 1800;
+/** Chase: he is inside this angle off the nose and farther than this (m); burner until the closure is there. */
+export const CHASE_ATA = 35 * D2R;
+export const CHASE_MIN_M = 600;
 /** Seconds a high yo-yo lasts at most. */
 export const YOYO_S = 3;
 /** Recovery floor (m above sea level in the sim frame). */
@@ -121,7 +124,8 @@ const _u = new Vector3(), _e = new Vector3(), _l0 = new Vector3(), _r0 = new Vec
 const _a = new Vector3(), _b = new Vector3(), _c = new Vector3();
 
 /**
- * Roll the lift vector onto `dir` (unit, world) and pull to bring the nose there: turn rate = gain × angle.
+ * Bring the nose onto `dir` (unit, world): the lift is the turn it needs (rate = gain × angle) plus what holds the jet
+ * against gravity, as one vector. So a small error only tilts the bank a little; the jet does not roll onto it.
  * Unloads while the bank is far off (roll first, then pull). `maxG` caps the pull.
  */
 export function steerBfm(ac: Aircraft, dir: Vector3, throttle: BfmThrottle, gain = 1.2, maxG = Infinity): BfmCommand {
@@ -132,15 +136,16 @@ export function steerBfm(ac: Aircraft, dir: Vector3, throttle: BfmThrottle, gain
   const angle = Math.acos(clamp(dot, -1, 1));
   const avail = Math.min(availableG(ac), maxG);
   const h = 1 - u.y * u.y;
-  if (h < 0.002 || (e.lengthSq() < 1e-8 && dot >= 0)) return { bank: ac.roll, g: Math.min(avail, 1), throttle };
+  if (h < 0.002) return { bank: ac.roll, g: Math.min(avail, 1), throttle };
   const k = 1 / Math.sqrt(h);
   _l0.set(-u.y * u.x * k, h * k, -u.y * u.z * k);
   _r0.crossVectors(u, _l0);
   // Dead astern has no perpendicular error either. Break the tie with a right turn, deterministically.
-  if (e.lengthSq() < 1e-8) e.copy(_r0);
-  const bank = Math.atan2(e.dot(_r0), e.dot(_l0));
-  const liftUp = Math.cos(bank) * Math.sqrt(h);        // lift vector's share against gravity
-  let g = gain * angle * v / G0 + Math.max(0, liftUp);
+  if (e.lengthSq() < 1e-8 && dot < 0) e.copy(_r0);
+  const pull = gain * angle * v / G0 / Math.max(1e-6, e.length());
+  const up = pull * e.dot(_l0) + Math.sqrt(h), right = pull * e.dot(_r0);
+  const bank = Math.atan2(right, up);
+  let g = Math.hypot(right, up);
   if (Math.abs(wrapPi(bank - ac.roll)) > 60 * D2R) g = Math.min(g, 1);
   return { bank, g: clamp(g, 0, avail), throttle };
 }
@@ -329,7 +334,9 @@ export function bfmAiStep(s: BfmAiState, ac: Aircraft, tgt: Aircraft | null, t: 
 
   // ---- pursuit and guns ----
   const want = pursuitFor(range, gunMax);
-  let throttle: BfmThrottle = cornerThrottle(ac);
+  // Corner speed is for turning. With him in front and no closure worth the name, it is a chase: full burner.
+  const chase = ata < CHASE_ATA && range > CHASE_MIN_M && -_d.subVectors(p.vel, ac.vel).dot(_los) < 20 + (range - CHASE_MIN_M) / 25;
+  let throttle: BfmThrottle = chase ? 'ab' : cornerThrottle(ac);
   if (want === 'lag') {
     setMode(s, 'lag');
     const lagS = clamp(range / 500, 1, 3);
@@ -352,9 +359,9 @@ export function bfmAiStep(s: BfmAiState, ac: Aircraft, tgt: Aircraft | null, t: 
   const gain = s.spec.gain;
   _aim.copy(_lead).sub(s.prevLead).multiplyScalar(1 / Math.max(1e-3, dt * gain)).add(_lead);
   s.prevLead.copy(_lead);
-  // Trim out the steady miss (gravity across the turn) like a pilot walking the pipper on.
-  s.trim.addScaledVector(_d.subVectors(_lead, u), gain * dt);
-  if (s.trim.length() > 0.08) s.trim.setLength(0.08);
+  // Trim out the steady miss slowly, like a pilot walking the pipper on. Faster than the roll can follow, it swings.
+  s.trim.addScaledVector(_d.subVectors(_lead, u), 0.5 * dt);
+  if (s.trim.length() > 0.03) s.trim.setLength(0.03);
   _aim.add(s.trim).normalize();
   const closure = -_d.subVectors(p.vel, ac.vel).dot(_los);
   // Match his speed inside gun range: power off (and boards) while closing, so the pass does not happen.

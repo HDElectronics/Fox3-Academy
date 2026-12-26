@@ -9,8 +9,9 @@
  * - ninety: heading passes east in the final turn. Gear down, AoA in the band.
  * - groove: entering the last 1 nm. Graded at touchdown: on speed 60 %+ of the final, glide RMS ≤ 0.7°,
  *   lineup RMS ≤ 1°.
- * - touchdown: no crash, sink rate ≤ 4.5 m/s, inside the zone. Zone (a trainer choice): from 350 ft short of
- *   to 1000 ft past the aim point, and never short of the threshold.
+ * - touchdown: no crash, inside the zone. Zone (a trainer choice): from 350 ft short of to 1000 ft past the aim
+ *   point, and never short of the threshold. Sink above FIRM_LANDING_MS passes the gate but costs 5 points and is
+ *   named in the verdict; above HARD_LANDING_MS it is a crash, and the debrief gives the sink and the limit.
  * Jets without flap control (M-2000C) are graded on the gear only; their notes never mention flaps.
  *
  * TakeoffEvaluator (#24) grades brakeRelease, rotate, liftoff, gearUp and climb; see its class comment.
@@ -19,7 +20,7 @@
  * AarEvaluator (#28) grades the refuelling: rejoin, pre-contact, contact, envelope, disconnect.
  */
 import { M_PER_FT, M_PER_NM, MPS_PER_KT, R2D, D2R, clamp } from '../math';
-import { aimPointM, aoaCue, configWarnings, headingErr, loadFactor, noFlapControl, rotateAtKt } from './model';
+import { FIRM_LANDING_MS, HARD_LANDING_MS, aimPointM, aoaCue, configWarnings, headingErr, loadFactor, noFlapControl, rotateAtKt } from './model';
 import {
   RUNWAY, type AarScore, type ApproachGeometry, type ApproachScore, type CarrierGradeMark, type CarrierScore, type FlightOpsJetData,
   type FlightOpsState, type GateId, type GateResult, type LaunchScore, type LsoCall, type TakeoffScore,
@@ -49,6 +50,9 @@ export function approachGeometry(s: FlightOpsState, d: FlightOpsJetData): Approa
 
 const ft = (m: number) => Math.round(m / M_PER_FT);
 const kts = (ms: number) => Math.round(ms / MPS_PER_KT);
+const fpm = (ms: number) => Math.round(Math.abs(ms) * 196.85);
+/** The two touchdown sink limits as the debrief gives them, ft/min. */
+const limitFpm = (ms: number) => Math.round(fpm(ms) / 10) * 10;
 
 const LABELS: Record<GateId, string> = {
   sequence: 'Sequence', shot: 'Shot', handsOff: 'Hands off', cleanUp: 'Clean up', clearingTurn: 'Clearing turn',
@@ -73,6 +77,8 @@ export class ApproachEvaluator {
   private lineupSum = 0;
   private done = false;
   private crash: string | null = null;
+  /** Sink at touchdown when it was firm (ft/min), else null. */
+  private firmFpm: number | null = null;
 
   constructor(private readonly d: FlightOpsJetData) {}
 
@@ -154,6 +160,7 @@ export class ApproachEvaluator {
   private finish(s: FlightOpsState) {
     this.done = true;
     this.crash = s.phase === 'crashed' ? (s.crashReason ?? 'Crashed') : null;
+    if (this.crash === 'Hard landing' && s.touchdown) this.crash = `Hard landing, ${fpm(s.touchdown.vsMs)} ft/min against a limit of ${limitFpm(HARD_LANDING_MS)}`;
     const d = this.d;
     const f = this.finals();
     if (this.grooveAt !== null) {
@@ -173,8 +180,12 @@ export class ApproachEvaluator {
       const past = Math.round(-td.z / M_PER_FT);
       notes.push(`${past} ft past the threshold, aim ${d.aimPointFt.value}`, `${Math.round(td.vsMs * 196.85)} ft/min`);
       ok = s.phase !== 'crashed' && td.z <= zone.zNear && td.z >= zone.zFar;
+      if (s.phase !== 'crashed' && td.vsMs < -FIRM_LANDING_MS) {
+        this.firmFpm = fpm(td.vsMs);
+        notes.push(`Firm: want under ${limitFpm(FIRM_LANDING_MS)}`);
+      }
     }
-    if (s.phase === 'crashed') notes.push(s.crashReason ?? 'Crashed');
+    if (s.phase === 'crashed') notes.push(this.crash?.startsWith('Hard') ? `Hard landing: limit ${limitFpm(HARD_LANDING_MS)}` : s.crashReason ?? 'Crashed');
     this.pass('touchdown', td?.t ?? s.t, ok, notes);
   }
 
@@ -213,9 +224,11 @@ export class ApproachEvaluator {
     total += f.lineup === null ? 0 : 10 * clamp(1 - f.lineup / 1.5, 0, 1);
     total += 10 * (f.onSpeed ?? 0);
     total += touchdownInZone ? 10 : 0;
+    total -= this.firmFpm === null ? 0 : 5;
     total = Math.round(clamp(total, 0, 100));
 
     const faults: string[] = [];
+    if (this.firmFpm !== null) faults.push(`firm touchdown at ${this.firmFpm} ft/min, ease the nose up to stay under ${limitFpm(FIRM_LANDING_MS)}`);
     if (f.glide !== null && f.glide > 0.5) faults.push(f.glideMean > 0 ? 'high in the groove' : 'low in the groove');
     if (f.lineup !== null && f.lineup > 0.8) faults.push(f.lineupMean > 0 ? 'right of centreline' : 'left of centreline');
     if (f.onSpeed !== null && f.onSpeed < 0.6) faults.push('off speed on final');

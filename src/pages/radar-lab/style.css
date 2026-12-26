@@ -41,6 +41,7 @@
 /* Free + eight exercises on one row: a grid instead of wrapping flex. */
 
 /* ---- Why panel (strip) ---- */
+#rl-side-bezel { flex: 1 1 320px; max-width: none; }
 .rl-why { display: flex; flex-direction: column; gap: 6px; min-width: 240px; }
 .rl-why__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .rl-why__body { display: flex; flex-direction: column; gap: 6px; }

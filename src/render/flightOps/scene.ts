@@ -9,23 +9,28 @@
  * The Stage camera near plane is lowered to 0.5 m for the cockpit view and restored on dispose; the far
  * plane (2000 km) and the Environment haze (130 km) already cover an RTB start 40 km out at 4000 m.
  */
-import { CylinderGeometry, Group, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3 } from 'three';
+import { CylinderGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3, type MeshBasicMaterial } from 'three';
 import { FLIGHT_OPS } from '../../data/flightOps';
 import { basketRest, boomPoint } from '../../sim/flightOps/aar';
-import { SHIPS } from '../../data/ships';
+import { SHIPS, SHIP_HULL } from '../../data/ships';
+import { ORDER } from '../shared';
 import { aimPointU, landingHeading, shipFrame } from '../../sim/flightOps/carrier';
 import { LineBatch } from '../lines';
-import { ContactShadows, SHADOW_LIFT_M } from '../contactShadows';
+import { flattenAlongSun, shadowMaterial } from '../castShadow';
 import { Note } from '../tags';
 import type { FlightOpsJetId, FlightOpsState, ShipId, TankerFrameVec, TankerId } from '../../sim/flightOps/types';
 import { JetMesh, NOMINAL_JET_M } from '../jets';
+import { BurnerFlames } from '../burner';
 import type { VisualSide } from '../palette';
 import { FramePriority, type Stage } from '../stage';
 import { boostedScale, headingQuaternion, orientationQuaternion, UNIT_PER_M } from '../units';
 import { ApproachOverlay, type ApproachGeometryOptions } from './approach';
-import { CarrierMesh } from './carrier';
+import { CarrierMesh, deckOutline } from './carrier';
+import { deckEdges } from './carrierShape';
 import { LaunchDeck } from './launchDeck';
 import { RunwayMesh } from './runway';
+import { Airfield } from './airfield';
+import { PARKED_DETAIL_M } from './parkedJets';
 import { TankerMesh } from './tanker';
 
 /**
@@ -67,6 +72,7 @@ export interface FlightOpsSceneOptions extends ApproachGeometryOptions {
 }
 
 const _q = new Quaternion();
+const _flat = new Matrix4();
 const _hp = new Vector3();
 const _v = new Vector3();
 const _w = new Vector3();
@@ -84,6 +90,8 @@ export class FlightOpsScene {
   /** Runway-frame metres (scale 0.001). Add page-specific objects here. */
   readonly root = new Group();
   readonly runway: RunwayMesh;
+  /** Buildings, taxiway, parked jets and trees round the runway (child of `runway`: shown and hidden with it). */
+  readonly airfield: Airfield;
   readonly overlay: ApproachOverlay;
   jet: JetMesh;
   private mode: FlightOpsCamera;
@@ -114,13 +122,18 @@ export class FlightOpsScene {
   private probe: Mesh | null = null;
   private probeMat: MeshStandardMaterial | null = null;
   private readonly tipMark = new Object3D();
-  /** Soft shadow under the jet near the runway (true-size views only). */
-  private readonly jetShadow = new ContactShadows(1);
+  /** Afterburner flames, on `jet` while `state.afterburner`. */
+  private readonly flames: BurnerFlames;
+  /** The jet once more, pressed flat along the sun: its shadow on the runway, the deck or the sea (true-size views only). */
+  private shadowJet: JetMesh;
+  private readonly shadowMats: Record<'ground' | 'deck', MeshBasicMaterial>;
+  private shadowOn: 'ground' | 'deck' = 'ground';
+  private shadowSet = false;
 
   constructor(stage: Stage, aircraft: FlightOpsJetId, opts: FlightOpsSceneOptions = {}) {
     this.stage = stage;
     this.mode = opts.camera ?? 'chase';
-    this.side = opts.side ?? 'blue';
+    this.side = opts.side ?? 'neutral'; // one jet in the sky: it wears its own paint
     this.boostPx = opts.boostPx ?? 56;
     stage.env?.setSurface('land');
     stage.env?.setGrid(false);
@@ -135,11 +148,20 @@ export class FlightOpsScene {
     this.root.scale.setScalar(UNIT_PER_M);
     this.runway = new RunwayMesh(stage.palette, { aimPointM: opts.aimPointM, atmosphere: stage.env?.atmosphere });
     this.overlay = new ApproachOverlay(stage.shared, stage.palette, opts);
-    this.root.add(this.runway, this.landing, this.jetShadow);
+    this.airfield = new Airfield(stage.palette, {
+      lengthM: this.runway.lengthM, widthM: this.runway.widthM, atmosphere: stage.env?.atmosphere, sun: stage.env?.sunDirection,
+      parked: aircraft, onReady: () => stage.requestRender(),
+    });
+    this.runway.add(this.airfield);
+    this.shadowMats = { ground: shadowMaterial(stage.palette.soot.clone()), deck: shadowMaterial(stage.palette.soot.clone(), 'deck') };
+    this.root.add(this.runway, this.landing);
     this.landing.name = 'flightOps:landingFrame';
     this.landing.add(this.overlay);
     this.runwayApproach = { ...opts, glideDeg: this.overlay.glideDeg, aimPointM: this.overlay.aimPointM, lengthM: opts.lengthM ?? 4 * 1852 };
     this.jet = new JetMesh(aircraft, this.side, stage.palette, { onReady: () => stage.requestRender() });
+    this.flames = new BurnerFlames(stage.shared, stage.palette);
+    this.jet.add(this.flames);
+    this.shadowJet = this.makeShadowJet(aircraft);
     stage.scene.add(this.root, this.jet);
     this.nav = new LineBatch(stage.shared, { capacity: 64 });
     this.nav.visible = false;
@@ -168,7 +190,8 @@ export class FlightOpsScene {
     this.carrier = null;
     this.overlay.clearTrail();
     if (id) {
-      this.carrier = new CarrierMesh(this.stage.palette, id);
+      const env = this.stage.env;
+      this.carrier = new CarrierMesh(this.stage.palette, id, undefined, { atmosphere: env?.atmosphere, sun: env?.sunDirection, onReady: () => this.stage.requestRender() });
       this.launchDeck = new LaunchDeck(this.stage.palette, id);
       this.carrier.add(this.launchDeck);
       this.root.add(this.carrier);
@@ -195,7 +218,7 @@ export class FlightOpsScene {
     this.tanker?.dispose();
     this.tanker = null;
     if (id) {
-      this.tanker = new TankerMesh(this.stage.shared, this.stage.palette, id);
+      this.tanker = new TankerMesh(this.stage.shared, this.stage.palette, id, { onReady: () => this.stage.requestRender() });
       this.root.add(this.tanker);
     }
     this.runway.visible = !id && !this.carrier;
@@ -216,6 +239,10 @@ export class FlightOpsScene {
     if (id === this.jet.aircraft) return;
     this.jet.dispose();
     this.jet = new JetMesh(id, this.side, this.stage.palette, { onReady: () => this.stage.requestRender() });
+    this.shadowJet.dispose();
+    this.shadowJet = this.makeShadowJet(id);
+    this.flames.nozzles = [];
+    this.jet.add(this.flames);
     this.stage.scene.add(this.jet);
     if (this.state) this.update(this.state);
   }
@@ -360,21 +387,50 @@ export class FlightOpsScene {
     this.placeShadow(scale);
   }
 
-  /**
-   * Blob shadow on the airfield along the sun ray, fading out by about 110 m above the runway: a depth cue for
-   * the flare and the takeoff roll. Only for the true-size jet (not the boosted side and tower views), not at sea.
-   */
-  private placeShadow(scale: number): void {
-    const s = this.state, sun = this.stage.env?.sunDirection;
-    const k = s && sun && !s.ship && !s.aar && !this.carrier && !this.tanker && Math.abs(scale - UNIT_PER_M) < 1e-12
-      ? 1 - Math.min(1, Math.max(0, (s.pos.y - 12) / 98)) : 0;
-    if (!s || !sun || k <= 0) { this.jetShadow.show(0); return; }
-    const t = (s.pos.y + this.jet.groundClearanceM) / Math.max(0.2, sun.y), L = this.jet.lengthM;
-    this.jetShadow.put(0, s.pos.x - sun.x * t, SHADOW_LIFT_M, s.pos.z - sun.z * t, s.heading, 0.36 * L, 0.5 * L, 0.5 * k * k);
-    this.jetShadow.show(1);
+  /** Metres from the eye (scene units) to the middle of the parked jets. */
+  private parkedDistanceM(eye: Vector3): number {
+    const s = this.state?.ship;
+    if (s && this.carrier) return Math.hypot(eye.x / UNIT_PER_M - s.x - Math.sin(s.heading) * 130, eye.z / UNIT_PER_M - s.z + Math.cos(s.heading) * 130);
+    return Math.hypot(eye.x / UNIT_PER_M + 300, eye.z / UNIT_PER_M + 760);
   }
 
-  /** Jet reference point (units), for the camera. */
+  private makeShadowJet(aircraft: FlightOpsJetId): JetMesh {
+    const j = new JetMesh(aircraft, this.side, this.stage.palette, { onReady: () => { this.shadowSet = false; this.stage.requestRender(); } }); // the loaded model needs the shadow paint again
+    j.matrixAutoUpdate = false;
+    j.visible = false;
+    this.stage.scene.add(j);
+    this.shadowSet = false;
+    return j;
+  }
+
+  /**
+   * The jet's shadow along the sun ray: on the deck while the ray meets it, else on the runway, the fields or the sea.
+   * It thins out by about 300 m above the surface: a depth cue for the flare, the groove and the takeoff roll. Only
+   * for the true-size jet, not behind a tanker.
+   */
+  private placeShadow(scale: number): void {
+    const s = this.state, sun = this.stage.env?.sunDirection, j = this.shadowJet;
+    j.visible = false;
+    if (!s || !sun || s.aar || this.tanker || !this.jet.visible && this.mode !== 'cockpit' || scale > UNIT_PER_M * 1.5) return;
+    let on: 'ground' | 'deck' = 'ground', y = 0;
+    if (s.ship && this.carrier) {
+      const H = this.carrier.ship.deckHeightM, t = Math.max(0, s.pos.y - H) / Math.max(0.15, sun.y), h = s.ship.heading;
+      const dx = s.pos.x - sun.x * t - s.ship.x, dz = s.pos.z - sun.z * t - s.ship.z;
+      const a = dx * Math.sin(h) - dz * Math.cos(h), c = dx * Math.cos(h) + dz * Math.sin(h);
+      if (a > 0 && a < SHIP_HULL[this.carrier.shipId].lengthM && s.pos.y > H - 1) { const e = deckEdges(deckOutline(this.carrier.shipId), a); if (c > e[0] && c < e[1]) { on = 'deck'; y = H; } }
+    }
+    const k = 1 - Math.min(1, Math.max(0, (s.pos.y - y - 15) / 285));
+    if (k <= 0.02) return;
+    const m = this.shadowMats[on];
+    m.opacity = 0.42 * k;
+    if (this.shadowOn !== on || !this.shadowSet) { j.setMaterial(m); this.shadowOn = on; this.shadowSet = true; j.traverse(o => { o.renderOrder = ORDER.shadows; o.frustumCulled = false; }); }
+    j.setConfig(this.jet.config);
+    this.jet.updateMatrix();
+    j.matrix.multiplyMatrices(flattenAlongSun(sun, y * UNIT_PER_M, 0.32 * UNIT_PER_M, _flat), this.jet.matrix);
+    j.matrixWorldNeedsUpdate = true;
+    j.visible = true;
+  }
+
   /**
    * The pilot's eye in scene units and the jet's orientation (heading, pitch, bank): the cockpit camera's pose, for
    * a see-through HUD pass (render/forwardView.ts).
@@ -386,11 +442,13 @@ export class FlightOpsScene {
 
   /** Scene objects a see-through HUD must not show: the own jet, the approach guides and the clouds. */
   hudHidden(): Object3D[] {
-    const out: Object3D[] = [this.jet, this.overlay];
+    const out: Object3D[] = [this.jet, this.overlay, this.shadowJet, this.airfield.shadows];
+    if (this.carrier) out.push(this.carrier.deckShadows);
     if (this.stage.env) out.push(this.stage.env.clouds);
     return out;
   }
 
+  /** Jet reference point (units), for the camera. */
   private jetPoint(out: Vector3): Vector3 {
     const s = this.state;
     return s ? out.set(s.pos.x, s.pos.y, s.pos.z).multiplyScalar(UNIT_PER_M) : out.set(0, 0.2, 3);
@@ -411,6 +469,7 @@ export class FlightOpsScene {
     const jet = this.jetPoint(_t);
     const m = UNIT_PER_M;
     this.jet.visible = this.mode !== 'cockpit';
+    this.flames.update(!!s?.afterburner, dt);
 
     if (this.mode === 'cockpit' && s) {
       if (cam.fov !== this.baseFov) { cam.fov = this.baseFov; cam.updateProjectionMatrix(); }
@@ -525,6 +584,10 @@ export class FlightOpsScene {
     cam.up.set(0, 1, 0);
     cam.lookAt(this.camLook);
 
+    // Parked jets: full detail only close by.
+    const parked = this.carrier?.parked ?? this.airfield.parked;
+    parked.setNear(parked.children.length > 0 && this.parkedDistanceM(cam.position) < PARKED_DETAIL_M);
+
     // Screen-size floor for the jet in the distant views.
     const boost = view === 'side' || view === 'tower' ? this.boostPx : view === 'lso' ? Math.min(this.boostPx, 24) : 0;
     const d = cam.position.distanceTo(jet);
@@ -535,17 +598,20 @@ export class FlightOpsScene {
     if (this.disposed) return;
     this.disposed = true;
     this.offFrame();
+    this.airfield.dispose();
     this.runway.dispose();
     this.launchDeck?.dispose();
     this.carrier?.dispose();
     this.tanker?.dispose();
     this.probe?.geometry.dispose();
     this.probeMat?.dispose();
-    this.jetShadow.dispose();
+    this.shadowJet.dispose();
+    this.shadowMats.ground.dispose(); this.shadowMats.deck.dispose();
     this.overlay.dispose();
     this.nav.dispose();
     this.navNote.dispose();
     this.navAnchor.removeFromParent();
+    this.flames.dispose();
     this.jet.dispose();
     this.root.removeFromParent();
     this.stage.camera.near = this.oldNear;

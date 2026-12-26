@@ -5,7 +5,7 @@
  */
 import { describe, expect, test } from 'vitest';
 import { Vector3 } from 'three';
-import type { FighterId } from '../../data/types';
+import type { FighterId, MissileId } from '../../data/types';
 import { AIRCRAFT, FIGHTER_ORDER } from '../../data/aircraft';
 import { MISSILES } from '../../data/missiles';
 import { carriersOf } from '../../sim/scenarios';
@@ -17,10 +17,13 @@ import { notchState } from '../../sim/missile';
 import { missileModel } from '../../sim/missileModel';
 import { DRILLS, DRILL_ORDER, SCORED_DRILLS, defaultSetup, drillGoal, normalizeSetup, rangeBounds, setupFor, threatsFor, type DrillId } from './drills';
 import { DrillRunner } from './runner';
+import { coachNow } from './coachNow';
+import { DemoPilot, canDemo } from './demo';
+import { MOVE_KEYS } from '../sortie/keys';
 import { debrief, emptyMetrics, missText, type RunMetrics } from './debrief';
 import { chaffOdds, seekerGate, signedClosing } from './gates';
 import { newPilot, pilotHeading, pressManeuver } from './pilot';
-import { RESERVED_KEYS, cmKeys } from './cmkeys';
+import { reservedKeys, cmKeys } from './cmkeys';
 import { beamWindowDeg } from './explainer';
 
 function fly(ac: FighterId, drill: DrillId, defend: boolean, seed = 1): DrillRunner {
@@ -85,6 +88,36 @@ describe('headless drills (the lesson happens in the sim)', () => {
     expect(fly(ac, 'pitbull', false).metrics.result).toBe('hit');
   }, 30_000);
 
+  // Drill 2 must reward the notch and nothing short of it: every jet, both sides, a quick and a slow reaction. No chaff.
+  const beam = (ac: FighterId, threat: MissileId, side: 'notch-l' | 'notch-r', reactS: number, offDeg: number) => {
+    const r = new DrillRunner(ac, setupFor('pitbull', ac, threat), 'metric', 3);
+    r.start();
+    for (let i = 0; i < 30 * 120 && r.phase === 'run'; i++) {
+      if (r.metrics.unlockT !== null && r.world.t - r.metrics.unlockT >= reactS && r.canFly()) {
+        if (r.pilot.man !== side) r.maneuver(side);
+        r.pilot.trim = (side === 'notch-l' ? 1 : -1) * (90 - offDeg) * Math.PI / 180;
+      }
+      r.tick(1 / 30, 1 / 30);
+    }
+    expect(r.metrics.pitbullT, `${ac} ${threat}`).not.toBeNull();
+    return r.metrics;
+  };
+  test.each(FIGHTER_ORDER)('%s: pitbull: the notch works on both sides, quick or slow; half a turn or too much does not', ac => {
+    const threat = defaultSetup('pitbull', ac).threat;
+    for (const side of ['notch-l', 'notch-r'] as const) {
+      for (const reactS of [0.7, 3]) {
+        const m = beam(ac, threat, side, reactS, 90);
+        expect(m.result, `${side} ${reactS} s: ${m.reason}`).toBe('miss');
+        expect(m.reason).toBe('notched');
+      }
+      for (const off of [45, 110]) expect(beam(ac, threat, side, 0.7, off).result, `${side} ${off} deg`).toBe('hit');
+    }
+  }, 60_000);
+  test.each(['r77', 'aim120c', 'sd10', 'aim54c'] as const)('pitbull against the %s: notch lives, 45 and 110 degrees off die', threat => {
+    expect(beam('f15c', threat, 'notch-l', 1.5, 90).result).toBe('miss');
+    for (const off of [45, 110]) expect(beam('f15c', threat, 'notch-r', 1.5, off).result, `${off} deg`).toBe('hit');
+  }, 60_000);
+
   test.each(jets)('%s: drag: turning cold at the launch runs a long shot out', ac => {
     const good = fly(ac, 'drag', true);
     expect(good.metrics.result).toBe('miss');
@@ -105,7 +138,8 @@ describe('headless drills (the lesson happens in the sim)', () => {
   test('controls stay locked until the cue', () => {
     const r = new DrillRunner('su27', defaultSetup('pitbull', 'su27'), 'metric', 1);
     r.start();
-    for (let i = 0; i < 30 * 20; i++) r.tick(1 / 30, 1 / 30);
+    for (let i = 0; i < 30 * 60 && r.metrics.launchT === null; i++) r.tick(1 / 30, 1 / 30);
+    for (let i = 0; i < 30 * 2; i++) r.tick(1 / 30, 1 / 30);
     expect(r.metrics.launchT).not.toBeNull();
     expect(r.metrics.pitbullT).toBeNull();
     expect(r.canFly()).toBe(false);
@@ -173,6 +207,62 @@ describe('debrief', () => {
   });
 });
 
+/** Fly a drill on the coach's words alone, as the "Show me" pilot does: 0.8 s to react, chaff while it asks for it. */
+function obey(ac: FighterId, drill: DrillId, seed: number) {
+  const r = new DrillRunner(ac, defaultSetup(drill, ac), AIRCRAFT[ac].units, seed);
+  const pilot = new DemoPilot('C', seed % 2 ? 'notch-l' : 'notch-r');
+  r.start();
+  for (let i = 0; i < 30 * 220 && r.phase === 'run'; i++) {
+    const c = coachNow(r);
+    expect(/chaff now|dropping chaff/i.test(c.text), c.text).toBe(c.chaff);
+    pilot.step(r);
+    r.tick(1 / 30, 1 / 30);
+  }
+  return Object.assign(r, { pilot });
+}
+
+describe('coach, score and sim agree', () => {
+  test.each(FIGHTER_ORDER)('%s: doing what the coach says survives drills 1 to 3 with full marks and no blame', ac => {
+    for (const drill of ['lock', 'pitbull', 'drag'] as const) {
+      for (const seed of [1, 2, 3, 4]) {
+        const d = obey(ac, drill, seed).result!, where = `${drill} seed ${seed}: ${JSON.stringify(d.parts.map(p => p.pts))} ${d.coaching.join(' ')}`;
+        expect(d.survived, where).toBe(true);
+        expect(d.parts.find(p => p.id === 'chaff')?.pts, where).toBeGreaterThanOrEqual(9);
+        expect(d.score, where).toBeGreaterThanOrEqual(95);
+        expect(d.coaching.join(' '), where).not.toMatch(/could not work|^No chaff|too late/);
+      }
+    }
+  }, 60_000);
+  test.each(FIGHTER_ORDER)('%s: the late drill never blames the chaff the coach asked for', ac => {
+    for (const seed of [1, 2, 3]) expect(obey(ac, 'late', seed).result!.coaching.join(' ')).not.toMatch(/could not work/);
+  }, 60_000);
+  test('the demo pilot lists the keys it pressed, in order', () => {
+    const r = obey('su27', 'pitbull', 1);
+    expect(r.pilot.presses[0]).toMatchObject({ what: 'notch-l', key: MOVE_KEYS['notch-l'], count: 1 });
+    expect(r.pilot.presses[0].t - (r.metrics.unlockT ?? 0)).toBeCloseTo(0.8, 0);
+    expect(r.pilot.presses.reduce((n, p) => n + (p.what === 'chaff' ? p.count : 0), 0)).toBe(r.metrics.chaffUsed);
+    expect(['lock', 'pitbull', 'drag', 'late', 'free'].map(d => canDemo(d as DrillId))).toEqual([true, true, true, false, false]);
+  });
+  test('drill 1: chaff costs no points, and the coach never asks for it', () => {
+    const r = new DrillRunner('f15c', defaultSetup('lock', 'f15c'), 'imperial', 1);
+    r.start();
+    for (let i = 0; i < 30 * 120 && r.phase === 'run'; i++) {
+      expect(coachNow(r).chaff).toBe(false);
+      if (r.canFly()) { if (r.pilot.man !== 'notch-l') r.maneuver('notch-l'); if (i % 30 === 0) r.chaff(); }
+      r.tick(1 / 30, 1 / 30);
+    }
+    expect(r.metrics.chaffUsed).toBeGreaterThan(5);
+    expect(r.result?.score).toBe(100);
+    expect(r.result?.coaching.join(' ')).toMatch(/chaff did not matter/);
+  });
+  test('a clean notch that is still hit gets a reason and a next step, not only "Good reaction"', () => {
+    const m = { ...emptyMetrics('pitbull', 'r77', 'tws', 'J-11A', 'N001'), launchT: 10, pitbullT: 20, unlockT: 20, reactT: 20.2, result: 'hit' as const, reason: 'hit' as const,
+      seekerGateS: 15, settledS: 16, chaffUsed: 8, chaffGood: 8, chaffWindowS: 12 };
+    const d = debrief(m);
+    expect(d.coaching.join(' ')).toMatch(/You did it right.*more time/);
+  });
+});
+
 describe('gates and geometry', () => {
   test('signed closing: + when the target flies at the observer', () => {
     const obs = new Vector3(0, 0, 0);
@@ -182,7 +272,7 @@ describe('gates and geometry', () => {
   });
 
   test('notch left puts the threat at 3 o\'clock, notch right at 9, drag at 6', () => {
-    const me = { pos: new Vector3(0, 9000, 0), heading: 0, vel: new Vector3(0, 0, -250) } as unknown as Aircraft;
+    const me = { pos: new Vector3(0, 9000, 0), heading: 0, pitch: 0, vel: new Vector3(0, 0, -250) } as unknown as Aircraft;
     const threat = new Vector3(0, 9000, -40000);
     const p = newPilot(me);
     pressManeuver(p, 'notch-l', me, threat);
@@ -196,6 +286,30 @@ describe('gates and geometry', () => {
     expect(Math.abs(relBearing(me.pos, me.heading, threat) * 180 / Math.PI)).toBeCloseTo(180, 5);
   });
 
+  test('the notch counts the descent: zero speed along the line of sight to a threat that is higher', () => {
+    const threat = new Vector3(0, 12000, -10000), pos = new Vector3(0, 5000, 0);
+    const me = { pos, heading: 0, pitch: -0.25, vel: new Vector3() } as unknown as Aircraft;
+    for (const man of ['notch-l', 'notch-r'] as const) {
+      const p = newPilot(me);
+      pressManeuver(p, man, me, threat);
+      const h = pilotHeading(p, me, threat);
+      const vel = new Vector3(Math.sin(h) * Math.cos(me.pitch), Math.sin(me.pitch), -Math.cos(h) * Math.cos(me.pitch)).multiplyScalar(250);
+      expect(Math.abs(signedClosing(threat, pos, vel))).toBeLessThan(0.01);
+    }
+  });
+
+  test('pitch keys work as in the Sortie: climb from where you are, level off on release', () => {
+    const r = new DrillRunner('su27', defaultSetup('free', 'su27'), 'metric', 1);
+    r.start();
+    const fly = (s: number) => { for (let i = 0; i < 30 * s; i++) r.tick(1 / 30, 1 / 30); return r.me.pos.y; };
+    const y0 = fly(1);
+    r.held.up = true; const y1 = fly(4); r.held.up = false;
+    expect(y1).toBeGreaterThan(y0 + 60);
+    r.held.down = true; fly(3); const y2 = fly(5); r.held.down = false;
+    expect(y2).toBeLessThan(y1);
+    fly(4);
+    expect(Math.abs(r.me.pos.y - fly(5))).toBeLessThan(60);
+  });
   test('beam window matches the research table (54 kt gate at 450 kt: about ±6.9°)', () => {
     expect(beamWindowDeg(54, 450)).toBeCloseTo(6.9, 1);
     expect(beamWindowDeg(113, 450)).toBeCloseTo(14.5, 1);
@@ -210,18 +324,17 @@ describe('countermeasure keys', () => {
       expect(alts.length).toBeGreaterThan(0);
       for (const a of alts) {
         expect(parseChord(a), `${ac}: ${a}`).not.toBeNull();
-        if (!['C', 'F'].includes(a.trim())) expect(RESERVED_KEYS).not.toContain(a.trim());
+        if (!['C', 'F'].includes(a.trim())) expect(reservedKeys(ac).has(parseChord(a)!.text), `${ac}: ${a}`).toBe(false);
       }
     }
   });
 
-  test('FC3 jets use Insert / Delete; the Hornet keeps E for chaff and explains D', () => {
+  test('FC3 jets use Insert / Delete; the Hornet keeps E for chaff and D for flares', () => {
     expect(cmKeys('su27').chaff).toMatchObject({ dcsKey: 'Insert', exact: true });
     expect(cmKeys('f15c').flare).toMatchObject({ dcsKey: 'Delete', exact: true });
     expect(cmKeys('fa18c').chaff).toMatchObject({ dcsKey: 'E', exact: true });
-    const fl = cmKeys('fa18c').flare;
-    expect(fl.exact).toBe(false);
-    expect(fl.note).toMatch(/steers/);
+    // D steers right only in the jets that leave it free, so the Hornet keeps its own key.
+    expect(cmKeys('fa18c').flare).toMatchObject({ dcsKey: 'D', exact: true });
   });
 });
 

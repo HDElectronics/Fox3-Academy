@@ -9,7 +9,7 @@ import type { AgWeaponId } from '../../data/types';
 import type { A10cMasterMode } from '../../ui/displays';
 import type { RightPage, Soi, SpiSource } from '../cas/a10cHotas';
 import type { Debrief } from '../strike/lessons';
-import { BUDDY_CODE, TGP_LESSON_ORDER, type TgpLessonId } from './scenario';
+import { BUDDY_CODE, TGP_LESSON_ORDER, type TgpLessonId } from './ids';
 
 export { TGP_LESSON_ORDER, type TgpLessonId, type Debrief };
 

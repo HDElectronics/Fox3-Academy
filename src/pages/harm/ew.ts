@@ -1,21 +1,25 @@
 /**
  * [OWNER: page-harm displays] EwPage: the Hornet EW page (ALR-67 azimuth display, S1 fig. 231, p409-410) drawn from an
- * EwView, and the three RWR lamps (AI, CW, SAM). Simplified, as the view says: two rings (outer = searching, inner =
- * lethal / locked), each symbol at its bearing, nose up, clockwise.
+ * EwView, and the three RWR lamps (AI, CW, SAM). Rings, ticks, own-ship symbol and pushbuttons (ASPJ 6, ALR-67 7, ALE-47
+ * 8, ARM 9, HUD 14, MODE 19, STEP 20) are those of fig. 231. Codes that would overlap are spread along their ring like
+ * the ALR-67 scope of the other lessons (spreadOnRings).
  *
- * Trainer layout, not verified: which top-row buttons carry ASPJ, ALR-67, ALE-47 and ARM (drawn at 6, 7, 8, 9, each
- * as a name over its state), STEP and MODE at 18 and 17 on the bottom row, the ring radii, and the lamp colours.
- * HUD at 14 (fourth from the top on the right column) is from fig. 231.
+ * A radar that locked you sits on the outermost ring, the ALR-67's critical band, and searching ones inside it: the same
+ * order as the ALR-67 scope (scopeRadius; ED and Heatblur, docs/research/hornet-viper.md). Simplified to those two rings.
+ * Lamp colours are not verified.
  */
 import { MfcdPage } from '../../ui/displays/a10c/mfcd';
 import { lamp } from '../../ui/panels';
 import { h } from '../../ui/dom';
 import type { Theme } from '../../ui/theme';
-import { decorate, drawHornetLegend, drawHornetOsbTicks, drawOsbHint, hornetOsbAnchor, lineText, pickOsb } from './ddi';
+import { decorate, drawHornetLegend, drawHornetOsbTicks, hornetOsbAnchor, lineText } from '../../ui/displays/hornet/ddi';
+import { spreadOnRings } from '../../ui/displays/geometry';
+import { drawOsbHint, pickOsb } from './ddi';
 import type { EwView, Osb } from './types';
 
-/** Ring radii in % of the page side (trainer layout). */
-export const EW_RING_R: Readonly<[number, number]> = [34, 18];
+/** Radii in % of the page side: where searching and locked emitters sit, and the three drawn circles (S1 fig. 231). */
+export const EW_RING_R: Readonly<[number, number]> = [16, 31];
+const EW_CIRCLES = [36, 20.5, 6.4] as const;
 
 /** Page position (in % of the side) of an emitter at bearing `azDeg` on ring `ring`: 0° at the top, clockwise. */
 export function ewPoint(azDeg: number, ring: 0 | 1): { x: number; y: number } {
@@ -65,32 +69,34 @@ export class EwPage extends MfcdPage<EwView> {
       g.text(t.name, a.x, a.y, 'center', 'middle');
       if (t.state) g.text(t.state, a.x, a.y + 3.4 * u, 'center', 'middle');
     }
-    drawHornetLegend(g, th, s, 18, 'STEP', { size: 3 });
-    drawHornetLegend(g, th, s, 17, 'MODE', { size: 3 });
+    drawHornetLegend(g, th, s, 20, 'STEP', { size: 3 });
+    drawHornetLegend(g, th, s, 19, 'MODE', { size: 3 });
     drawHornetLegend(g, th, s, 14, 'HUD', { boxed: !!v?.hudOn });
 
-    // Azimuth display: two rings, cardinal ticks, own-ship cross at the centre.
-    const cx = 50 * u, cy = 52 * u, R0 = EW_RING_R[0] * u, R1 = EW_RING_R[1] * u;
-    g.ink(th.symDim, 0, 0.3, 1);
-    g.circle(cx, cy, R0 + 4 * u);
-    g.dash([1, 1.2]);
-    g.circle(cx, cy, (R0 + R1) / 2);
-    g.dash(null);
+    // Azimuth display (fig. 231): three circles, a tick every 30° outside the outer one, own ship in the middle.
+    const cx = 50 * u, cy = 52 * u, R0 = EW_CIRCLES[0] * u;
+    g.ink(th.sym, 0.5, 0.24, 0.75);
+    for (const r of EW_CIRCLES) g.circle(cx, cy, r * u);
     const tk: number[] = [];
     for (let i = 0; i < 12; i++) {
-      const a = (i * Math.PI) / 6, r0 = R0 + 4 * u, r1 = r0 - (i % 3 === 0 ? 2.4 : 1.2) * u;
-      tk.push(cx + Math.sin(a) * r0, cy - Math.cos(a) * r0, cx + Math.sin(a) * r1, cy - Math.cos(a) * r1);
+      const a = (i * Math.PI) / 6;
+      tk.push(cx + Math.sin(a) * (R0 + 0.8 * u), cy - Math.cos(a) * (R0 + 0.8 * u), cx + Math.sin(a) * (R0 + 2.6 * u), cy - Math.cos(a) * (R0 + 2.6 * u));
     }
     g.segs(tk);
     g.ink(th.sym, 1, 0.3, 1);
-    g.segs([cx - 1.5 * u, cy, cx + 1.5 * u, cy, cx, cy - 2 * u, cx, cy + 1.2 * u]);
+    g.segs([cx, cy - 4 * u, cx, cy + 3.6 * u, cx - 3.4 * u, cy - 1 * u, cx + 3.4 * u, cy - 1 * u, cx - 1.2 * u, cy + 2.8 * u, cx + 1.2 * u, cy + 2.8 * u]);
 
     if (!v) return;
-    for (const e of v.emitters) {
-      const p = ewPoint(e.azDeg, e.ring);
+    // The cued (boxed) emitter keeps its place; one on the same bearing slides along the ring beside it.
+    const order = [...v.emitters].sort((a, b) => Number(b.boxed) - Number(a.boxed) || Number(b.lockedYou) - Number(a.lockedYou));
+    g.font(3.4, 700, 8);
+    const gap = Math.max(...order.map(e => g.measure(e.label)), 0) + 1.2 * u;
+    const at = spreadOnRings(order.map(e => ({ bearing: (e.azDeg * Math.PI) / 180, radius: EW_RING_R[e.ring] * u })), gap);
+    for (const [i, e] of order.entries()) {
+      const p = { x: cx + at[i].x, y: cy + at[i].y };
       g.font(3.4, 700, 8);
       g.ink(th.sym, 1, 0.3, 1);
-      const b = lineText(g, e.label, p.x * u, p.y * u, 'center');
+      const b = lineText(g, e.label, p.x, p.y, 'center');
       if (e.lockedYou) {
         const ly = b.y0 - 0.6 * u;
         g.line(b.x0, ly, b.x1, ly);

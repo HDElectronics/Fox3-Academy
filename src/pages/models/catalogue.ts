@@ -57,6 +57,8 @@ export interface Catalogue {
 }
 
 const isSam = (id: string): id is SamId => Object.hasOwn(SAMS, id);
+/** Battery vehicles beside the launchers in SAMS: 'sa6-str', 'sa8', 'sa11-sr'. */
+const isBatteryVehicle = (id: string): boolean => /^sa\d+(-(str|tel|sr|tr|cp))?$/.test(id);
 /** A-G weapon ids that have a store body (the guns draw tracers), resolved to their file id. */
 const agFileIds = (): string[] => (Object.keys(AG_WEAPONS) as AgWeaponId[])
   .filter(id => AG_WEAPONS[id].kind !== 'gun').map(id => assetFileId(id as AssetId));
@@ -64,7 +66,7 @@ const agFileIds = (): string[] => (Object.keys(AG_WEAPONS) as AgWeaponId[])
 /** What the app's data says a manifest record is. */
 export function categoryOf(r: Pick<ManifestRecord, 'id' | 'category'>): CategoryId {
   if (r.category === 'aircraft') return 'aircraft';
-  if (isSam(r.id) || (r.id.endsWith('-missile') && isSam(r.id.slice(0, -'-missile'.length)))) return 'sam';
+  if (isSam(r.id) || isBatteryVehicle(r.id) || (r.id.endsWith('-missile') && isSam(r.id.slice(0, -'-missile'.length)))) return 'sam';
   if (r.category === 'ground') return 'ground';
   if (r.category === 'store' || agFileIds().includes(r.id)) return 'ag';
   if (r.category === 'missile') return 'aam';

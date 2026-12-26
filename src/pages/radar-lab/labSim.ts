@@ -136,12 +136,15 @@ export function snapTarget(world: World, me: Aircraft, id: EntityId, role: strin
   };
 }
 
-/** Coverage (m, absolute) at the cursor range. */
+/** Where the scan coverage is read (m): the expected range on the FC3 Russian HUDs, which their aiming keys set; else the cursor. */
+export function readRange(st: Aircraft['radar']): number { return st.expectedRange ?? st.cursor.range; }
+
+/** Coverage (m, absolute) at that range. */
 export function coverageNow(me: Aircraft): { top: number; bottom: number; range: number } {
   const st = me.radar;
   const lim = scanElevationLimits(fighterSpec(me), st);
-  const c = coverageAt(me.pos.y, st.cursor.range, lim.top * R2D, lim.bottom * R2D);
-  return { ...c, range: st.cursor.range };
+  const at = readRange(st);
+  return { ...coverageAt(me.pos.y, at, lim.top * R2D, lim.bottom * R2D), range: at };
 }
 
 export function buildSnap(
@@ -153,7 +156,7 @@ export function buildSnap(
   return {
     t: world.t, ac: fighterType(me), units, mode: st.mode, ownAlt: me.pos.y, frame: st.frameTime, revisit: revisitTime(st), bars: st.bars,
     azHalfDeg: Math.round(st.azHalf * R2D), azCenterDeg: st.azCenter * R2D, elCenterDeg: st.elCenter * R2D,
-    cursorRange: st.cursor.range, covTop: cov.top, covBottom: cov.bottom, selectedId: selected,
+    readRange: cov.range, covTop: cov.top, covBottom: cov.bottom, selectedId: selected,
     targets: ids.map((id, i) => snapTarget(world, me, id, scene.targets[i]?.role ?? '', paint.get(id), inspected.has(id)))
       .filter((x): x is TargetSnap => !!x),
     jam: jamSnap(world, me, ids.find((_, i) => scene.targets[i]?.jamming)),

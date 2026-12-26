@@ -41,6 +41,8 @@ export class ShotScene {
   private shots: SceneShot[] = [];
   private current: SceneShot | null = null;
   private t = 0;
+  /** Text on the line between the jets while a comparison is only announced (setShots `preview`). */
+  private preview: string | null = null;
   private cam: CamMode = 'side';
   private hostile = new Color();
   private friendly = new Color();
@@ -77,7 +79,9 @@ export class ShotScene {
   get available(): boolean { return this.stage !== null; }
 
   /** Replace the kept shots; `current` is played back. */
-  setShots(shots: SceneShot[], currentId: number | null, reframe: boolean): void {
+  /** `preview`: only the two jets at the launch and the range between them; the flight stays a question. */
+  setShots(shots: SceneShot[], currentId: number | null, reframe: boolean, preview: string | null = null): void {
+    this.preview = preview;
     this.shots = shots;
     this.current = shots.find(s => s.id === currentId) ?? null;
     this.colors.clear();
@@ -189,6 +193,16 @@ export class ShotScene {
     this.notes = [];
     const st = this.stage;
     if (!st) return;
+    if (this.preview !== null) {
+      const r = this.current?.result;
+      if (!r?.missilePath.length) return;
+      const a = r.shooterPath[0], b = r.targetPath[0], note = new Note(st.labels, 'ml-note r3-center r3-above', st.theme.symHi);
+      note.set(this.preview);
+      note.obj.position.set((a.x + b.x) / 2 * UNIT_PER_M, (a.y + b.y) / 2 * UNIT_PER_M, (a.z + b.z) / 2 * UNIT_PER_M);
+      this.notes.push(note);
+      if (this.replay) this.noteOffs.push(this.replay.registerLabel(note, { priority: 1 }));
+      return;
+    }
     for (const s of this.shots) {
       const r = s.result;
       const n = r.missilePath.length;
@@ -217,6 +231,16 @@ export class ShotScene {
     this.drawnKey = this.keyAt(this.t);
     L.reset(); S.reset();
     const U = UNIT_PER_M;
+    if (this.preview !== null) {
+      const r = this.current?.result, c = this.stage?.palette.symHi;
+      if (r?.missilePath.length && c) {
+        const a = r.shooterPath[0], b = r.targetPath[0];
+        L.seg(a.x * U, a.y * U, a.z * U, b.x * U, b.y * U, b.z * U, c.r, c.g, c.b, 0.6, c.r, c.g, c.b, 0.6, 1.4, 9, 0, 0.5);
+      }
+      L.commit(); S.commit();
+      this.stage?.requestRender();
+      return;
+    }
     for (const s of this.shots) {
       const r = s.result;
       const col = this.colors.get(s.id) ?? this.friendly;

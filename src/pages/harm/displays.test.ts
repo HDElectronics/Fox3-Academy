@@ -1,8 +1,10 @@
 /** [OWNER: page-harm displays] HARM page displays: OSB geometry, timers, and draw smoke tests on a recording canvas. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HarmDdi, fmtTimer, hornetOsbAnchor, pickOsb, timerDiff } from './ddi';
-import { EwPage, ewPoint } from './ew';
-import { HornetHud, hudHeading, hudPx } from './hud';
+import { hornetOsbAnchor } from '../../ui/displays/hornet/ddi';
+import { HarmDdi, fmtTimer, pickOsb, timerDiff } from './ddi';
+import { scopeRadius } from '../../ui/displays/geometry';
+import { EW_RING_R, EwPage, ewPoint } from './ew';
+import { HornetHud, hudHeading, hudPx } from '../../ui/displays/hornet/hud';
 import { CLASS_OSB, type EwView, type FormatView, type HudView, type Osb } from './types';
 
 const S = 400;
@@ -61,12 +63,15 @@ describe('PB timers', () => {
 });
 
 describe('EW and HUD geometry', () => {
-  it('places EW symbols nose up, clockwise, inner ring closer', () => {
-    const n = ewPoint(0, 0), e = ewPoint(90, 0), inner = ewPoint(0, 1);
+  it('places EW symbols nose up, clockwise, a radar that locked you on the outermost ring', () => {
+    const n = ewPoint(0, 0), e = ewPoint(90, 0), locked = ewPoint(0, 1);
     expect(n.x).toBeCloseTo(50);
     expect(n.y).toBeLessThan(50);
     expect(e.x).toBeGreaterThan(50);
-    expect(inner.y).toBeGreaterThan(n.y);
+    expect(locked.y).toBeLessThan(n.y);
+    // The same order as the ALR-67 scope every other Hornet page draws.
+    const c = (state: 'search' | 'lock') => ({ emitterId: 'e', emitterType: 'sam-medium', state, bearing: 0, elevation: 0, strength: 0.5, firstSeen: 0, lastSeen: 0 }) as const;
+    expect(EW_RING_R[1] > EW_RING_R[0]).toBe(scopeRadius('alr67', c('lock'), 0) > scopeRadius('alr67', c('search'), 0));
   });
   it('maps ±12° to the HUD edges and formats the heading', () => {
     expect(hudPx(-12, 0, 600, 400).x).toBeCloseTo(0);
@@ -209,6 +214,21 @@ describe('HARM page displays draw', () => {
     expect(() => new EwPage(fakeCanvas([]).canvas).draw(null)).not.toThrow();
     p.dispose();
     expect(fc.listeners.size).toBe(0);
+  });
+
+  it('EW page writes two radars on one bearing side by side, the cued one at its place', () => {
+    const c: Call[] = [];
+    const p = new EwPage(fakeCanvas(c).canvas);
+    p.draw({
+      emitters: [{ label: 'SD', azDeg: 8, ring: 0, boxed: false, lockedYou: false }, { label: '11', azDeg: 8, ring: 0, boxed: true, lockedYou: false }],
+      lamps: { ai: false, cw: false, sam: false }, hudOn: false, hintOsb: null,
+    });
+    const at = (s: string) => c.filter(k => k.name === 'fillText' && k.args[0] === s).at(-1)!.args as [string, number, number];
+    const own = ewPoint(8, 0), [, x11, y11] = at('11'), [, xSd, ySd] = at('SD');
+    expect(x11 / 400).toBeCloseTo(own.x / 100, 2);
+    expect(y11 / 400).toBeCloseTo(own.y / 100, 2);
+    expect(Math.hypot(x11 - xSd, y11 - ySd)).toBeGreaterThan(12); // two characters of the fake font wide
+    p.dispose();
   });
 
   it('HUD draws every cue variant without throwing', () => {

@@ -105,7 +105,7 @@ export const TELL: Record<RwrId, { lock: string; launch: string; active: string 
   spo15: {
     lock: 'A steady red lamp is a lock, and it always belongs to the primary threat: the big yellow direction lamp.',
     launch: 'The red lamp went from steady (lock) to flashing: a SARH launch. He has to hold the lock until impact.',
-    active: 'No steady lock came first, then the power column jumped to full as it became the primary threat: an active missile, a TWS Fox 3 gone pitbull. (The red lamp flashes for it here too; simplified.)',
+    active: 'No steady lock came first, then the power ring jumped to full as it became the primary threat: an active missile, a TWS Fox 3 gone pitbull. (The red lamp flashes for it here too; simplified.)',
   },
   alr56c: {
     lock: 'A lock jumps into the inner ring and takes the priority diamond.',

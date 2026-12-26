@@ -1,10 +1,11 @@
 /**
- * CarrierMesh: a low-poly ship for the Case I trainer (issue #26), built from SHIPS / SHIP_HULL
+ * CarrierMesh: the ship for the Case I trainer (issue #26), built from SHIPS / SHIP_HULL
  * (src/data/ships.ts) in ship-local metres. Origin at the ramp (stern on the centreline), at sea level;
  * x to starboard, y up, forward along −z (a ship heading of 0 = north). The page places it from
  * `FlightOpsState.ship` with `place(ship)`: position (ship.x, 0, ship.z), yaw −heading.
  *
- * What the pilot meets: hull and flight deck, the island, the angled landing area with edge lines and a
+ * What the pilot meets: the ship's shape (carrierShape.ts: hull, island, lifts, vehicles; parkedJets.ts), a worn
+ * flight deck with sun shadows, the angled landing area with edge lines and a
  * dashed centreline, four wires (the target wire drawn in the ok token), the optical landing aid on the port
  * side (IFLOLS lens with the amber ball and green datum bars, or the Luna-3 colour light on the Kuznetsov,
  * both driven by `setBall`) and, on the Kuznetsov, the ski-jump bow (the sim's RAMP_M / RAMP_DEG curve). Behind the stern a
@@ -12,7 +13,7 @@
  */
 import {
   BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial,
-  MeshStandardMaterial, Shape, type Material,
+  MeshStandardMaterial, Shape, ShapeGeometry, Vector2, Vector3, type Material,
 } from 'three';
 import { SHIPS, SHIP_HULL } from '../../data/ships';
 import { BALL_CELLS, IFLOLS_RED_CELL } from '../../sim/flightOps/lso';
@@ -20,6 +21,11 @@ import type { BallState, ShipData, ShipId } from '../../sim/flightOps/types';
 import type { Palette } from '../palette';
 import { RAMP_M, STATION_C } from '../../sim/flightOps/launch';
 import { skiJumpProfile } from './launchDeck';
+import { patchHaze, W_NOISE, type AtmosphereUniforms } from '../atmosphere';
+import { flattenAlongSun, shadowMaterial, takesShadows } from '../castShadow';
+import { ORDER } from '../shared';
+import { parkingSpots, shipShape, type ShipPart } from './carrierShape';
+import { ParkedJets } from './parkedJets';
 
 const D2R = Math.PI / 180;
 
@@ -160,6 +166,50 @@ export function lensCell(ball: BallState | null): { cell: number; red: boolean }
   return { cell, red: cell <= IFLOLS_RED_CELL };
 }
 
+/** The triangles that stand clear of the deck (they cast shadows on it), or null. */
+function aboveDeck(g: BufferGeometry, deckY: number): BufferGeometry | null {
+  const p = g.getAttribute('position').array, out: number[] = [];
+  for (let i = 0; i < p.length; i += 9) {
+    if (Math.min(p[i + 1]!, p[i + 4]!, p[i + 7]!) >= deckY - 0.01 && Math.max(p[i + 1]!, p[i + 4]!, p[i + 7]!) > deckY + 0.3) for (let k = 0; k < 9; k++) out.push(p[i + k]!);
+  }
+  return out.length ? new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(out), 3)) : null;
+}
+
+export interface CarrierOptions {
+  /** The Stage's world uniforms: the ship fades into the haze like the sea around it. */
+  atmosphere?: AtmosphereUniforms;
+  /** Direction toward the sun (`stage.env.sunDirection`): turns the deck shadows on. */
+  sun?: Vector3;
+  /** A parked jet's model arrived. */
+  onReady?: () => void;
+}
+const _sun = new Vector3(), _up = new Vector3(0, 1, 0);
+
+/** Worn non-skid: stained plates, tyre streaks down the angled landing area and dark smears around the wires. */
+function patchDeck(m: MeshStandardMaterial, angledDeg: number, atmosphere?: AtmosphereUniforms): void {
+  if (atmosphere) patchHaze(m, atmosphere, 'deck');
+  const inner = m.onBeforeCompile, t = angledDeg * D2R;
+  m.onBeforeCompile = (shader, renderer) => {
+    inner.call(m, shader, renderer);
+    shader.uniforms.uAngled = { value: new Vector2(Math.cos(t), Math.sin(t)) };
+    shader.vertexShader = 'varying vec2 vShip;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvShip = vec2(-position.z, position.x);');
+    shader.fragmentShader = `uniform vec2 uAngled;\nvarying vec2 vShip;\n${W_NOISE}\n` + shader.fragmentShader.replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
+{
+  // Ship frame (forward, starboard) and landing frame (along, right).
+  vec2 dLand = vec2(vShip.x * uAngled.x - vShip.y * uAngled.y, vShip.x * uAngled.y + vShip.y * uAngled.x);
+  float dStain = wFbm3(vShip * 0.045) * 0.5 + wFbm3(vShip * 0.31 + 7.0) * 0.35 + wNoise(vShip * 3.0) * 0.15;
+  vec2 dPlate = abs(fract(vShip / vec2(12.0, 7.5)) - 0.5) * vec2(12.0, 7.5);
+  vec2 dW = fwidth(vShip) + 0.02;
+  float dSeam = max(1.0 - smoothstep(0.04, 0.04 + dW.x * 1.5, 6.0 - dPlate.x), 1.0 - smoothstep(0.04, 0.04 + dW.y * 1.5, 3.75 - dPlate.y)) / (1.0 + 6.0 * max(dW.x, dW.y));
+  float dTyre = 0.0;
+  for (int i = -1; i <= 1; i++) dTyre += exp(-pow((dLand.y - float(i) * 2.9 + (wNoise(vec2(dLand.x * 0.03, float(i) * 5.0)) - 0.5) * 1.6) / 0.85, 2.0));
+  dTyre *= smoothstep(20.0, 55.0, dLand.x) * (1.0 - smoothstep(110.0, 200.0, dLand.x)) * (0.5 + 0.5 * wNoise(vec2(dLand.x * 0.12, dLand.y * 1.7)));
+  diffuseColor.rgb *= (0.72 + 0.62 * dStain) * (1.0 - 0.3 * clamp(dSeam, 0.0, 1.0)) * (1.0 - 0.45 * clamp(dTyre, 0.0, 1.0));
+}`);
+  };
+  m.customProgramCacheKey = () => 'ship-deck-v1:' + (atmosphere ? 1 : 0);
+}
+
 export class CarrierMesh extends Group {
   readonly shipId: ShipId;
   readonly ship: ShipData;
@@ -171,29 +221,69 @@ export class CarrierMesh extends Group {
   private readonly cellH = 0.45;
   private readonly lensY: number;
 
-  constructor(palette: Palette, id: ShipId, targetWire = 3) {
+  /** Triangles of the ship's own shape (without parked jets), for the budget test. */
+  readonly triangles: number;
+  readonly parked: ParkedJets;
+  /** Flattened shadow copies, in the ship's frame. Hide them in passes without a stencil buffer (the see-through HUD). */
+  readonly deckShadows = new Group();
+  private readonly sun: Vector3 | null;
+
+  constructor(palette: Palette, id: ShipId, targetWire = 3, opts: CarrierOptions = {}) {
     super();
     this.name = `flightOps:carrier:${id}`;
     this.shipId = id;
     this.ship = SHIPS[id];
     this.palette = palette;
+    this.sun = opts.sun?.clone() ?? null;
+    this.deckShadows.visible = !!this.sun;
     const ship = this.ship;
-    const { lengthM: L, beamM } = SHIP_HULL[id];
+    const { lengthM: L } = SHIP_HULL[id];
     const H = ship.deckHeightM;
     const ang = ship.angledDeckDeg.value;
 
-    const hullMat = this.mat(new MeshStandardMaterial({ color: palette.smoke.clone().lerp(palette.dark, 0.45), roughness: 0.9, metalness: 0.1 }));
-    const deckMat = this.mat(new MeshStandardMaterial({ color: palette.dark.clone().lerp(palette.smoke, 0.18), roughness: 0.95, metalness: 0, side: DoubleSide }));
-    const islandMat = this.mat(new MeshStandardMaterial({ color: palette.smoke.clone().lerp(palette.dark, 0.3), roughness: 0.85, metalness: 0.1 }));
-
-    // Hull: the deck outline extruded from the waterline to the deck (vertical sides, low poly).
+    // The ship itself: hull, island, lifts, vehicles (carrierShape.ts), one mesh per colour, plus the deck plate.
+    const outline = deckOutline(id);
+    const grey = palette.smoke.clone().lerp(palette.dark, 0.42);
+    const colours: Record<ShipPart, Color> = {
+      hull: grey, boot: palette.dark.clone(), edge: grey.clone().lerp(palette.dark, 0.35), house: palette.smoke.clone().lerp(palette.dark, 0.32),
+      dark: palette.dark.clone().lerp(palette.smoke, 0.08), glass: palette.canopy.clone(), white: palette.missile.clone().multiplyScalar(0.88),
+      yellow: palette.caution.clone().lerp(palette.dark, 0.12), red: palette.warning.clone().lerp(palette.dark, 0.25), lift: palette.dark.clone().lerp(palette.smoke, 0.11),
+    };
+    const lit = (m: MeshStandardMaterial) => { if (opts.atmosphere) patchHaze(m, opts.atmosphere, 'ship'); return this.mat(m); };
+    const solid = shipShape(id, outline);
+    this.triangles = solid.triangles;
+    const casting: BufferGeometry[] = [];
+    for (const [k, g] of solid.build()) {
+      this.geoms.push(g);
+      const m = new Mesh(g, takesShadows(lit(new MeshStandardMaterial({ color: colours[k], roughness: k === 'glass' ? 0.25 : 0.82, metalness: k === 'glass' ? 0.4 : 0.05, side: DoubleSide })), 'deck'));
+      m.name = 'flightOps:ship:' + k;
+      this.add(m);
+      const cast = aboveDeck(g, H);
+      if (cast) { this.geoms.push(cast); casting.push(cast); }
+    }
     const shape = new Shape();
-    deckOutline(id).forEach(([a, c], i) => (i ? shape.lineTo(c, a) : shape.moveTo(c, a)));
+    outline.forEach(([a, c], i) => (i ? shape.lineTo(c, a) : shape.moveTo(c, a)));
     shape.closePath();
-    const hullGeo = new ExtrudeGeometry(shape, { depth: H, bevelEnabled: false, steps: 1 });
-    hullGeo.rotateX(-Math.PI / 2);   // shape (c, a), depth → (x = c, y = depth, z = −a)
-    this.geoms.push(hullGeo);
-    this.add(new Mesh(hullGeo, [deckMat, hullMat]));
+    const deckGeo = new ShapeGeometry(shape);
+    deckGeo.rotateX(-Math.PI / 2).translate(0, H, 0);   // shape (c, a) → (x = c, z = −a)
+    this.geoms.push(deckGeo);
+    const deckMat = takesShadows(this.mat(new MeshStandardMaterial({ color: palette.dark.clone().lerp(palette.smoke, 0.2), roughness: 0.95, metalness: 0, side: DoubleSide })), 'deck');
+    patchDeck(deckMat, ang, opts.atmosphere);
+    this.add(new Mesh(deckGeo, deckMat));
+
+    // Sun shadows on the deck: island, masts, vehicles and parked jets pressed flat along the sun (place() turns them).
+    const shadowMat = this.mat(shadowMaterial(palette.soot.clone(), 'deck'));
+    this.deckShadows.name = 'flightOps:deckShadows';
+    this.deckShadows.matrixAutoUpdate = false;
+    for (const g of casting) {
+      const m = new Mesh(g, shadowMat);
+      m.renderOrder = ORDER.shadows; m.frustumCulled = false;
+      this.deckShadows.add(m);
+    }
+    this.add(this.deckShadows);
+    this.parked = new ParkedJets(id === 'cvn' ? 'fa18c' : 'su33', parkingSpots(id), palette, shadowMat, opts.onReady);
+    this.add(this.parked);
+    this.deckShadows.add(this.parked.shadows);
 
     // Wake astern: sea colour pulled toward the light missile token, fading with distance. No depth write.
     const wakeGeo = wakeGeometry(id, palette.sea.clone().lerp(palette.missile, 0.75));
@@ -217,22 +307,10 @@ export class CarrierMesh extends Group {
       this.add(new Mesh(g, this.mat(new MeshBasicMaterial({ color: paintMats[kind].clone(), side: DoubleSide, toneMapped: false }))));
     }
 
-    // Island on the starboard side.
-    const isl = id === 'cvn' ? { a0: L * 0.58, a1: L * 0.7, h: 22 } : { a0: L * 0.45, a1: L * 0.62, h: 26 };
-    const islGeo = new BoxGeometry(beamM * 0.1, isl.h, isl.a1 - isl.a0);
-    this.geoms.push(islGeo);
-    const island = new Mesh(islGeo, islandMat);
-    island.position.set(beamM * 0.4, H + isl.h / 2, -(isl.a0 + isl.a1) / 2);
-    this.add(island);
-    const mastGeo = new BoxGeometry(1.2, 14, 1.2);
-    this.geoms.push(mastGeo);
-    const mast = new Mesh(mastGeo, islandMat);
-    mast.position.set(beamM * 0.4, H + isl.h + 7, -(isl.a0 + isl.a1) / 2);
-    this.add(mast);
-
     // Kuznetsov ski-jump: the sim's ramp (RAMP_M long, RAMP_DEG at the lip) over the bow, wide enough for
     // every launch position (STATION_C) and a margin.
     if (id === 'kuznetsov') {
+      const rampMat = lit(new MeshStandardMaterial({ color: palette.dark.clone().lerp(palette.smoke, 0.24), roughness: 0.95, side: DoubleSide }));
       const a0 = L - RAMP_M;
       const cs = Object.values(STATION_C.kuznetsov);
       const c0 = Math.min(...cs) - 6, w = Math.max(...cs) + 5 - c0;
@@ -245,7 +323,7 @@ export class CarrierMesh extends Group {
       sj.rotateY(Math.PI / 2);        // shape (a, h), depth w → (x = w, y = h, z = −a)
       sj.translate(c0, H, 0);
       this.geoms.push(sj);
-      this.add(new Mesh(sj, [deckMat, hullMat]));
+      this.add(new Mesh(sj, [rampMat, rampMat]));
     }
 
     // Optical landing aid on the port side, abeam the wires, facing aft.
@@ -292,6 +370,10 @@ export class CarrierMesh extends Group {
   place(ship: { x: number; z: number; heading: number }): void {
     this.position.set(ship.x, 0, ship.z);
     this.rotation.set(0, -ship.heading, 0);
+    if (this.sun) {
+      flattenAlongSun(_sun.copy(this.sun).applyAxisAngle(_up, ship.heading), this.ship.deckHeightM, 0.2, this.deckShadows.matrix);
+      this.deckShadows.matrixWorldNeedsUpdate = true;
+    }
   }
 
   /** Drive the landing aid from `FlightOpsState.lso.ball` (null: ball off the lens). */
@@ -313,6 +395,7 @@ export class CarrierMesh extends Group {
   }
 
   override dispose(): void {
+    this.parked.dispose();
     for (const g of this.geoms) g.dispose();
     for (const m of this.mats) m.dispose();
     this.removeFromParent();

@@ -293,5 +293,60 @@
     "id": "gbu38",
     "name": "GBU-38 JDAM",
     "category": "store"
+  },
+  {
+    "id": "sa6-str",
+    "name": "SA-6 / 1S91 Straight Flush radar vehicle",
+    "category": "ground"
+  },
+  {
+    "id": "sa6-tel",
+    "name": "SA-6 / 2P25 launcher",
+    "category": "ground"
+  },
+  {
+    "id": "sa8",
+    "name": "SA-8 / 9A33 Osa",
+    "category": "ground"
+  },
+  {
+    "id": "sa11-sr",
+    "name": "SA-11 / 9S18M1 Snow Drift radar vehicle",
+    "category": "ground"
+  },
+  {
+    "id": "sa11-cp",
+    "name": "SA-11 / 9S470M1 command post",
+    "category": "ground"
+  },
+  {
+    "id": "sa10-sr",
+    "name": "SA-10 / 64N6E Big Bird radar vehicle",
+    "category": "ground"
+  },
+  {
+    "id": "sa10-tr",
+    "name": "SA-10 / 30N6 Flap Lid radar vehicle",
+    "category": "ground"
+  },
+  {
+    "id": "il78m",
+    "name": "IL-78M tanker",
+    "category": "aircraft"
+  },
+  {
+    "id": "kc135",
+    "name": "KC-135 tanker",
+    "category": "aircraft"
+  },
+  {
+    "id": "kc130",
+    "name": "KC-130 tanker",
+    "category": "aircraft"
+  },
+  {
+    "id": "agm88c",
+    "name": "AGM-88C HARM",
+    "category": "store"
   }
 ]

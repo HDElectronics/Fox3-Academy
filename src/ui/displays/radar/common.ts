@@ -6,7 +6,7 @@ import { DL_COAST_S } from '../../../data/datalink';
 import type { EntityId, RadarPicture } from '../../../sim/types';
 import type { Theme } from '../../theme';
 import type { Gfx } from '../surface';
-import { blinkOn } from '../surface';
+import { blinkOn, fontPx } from '../surface';
 import type { HitItem, Pt, Units } from '../geometry';
 import type { MissileClock } from '../glyphs';
 
@@ -140,6 +140,40 @@ export interface DlzMarks {
 export function rangeY(m: DlzMarks, r: number): number {
   const k = Math.max(0, Math.min(1.02, r / (m.rangeScale || 1)));
   return m.yBottom - (m.yBottom - m.yTop) * k;
+}
+
+/** An altitude (or other number) beside a contact, drawn after the symbols by drawContactLabels. */
+export interface ContactLabel { text: string; x: number; y: number; /** y of the contact itself: the second place to try is mirrored about it. */ cy: number; prio: number; color: string; a?: number }
+
+/** How much a contact's number matters when two would print over each other: lock, primary, secondary, then the rest. */
+export const labelPrio = (t: PicTrack): number => (t.locked ? 4 : t.designation === 'primary' ? 3 : t.designation ? 2 : t.friendly ? 0 : 1);
+
+/**
+ * Numbers beside contacts, never on top of each other: the most important one keeps its place, a later one that would
+ * overlap moves to the other side of its contact, and is left out this frame when that is taken too. Text stops shrinking
+ * at about 9 px, so on a small screen neighbours a few degrees apart would otherwise print as one smear.
+ */
+export function drawContactLabels(f: Pick<FrameCtx, 'g'>, labels: readonly ContactLabel[], sizeU: number): void {
+  const { g } = f;
+  g.font(sizeU);
+  const h = fontPx(g, 9) * 0.95;
+  const used: { x0: number; y0: number; x1: number; y1: number }[] = [];
+  for (const l of [...labels].sort((a, b) => b.prio - a.prio)) {
+    const w = g.measure(l.text) + 2;
+    for (const y of [l.y, 2 * l.cy - l.y]) {
+      const b = { x0: l.x - w / 2, y0: y - h / 2, x1: l.x + w / 2, y1: y + h / 2 };
+      if (used.some(q => b.x0 < q.x1 && b.x1 > q.x0 && b.y0 < q.y1 && b.y1 > q.y0)) continue;
+      used.push(b);
+      g.ink(l.color, 0.9, 0.3, l.a ?? 1);
+      g.text(l.text, l.x, y);
+      break;
+    }
+  }
+}
+
+/** The radar cursor sits on something the radar drew. Its scan-height numbers then give way to the contact's own. */
+export function cursorOnContact(f: FrameCtx, p: Pt): boolean {
+  return f.hits.some(h => h.kind !== 'strobe' && Math.hypot(h.x - p.x, h.y - p.y) < 3.4 * f.u);
 }
 
 // ------------------------------------------------------------------ jamming (docs/research/ecm-datalink-iff.md)

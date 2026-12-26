@@ -1,7 +1,7 @@
 /* [OWNER: page-flight-ops] Pattern and landing page. Tokens only. */
 .fo-page { display: flex; flex-direction: column; min-width: 0; }
 .fo-page [hidden] { display: none !important; }
-.fo-lab { --lab-console-w: clamp(320px, 28vw, 400px); }
+.fo-lab { --lab-console-w: clamp(20rem, 28vw, 25rem); }
 .fo-viewport { background: var(--sky-top); }
 .fo-canvas { display: block; width: 100%; height: 100%; }
 .fo-no3d {
@@ -23,9 +23,9 @@
    both a little smaller so the strip does not scroll; narrower, the nav display replaces the trace. */
 @media (min-width: 1280px) {
   .fo-lab--nav .ui-lab__strip > .ui-bezel:is(.fo-trace, .fo-navd) > .ui-bezel__glass.has-aspect {
-    height: calc(0.8 * (var(--lab-strip-h) - 2 * var(--strip-pad) - 4px - 2 * var(--bezel-pad) - var(--bezel-head) - var(--bezel-gap)));
+    height: calc(0.8 * (var(--lab-strip-h) - 2 * var(--strip-pad) - 0.25rem - 2 * var(--bezel-pad) - var(--bezel-head) - var(--bezel-gap)));
   }
-  .fo-lab--nav .ui-lab__strip > .fo-cfg { flex: 1 1 150px; min-width: 140px; }
+  .fo-lab--nav .ui-lab__strip > .fo-cfg { flex: 1 1 9.375rem; min-width: 8.75rem; }
 }
 @media (max-width: 1279px) {
   .fo-lab--nav .ui-lab__strip > .ui-bezel.fo-trace { display: none; }
@@ -51,7 +51,7 @@
 .fo-touch__btns .ui-btn { min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .fo-stick__knob { transition: none; } }
 
-.ui-lab__strip > .fo-cfg { flex: 1 1 200px; min-width: 150px; max-width: 320px; overflow-x: hidden; }
+.ui-lab__strip > .fo-cfg { flex: 1 1 12.5rem; min-width: 9.375rem; max-width: 20rem; overflow-x: hidden; }
 .fo-lamps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr)); gap: 5px; min-width: 0; }
 .fo-lamps > * { min-width: 0; }
 .fo-cfg .ui-readouts { min-width: 0; }
@@ -88,7 +88,7 @@
 .fo-debrief__next { display: flex; justify-content: flex-end; margin-top: 10px; }
 
 /* ---- takeoff checklist strip (#24) ---- */
-.ui-lab__strip > .fo-to { flex: 0 1 250px; min-width: 200px; }
+.ui-lab__strip > .fo-to { flex: 0 1 15.625rem; min-width: 12.5rem; }
 .fo-to__row .ui-lamp { padding-inline: 4px; }
 .fo-to__row .ui-lamp__legend { letter-spacing: 0.02em; }
 .fo-to__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
@@ -99,11 +99,11 @@
 
 /* ---- carrier Case I (#26) ---- */
 .fo-call.is-waveoff { color: var(--warning); }
-.fo-lab .ui-lab__strip > .ui-bezel.fo-ball { flex: 0 1 118px; min-width: 96px; }
+.fo-lab .ui-lab__strip > .ui-bezel.fo-ball { flex: 0 1 7.375rem; min-width: 6rem; }
 /* At sea the landing aid joins the strip: a squarer HUD and a narrower configuration block keep it on one row.
    The HUD canvas follows the square glass (--bezel-aspect) and the view through it follows the canvas (fitTo). */
 @media (min-width: 901px) { .fo-lab--sea .ui-lab__strip > .ui-bezel.fo-hud > .ui-bezel__glass.has-aspect { --bezel-aspect: 1 !important; aspect-ratio: 1 / 1 !important; } }
-.fo-lab--sea .ui-lab__strip > .fo-cfg { flex: 1 1 150px; min-width: 140px; }
+.fo-lab--sea .ui-lab__strip > .fo-cfg { flex: 1 1 9.375rem; min-width: 8.75rem; }
 .fo-lso { display: flex; flex-direction: column; gap: 6px; }
 .fo-lso__latest {
   margin: 0; padding: 6px 8px; border-radius: var(--r-1); background: var(--screen); color: var(--sym-hi);
@@ -195,7 +195,7 @@
   .fo-lab .ui-lab__strip > .ui-bezel.fo-navd { flex: 1 1 180px; }
   .ui-lab__strip > .fo-cfg { max-width: none; flex-basis: 100%; }
   .ui-lab__strip > .fo-to { flex-basis: 100%; }
-  .fo-lab .ui-lab__strip > .ui-bezel.fo-ball { flex: 0 1 120px; }
+  .fo-lab .ui-lab__strip > .ui-bezel.fo-ball { flex: 0 1 7.5rem; }
   .fo-to__row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ui-lab__strip > .fo-launch { flex-basis: 100%; }
   .ui-lab__strip > .fo-aar { max-width: none; flex-basis: 100%; }

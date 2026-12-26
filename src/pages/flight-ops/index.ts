@@ -32,7 +32,7 @@ import type { AircraftId } from '../../data/types';
 import { AIRCRAFT } from '../../data/aircraft';
 import { FLIGHT_OPS, FLIGHT_OPS_CAVEATS } from '../../data/flightOps';
 import {
-  ApproachEvaluator, FLIGHT_OPS_DT, aimPointM, aoaCue, applyAction, approachGeometry, configWarnings, createFlightOpsState,
+  ApproachEvaluator, FIRM_LANDING_MS, FLIGHT_OPS_DT, HARD_LANDING_MS, aimPointM, aoaCue, applyAction, approachGeometry, configWarnings, createFlightOpsState,
   TakeoffEvaluator, demoLeg, demoPilot, hasNavStart, initNav, rotateAtKt, stepFlightOps, takeoffFlapIndex, type ApproachScore, type TakeoffScore, type FlightOpsInput, type FlightOpsJetId,
   type FlightOpsState, type GateResult, type Sourced,
   CarrierEvaluator, carrierGeometry, landingToWorld, type CarrierScore,
@@ -46,7 +46,7 @@ import {
 } from './aarLesson';
 import { AarGaugeDisplay, PositionDisplay } from './aarDisplays';
 import { SHIPS } from '../../data/ships';
-import { FlightOpsScene, ForwardView, Stage, isWebGLAvailable, type FlightOpsCamera } from '../../render';
+import { FlightOpsScene, ForwardView, Stage, StepSmoother, isWebGLAvailable, type FlightOpsCamera } from '../../render';
 import { Quaternion, Vector3 } from 'three';
 import {
   h, cleanup, labLayout, consolePanel, screenBezel, segmented, button, coachBox, checklist, readouts, callout, placard, lamp,
@@ -55,9 +55,9 @@ import {
 import { BallDisplay, HudDisplay, HUD_VFOV_DEG, IndexerDisplay, NavDisplay, TraceDisplay, hudBoresight, hudHeightM, type TracePoint } from './displays';
 import { carrierCaption, lessonSteps, legCaption } from './lesson';
 import {
-  FLIGHT_OPS_JETS, GLIDE_TOL_DEG, LINEUP_TOL_DEG, PASS_SCORE, altFtText, altVal, aoaText, currentStep, errLevel, flapControl,
+  FLARE_COACH_M, FLIGHT_OPS_JETS, GLIDE_TOL_DEG, LINEUP_TOL_DEG, PASS_SCORE, altFtText, altVal, aoaText, currentStep, errLevel, flapControl,
   gatesForStart, isFlightOpsJet, kt, ktText, lessonPassed, navMilestones, navPicture, placeGates, plannedGates, spdUnit, spdVal,
-  stepOrder, stepsDone, stepsSkippedBy, altUnit, landingConfigured, overspeedTitle, progressKey, takeoffChecklist, takeoffItems, takeoffItemsNow, throttleMaxKey,
+  stepOrder, stepsDone, stepsSkippedBy, altUnit, landingConfigured, overspeedTitle, progressKey, sinkText, takeoffChecklist, takeoffItems, takeoffItemsNow, throttleMaxKey,
   type FlownPoint, type LessonKind, type NavMilestones, type TakeoffItem,
   ballPicture, ballPrompt, carrierPlannedGates, pointAt, carrierStarts, gradeCard, toLandingOverlay, type CarrierStart,
   TIME_SCALES, timeHold, timeHoldText, type TimeScale,
@@ -170,6 +170,8 @@ const factory: PageFactory = (): Page => {
     let tev: TakeoffEvaluator | null = null;
     let toDone = new Set<TakeoffItem>();
     let started = false, paused = false, finished = false, configured = false;
+    /** The 3D view is drawn between the sim's last two steps (smooth on 120 and 144 Hz screens). */
+    const between = new StepSmoother();
     let acc = 0, steps = 0, onSpeedRun = 0, uiClock = 0, gatesSeen = -1;
     /** Time acceleration (trainer): drops back to 1× whenever timeHold() says precise flying starts. */
     let timeScale: TimeScale = 1, timeNote = '', timeNoteAt = -1e9;
@@ -214,7 +216,7 @@ const factory: PageFactory = (): Page => {
     const navCanvas = h('canvas', { class: 'fo-canvas' });
     const hudBezel = screenBezel({ id: 'fo-hud', label: 'HUD', aspect: '4 / 3', content: hudCanvas, status: 'simplified', class: 'fo-hud' });
     // "AoA" keeps the head on one line beside the gear placard in a 110 px strip column; the glass shows the indexer.
-    const idxBezel = screenBezel({ id: 'fo-idx', label: 'AoA', aspect: '1 / 2', content: idxCanvas, status: 'gear dn', class: 'fo-idx' });
+    const idxBezel = screenBezel({ id: 'fo-idx', label: 'AoA', aspect: '1 / 2', content: idxCanvas, status: 'gear dn', class: 'fo-idx', enlarge: false });
     idxBezel.el.querySelector('.ui-bezel__label')?.setAttribute('title', 'AoA indexer');
     const traceBezel = screenBezel({ id: 'fo-trace', label: 'Pattern', aspect: '1', content: traceCanvas, class: 'fo-trace' });
     const navBezel = screenBezel({ id: 'fo-nav', label: 'Nav (HSI)', aspect: '1', content: navCanvas, status: 'simplified', class: 'fo-navd' });
@@ -715,7 +717,7 @@ const factory: PageFactory = (): Page => {
       input.afterburner = false; input.brakes = false;
       toBlock.hidden = start !== 'takeoff';
       idxBezel.el.hidden = start === 'takeoff' || atLaunch() || atAar();   // the checklist strip takes the indexer's place on the runway
-      track = []; flown = []; score = null; finished = false; configured = false; onSpeedRun = 0; acc = 0; steps = 0; gatesSeen = -1;
+      track = []; flown = []; score = null; finished = false; configured = false; onSpeedRun = 0; acc = 0; between.clear(); steps = 0; gatesSeen = -1;
       scripted = false;
       navMs = { steering: false, intercept: false, onGlideRunS: 0 };
       lastCall = s.nav?.call ?? null; callAt = -1e9; navKey = '';
@@ -885,14 +887,15 @@ const factory: PageFactory = (): Page => {
       if (dt > 0 && started && !paused) {
         acc = Math.min(acc + dt * timeScale, 0.25 * timeScale);
         while (acc >= FLIGHT_OPS_DT) {
-          acc -= FLIGHT_OPS_DT; tick();
+          acc -= FLIGHT_OPS_DT; between.remember(s); tick();
           const why = timeScale > 1 ? timeHold(s, hudHeightM(s)) : null;
           if (why) { timeScale = 1; timeSeg.set(1); acc = Math.min(acc, FLIGHT_OPS_DT); timeNote = `Time back to 1×: ${timeHoldText(why, units())}`; timeNoteAt = s.t; }
         }
       }
-      sc?.update(s);
+      const drawn = between.at(s, acc / FLIGHT_OPS_DT);
+      sc?.update(drawn);
       if (hudCam && sc) {
-        sc.cockpitPose(s, hudPos, hudQ);
+        sc.cockpitPose(drawn, hudPos, hudQ);
         hudCam.fitTo(hudCanvas);   // the picture fills the glass: same shape, or it is stretched
         hudCam.render(hudPos, hudQ, HUD_VFOV_DEG, 0.5, hudBoresight(s));
       }
@@ -1071,6 +1074,12 @@ const factory: PageFactory = (): Page => {
         if (s.phase === 'roll' && kt(s.speed) >= rotateAtKt(d) - 3) { coach.set(`Pull: rotate at ${ktText(rotateAtKt(d), u)}.`, `Down arrow; nose to ${lo}–${hi}°.`, 'ok'); return; }
       }
       const g = approachGeometry(s, d);
+      if (!tev && s.phase === 'air' && s.gearDown && s.pos.y < FLARE_COACH_M && g.rangeM < 600) {
+        const fast = s.vs < -FIRM_LANDING_MS;
+        coach.set(`Sink ${sinkText(s.vs, u)}. ${fast ? 'Ease the nose up.' : 'Hold it to the touchdown.'}`,
+          `Firm above ${sinkText(FIRM_LANDING_MS, u)}, a crash above ${sinkText(HARD_LANDING_MS, u)} (trainer limits).`, fast ? 'caution' : 'ok');
+        return;
+      }
       if (!tev && g.onFinal && s.gearDown) {
         const cue = aoaCue(s, d);
         const glide = g.glideErrDeg > GLIDE_TOL_DEG ? 'High: push the marker below the line.' : g.glideErrDeg < -GLIDE_TOL_DEG ? 'Low: raise the marker above the line.' : 'On glide path: marker on the line.';
@@ -1248,7 +1257,7 @@ const factory: PageFactory = (): Page => {
       startBtn.setDisabled(false);
       const pct = (v: number | null) => (v === null ? 'n/a' : `${Math.round(v * 100)} %`);
       const deg = (v: number | null) => (v === null ? 'n/a' : `${v.toFixed(2)}°`);
-      const zone = sco.touchdownInZone === null ? 'n/a' : sco.touchdownInZone ? 'In the zone' : 'Outside the zone';
+      const zone = sco.touchdownInZone === null ? 'n/a' : s.phase === 'crashed' ? 'Crashed' : sco.touchdownInZone ? 'In the zone' : 'Outside the zone';
       debriefBody.replaceChildren(
         h('div', { class: 'fo-score' },
           h('span', { class: 'fo-score__n' }, String(sco.total ?? 0)), h('span', { class: 'fo-score__of' }, '/ 100'),

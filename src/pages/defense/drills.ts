@@ -190,7 +190,8 @@ export function defaultRange(drill: DrillId, setup: Pick<Setup, 'alt' | 'shooter
   let r: number;
   switch (drill) {
     case 'lock': r = 0.55 * z.rmax; break;
-    case 'pitbull': r = 0.6 * z.rmax; break;
+    // Close to his no-escape range, or the missile runs out of energy against any turn and the notch teaches nothing.
+    case 'pitbull': r = Math.max(pit + 3000, 1.3 * z.rne); break;
     case 'drag': r = Math.max(0.85 * z.rmax, 1.6 * z.rne); break;
     case 'late': r = pit > 0 ? Math.min(pit + 8000, 0.5 * z.rmax) : 0.35 * z.rmax; break;
     case 'free': r = 0.6 * z.rmax; break;

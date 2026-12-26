@@ -6,15 +6,17 @@ import { defaultAdversary, setManeuver } from '../../sim/scenarios';
 import { D2R, M_PER_NM } from '../../sim/math';
 import {
   azCenterLimitDeg, beamWindowDeg, clock, coverageAt, frameTime, lookDownCaveat, metresPerDegree, minFrame, niceRange,
-  patternLimitsDeg, scanCombos, twsAllows, twsPatternFor,
+  bugOnlyOptions, patternLimitsDeg, scanCombos, twsAllows, twsPatternFor,
 } from './geometry';
-import { labKeys } from './labKeys';
+import { labKeys, stepKeys } from './labKeys';
+import { lockKeyTarget, scanKeyMap, scanSteps } from './scanKeys';
 import { whySentence, type WhyData } from './whyPanel';
 import {
   EXERCISE_DEFS, availableExercises, jammerType, notchButtons, notchPress, recordLockTry, strobeNearCursor,
   type ExerciseId, type JamSnap, type Mem, type Snap, type TargetSnap,
 } from './exercises';
 import { jamFacts, lockKeyOf } from './jamming';
+import { parseChord, splitAlternatives } from '../../ui/keys';
 import { BURN_THROUGH_M, OWN_JAMMER } from '../../data/ecm';
 import { R2D } from '../../sim/math';
 import { PLAYER, buildLabWorld, buildSnap, lastPaintOf, needsRestart, readScan, updatePaints, type PaintRec } from './labSim';
@@ -221,6 +223,90 @@ function flyExercise(ac: FighterId, id: Exclude<ExerciseId, 'free'>): number | n
   return null;
 }
 
+/**
+ * Fly an exercise as a beginner who only does what the current step shows: he presses the step's own keys, through the
+ * page's key map (scanKeys.ts), and clicks only what a step without keys names in words. Returns null, or where he got stuck.
+ */
+function flyByShownKeys(ac: FighterId, id: Exclude<ExerciseId, 'free'>): string | null {
+  const def = EXERCISE_DEFS[id], units = AIRCRAFT[ac].units, r = AIRCRAFT[ac].radar;
+  const scene = def.scene(ac, units);
+  const { world, me, targetIds } = buildLabWorld(ac, units, scene, scene.scan);
+  const paint = new Map<string, PaintRec>(), inspected = new Set<string>(), mem: Mem = { latched: [] };
+  const keys = labKeys(ac), lock = lockKeyOf(ac), iffK = iffFacts(ac), dlK = dlFacts(ac);
+  const steps = def.steps(ac, units, stepKeys(keys, lock?.text ?? null));
+  const bug = bugOnlyOptions(ac).az;
+  const map = scanKeyMap(keys, scanSteps(ac, units, () => r.azHalfWidthOptionsDeg.filter(a => a <= r.gimbalAzDeg && !bug.includes(a))));
+  const snapNow = () => buildSnap(world, me, units, scene, targetIds, paint, inspected, null);
+  /** How far the step is from done, as the pilot reads it off the page. */
+  const cost = (step: string, s: Snap): number => {
+    const lead = s.targets[0];
+    const off = (x: TargetSnap) => (x.inAz ? 0 : Math.abs(x.az - s.azCenterDeg)) + (x.inBars ? 0 : Math.abs(x.el - s.elCenterDeg));
+    switch (step) {
+      case 'cursor': return Math.abs(s.readRange - lead.groundRange);
+      case 'right': return -s.azCenterDeg;
+      case 'frame': return s.frame;
+      case 'corr': { const c = s.dl && dlCue(s.dl.tracks); return c ? Math.abs(c.az - s.azCenterDeg) : 0; }
+      default: return s.targets.reduce((sum, x) => sum + off(x), 0);
+    }
+  };
+  const press = (chord: string) => world.setScan(PLAYER, { ...map[chord](me.radar), autoCenter: false });
+  let stuck = 'start';
+  const seen = new Set<string>();
+  for (let t = 0; t < scene.maxTime; t += 0.1) {
+    world.step(0.1);
+    updatePaints(world, me, targetIds, paint);
+    const s = snapNow();
+    const ev = def.evaluate(s, mem);
+    if (ev.command) setManeuver(world, targetIds[ev.command.index], ev.command.maneuver, { refId: PLAYER });
+    if (ev.done) return null;
+    if (needsRestart(world, me, targetIds, scene)) break;
+    if (ev.current === null) continue;
+    const step = steps[ev.current];
+    stuck = `${step.text} [${step.keys ?? 'no keys'}] at ${t.toFixed(0)} s: ${ev.text}`;
+    if (!step.keys) {
+      if (step.id === 'all') { expect(step.text).toMatch(/click all four/i); targetIds.forEach(x => inspected.add(x)); }
+      if (step.id === 'back' && mem.phase === 'gone') { expect(step.text).toMatch(/turn him hot/i); if (notchPress(mem, 'hot', world.t)) setManeuver(world, targetIds[0], 'hot', { refId: PLAYER }); }
+      if (step.id === 'refused') { expect(step.text).toMatch(/try a normal lock/i); recordLockTry(mem, world.canLock(PLAYER, targetIds[0])); }
+      if (step.id === 'ask') { expect(step.text).toMatch(/press interrogate/i); world.interrogate(PLAYER); }
+      continue;
+    }
+    // Every chord the step shows: '; . , /' is a sequence, 'A / B' two alternatives.
+    const seq = (text: string) => (parseChord(text) ? [parseChord(text)!.text] : text.split(/\s+/).map(x => parseChord(x)?.text ?? x));
+    const shown = (step.keys === keys.cursor.text ? seq(step.keys) : splitAlternatives(step.keys).flatMap(seq));
+    if (shown.includes(lock?.chord ?? '')) {
+      const want = id === 'jam' ? targetIds[0] : id === 'iff' ? s.iff!.hostileId : s.dl!.tracks.find(x => x.source !== 'ppli' && x.correlated)?.targetId;
+      if (!want) continue;
+      if (lockKeyTarget(world, me, id, units) === want) {
+        if (id === 'jam') world.lockJammer(PLAYER, want); else world.lock(PLAYER, want);
+      } else {
+        const at = s.targets.find(x => x.id === want)!.az - me.radar.cursor.az * R2D;
+        const k = at < 0 ? ',' : '/';
+        expect(step.cursor?.split(/\s+/), `${step.text}: cursor keys`).toContain(k);
+        press(k);
+      }
+      continue;
+    }
+    if (iffK.chord && shown.includes(iffK.chord)) { world.interrogate(PLAYER); continue; }
+    if (dlK.radarChord && shown.includes(dlK.radarChord)) { if (me.radar.mode === 'off') world.setRadarMode(PLAYER, 'rws'); continue; }
+    // Radar keys: press the one that brings the step closer.
+    const real = me.radar;
+    let best: string | null = null, bestCost = cost(step.id, s) - 1e-6;
+    for (const chord of shown) {
+      expect(map[chord], `${step.text}: ${chord} is bound`).toBeDefined();
+      me.radar = { ...real, cursor: { ...real.cursor } };   // try it on a copy: the sweep of the real radar must not notice
+      press(chord);
+      const c = cost(step.id, snapNow());
+      if (c < bestCost) { best = chord; bestCost = c; }
+      me.radar = real;
+    }
+    // The first look at a step: at least one of its keys must move it, or the page shows a dead key and only waiting helps.
+    if (!seen.has(step.id) && cost(step.id, s) > 1e-3 && !best) return `no shown key moves it: ${stuck}`;
+    seen.add(step.id);
+    if (best) press(best);
+  }
+  return stuck;
+}
+
 describe('exercises on every jet', () => {
   test('availability is data-driven: Flankers cannot trade frame time', () => {
     expect(availableExercises('su27')).not.toContain('revisit');
@@ -234,7 +320,7 @@ describe('exercises on every jet', () => {
       const lw = buildLabWorld(ac, AIRCRAFT[ac].units, sc, sc.scan);
       const snap = buildSnap(lw.world, lw.me, 'metric', sc, lw.targetIds, new Map(), new Set(), null);
       expect(snap.targets[0].inBars, ac).toBe(false);
-      expect(Math.abs(snap.cursorRange - snap.targets[0].groundRange) > 0.15 * snap.targets[0].groundRange, ac).toBe(true);
+      expect(Math.abs(snap.readRange - snap.targets[0].groundRange) > 0.15 * snap.targets[0].groundRange, ac).toBe(true);
       expect(snap.targets[0].beyond, ac).toBe(false);
     }
   });
@@ -255,6 +341,12 @@ describe('exercises on every jet', () => {
       }
     }
   });
+  for (const ac of FIGHTER_ORDER) {
+    test(`${ac}: every exercise can be completed with only the keys its steps show`, () => {
+      const stuck = availableExercises(ac).map(id => [id, flyByShownKeys(ac, id)]).filter(([, why]) => why !== null);
+      expect(stuck).toEqual([]);
+    }, 30_000);
+  }
   for (const ac of FIGHTER_ORDER) {
     for (const id of availableExercises(ac)) {
       test(`${ac} ${id} can be completed`, () => {
@@ -296,7 +388,7 @@ describe('review fixes', () => {
   });
   const snap = (ac: FighterId, targets: TargetSnap[], o: Partial<Snap> = {}): Snap => ({
     t: 10, ac, units: 'metric', mode: 'rws', ownAlt: 9000, frame: 8, revisit: 8, bars: 4, azHalfDeg: 60, azCenterDeg: 0,
-    elCenterDeg: 0, cursorRange: 60000, covTop: 12000, covBottom: 6000, selectedId: null, targets, ...o,
+    elCenterDeg: 0, readRange: 60000, covTop: 12000, covBottom: 6000, selectedId: null, targets, ...o,
   });
 
   test('aspect coach never prints "×1" for a radar without a look-down penalty', () => {
@@ -392,7 +484,7 @@ describe('review fixes', () => {
 describe('jammer and burn-through', () => {
   const jsnap = (j: Partial<JamSnap>): Snap => ({
     t: 10, ac: 'f15c', units: 'imperial', mode: 'rws', ownAlt: 9000, frame: 2, revisit: 2, bars: 4, azHalfDeg: 30, azCenterDeg: 0,
-    elCenterDeg: 0, cursorRange: 40000, covTop: 12000, covBottom: 6000, selectedId: null, targets: [],
+    elCenterDeg: 0, readRange: 40000, covTop: 12000, covBottom: 6000, selectedId: null, targets: [],
     jam: { targetId: 'target1', jamming: true, az: 6, range: 70000, burnThrough: 35000, strobe: false, hoj: false, stt: false, ...j },
   });
   const ev = (mem: Mem, j: Partial<JamSnap>) => EXERCISE_DEFS.jam.evaluate(jsnap(j), mem);
@@ -486,7 +578,7 @@ describe('jammer and burn-through', () => {
 describe('friend or foe', () => {
   const base: Snap = {
     t: 10, ac: 'f16c', units: 'imperial', mode: 'rws', ownAlt: 9000, frame: 4, revisit: 4, bars: 4, azHalfDeg: 30,
-    azCenterDeg: 0, elCenterDeg: 0, cursorRange: 60000, covTop: 12000, covBottom: 6000, selectedId: null, targets: [],
+    azCenterDeg: 0, elCenterDeg: 0, readRange: 60000, covTop: 12000, covBottom: 6000, selectedId: null, targets: [],
   };
   const isnap = (ac: FighterId, x: Partial<IffSnap>): Snap => ({
     ...base, ac,
@@ -608,7 +700,7 @@ describe('friend or foe', () => {
 describe('datalink picture', () => {
   const base: Snap = {
     t: 10, ac: 'f16c', units: 'imperial', mode: 'rws', ownAlt: 9000, frame: 4, revisit: 4, bars: 4, azHalfDeg: 30,
-    azCenterDeg: 0, elCenterDeg: 0, cursorRange: 60000, covTop: 12000, covBottom: 6000, selectedId: null, targets: [],
+    azCenterDeg: 0, elCenterDeg: 0, readRange: 60000, covTop: 12000, covBottom: 6000, selectedId: null, targets: [],
   };
   const trk = (x: Partial<DlTrackSnap>): DlTrackSnap => ({ targetId: 'target1', source: 'awacs', donorLabel: null, az: 42, range: 50000, correlated: false, age: 2, ...x });
   const AW = trk({});

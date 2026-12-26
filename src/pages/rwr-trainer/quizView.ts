@@ -7,7 +7,7 @@
  */
 import {
   h, setText, cleanup, consolePanel, screenBezel, segmented, button, coachBox, callout, toggle, readouts, kbd, toast,
-  bindKeys, cx, type Child,
+  bindKeys, cx, disclosure, type Child,
 } from '../../ui';
 import { RwrDisplay } from '../../ui/displays';
 import { readTheme } from '../../ui/theme';
@@ -142,14 +142,14 @@ export function mountQuiz(host: ModeHost): ModeController {
       title: 'Run', id: 'rwrt-run-panel', actions: newRunBtn.el,
       children: [stats.el, progressEl, diffSeg.el, h('div', { class: 'rwrt-row' }, timerTgl.el, h('span', { class: 'rwrt-note' }, `${TIME_LIMIT_S[difficulty]} s a question`))],
     }).el,
-    callout({
+    disclosure({ title: 'Accuracy notes', content: callout({
       kind: 'simplified',
       body: h('ul', { class: 'rwrt-simple' },
         h('li', null, 'The "what now" answers follow the DCS basics: beam a SARH shooter, beam an active missile, chaff only in the beam, drag when already cold. A real fight also weighs range, altitude and energy.'),
         h('li', null, lamps ? 'Bearings sit near the SPO lamp angles so every picture has one fair reading.' : 'Bearings sit near clock positions so every picture has one fair reading.'),
         h('li', null, 'A two-second lead-up plays before each picture holds: that is how a launch (lock first) differs from an active missile (nothing first).'),
         RWR_QUIZ_NOTE[rwrId] ? h('li', null, RWR_QUIZ_NOTE[rwrId]) : null),
-    }),
+    }) }),
   );
   const timerNote = timerTgl.el.nextElementSibling;
 

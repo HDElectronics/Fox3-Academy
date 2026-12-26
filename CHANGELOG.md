@@ -2,6 +2,44 @@
 
 ## Unreleased
 
+### Improvement round, December 2026
+
+- First visit: while no jet was ever chosen, Learn opens on "Pick your jet", one screen with all twelve aircraft and
+  one sentence saying what the app is. Learn names every lesson on its card, the Flight log is one table for the
+  whole fleet, Back returns to the same spot, and several open tabs no longer erase each other's progress.
+- The lesson radar sits large beside the 3D view (340 px at 1440 × 900, 395 px in TWS, before 188 to 224 px) and every
+  cockpit screen has an Enlarge button. Text, panels and displays grow with large windows; laptop sizes stay.
+- Aircraft: the F-15C, Su-27, J-11A, Su-33, F/A-18C, F-16C, F-14B, M-2000C and JF-17 are redrawn from three-view
+  drawings (the JF-17 outline is an estimate) with two-tone paint and markings. The detailed jet stays on screen
+  while gear, flaps, brakes and hook move. Near jets wear their own paint; the side colour returns at distance.
+  Ground vehicles are redrawn at about a fifth of their old size.
+- The rest of the 3D models, same treatment: the MiG-29S, A-10C and Su-25T with their own gear, flaps and brakes
+  (the A-10's ailerons split, its wheels stay half out); the IL-78M, KC-135 and KC-130 as real aircraft instead of code
+  shapes, with a sliding boom and hoses that leave their pods; seven SAM battery vehicles for the HARM lessons, whose
+  antennas turn with their beams; all 37 missiles, bombs, rockets and pods from photographs and side drawings, at about
+  60 % of their old size, and the AGM-88C as a file. A missile near the camera shows its own paint and bands.
+- Shkval & Vikhr, CAS & JTAC and Targeting pod: the Chase camera flies 60 m behind the left wing instead of 420 m, and
+  turns with the jet, so you see your aircraft and what is ahead of it. Scroll to zoom out, drag to look around.
+- World: clouds with height, a modelled carrier and airfield, afterburner flames, rebuilt explosions, name tags that
+  keep off the jets, the shared world on the JDAM and ATFLIR range, smooth landing on fast screens.
+- Mechanics: the notch drill rewards the notch and nothing else; an exact F-15C approach is a firm landing, not a
+  crash; the dogfight bandit chases and aims steadily; sortie levels get harder from Rookie to Ace; heat-seeker
+  launch zones match what the missile flies.
+- Displays, from the ED manuals: SPO-15 ring layout, Hornet radar pushbuttons, the Russian HUD radar page, the Viper
+  radar colours, one Hornet HUD in the HARM, ATFLIR and JDAM lessons, the ALR-67 ring order on the HARM EW page. HUD text
+  is readable on a bright sky, and the RWR tones stop with the pause.
+- Radar and missile lessons: every Radar exercise works with the keys its steps show; the sortie keeps Notch, Cold,
+  Crank, Hot and burner in view under the coach, with the same trainer keys as Defense (S or Down pulls the nose up in
+  both); the coach keeps defending after a notch hides the missile; Defense has "Show me", a demo flown by the
+  built-in pilot; the debrief shows you and the missile; Missiles and RWR say what finishes the lesson.
+- `scripts/shot.sh` runs on Linux as well as macOS.
+
+### Earlier
+
+- The MiG-29S 3D model reads as a Fulcrum, not a small Flanker: the fins stand on tail booms outboard of the engines
+  with a slight outward cant and run forward onto the wing, a broad flat centre body with LERX sits over two
+  widely spaced nacelles with raked wedge intakes, and the 9-13 hump ends in a beaver tail between the nozzles.
+  Proportions follow a public MiG-29 three-view.
 - Reference: the Sections list stays in reach while you scroll. Wide windows keep it beside the text under the quick
   filter; narrow windows (tablet, 820 px) get one row under the top bar that scrolls sideways. It marks the section
   you are reading, also at the end of the page, jumps on click or Enter and lands the heading below the sticky bars.
@@ -14,6 +52,11 @@
 - Reference → 3D models: every 3D model the app ships (jets, missiles, stores, ground units, SAM vehicles) at true
   size on a scale grid, with camera presets, a turntable, clay and wire shadings, a side-by-side compare, the size
   measured from the file beside the app's own figures, the manifest caveats, and which part of the app draws it.
+- The Su-25T 3D model has the jet's own shape instead of a fighter's: a deep slab-sided body with a short blunt nose
+  and the flat optical window in its tip, a raised canopy running into the dorsal hump, a nearly straight shoulder
+  wing on two big side nacelles with oval cheek intakes, blunt airbrake pods at the wingtips, five empty pylons a
+  side, one tall fin on a slim tail boom and tailplanes with dihedral. It has its own Blender builder
+  (`scripts/assets/source/aircraft/eastern/create_su25t.py`).
 - Control caps no longer cut their text when a panel gives them less than one line of room: the key hint drops
   below the legend, and a legend still too wide breaks between words. Fixed "Lock / unlock (Enter)" in the Su-25T
   controls (Shkval & Vikhr, CAS & JTAC), "Slower (Control)" on the Sortie fly screen and the Flare cap's count on
