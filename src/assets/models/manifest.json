@@ -1547,5 +1547,105 @@
       "The turret or antenna turns; no moving wheels or tracks, no damage state."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
+  },
+  {
+    "id": "il78m",
+    "category": "aircraft",
+    "name": "IL-78M tanker",
+    "source_sha256": "fc1d519ea9bbde2cbc03f845f1bafeef47c7b6f4f6ecabc3700af304d27044ac",
+    "sha256": "2d8963cbf59b7faa2db82e529bf7d53a1228f1c060f53fe2720ac6f450e7e483",
+    "bytes": 159652,
+    "references": [
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Ilyushin_Il-76.svg",
+        "use": "three-view of the transport it is based on (CC BY-SA 3.0): side, plan and front outline read off by eye; no lines copied"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Ilyushin_Il-78_Midas_two-view_silhouette.png",
+        "use": "silhouette (public domain): place of the three hose pods"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Ilyushin_Il-78M,_Russia_-_Air_Force_AN2094719.jpg",
+        "use": "photo from behind: tail end, nozzles, squared pod ends and the beam of the third pod; look only"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Ilyushin_Il-78M_(36_blue).jpg",
+        "use": "photo: paint, chin glazing, nacelles; look only"
+      }
+    ],
+    "source_caveats": [
+      "Original artist approximation for a game tutorial; outlines are read off public drawings and photos and fitted to 46.59 m length and 50.5 m span.",
+      "The wing pods hang 14 m from the centreline, where the trainer puts the hose; photos show them about 17 m out. The pylons are drawn to reach that place.",
+      "Hose pod shape and paint are estimates from photos. Off-white and grey paint and markings are generic, not a real unit.",
+      "Panel lines, stains and window frames are illustrative. Gear doors closed; nothing moves on this file."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
+  },
+  {
+    "id": "kc135",
+    "category": "aircraft",
+    "name": "KC-135 tanker",
+    "source_sha256": "1fe08a960a2386ff9597368a860dfdb172a8ff6383b82358fae10aa50ea4b56f",
+    "sha256": "d15218a6150d6e35c7fb7cd910151f1715341188a09ebbb8ad80b6b85bb7e474",
+    "bytes": 158792,
+    "references": [
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Boeing_KC-135A_Stratotanker_3-view_line_drawing.png",
+        "use": "US Air Force drawing (public domain): side, plan and front outline, boom and engine stations; read off by eye, not traced"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Boeing_KC-135_Stratotanker_line_drawing_-_USAF_medium_res.png",
+        "use": "US Air Force drawing (public domain): taller fin with its forward aerial"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:An_air-to-air_rear_view_of_a_KC-135A_Stratotanker_aircraft_with_the_Advanced_Aerial_Refueling_Boom_extended_-_DPLA_-_f5bca1b7b381b0ce182e40e8adda050a.jpeg",
+        "use": "US Air Force photo (public domain): the belly, tail and boom from behind and below; look only"
+      },
+      {
+        "url": "https://www.twz.com/air/kc-135-refueling-pods-have-been-converted-into-flying-communication-nodes",
+        "use": "published US Air Force photos: paint, fan nacelles, MPRS pod shape and place under the wing; look only"
+      }
+    ],
+    "source_caveats": [
+      "Original artist approximation for a game tutorial; outlines are read off public three-view drawings and photos and fitted to 41.15 m without the boom and 39.88 m span.",
+      "KC-135R look: the nacelles are drawn by eye from photos, the drawings show older engines. The fin height is between the drawings and the photos.",
+      "The wing pods are the MPRS fit: the app hides them for the boom KC-135. They hang where the trainer puts the hose, 17 m from the centreline.",
+      "The boom is authored stowed and shows position only. Director light strips on the belly are painted, not working lights.",
+      "Overall grey paint and markings are generic, not a real unit. Panel lines and stains are illustrative."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
+  },
+  {
+    "id": "kc130",
+    "category": "aircraft",
+    "name": "KC-130 tanker",
+    "source_sha256": "a41639679f066645d01973ff9cf6250a8b4abda28716e32ab9c5bf1e300c6b86",
+    "sha256": "bb2c8e5ab74fe37a0319c404dc208249b415bb444345dbba52a6f511f9ccf675",
+    "bytes": 147432,
+    "references": [
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:C130H.JPG",
+        "use": "side drawing of the C-130H: fuselage, wing, nacelle and fin outline read off by eye; no lines copied"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Lockheed_C-130H_Hercules_Line_Drawing.svg",
+        "use": "plan and front view: wing, tail and engine spacing read off by eye; no lines copied"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:US_Navy_050811-F-6655M-343_Two_U.S._Navy_F-A-18_Hornets_assigned_Strike_Fighter_Squadron_One_Five_One_(VFA-151)_conducts_aerial_refueling_with_a_Marine_Corps_KC-130_over_Oregon_during_exercise_Sentry_Eagle_2005.jpg",
+        "use": "US Navy photo (public domain): the view from below, pods, tanks and paint; look only"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Lockheed_KC-130H_Hercules_na_Cruzex_2024.jpg",
+        "use": "photo: pod and tank shape and place under the wing; look only"
+      }
+    ],
+    "source_caveats": [
+      "Original artist approximation for a game tutorial; outlines are read off public drawings and photos and fitted to 29.79 m length and 40.41 m span.",
+      "An older four-blade KC-130 (F/R/H/T look), not the six-blade KC-130J.",
+      "Hose pods hang 12 m from the centreline, where the trainer puts the hose; that agrees with photos by eye.",
+      "Propellers are faint discs with blurred blades. Gear doors closed. Overall light grey paint and markings are generic, not a real unit; panel lines are illustrative."
+    ],
+    "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   }
 ]
