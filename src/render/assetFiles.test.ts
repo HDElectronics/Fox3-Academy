@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
-import { Box3, Mesh, Vector3, type MeshStandardMaterial, type Object3D } from 'three';
+import { Box3, Mesh, Raycaster, Vector3, type MeshStandardMaterial, type Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { assetFileId, assetUrl, type AssetId } from './assetRegistry';
 import { AIRCRAFT } from '../data/aircraft';
@@ -70,5 +70,27 @@ describe('production exterior files', () => {
     });
     expect(meshes).toBeLessThanOrEqual(18);
     expect(triangles).toBeLessThan(60000);
+    // Missiles and stores are drawn many at a time and mostly small.
+    if (record.category === 'missile' || record.category === 'store') { expect(triangles).toBeLessThanOrEqual(1800); expect(data.byteLength).toBeLessThan(45 * 1024); }
+  });
+
+  // The world views stretch a missile to MISSILES' length: a file of another length would come out fat or thin.
+  for (const id of Object.keys(MISSILES) as (keyof typeof MISSILES)[]) it(`${id} has the length and body diameter of its data record`, async () => {
+    const data = await readFile(new URL(`../assets/models/${id}.glb`, import.meta.url));
+    const { scene } = await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), '');
+    scene.updateMatrixWorld(true);
+    const { lengthM, diameterM } = MISSILES[id];
+    const box = new Box3().setFromObject(scene, true);
+    expect(box.max.z - box.min.z).toBeCloseTo(lengthM, 2);
+    // Look at the body between the fins (which stand at 45 degrees) and the ridges and hangers (at 0 and 90).
+    const from = new Vector3(Math.cos(Math.PI / 8), Math.sin(Math.PI / 8), 0);
+    let widest = 0;
+    for (let k = 0.05; k < 0.9; k += 0.025) {
+      const at = from.clone().multiplyScalar(2).setZ(box.min.z + k * lengthM);
+      const hit = new Raycaster(at, from.clone().negate()).intersectObject(scene, true)[0];
+      if (hit) widest = Math.max(widest, 2 * Math.hypot(hit.point.x, hit.point.y));
+    }
+    expect(widest / diameterM).toBeGreaterThan(0.96);
+    expect(widest / diameterM).toBeLessThan(1.04);
   });
 });

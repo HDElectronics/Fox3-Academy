@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
-import { Box3, Mesh, PropertyBinding, Vector3, type Object3D } from 'three';
+import { Box3, Mesh, PropertyBinding, Raycaster, Vector3, type Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { bindJetRig } from './jetRig';
 import { getJetModel, JET_DIMENSIONS } from './jets';
@@ -76,14 +76,26 @@ describe('bundled A-10 exterior rig', () => {
     }
   });
 
-  it('retains 11 labelled pylons and the seven pod opening surfaces in source metadata', async () => {
+  it('retains 11 labelled pylons, and the rocket pod is open at its seven labelled tubes', async () => {
     async function labels(file: string) {
       const data = await readFile(new URL(`../assets/models/${file}.glb`, import.meta.url));
       const doc = JSON.parse(data.subarray(20, 20 + data.readUInt32LE(12)).toString());
       return doc.scenes[0].extras.partNames as string[];
     }
     expect((await labels('a10c')).filter(n => n.startsWith('Pylon '))).toHaveLength(11);
-    expect((await labels('apkws')).filter(n => n.startsWith('Tube opening '))).toHaveLength(7);
+    const tubes = (await labels('apkws')).filter(n => n.startsWith('Tube opening '));
+    expect(new Set(tubes).size).toBe(7);
+    // Not painted dots: just inside each rim the eye passes the front plate, between two tubes it does not.
+    const data = await readFile(new URL('../assets/models/apkws.glb', import.meta.url));
+    const { scene } = await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), '');
+    scene.updateMatrixWorld(true);
+    const front = new Box3().setFromObject(scene, true).min.z;
+    const depth = (x: number, y: number) => new Raycaster(new Vector3(x, y, front - 1), new Vector3(0, 0, 1)).intersectObject(scene, true)[0]!.distance - 1;
+    const plate = depth(0.040, 0);
+    for (let k = 0; k < 7; k++) {
+      const a = k * Math.PI / 3, x = k < 6 ? 0.080 * Math.sin(a) : 0, y = k < 6 ? 0.080 * Math.cos(a) : 0;
+      expect(depth(x + 0.0325, y), 'tube ' + k).toBeGreaterThan(plate + 0.1);
+    }
   });
 });
 
