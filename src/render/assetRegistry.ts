@@ -1,8 +1,12 @@
 /** Reviewed, original exterior assets. Vite embeds these in the single-file build. */
 import type { AircraftId, AgWeaponId, GroundUnitKind, MissileId, SamId } from '../data/types';
 
+/** Exteriors only a page or a lesson scene draws: battery vehicles of the HARM lessons, tankers, the AGM-88C. */
+export type SceneAssetId = 'sa6-str' | 'sa6-tel' | 'sa8' | 'sa11-sr' | 'sa11-cp' | 'sa10-sr' | 'sa10-tr'
+  | 'il78m' | 'kc135' | 'kc130' | 'agm88c';
+
 export type AssetId = AircraftId | MissileId | Exclude<AgWeaponId, 'gun25t'>
-  | GroundUnitKind | SamId | `${SamId}-missile` | 'r60' | 'agm65' | 'tgp' | 'gbu38';
+  | GroundUnitKind | SamId | `${SamId}-missile` | 'r60' | 'agm65' | 'tgp' | 'gbu38' | SceneAssetId;
 
 const files = import.meta.glob<string>('../assets/models/*.glb', {
   eager: true,

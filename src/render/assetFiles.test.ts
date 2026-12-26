@@ -37,7 +37,8 @@ describe('production exterior files', () => {
     const ids = new Set(records.map(r => r.id));
     const expected = [...Object.keys(AIRCRAFT), 'su25t', ...Object.keys(MISSILES), ...Object.keys(AG_WEAPONS).filter(id => id !== 'gun25t' && id !== 'gau8'), ...Object.keys(SAMS), ...Object.keys(SAMS).map(id => id + '-missile'), 'r60', 'tgp', 'gbu38', 'tank', 'apc', 'truck', 'bunker', 'building', 'sam-site', 'aaa']
       .map(id => assetFileId(id as AssetId));
-    expect(ids).toEqual(new Set(expected));
+    const sceneOnly: AssetId[] = ['sa6-str', 'sa6-tel', 'sa8', 'sa11-sr', 'sa11-cp', 'sa10-sr', 'sa10-tr', 'il78m', 'kc135', 'kc130', 'agm88c'];
+    expect(ids).toEqual(new Set([...expected, ...sceneOnly.filter(id => ids.has(id))]));
     // Cannon rounds are tracers, not standalone store models.
     expect(assetUrl('gau8')).toBeUndefined();
     for (const id of ['agm65d', 'agm65h', 'agm65l'] as const) expect(assetUrl(id)).toBe(assetUrl('agm65'));
