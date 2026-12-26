@@ -13,7 +13,7 @@
  */
 import {
   BufferGeometry, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Mesh, MeshStandardMaterial, Quaternion,
-  Shape, TorusGeometry, Vector3, type Material,
+  Shape, Vector3, type Color, type Material,
 } from 'three';
 import { TANKERS } from '../../data/tankers';
 import { basketRest, boomPoint } from '../../sim/flightOps/aar';
@@ -22,6 +22,8 @@ import { LineBatch } from '../lines';
 import type { Palette } from '../palette';
 import type { SharedUniforms } from '../shared';
 import { orientationQuaternion } from '../units';
+import { basketGeometry } from './basket';
+import { HoseTube } from './hose';
 
 const D2R = Math.PI / 180;
 
@@ -107,6 +109,8 @@ const _q = new Quaternion();
 const _a = new Vector3();
 const _b = new Vector3();
 const Z = new Vector3(0, 0, 1);
+/** Hose pieces: about half a metre each at full trail, so a colour band starts where the sim says it does. */
+const HOSE_SEGMENTS = 48;
 
 export class TankerMesh extends Group {
   readonly tankerId: TankerId;
@@ -119,7 +123,9 @@ export class TankerMesh extends Group {
   private readonly geoms: BufferGeometry[] = [];
   private readonly mats: Material[] = [];
   private readonly palette: Palette;
+  /** Hose: a tube, with a thin screen-space line in its core that stays visible from far away. */
   private readonly hose: LineBatch | null = null;
+  private readonly tube: HoseTube | null = null;
   private readonly basket: Group | null = null;
   private readonly boom: Group | null = null;
   private readonly boomInner: Mesh | null = null;
@@ -189,18 +195,16 @@ export class TankerMesh extends Group {
         const top = L.tailPod === p ? 0 : wingY(p.right);
         if (top > p.up + 0.6) this.part(new CylinderGeometry(0.12, 0.12, top - p.up - 0.4, 6).translate(p.right, (top + p.up + 0.4) / 2, p.aft - 2.5), dark);
       }
-      // Hose (screen-space lines) and basket (open cone with a rim).
+      // Hose and basket (open ribs with a fabric ring).
       this.hose = new LineBatch(shared, { capacity: 64 });
       this.hose.name = 'flightOps:hose';
       this.hose.frustumCulled = false;
-      this.rig.add(this.hose);
-      const basket = new Group();
+      this.tube = new HoseTube(HOSE_SEGMENTS);
+      this.rig.add(this.hose, this.tube);
+      const basket = new Group(), shape = basketGeometry();
       basket.name = 'flightOps:basket';
-      const cone = new Mesh(this.geom(new CylinderGeometry(0.38, 0.12, 0.7, 14, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.35)), dark);
-      const rim = new Mesh(this.geom(new TorusGeometry(0.38, 0.05, 6, 20).translate(0, 0, 0)), skin);
-      rim.position.z = 0.7;
-      const hub = new Mesh(this.geom(new CylinderGeometry(0.1, 0.1, 0.35, 8).rotateX(Math.PI / 2)), dark);
-      basket.add(cone, rim, hub);
+      const cloth = this.mat(new MeshStandardMaterial({ color: palette.smoke.clone(), roughness: 0.9, metalness: 0, side: DoubleSide }));
+      basket.add(new Mesh(this.geom(shape.frame), dark), new Mesh(this.geom(shape.ring), cloth));
       this.basket = basket;
       this.rig.add(basket);
     }
@@ -269,13 +273,13 @@ export class TankerMesh extends Group {
   /** Basket at a tanker-frame point (null = no hose), the hose drawn from the pod (rolled with the airframe). */
   private setBasket(at: TankerFrameVec | null): void {
     const dr = this.tanker.drogue;
-    if (!dr || !this.hose || !this.basket) return;
-    this.basket.visible = !!at;
+    if (!dr || !this.hose || !this.tube || !this.basket) return;
+    this.basket.visible = this.tube.visible = !!at;
     const L = this.hose;
     L.reset();
     if (at) {
       const pod = rollPoint(dr.pod, -this.airframe.rotation.z);
-      const pts = hosePoints(pod, at, 24, Math.max(0.1, 0.035 * Math.hypot(at.aft - pod.aft, at.up - pod.up)));
+      const pts = hosePoints(pod, at, HOSE_SEGMENTS, Math.max(0.1, 0.035 * Math.hypot(at.aft - pod.aft, at.up - pod.up)));
       // Basket axis along the last hose segment, wide end aft.
       const a = pts[pts.length - 2]!, b = pts[pts.length - 1]!;
       _a.set(b.right - a.right, b.up - a.up, b.aft - a.aft).normalize();
@@ -283,7 +287,8 @@ export class TankerMesh extends Group {
       this.basket.quaternion.copy(_q.setFromUnitVectors(Z, _a));
       // Stripes by distance from the cone (IL-78M only); plain hose elsewhere.
       const p = this.palette;
-      const plain = p.dark.clone().lerp(p.smoke, 0.35);
+      const plain = p.dark.clone().lerp(p.smoke, 0.18);
+      const colours: Color[] = [];
       let fromCone = 0;
       for (let i = pts.length - 1; i > 0; i--) {
         const q0 = pts[i]!, q1 = pts[i - 1]!;
@@ -291,9 +296,11 @@ export class TankerMesh extends Group {
         const mark = dr.gauge ? hoseMarkAt(dr.bands.value, fromCone + seg / 2) : null;
         const stripes = mark ? bandStripes(mark) : null;
         const col = stripes ? p[stripes[(i % stripes.length)]!] : plain;
-        L.line({ x: q0.right, y: q0.up, z: q0.aft }, { x: q1.right, y: q1.up, z: q1.aft }, { color: col, alpha: 1, width: 4 });
+        L.line({ x: q0.right, y: q0.up, z: q0.aft }, { x: q1.right, y: q1.up, z: q1.aft }, { color: col, alpha: 1, width: 2 });
+        colours[i - 1] = col;
         fromCone += seg;
       }
+      this.tube.set(pts.map(tankerLocal), i => colours[i]!);
     }
     L.commit();
   }
@@ -332,6 +339,7 @@ export class TankerMesh extends Group {
     for (const g of this.geoms) g.dispose();
     for (const m of this.mats) m.dispose();
     this.hose?.dispose();
+    this.tube?.dispose();
     this.removeFromParent();
   }
 }

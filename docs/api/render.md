@@ -621,7 +621,8 @@ metres, origin at the landing threshold centreline, x east, y up, z south, landi
   pods under the outer wings and one on the rear fuselage), KC-135 (swept low wing, boom with ruddevators under the
   tail), KC-135 MPRS (hose pods, boom stowed) and KC-130 (straight high wing, props), local x right, y up, z aft.
   `airframe` banks with `aar.tankerBank`; `rig` (hose, basket, boom) stays in the sim's level tanker frame. The hose
-  runs from the pod to the basket (`basketRest`, or the drawn tip when connected) as screen-space lines; on the
+  runs from the pod to the basket (`basketRest`, or the drawn tip when connected) as a tube (`flightOps/hose.ts`) with a thin
+  screen-space line in its core for the far view; the basket is `flightOps/basket.ts`. On the
   IL-78M it carries the UPAZ colour bands painted by distance from the cone (caution / ok / warning tokens), so the
   band at the pod exit is the band the pilot reads. The boom follows `aar.boom` (elevation, azimuth, extension).
   `update(aar, tip?)`, `toWorld(v)`, `toFrame(p)`, `dispose()`. Pure helpers: `TANKER_LAYOUT`, `tankerLocal(v)`,
