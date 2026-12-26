@@ -175,8 +175,8 @@
     "id": "mig29s",
     "category": "aircraft",
     "name": "MiG-29S Fulcrum-C",
-    "source_sha256": "9e156fc820c3ea28d136995dd5f82925a36a592920fd2f151653291a4a1550db",
-    "sha256": "80ebf4d692f7f75b461b08400e1a6c1780db7076e4b8f96cd37db929785791be",
+    "source_sha256": "005c7099e0ff00c9be8ca6cd9000cf690d2f924ba02258a3443df38905d0a5c6",
+    "sha256": "9680417a6f7d2e0a4b473082443bee1d0f6713bdf518ad7e83c27d0c958fd30e",
     "bytes": 254448,
     "references": [
       {
@@ -255,17 +255,21 @@
     "id": "su25t",
     "category": "aircraft",
     "name": "Su-25T Frogfoot",
-    "source_sha256": "c89463a5f3990bacf87255ab66a6a5353620fa1538f98bc8141f5691c23c00aa",
-    "sha256": "2640d10e78245077567df972e3c2f2424ebf8b6c27abea579058e04f09e2c570",
-    "bytes": 354668,
+    "source_sha256": "d4aa37dfd3bd351a2de44e5d06b44e76a633782ac9c78006b079bb4338c30748",
+    "sha256": "107642e5fab4eb3829e114e3163c5464fa40e64a562efb4141eb5aec8a5fc487",
+    "bytes": 236020,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Suchoi_Su-25.svg",
-        "use": "Three-view of the basic Su-25 inspected 2026-11-16 for plan, side and front proportions; family reference, the T nose and hump are artist approximations; no image included in assets"
+        "use": "Three-view of the basic Su-25 (CC BY-SA 3.0): wing, engine, tail and front proportions measured as a size reference; no lines or geometry imported"
       },
       {
-        "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-25_two-view_silhouette.png",
-        "use": "Plan and head-on silhouette inspected 2026-11-16 as a recognition check"
+        "url": "https://commons.wikimedia.org/wiki/File:Su-25T5.jpg",
+        "use": "Side photograph of a parked Su-25T (GFDL 1.2): nose window, back, taller fin and brown-green-blue scheme; not used as a texture"
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-25TM_%E2%80%9911_red%E2%80%99_(24267294888).jpg",
+        "use": "Photograph of the sister Su-25TM (CC BY-SA): tail, wingtip pod and camouflage from behind; not used as a texture"
       },
       {
         "url": "https://www.digitalcombatsimulator.com/en/products/world/",
@@ -273,11 +277,11 @@
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; proportions follow a public three-view of the basic Su-25 fitted to the Fox3 envelope of 15.3 m length and 14.4 m span, not survey measurements.",
-      "T variant cues are approximate: the dorsal hump behind the canopy, the deeper nose and the flat raked optical window in its tip. Exact fairing outlines and window size are not verified.",
-      "Shoulder wing on the nacelles with about 20 degrees of leading-edge sweep and slight anhedral, blunt wingtip airbrake pods shown closed, five empty pylons per side, tailplanes with dihedral.",
-      "Closed canopy, retracted landing gear, no stores, no gun, antennas or sensors beyond two nose probes; simplified intakes and plain exhausts.",
-      "Neutral review paint, not an authentic service livery."
+      "Original artist approximation for a game tutorial; outlines follow a public three-view of the basic Su-25 fitted to 15.3 m length and 14.4 m span, not survey measurements.",
+      "No free three-view of the T was found: nose, back, fin height and tail pods are read off a side photograph and are good to about 10 cm.",
+      "Closed canopy with a plain pilot and seat outline, no cockpit detail; the nose window is a plain pane. Ten empty wing pylons, no stores.",
+      "Camouflage, number and stars are generic, not a real aircraft. Panel lines are illustrative.",
+      "The real jet stands slightly nose high; here it stands level. Gear, flaps and the split wingtip airbrakes move on single hinges to show their position; no real linkage or sequence."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1339,8 +1343,8 @@
     "id": "a10c",
     "category": "aircraft",
     "name": "A-10C II Tank Killer",
-    "source_sha256": "20f6bac31fad32e94f208198d4cdd72103aeb1a0838b9a241f21657bc3bd0ce4",
-    "sha256": "951c033bf7fdab51e50589998ea19df701f3d0f9ef256736e0e662f9f975d96e",
+    "source_sha256": "f05e871fdae06af094f736cc5684e98662c0a510b27fb6ee0730d8918692a146",
+    "sha256": "d5a2feb0bc4f282beec02a3d90787d04adf0cd5048f5714cf52ab235cf7a9b1b",
     "bytes": 259684,
     "references": [
       {

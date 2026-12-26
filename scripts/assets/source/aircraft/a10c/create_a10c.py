@@ -115,7 +115,7 @@ def build(out):
         j.drape('Fuselage', 'Nose light ' + word, [(s * 3, .83, -.24), (s * 3, .90, -.24)], (-s, 0, 0), width=.08, tone='slot')
         # The wheel stays half out of the pod when it is up.
         j.gear_leg(word, (s * 2.62, 8.26, -1.94), (s * 2.62, 8.10, -.50), .48, .26, ('x', 77), stays=True)
-        j.decal('Insignia', 'Fuselage', (s * 3, 5.62, .42), (-s, 0, 0), (0, 0, 1), insignia(.24))
+        j.decal('Insignia', 'Fuselage', (s * 3, 5.62, .42), (-s, 0, 0), (0, 0, 1), insignia(.24), step=.014)
         j.decal('Number', 'Fuselage', (s * 3, 1.32, -.22), (-s, 0, 0), (0, 0, 1), digits('642', .23, (.05, .055, .06)))
         j.decal('Tail code', 'Fin', (s * 5, 14.72, 1.05), (-s, 0, 0), (0, 0, 1), FX(.46, (.06, .065, .07)))
     j.gear_leg('nose', (.35, 3.08, -2.075), (.31, 3.2, -.80), .345, .22, ('x', 98), drag=(.31, 2.3, -.82), door=[(.08, 2.45, -.84), (.02, 2.45, -1.20), (.02, 3.3, -1.20), (.08, 3.3, -.84)])

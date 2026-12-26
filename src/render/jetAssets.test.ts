@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Box3, BoxGeometry, Color, Group, Material, Mesh, MeshBasicMaterial, Object3D, PropertyBinding, Vector3 } from 'three';
+import { Box3, BoxGeometry, Color, Group, Material, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PropertyBinding, Vector3 } from 'three';
 import { JetMesh, jetMaterials } from './jets';
 import type { Palette } from './palette';
 
 vi.mock('./assets', async () => {
   const { Box3, Group, Vector3 } = await import('three');
-  return { tintForSize: (px: number) => px, AssetVisual: class extends Group {
+  return { TINT_FAR: 0.65, TINT_NEAR: 0.08, tintForSize: (px: number) => px, AssetVisual: class extends Group {
     ready = false;
     content: Group | null = null;
     bounds = new Box3(new Vector3(-9, -1, -10), new Vector3(9, 4, 10));
@@ -137,6 +137,34 @@ describe('aircraft asset adoption', () => {
   });
 });
 
+describe('dark camouflage at a distance', () => {
+  // The mocked tintForSize returns its argument, so 0.65 is a small far jet and 0.08 a large near one.
+  const painted = async (id: 'su25t' | 'a10c') => {
+    const j = jet(id), content = new Group(), paint = new MeshStandardMaterial(), glass = new MeshStandardMaterial();
+    paint.name = id + ' airframe paint'; glass.name = 'canopy glass';
+    content.add(new Mesh(new BoxGeometry(), paint), new Mesh(new BoxGeometry(), glass));
+    await exterior(j).finish(content);
+    return { j, paint, glass };
+  };
+
+  it('lifts the Su-25T with its side colour while it is small, and never close up or without a side', async () => {
+    const { j, paint, glass } = await painted('su25t');
+    j.setScreenSize(0.65);
+    expect(paint.emissive.b).toBeGreaterThan(0.3); expect(paint.emissive.r).toBe(0); expect(glass.emissive.b).toBe(0);
+    j.setSide('red', palette); j.setScreenSize(0.65);
+    expect(paint.emissive.r).toBeGreaterThan(0.3); expect(paint.emissive.b).toBe(0);
+    j.setScreenSize(0.08);
+    expect(paint.emissive.getHex()).toBe(0);
+    j.setScreenSize(0.65); j.setSide('neutral', palette); j.setScreenSize(0.65);
+    expect(paint.emissive.getHex()).toBe(0);
+  });
+
+  it('leaves the light grey jets alone', async () => {
+    const { j, paint } = await painted('a10c');
+    j.setScreenSize(0.65);
+    expect(paint.emissive.getHex()).toBe(0);
+  });
+});
 
 describe('Rigged exterior adoption', () => {
   /** The hinges an exterior file carries, as jetkit.py writes them. */

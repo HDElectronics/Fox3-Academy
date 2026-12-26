@@ -369,18 +369,27 @@ class Jet:
                 out.append((self.to_author(best[0]), (best[1].x, -best[1].y, best[1].z)))
         return out
 
-    def decal(self, name, host, centre, look, up, shapes, lift=.009, pivot=None):
+    def decal(self, name, host, centre, look, up, shapes, lift=.009, pivot=None, step=.004):
         """Flat marking shapes [(colour, [(right, up) metres, ...])] thrown onto a host surface."""
         look, up = Vector(look).normalized(), Vector(up).normalized()
         right = up.cross(look)   # the author frame is left-handed
-        for i, (colour, outline) in enumerate(shapes):
-            pts = [tuple(Vector(centre) + right * a + up * b) for a, b in outline]
-            hits = self.shoot(host, pts, look)
-            if len(hits) != len(pts):
+        n = -look
+        placed, bulge = [], 0.0
+        for colour, outline in shapes:
+            pts = [Vector(centre) + right * a + up * b for a, b in outline]
+            middles = [(p + q) / 2 for p, q in zip(pts, pts[1:] + pts[:1])]
+            hits = [Vector(p) for p, _ in self.shoot(host, [tuple(p) for p in pts + middles], look)]
+            if len(hits) != 2 * len(pts):
                 raise AssertionError(f'{self.key}: marking {name} misses {host}')
-            n = tuple(-look)
-            verts = [tuple(Vector(p) + Vector(n) * (lift + .004 * i)) for p, _ in hits]
-            self.mesh(f'{name} {i}', verts, [tuple(range(len(verts)))], 'mark', colour, lambda c: n, pivot)
+            at = hits[:len(pts)]
+            # Flat shapes would sink into a skin that swells between their corners: raise the whole marking by the most it does.
+            bulge = max(bulge, *((m - (p + q) / 2).dot(n) for m, p, q in zip(hits[len(pts):], at, at[1:] + at[:1])))
+            placed.append((colour, at))
+        level, last = -1, None   # each new colour lies one step higher; strokes of one colour share a level
+        for i, (colour, at) in enumerate(placed):
+            level, last = level + (colour != last), colour
+            verts = [tuple(p + n * (lift + bulge + step * level)) for p in at]
+            self.mesh(f'{name} {i}', verts, [tuple(range(len(verts)))], 'mark', colour, lambda c: tuple(n), pivot)
 
     def tip_missile(self, word, x, y, z):
         """A short-range missile outline on a wingtip rail, nose at y."""
@@ -642,6 +651,12 @@ def digits(text, h, colour):
     use = {'0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg'}
     step, x0 = w + b * 1.1, -(len(text) * (w + b * 1.1) - b * 1.1) / 2
     return [(colour, [(x + x0 + i * step, y - h / 2) for x, y in segments[k]]) for i, d in enumerate(text) for k in use[d]]
+
+
+def outlined(shapes, edge, colour):
+    """Block shapes (bars, digits) with a border of another colour round every stroke."""
+    grow = lambda s: [(a + (edge if a == max(q[0] for q in s) else -edge), b + (edge if b == max(q[1] for q in s) else -edge)) for a, b in s]
+    return [(colour, grow(s)) for _, s in shapes] + shapes
 
 
 def output_folder(ids):
