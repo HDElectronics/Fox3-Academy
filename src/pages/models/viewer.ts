@@ -20,7 +20,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Stage } from '../../render/stage';
 import { Tag, Note } from '../../render/tags';
 import { AssetVisual } from '../../render/assets';
-import { bindJetRig } from '../../render/jetRig';
+import { bindJetRig, type JetRig } from '../../render/jetRig';
 import { meshStats, type MeshStats } from '../../render/assetStats';
 import { createMissileMesh, getJetModel, jetMaterials } from '../../render/jets';
 import type { Palette } from '../../render/palette';
@@ -52,6 +52,7 @@ interface Slot {
   spec: SlotSpec;
   holder: Group;
   visual: AssetVisual | null;
+  rig: JetRig | null;
   procedural: Group | null;
   /** Procedural meshes and their own materials, restored after a shading override. */
   own: { mesh: Mesh; material: Material | Material[] }[];
@@ -285,24 +286,26 @@ export class ModelViewer {
   // ------------------------------------------------------------------------------------------------ models
 
   /** Show one model, or two side by side. Disposes what was shown; a late load of an earlier choice never appears. */
-  show(primary: SlotSpec, compare: SlotSpec | null): void {
+  show(primary: SlotSpec, compare: SlotSpec | null, folded = false): void {
     if (this.disposed) return;
     const gen = ++this.generation;
     this.clearSlots();
+    this.folded = folded;
     this.placed = null;
     this.userMoved = false;
-    for (const spec of compare ? [primary, compare] : [primary]) this.slots.push(this.makeSlot(spec, gen));
+    this.slots.push(this.makeSlot(primary, gen, true));
+    if (compare) this.slots.push(this.makeSlot(compare, gen, false));
     this.emit();
     this.settle(gen);
   }
 
-  private makeSlot(spec: SlotSpec, gen: number): Slot {
+  private makeSlot(spec: SlotSpec, gen: number, primary: boolean): Slot {
     const holder = new Group();
     holder.name = 'model:' + spec.id;
     holder.visible = false;
     this.root.add(holder);
     const slot: Slot = {
-      spec, holder, visual: null, procedural: null, own: [], tag: null,
+      spec, holder, visual: null, rig: null, procedural: null, own: [], tag: null,
       status: { id: spec.id, state: 'loading', drawn: null, fileFailed: false, stats: null },
     };
     const useFallback = (fileFailed: boolean) => {
@@ -312,7 +315,7 @@ export class ModelViewer {
       slot.procedural = g;
       g.traverse(o => { if (o instanceof Mesh) slot.own.push({ mesh: o, material: o.material }); });
       holder.add(g);
-      slot.status.stats = meshStats(g);
+      this.pose(slot, primary && this.folded);
       slot.status.state = 'ready';
       slot.status.drawn = 'fallback';
     };
@@ -322,8 +325,8 @@ export class ModelViewer {
       const visual = new AssetVisual(spec.id as AssetId, {
         onReady: v => {
           if (gen !== this.generation) return;
-          bindJetRig(v.content)?.apply({ gear: 0, flaps: 0, speedbrake: 0, hook: 0 }); // files are authored gear down
-          slot.status.stats = meshStats(v);
+          slot.rig = bindJetRig(v.content);
+          this.pose(slot, primary && this.folded);
           slot.status.state = 'ready';
           slot.status.drawn = 'file';
           this.settle(gen);
@@ -341,6 +344,36 @@ export class ModelViewer {
       holder.add(visual);
     }
     return slot;
+  }
+
+  private folded = false;
+
+  /** The comparison stays spread. Measure after posing so the floor, brackets and labels all agree. */
+  private pose(s: Slot, folded: boolean): void {
+    if (s.visual) {
+      s.visual.setFar(folded ? false : null);
+      s.rig?.apply({ gear: 0, flaps: 0, speedbrake: 0, hook: 0, fold: folded ? 1 : 0 });
+      s.status.stats = meshStats(s.visual);
+    } else if (s.procedural) {
+      if (isAircraftId(s.spec.id)) {
+        const model = getJetModel(s.spec.id);
+        if (model.folded) s.own[0]!.mesh.geometry = folded ? model.folded : model.geometry;
+      }
+      s.status.stats = meshStats(s.procedural);
+    }
+  }
+
+  setFolded(folded: boolean): void {
+    if (this.disposed || this.folded === folded) return;
+    this.folded = folded;
+    const primary = this.slots[0];
+    if (primary?.status.state !== 'ready') return;
+    this.pose(primary, folded);
+    if (this.slots.some(s => s.status.state === 'loading')) return;
+    this.layout();
+    if (!this.userMoved) this.frame();
+    this.emit();
+    this.stage.requestRender();
   }
 
   /** Once every slot has loaded or failed: place, frame, shade, show, and report. */

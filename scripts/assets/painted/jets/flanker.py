@@ -1,6 +1,7 @@
-"""Flanker family, including the shorter naval airframe with spread deck wings."""
+"""Flanker family, including the shorter naval airframe with folding wings and stabilators."""
 IDS = ['su27', 'su33', 'j11a']
 import sys
+from math import radians
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'kit'))
 from shapes import Model, ellipse
@@ -12,6 +13,17 @@ key, out = sys.argv[sys.argv.index('--')+1:][:2]
 naval = key == 'su33'
 length = 21.2 if naval else 21.9
 m = Model(key,length)
+
+
+def knuckles(s, x, z, stations, radius):
+    """Short painted shoulders meeting the silver collars at the fold."""
+    for y,base in stations:
+        w = radius
+        m.box('Fold pad',(s*(x-w),y,(z+base)/2),(2.6*w,4.7*w,z-base+w),bevel=.28*w)
+        m.tube('Fold hinge',[(y+d*w,r*w) for d,r in [(-3,.7),(-2.65,1),(-1.37,1),
+               (-1.32,.85),(1.32,.85),(1.37,1),(2.65,1),(3,.7)]],10,x=s*x,z=z,caps=('skin','skin'))
+
+
 can = [(3.94,.04,.04,1.06),(4.35,.32,.32,1.08),(4.93,.48,.64,1.10),
        (5.56,.525,.79,1.13),(6.15,.51,.78,1.17),(6.7,.455,.63,1.21),
        (7.1,.34,.44,1.31),(7.46,.12,.18,1.52)]
@@ -52,16 +64,27 @@ for s,word in SIDES:
                 (4.24,12.17,16.28,.115,.096),(5.35,13.23,16.64,.059,.066),
                 (7.21,15.03,17.21,-.044,.037)]
     if naval:
-        sections = [(x,y-.12,t+.24,z,h) for x,y,t,z,h in sections]
+        # The deck joint is roughly halfway to the tip, well inboard of the land jet's rib.
+        sections = [(1.82,9.68,15.73,.255,.18),(2.35,10.22,15.86,.22,.145),
+                    (3.53,11.44,16.25,.154,.112)]
         m.foil('Canard',[(1,6.8,8.99,.34,.07),(1.44,7,8.86,.365,.064),
                          (3.18,8.14,8.93,.27,.029),(3.25,8.26,8.91,.26,.016)],s,gap=.38)
-        for y,z in [(12.74,.186),(13.22,.207),(14.12,.21),(15.43,.176),(16.04,.145)]:
-            m.tube('Fold hinge',[(y-.115,.025),(y-.06,.05),(y+.126,.05),(y+.23,.018)],10,x=s*4.24,z=z,caps=('skin','skin'))
-    wing(m,s,word,sections,1,2 if naval else 3,fold=2 if naval else None)
-    m.box('Rail',(s*7.26,15.76,-.043),(.18,3.34,.163),bevel=.035)
+        wing(m,s,word,sections,1,2)
+        # Collinear knuckles just above the upper skin. Both halves have their own end faces.
+        knuckles(s,3.53,.267,[(12.18,.23),(12.77,.25),(13.65,.25),(14.63,.22),(15.02,.20)],.047)
+        m.on = 'wing.fold.'+word
+        m.pivot(m.on,'fold',(s*3.53,11.44,.267),(0,1,0),s*radians(120))
+        # Small overlap at the cut survives separate position quantisation in the GLB.
+        m.foil('Wing outer '+word,[(3.529,11.44,16.25,.154,.112),
+               (5.35,13.15,16.65,.059,.066),(7.21,14.91,16.94,-.044,.037)],s,gap=.38)
+    else:
+        wing(m,s,word,sections,1,3)
+    m.box('Rail',(s*7.26,15.34 if naval else 15.76,-.043),(.18,3.34,.163),bevel=.035)
     m.box('Nav light',(s*7.334,14.27,-.043),(.03,.21,.097),bevel=.013)
     for x,y,z in [(3.05,11.58,.13),(4.96,13.26,.055),(6.22,14.7,-.03)]:
+        if naval: m.on = 'wing.fold.'+word if x>3.53 else None
         pylon(m,s*x,y,y+1.83,z,z-.29,rail=2.04)
+    m.on = None
     # Recessed, raked mouths change from squared to circular sections ahead of the metal collars.
     shell(m,'Nacelle',[(8.54,1.04,-.46,.493,.57,.29,1.51),(10.68,1.13,-.43,.535,.68,.37,.22),
           (12.03,1.15,-.41,.593,.745,.59,0),(13.93,1.14,-.34,.63,.78,.82,0),
@@ -83,7 +106,16 @@ for s,word in SIDES:
            (.12,15.69,17.92,2.06,.064)],s,upright=True,gap=.33)
     tp = [(1.89,16.78,19.97,.067,.111),(2.18,16.93,20.07,.052,.101),
           (4.16,19.09,20.4,-.036,.041),(4.66,19.64,19.73,-.056,.012)]
-    m.foil('Tailplane '+word,tp,s,gap=.345)
+    if naval:
+        m.foil('Tailplane root '+word,tp[:2]+[(3.34,18.20,20.27,.001,.067)],s,gap=.345)
+        knuckles(s,3.34,.068,[(18.79,.056),(19.58,.037)],.029)
+        m.on = 'tailplane.fold.'+word
+        m.pivot(m.on,'fold',(s*3.34,18.20,.068),(0,1,0),s*radians(96))
+        m.foil('Tailplane tip '+word,[(3.339,18.20,20.27,.001,.067),
+               (4.27,19.14,20.4,-.036,.041),(4.79,19.68,19.83,-.056,.014)],s,gap=.345)
+        m.on = None
+    else:
+        m.foil('Tailplane '+word,tp,s,gap=.345)
     gear(m,word,(s*1.837,12.51,.04),(s*2.19,12.93,-1.49),.51,.326,1.65,
          brace=(s*1.72,13.71,.02),door=[(s*2.09,12.12,.08),(s*2.09,13.42,.08),
                                         (s*2.46,13.41,-.91),(s*2.46,12.33,-.91)])

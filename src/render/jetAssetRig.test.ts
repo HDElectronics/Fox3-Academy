@@ -66,7 +66,7 @@ describe('bundled A-10 exterior rig', () => {
       const part = (name: string) => scene.getObjectByName(PropertyBinding.sanitizeNodeName(name))!;
       const bounds = (name: string) => { scene.updateMatrixWorld(true); return new Box3().setFromObject(part(name), true); };
       const sides = ['port', 'starboard'], halves = sides.flatMap(s => [`deceleron.${s}.upper`, `deceleron.${s}.lower`]);
-      const closed = { gear: 0, flaps: 0, speedbrake: 0, hook: 0 };
+      const closed = { gear: 0, flaps: 0, speedbrake: 0, hook: 0, fold: 0 };
       rig.apply(closed);
       const before = new Map(halves.map(n => [n, bounds(n)])), clean = new Box3().setFromObject(scene, true);
       // Half a wheel shows under each pod when the gear is up; the nose leg goes away entirely.
@@ -75,7 +75,7 @@ describe('bundled A-10 exterior rig', () => {
         expect(bounds('gear.' + side).min.y).toBeLessThan(-1.3); expect(bounds('gear.' + side).min.y).toBeGreaterThan(-1.55);
       }
       expect(part('gear.nose').visible).toBe(false);
-      rig.apply({ gear: 1, flaps: 0, speedbrake: 1, hook: 0 });
+      rig.apply({ gear: 1, flaps: 0, speedbrake: 1, hook: 0, fold: 0 });
       for (const side of sides) {
         const upper = `deceleron.${side}.upper`, lower = `deceleron.${side}.lower`;
         expect(bounds(upper).max.y).toBeGreaterThan(before.get(upper)!.max.y + 0.5);
@@ -121,7 +121,7 @@ describe.each(['su27', 'su33', 'j11a'])('%s dorsal brake', id => {
     const data = await readFile(new URL(`../assets/models/${id}.glb`, import.meta.url));
     const { scene } = await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), '');
     try {
-      bindJetRig(scene)!.apply({ gear: 0, flaps: 0, speedbrake: 1, hook: 0 });
+      bindJetRig(scene)!.apply({ gear: 0, flaps: 0, speedbrake: 1, hook: 0, fold: 0 });
       const brake = scene.getObjectByName(PropertyBinding.sanitizeNodeName('speedbrake.dorsal'))!;
       const centre = new Box3().setFromObject(brake, true).getCenter(new Vector3());
       const normal = new Vector3(0, 1, 0).applyQuaternion(brake.quaternion);
@@ -145,7 +145,9 @@ describe.each(Object.keys(JET_DIMENSIONS) as AircraftId[])('bundled %s exterior 
     const { scene } = await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), '');
     const rig = bindJetRig(scene)!;
     const spec = getJetModel(id).parts!;
-    expect([...rig.drives].sort()).toEqual([...new Set(spec.list.map(p => ({ gearLeg: 'gear', gearDoor: 'gear', flaps: 'flaps', brake: 'speedbrake', hook: 'hook' })[p.drive]))].sort());
+    const expected = new Set(spec.list.map(p => ({ gearLeg: 'gear', gearDoor: 'gear', flaps: 'flaps', brake: 'speedbrake', hook: 'hook' })[p.drive]));
+    if (id === 'su33' || id === 'fa18c') expected.add('fold');
+    expect(rig.drives).toEqual(expected);
     const nodes: { name: string; drive: string; node: Object3D }[] = [];
     scene.traverse(node => { if (node.userData.fox3_drive) nodes.push({ name: node.name, drive: node.userData.fox3_drive, node }); });
     const visible = () => {
@@ -154,13 +156,13 @@ describe.each(Object.keys(JET_DIMENSIONS) as AircraftId[])('bundled %s exterior 
       scene.traverseVisible(o => { if (o instanceof Mesh) box.expandByObject(o, true); });
       return box;
     };
-    rig.apply({ gear: 0, flaps: 0, speedbrake: 0, hook: 0 });
+    rig.apply({ gear: 0, flaps: 0, speedbrake: 0, hook: 0, fold: 0 });
     const clean = visible(), size = clean.getSize(new Vector3());
     expect(size.z).toBeCloseTo(JET_DIMENSIONS[id].length, 1);
     expect(Math.abs(size.x - JET_DIMENSIONS[id].span)).toBeLessThan(0.1);
     const bounds = (n: Object3D) => { scene.updateMatrixWorld(true); return new Box3().setFromObject(n, true); };
     const closed = new Map(nodes.map(n => [n, bounds(n.node)]));
-    rig.apply({ gear: 1, flaps: 1, speedbrake: 1, hook: 1 });
+    rig.apply({ gear: 1, flaps: 1, speedbrake: 1, hook: 1, fold: 1 });
     for (const n of nodes) {
       const open = bounds(n.node), was = closed.get(n)!;
       if (n.drive === 'gear') expect(open.min.y, n.name).toBeCloseTo(-spec.groundClearanceM, 1);

@@ -51,10 +51,15 @@ seams(c,'Nacelle',[10.23,10.6,11.8,12.53,13.52,14.59,15.57,16.91,17.17,18.07,18.
 for a in [17.88,18.86,19.3,length-.79,length-.46]: c.frame(c.on('Sting'),a,rivets=.04)
 for a in [14.34,15.64,16.49,17.75,18.85,19.56]: c.frame(c.on('Boom'),a)
 wing = [(1.82,9.8,15.49),(2.35,10.34,15.62),(4.24,12.17,16.28),(5.35,13.23,16.64),(7.21,15.03,17.21)]
-if naval: wing = [(q,a-.12,b+.24) for q,a,b in wing]
-edges = foils(c,'Wing',wing,[2.35,2.94,3.66,4.24,4.85,5.35,5.96,6.54,7.03],fold=4.24 if naval else None)
-edges += foils(c,'Tailplane',[(1.95,16.79,19.99),(4.16,19.09,20.4),(4.66,19.64,19.73)],
-               [2.26,2.92,3.48,3.91,4.23],fold=3.91 if naval else None)
+if naval:
+    wing = [(1.82,9.68,15.73),(2.35,10.22,15.86),(3.53,11.44,16.25),(5.35,13.15,16.65),(7.21,14.91,16.94)]
+    edges = foils(c,'Wing',wing,[2.35,2.94,3.53,4.24,4.85,5.35,5.96,6.54,7.03],fold=3.53)
+    edges += foils(c,'Tailplane',[(1.89,16.78,19.97),(2.18,16.93,20.07),(3.34,18.20,20.27),
+                   (4.27,19.14,20.4),(4.79,19.68,19.83)],[2.26,2.92,3.34,3.91,4.23],fold=3.34)
+else:
+    edges = foils(c,'Wing',wing,[2.35,2.94,3.66,4.24,4.85,5.35,5.96,6.54,7.03])
+    edges += foils(c,'Tailplane',[(1.95,16.79,19.99),(4.16,19.09,20.4),(4.66,19.64,19.73)],
+                   [2.26,2.92,3.48,3.91,4.23])
 foils(c,'Fin ',[(.39,15.08,18.52),(2.93,17.06,18.66),(3.51,17.5,18.7),(3.92,17.84,17.99)],
       [.79,1.13,1.68,2.45,2.93,3.25],vertical=True,flap=.73)
 if naval: foils(c,'Canard',[(1.12,6.88,8.93),(3.23,8.21,8.94)],[1.54,2.16,2.74])
@@ -85,6 +90,24 @@ c.panel(body & (nz<-.5),(1,0),6.06,-.26,7.87,.26,r=.054,depth=1.25)
 service(c,5.16,.909)
 insignia(c,(17.54,2.07,.89 if not china else .69),(5.59,15.32,1.16 if not china else .88),china)
 finish(c,edges,1.17,.97)
+if naval:
+    # The spread AO bake sees the two mating faces in contact. Paint the exposed ends
+    # separately: a dark recessed band, a pale lip and a row of fasteners.
+    ends = (abs(nx)>.99) & ((c.on('Wing') & (abs(ax-3.53)<.003)) |
+                            (c.on('Tailplane') & (abs(ax-3.34)<.003)))
+    c.ao[ends], c.h[ends] = .84, 0
+    c.col[ends] = hexc('#bbc7c7')
+    for a,b,z0,w in [(11.58,16.14,.154,.05),(18.32,20.15,.001,.027)]:
+        c.seg(ends,(1,2),[(a,z0),(b,z0)],width=w,depth=1.1,rivets=.12,size=.014,offset=w)
+        for y0 in np.arange(a+.38,b-.18,.46):
+            strip = ends & (abs(y-y0)<.036) & (abs(z-z0)<w*1.6)
+            c.col[strip] = hexc('#68747e')
+            c.col[strip & (abs(z-z0)<.017)] = hexc('#dae2df')
+    c.col[c.on('Fold pad')] = hexc('#7992a0')
+    hinges = c.on('Fold hinge')
+    c.col[hinges], c.ao[hinges] = hexc('#9daab1'), .91
+    for y0 in (12.18,12.77,13.65,14.63,15.02,18.79,19.58):
+        c.col[hinges & (abs(y-y0)<(.062 if y0<16 else .039))] = hexc('#576368')
 stem = f'{out}/{key}'
 save_model(stem+'.glb',c.d,c.save(stem,q=90,qh=85,qo=81),length,14.7,lift=-.2,
            nozzles=[(s*1.13,20.16,-.12,.471) for s in (-1,1)])

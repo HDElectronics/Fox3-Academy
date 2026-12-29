@@ -1,5 +1,5 @@
 /**
- * Moving parts authored in an exterior file (scripts/assets/source/aircraft/jetkit.py): empties that carry a drive, a
+ * Moving parts authored in an exterior file (scripts/assets/kit/shapes.py): empties that carry a drive, a
  * hinge axis and a travel. Shows positions only; no linkage, timing or flight behaviour.
  */
 import { Quaternion, Vector3, type Group, type Object3D } from 'three';
@@ -11,7 +11,7 @@ export interface JetRig {
   readonly drives: ReadonlySet<RigDrive>;
   apply(config: Readonly<JetConfig>): void;
 }
-const DRIVES: readonly RigDrive[] = ['gear', 'flaps', 'speedbrake', 'hook'];
+const DRIVES: readonly RigDrive[] = ['gear', 'flaps', 'speedbrake', 'hook', 'fold'];
 
 /** Bind every hinge in `content`, or null when the file has none. */
 export function bindJetRig(content: Group | null): JetRig | null {

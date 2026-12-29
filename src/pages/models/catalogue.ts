@@ -9,7 +9,7 @@ import { SAMS } from '../../data/sams';
 import type { AgWeaponId, AircraftId, MissileId, SamId } from '../../data/types';
 import type { Units } from '../../app/format';
 import { assetFileId, type AssetId } from '../../render/assetRegistry';
-import { JET_DIMENSIONS } from '../../render/jets';
+import { hasWingFold, JET_DIMENSIONS } from '../../render/jets';
 
 // ------------------------------------------------------------------------------------------------ manifest
 
@@ -161,6 +161,7 @@ export interface ViewerState {
   view: ViewId;
   shade: Shade;
   source: Source;
+  folded: boolean;
 }
 
 const oneOf = <T extends string>(list: readonly T[], v: string | null, fallback: T): T => (v !== null && (list as readonly string[]).includes(v) ? v as T : fallback);
@@ -177,6 +178,7 @@ export function parseState(params: URLSearchParams, cat: Pick<Catalogue, 'byId' 
   const source: Source = params.get('src') === 'fallback' && hasFallback(id) ? 'fallback' : 'file';
   return {
     id, compare, source,
+    folded: hasWingFold(id) && params.get('fold') === '1',
     view: oneOf(VIEWS.map(v => v.id), params.get('view'), 'three-quarter'),
     shade: oneOf(SHADES, params.get('shade'), 'paint'),
   };
@@ -189,6 +191,7 @@ export function stateQuery(s: ViewerState): string {
   if (s.view !== 'three-quarter') q.set('view', s.view);
   if (s.shade !== 'paint') q.set('shade', s.shade);
   if (s.source !== 'file') q.set('src', s.source);
+  if (s.folded && hasWingFold(s.id)) q.set('fold', '1');
   return q.toString();
 }
 

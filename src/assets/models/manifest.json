@@ -3,9 +3,9 @@
     "id": "fa18c",
     "category": "aircraft",
     "name": "F/A-18C Hornet",
-    "source_sha256": "88075c83e1ca5c39e515625ae9063f989dccb5d572996c56f60ab5676190bab0",
-    "sha256": "8830dbb85d98b88f2f760c128090d4b63d59de78996020ad28767aae8b69b7f6",
-    "bytes": 1916910,
+    "source_sha256": "98b48c1846db8cbe15ba9f95f4a5cd0f28f7d7b45c1b9f0bf3ff17a5d38e056d",
+    "sha256": "6dd384e0ea40f13162deadd578563fb7f2b75bb3e5838e428a7eba301e94636e",
+    "bytes": 1949500,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:%D0%9F%D1%80%D0%BE%D0%B5%D0%BA%D1%86%D0%B8%D0%B8_F_A_18_hornet.gif",
@@ -20,14 +20,26 @@
         "use": "NASA line drawing (public domain): fin and wing outlines"
       },
       {
+        "url": "https://commons.wikimedia.org/wiki/File:121016-N-XL102-391_(8103021195).jpg",
+        "use": "US Navy, forward view on deck: slight inward lean, rails and tip stores raised together."
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/Category:F/A-18C_Hornet_on_flight_decks",
+        "use": "Kitty Hawk VFA-195 taxi photo (DPLA 1225560b2c96b1312aea205587852a3b): spread joint line and position relative to the outer pylon and tip rail."
+      },
+      {
+        "url": "https://www.globalsecurity.org/military/systems/aircraft/f-18-specs.htm",
+        "use": "F/A-18C/D dimensions: approximately 8.38 m folded, 12.31 m across tip stores."
+      },
+      {
         "url": "https://www.navair.navy.mil/product/FA-18-D-Hornet",
         "use": "variant identification only"
       }
     ],
     "source_caveats": [
       "Original artist approximation for a game tutorial; outlines follow a public three-view fitted to 17.1 m length and 12.3 m span over the wingtip missiles, not survey measurements.",
-      "Wingtip stores are fixed. The extension fences, panels, walkways, cockpit and carrier fittings are representative. FX and fleet digits are invented.",
-      "Gear, launch bar, hook, dorsal brake and trailing edge flaps use simplified visual hinges. The fold seam is fixed."
+      "Wingtip stores fold with the outer panels. The extension fences, panels, walkways, cockpit and carrier fittings are representative. FX and fleet digits are invented.",
+      "Gear, launch bar, hook, dorsal brake, trailing edge flaps and outer wings use simplified visual hinges. Fold angles and exposed joint finishes are approximate."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -36,7 +48,7 @@
     "category": "aircraft",
     "name": "F-15C Eagle",
     "source_sha256": "2b8d8febbb6c82c6318c17016114a46008dd21ee981f49669b94819897056c16",
-    "sha256": "5a0a6c6459a74639d4436456d636d8c08f74b374de133b30e4a0b4a0139a8128",
+    "sha256": "76335563ba5f8ef71c5290d4c472fc77853c9fccde29b9e5bba9ed952877fef7",
     "bytes": 2150162,
     "references": [
       {
@@ -60,7 +72,7 @@
     "category": "aircraft",
     "name": "F-16C Fighting Falcon",
     "source_sha256": "518e80e1f26add203a31e819de4b7b1cf605d8494483b2727bfb6837b4b7f114",
-    "sha256": "9a4c5d8f33fb3a5f100fcce82830248412b8e6140c518ccd7068c1f37fc3bcf3",
+    "sha256": "b8ad32a1d99587b325b7fe6438cb5cc51104604c486e295f4ea7e1c1feacbc8f",
     "bytes": 1867468,
     "references": [
       {
@@ -83,8 +95,8 @@
     "id": "su27",
     "category": "aircraft",
     "name": "Su-27S Flanker-B",
-    "source_sha256": "3ac6cc92b65d742963554a4643d78ff0aff933a3425ad9a73b405f2c509b0dd8",
-    "sha256": "6938da457747ee96a5650757250640edbc89b601daa126eb7f77a6ad8c2378f9",
+    "source_sha256": "93d187700d27bfe51333f3cfe9ffa0d5a525f880308b673c13e9982377c38822",
+    "sha256": "62e9113036398aa322fc34ad29469d5db408d69d34d7b08b7440f81cb05a2c4e",
     "bytes": 2057330,
     "references": [
       {
@@ -110,9 +122,9 @@
     "id": "su33",
     "category": "aircraft",
     "name": "Su-33 Flanker-D",
-    "source_sha256": "3ac6cc92b65d742963554a4643d78ff0aff933a3425ad9a73b405f2c509b0dd8",
-    "sha256": "84c90864506a5a7673dfc170fe4f0ae9cda0b85e0e2e8912a32b4378112c2da1",
-    "bytes": 2148594,
+    "source_sha256": "93d187700d27bfe51333f3cfe9ffa0d5a525f880308b673c13e9982377c38822",
+    "sha256": "2b8f3886f630c427015c7871ccc23bafd56e376fe4ed1a992855c3b876c14a7f",
+    "bytes": 2194852,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-27_3-view_line_drawing.svg",
@@ -123,13 +135,25 @@
         "use": "US Department of Defense photo (public domain): fin, hump and marking placement"
       },
       {
+        "url": "https://www.airwar.ru/enc/fighter/su33.html",
+        "use": "Su-33 gallery (photos 9 and 11 and three-view drawing): deck posture, inward wing cant and separate raised stabilator tips. Approximate folded width reference: 7.4 m."
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:MAKS-2007-Su-33-1.jpg",
+        "use": "Rear view: folded wing relative to the fins, tip rails and tailplane ends."
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-33_folded_wing.JPG",
+        "use": "Outer wing underside: pylons move with the panel; exposed edge colours and hinge placement."
+      },
+      {
         "url": "https://www.digitalcombatsimulator.com/en/products/flaming_cliffs/",
         "use": "DCS variant identity"
       }
     ],
     "source_caveats": [
       "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
-      "Shortened sting, twin nose wheels, offset optical ball and hook. The outer wings are shown spread with a fixed fold joint; folding is not animated."
+      "Shortened sting, twin nose wheels, offset optical ball and hook. Wings and tailplane tips fold for deck parking. Joint faces are simplified and angles are estimated from photographs."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -137,8 +161,8 @@
     "id": "j11a",
     "category": "aircraft",
     "name": "J-11A",
-    "source_sha256": "3ac6cc92b65d742963554a4643d78ff0aff933a3425ad9a73b405f2c509b0dd8",
-    "sha256": "6938da457747ee96a5650757250640edbc89b601daa126eb7f77a6ad8c2378f9",
+    "source_sha256": "93d187700d27bfe51333f3cfe9ffa0d5a525f880308b673c13e9982377c38822",
+    "sha256": "62e9113036398aa322fc34ad29469d5db408d69d34d7b08b7440f81cb05a2c4e",
     "bytes": 1969890,
     "references": [
       {
@@ -165,7 +189,7 @@
     "category": "aircraft",
     "name": "MiG-29S Fulcrum-C",
     "source_sha256": "ae768d66b2ca2f2da873d60d152ee92319464a9a75ab39c5f86aee6998c576a1",
-    "sha256": "16898c92f867337aa168b4a7ab0ac23098594023fdae85bd465b0fd994e3a521",
+    "sha256": "e137cf6a26c0958a04fbe20faa5cbd4075fa1c20eb91b475462a73f0132140a9",
     "bytes": 1815502,
     "references": [
       {
@@ -192,7 +216,7 @@
     "category": "aircraft",
     "name": "JF-17 Thunder",
     "source_sha256": "951a77c690283c1dd3fbc39a8848ac9e431e4267feaf4309a9999aeb41dd241a",
-    "sha256": "f357e9065e3fc3c45571e3229c69a417c3dacd092fa57aca3cbe873499c08a54",
+    "sha256": "54b953caf4b0200783b47e5caa0fdbdb73c1c92294223b53a94089c4d1bf681b",
     "bytes": 1677508,
     "references": [
       {
@@ -215,7 +239,7 @@
     "category": "aircraft",
     "name": "Mirage 2000C",
     "source_sha256": "4550ccacb0fbb9743e4399bbb8c13faff845a80cf0913d432562947841c6b615",
-    "sha256": "f75dc254cf3172f50665165449f3d435c6c6808f3ebd4d9e483d2b1efa4ab156",
+    "sha256": "32e30da12fe54a221af2f499ee250e3f25a096322e611d55e4427eea36dcc623",
     "bytes": 1694674,
     "references": [
       {
@@ -239,7 +263,7 @@
     "category": "aircraft",
     "name": "Su-25T Frogfoot",
     "source_sha256": "8c67de5676acb7a43c18c4a223f0fa26361ef1005ef6cb33850f79c4f5a05dad",
-    "sha256": "72540e672bfbfdcb75bad447d1a82e91af7bbf4714e46e57ce3b4be930dc9173",
+    "sha256": "4b54bc186f57c9296ed53da01eaf146fed44f522549e60f15512f7d191f23541",
     "bytes": 1929924,
     "references": [
       {
@@ -270,7 +294,7 @@
     "category": "missile",
     "name": "R-27R",
     "source_sha256": "02faf1f84aff88d975d07e605f077d13059e63c75e3f5f2fe373d8d3e180aae2",
-    "sha256": "41c9fbe93236fcac5d378029b3c5af644a02d17e93dada49fbab4ac8197e8829",
+    "sha256": "c1d18e35e4b37cdd15abc55fa81fc677976df43b3d04bb71a9d820aa281cf0f3",
     "bytes": 180354,
     "references": [
       {
@@ -296,7 +320,7 @@
     "category": "missile",
     "name": "R-27ER",
     "source_sha256": "02faf1f84aff88d975d07e605f077d13059e63c75e3f5f2fe373d8d3e180aae2",
-    "sha256": "877ab908e70bccc751bc98db1038a5b207a1b7dff20f5ec98006becac453e490",
+    "sha256": "22d975bcbd51f9f464c4144e96005bc7e3e4cd9023603a645a2a7a72233248e9",
     "bytes": 174564,
     "references": [
       {
@@ -322,7 +346,7 @@
     "category": "missile",
     "name": "R-27T",
     "source_sha256": "02faf1f84aff88d975d07e605f077d13059e63c75e3f5f2fe373d8d3e180aae2",
-    "sha256": "d9b634c4e8247d25a0b404c8c9e2e1beeb72fd7391bd6bd9c3c800b99fc365d7",
+    "sha256": "4847fea47e20c9844e9982fb02c0257427d2f644042ab6e34fe38a53fc76f86c",
     "bytes": 181092,
     "references": [
       {
@@ -348,7 +372,7 @@
     "category": "missile",
     "name": "R-27ET",
     "source_sha256": "02faf1f84aff88d975d07e605f077d13059e63c75e3f5f2fe373d8d3e180aae2",
-    "sha256": "b08ef13a30512e82719809517cb0b608d5661c8e993bb6ad3ae2410917601524",
+    "sha256": "0f82de5f7c0a44231296ca4662331dc4e7d61d98d256a6403929ff86bf3ed2da",
     "bytes": 179918,
     "references": [
       {
@@ -374,7 +398,7 @@
     "category": "missile",
     "name": "R-77",
     "source_sha256": "02faf1f84aff88d975d07e605f077d13059e63c75e3f5f2fe373d8d3e180aae2",
-    "sha256": "77831a76355c22c1de14897d7d7f609e27c0cf5d71f290d5deb47c15a06dba82",
+    "sha256": "4d7622132fa95444a17b255ebac5c449a4b881d324efb05c37270b4d133eda7a",
     "bytes": 197554,
     "references": [
       {
@@ -396,7 +420,7 @@
     "category": "missile",
     "name": "R-73",
     "source_sha256": "02faf1f84aff88d975d07e605f077d13059e63c75e3f5f2fe373d8d3e180aae2",
-    "sha256": "55335f3dce787cce21fe85e1f1451e110b466f8e8b290c44f15c14a4cbe8cd31",
+    "sha256": "fec885b7422ca67015e866ab76d065435748ff06aadc404de3d005cdcf2fb37d",
     "bytes": 182118,
     "references": [
       {
@@ -418,7 +442,7 @@
     "category": "missile",
     "name": "AIM-120B AMRAAM",
     "source_sha256": "60307c28bec2bf8a47549efe14f898d1f8a1b2bc1229bcfa4b6fbd5427a45a85",
-    "sha256": "de3a2cab7246a7db3ecaa275b33f84df9d4b18ce5d6d5bae67e7f9c724d1a0e2",
+    "sha256": "6e6d211e3e17fe6f200be24ab8f4ef34de3049937fe0329fd3859902ed1055fa",
     "bytes": 171418,
     "references": [
       {
@@ -440,7 +464,7 @@
     "category": "missile",
     "name": "AIM-120C AMRAAM",
     "source_sha256": "ad691e455f698856e674ab5690cb14f926451f8ebebeca7a0031d37b353098e8",
-    "sha256": "5118dd8b1dd903c9987f3d34fe14f05a220ac1b0a6382b08fe6b4d331e040366",
+    "sha256": "c7009b8eb2d7a32a0e4e3a2d24799ac1b11b253c76f72e66333ea73b22802bdd",
     "bytes": 169750,
     "references": [
       {
@@ -462,7 +486,7 @@
     "category": "missile",
     "name": "AIM-7M Sparrow",
     "source_sha256": "60307c28bec2bf8a47549efe14f898d1f8a1b2bc1229bcfa4b6fbd5427a45a85",
-    "sha256": "bac80f6cc575ab775d0c224450f2c6e7adef74eff51676931df87738dc4bfbff",
+    "sha256": "340394898f2b481cf1b69adf94cee790c77afadc0a60cc61014dcfb060e39e99",
     "bytes": 181782,
     "references": [
       {
@@ -484,7 +508,7 @@
     "category": "missile",
     "name": "AIM-9M Sidewinder",
     "source_sha256": "60307c28bec2bf8a47549efe14f898d1f8a1b2bc1229bcfa4b6fbd5427a45a85",
-    "sha256": "515602e56a4a411c66ed1cc4e13620a8de2816f7c6eaea7ee999ffca3e4849cb",
+    "sha256": "f33d6d350d60df84595eea091f131a9ae229ab1e7d71da21e5d99bd7a0320f8c",
     "bytes": 185370,
     "references": [
       {
@@ -506,7 +530,7 @@
     "category": "missile",
     "name": "AIM-9X Sidewinder",
     "source_sha256": "60307c28bec2bf8a47549efe14f898d1f8a1b2bc1229bcfa4b6fbd5427a45a85",
-    "sha256": "31a39bc83e68b21d28638e0cc77740638415efab28e6e0884edf780205e878bd",
+    "sha256": "0ed6860dfe3dcaf86bb2e6d0f509ba32e74fd37bd40c46e6ea3b43b7f357865c",
     "bytes": 153626,
     "references": [
       {
@@ -528,7 +552,7 @@
     "category": "missile",
     "name": "AIM-54A Phoenix",
     "source_sha256": "60307c28bec2bf8a47549efe14f898d1f8a1b2bc1229bcfa4b6fbd5427a45a85",
-    "sha256": "c7500c4219f50569e0860b1e421c44e6e53ba002f67e37a309329fe1510f0d84",
+    "sha256": "c8fc0549d01e8724c88a45a245accfcb5312457f5ea44adf83db3e9615ef3348",
     "bytes": 148492,
     "references": [
       {
@@ -554,7 +578,7 @@
     "category": "missile",
     "name": "AIM-54C Phoenix",
     "source_sha256": "60307c28bec2bf8a47549efe14f898d1f8a1b2bc1229bcfa4b6fbd5427a45a85",
-    "sha256": "cf05903106b5982c5f5105033b34f482c38d4fea3f7a75a719d96a60dcb42e15",
+    "sha256": "bb09a73f183f27e8dcdb05a26573bb3619402b6de9000576571ba1da3d960094",
     "bytes": 150504,
     "references": [
       {
@@ -580,7 +604,7 @@
     "category": "missile",
     "name": "SD-10",
     "source_sha256": "8ac7a43a7d5738039e667be2426104612c6b5f0fa30dcfabdfa49fae2f04ffa2",
-    "sha256": "215d7788187997722506b66fbd2abce50448727d1b1947f6e2ceaa11d0a06344",
+    "sha256": "574f360817a0bc3044a3f72685dfab521c62eee78b10aa265801a6d6c47037a8",
     "bytes": 167950,
     "references": [
       {
@@ -598,7 +622,7 @@
     "category": "missile",
     "name": "PL-5EII family",
     "source_sha256": "8ac7a43a7d5738039e667be2426104612c6b5f0fa30dcfabdfa49fae2f04ffa2",
-    "sha256": "27d2391c69ef8fff375033d817729927f62873215f7227124a97d79a4e569a46",
+    "sha256": "6c54ad24fe6ac85e135c0a214b5ae46401d194acb20f64d2a0e310dff87b65cd",
     "bytes": 178522,
     "references": [
       {
@@ -621,7 +645,7 @@
     "category": "missile",
     "name": "Super 530D",
     "source_sha256": "8ac7a43a7d5738039e667be2426104612c6b5f0fa30dcfabdfa49fae2f04ffa2",
-    "sha256": "b915c4d86a650f47e639214f0168477275fd7e78098ed28ada4ec82375c0d097",
+    "sha256": "ddc6fb8352c77911a62361c6f3f3812e3983ea58e54e1a3b71bcb4577c9395b8",
     "bytes": 166056,
     "references": [
       {
@@ -643,7 +667,7 @@
     "category": "missile",
     "name": "R.550 Magic 2",
     "source_sha256": "8ac7a43a7d5738039e667be2426104612c6b5f0fa30dcfabdfa49fae2f04ffa2",
-    "sha256": "4edec32408572bf5f8449289efd1925fe9919b768be443ab7cc04d27b2c35daa",
+    "sha256": "db17f92aeee805d0dda06a13fda7ece82d594cbb2735a1b56834889a74503bc8",
     "bytes": 170692,
     "references": [
       {
@@ -665,7 +689,7 @@
     "category": "missile",
     "name": "Vikhr",
     "source_sha256": "903c209deac66157c94aad0bf002cb676ee7de4e2ba3cc876f557da0878beb16",
-    "sha256": "15e8f6db5f85aff84ac5b8b1878a899bf57e22fe7ed9132b59e691f1e0abc19e",
+    "sha256": "528a2b3ac0399ccf72fb72bc9914955f8017954d1cbb22fd649957914bd53a72",
     "bytes": 133892,
     "references": [
       {
@@ -684,7 +708,7 @@
     "category": "missile",
     "name": "Kh-25ML",
     "source_sha256": "903c209deac66157c94aad0bf002cb676ee7de4e2ba3cc876f557da0878beb16",
-    "sha256": "d302dbfa4aa1dda5dfc42c4ef08ef2bd7c55953004dd8ced3bf761a4699ed4a8",
+    "sha256": "b2b4aa00072bf0f39876f38c842ee63bdcda4804f13d041e4b6a493d61ed1a95",
     "bytes": 171386,
     "references": [
       {
@@ -706,7 +730,7 @@
     "category": "missile",
     "name": "Kh-29L",
     "source_sha256": "903c209deac66157c94aad0bf002cb676ee7de4e2ba3cc876f557da0878beb16",
-    "sha256": "69a305c711f335c9662d036a3ff8b2cb6f2eda2a001282c2824e1eb99950f347",
+    "sha256": "90b28c9465ba8f96a6f5e3c7e969afce3a3b552f8e226aadcc08849ee09f1304",
     "bytes": 175332,
     "references": [
       {
@@ -724,7 +748,7 @@
     "category": "missile",
     "name": "Kh-29T",
     "source_sha256": "903c209deac66157c94aad0bf002cb676ee7de4e2ba3cc876f557da0878beb16",
-    "sha256": "751ec4d24270d13146bdf425952183d300fffee9f84440d6f21e0a456330a648",
+    "sha256": "5d73dd79783250af6c48d0604b4b9adeddc41da20d8abc3f8a13af6926138838",
     "bytes": 170432,
     "references": [
       {
@@ -746,7 +770,7 @@
     "category": "missile",
     "name": "Kh-58",
     "source_sha256": "903c209deac66157c94aad0bf002cb676ee7de4e2ba3cc876f557da0878beb16",
-    "sha256": "44f14aee531f1bdef525cb88ac9332ffa45176b2197097eb9ff94c06eb059d22",
+    "sha256": "afba24693593679fd9e93f30e90429eed59d492124871ca8fe57e0d7c2d57335",
     "bytes": 149670,
     "references": [
       {
@@ -768,7 +792,7 @@
     "category": "missile",
     "name": "SA-10 family missile",
     "source_sha256": "19677f26ccbc9cf4dccfcf49bc696934adcd48acd22d58a0f076c9ec142d83d6",
-    "sha256": "1dd54d8f783198b7742b6f838e609d69e86e6dddf4c046d3f6fc2dbaa552dbaa",
+    "sha256": "48f7b7e3bef5375f9df21ca835da15735d37fc22a9557e3956c10c462225535c",
     "bytes": 142512,
     "references": [
       {
@@ -788,7 +812,7 @@
     "category": "missile",
     "name": "SA-11 family missile",
     "source_sha256": "19677f26ccbc9cf4dccfcf49bc696934adcd48acd22d58a0f076c9ec142d83d6",
-    "sha256": "a44d9427f34e9560af86a15df48ab92381d4c0e18b8e6bc090d1dd617ca9cad4",
+    "sha256": "9e596635343296bb39ad3da1f915cadf23ad078f2183ee566a7f069ce345dc1a",
     "bytes": 153264,
     "references": [
       {
@@ -811,7 +835,7 @@
     "category": "missile",
     "name": "SA-15 family missile",
     "source_sha256": "19677f26ccbc9cf4dccfcf49bc696934adcd48acd22d58a0f076c9ec142d83d6",
-    "sha256": "3d055b7f35d2ae64e7da4431bc0b1ac482eac13136846112a7bc3cb4e5b41fe7",
+    "sha256": "6885ba6a8ecf07d1fa7f15ccdac0fb6a86f46f5dc37e6f48a0ef756df168f907",
     "bytes": 146606,
     "references": [
       {
@@ -834,7 +858,7 @@
     "category": "missile",
     "name": "R-60 family",
     "source_sha256": "02faf1f84aff88d975d07e605f077d13059e63c75e3f5f2fe373d8d3e180aae2",
-    "sha256": "d5a27fc715fd609147fb88416ea15c4cd588b069a18e0178f9dec1e484769169",
+    "sha256": "1527991ff80bb595bbbba7898c510c6d0efcd74df002a2fca0177a98488d82e0",
     "bytes": 168956,
     "references": [
       {
@@ -852,7 +876,7 @@
     "category": "store",
     "name": "S-8 family rocket",
     "source_sha256": "53f61e752800c7fac10989a8b30a76718de4f254d92171174edcf144ba536391",
-    "sha256": "9578732124410b73ec0881b61c4e8ae65d873cc60c7b24369cbd0843e17b0439",
+    "sha256": "a9b9342501df818d73008dda0173dfca914a77a0235cf45da8206d373dd958ee",
     "bytes": 132228,
     "references": [
       {
@@ -870,7 +894,7 @@
     "category": "store",
     "name": "S-13 family rocket",
     "source_sha256": "53f61e752800c7fac10989a8b30a76718de4f254d92171174edcf144ba536391",
-    "sha256": "11f44f9c157b09175be450ae982880ceb004d9c81e3d1e965ef598ab16109615",
+    "sha256": "404c467115556c545185db70b2b61470582e3a058dfac99bad9df9c7f82da995",
     "bytes": 114538,
     "references": [
       {
@@ -889,7 +913,7 @@
     "category": "store",
     "name": "KAB-500Kr",
     "source_sha256": "c9082d691ab0e799a4443598fd5b06ee38c0a273acc9b49f5ee66059a3f20701",
-    "sha256": "0d987dff071a5574106ea20ff0c30a482bb69757aa7c77cb2bac639c2274a53a",
+    "sha256": "f5d49693ec065129492efd136918d96b56ad7cd87916673e333332f9f23c3b7f",
     "bytes": 148710,
     "references": [
       {
@@ -911,7 +935,7 @@
     "category": "store",
     "name": "FAB-250 family bomb",
     "source_sha256": "c9082d691ab0e799a4443598fd5b06ee38c0a273acc9b49f5ee66059a3f20701",
-    "sha256": "635e13e57c2503d4ef94df9a35c10610793000cfbb8f593a714292285243b46a",
+    "sha256": "7ac68e7d68e4acadd864d9fc7ac88af22e604d98168646d932d062afb068ce18",
     "bytes": 115924,
     "references": [
       {
@@ -930,7 +954,7 @@
     "category": "ground",
     "name": "Generic main battle tank",
     "source_sha256": "510aaecc6bb57aff0b5fe6625aef7d101973ce23d0a47e78efbc49207b674907",
-    "sha256": "efe8aaf4b3299ffffbd4af3795a7fe86c5551334537b15a077723cbbbf627a91",
+    "sha256": "f7c4555033bf5d775a6f23b86a2220a6bd3c956c44ee2974e91aed672d9a2b0c",
     "bytes": 1421506,
     "references": [],
     "source_caveats": [
@@ -944,7 +968,7 @@
     "category": "ground",
     "name": "Generic 8-wheel APC",
     "source_sha256": "4184b69473ce29aa234790aa02eb98abab865cee18acd354a31af400a28a3253",
-    "sha256": "0e080e51d9912705e0e37340aa1513fae759314232d0fd61242c30b6d5a699d4",
+    "sha256": "4687ee28d8e9e03cfd0573997071544ee1836e24916dd8de7115a19321db6ff0",
     "bytes": 1108070,
     "references": [],
     "source_caveats": [
@@ -958,7 +982,7 @@
     "category": "ground",
     "name": "Generic 6-wheel cargo truck",
     "source_sha256": "a7a863eb7cdb48d317b0f408ccbef009ceeac363d8861d9b46d5ae7dcfbffb65",
-    "sha256": "4eef0a7d6cd884eb08723db3b599ef57ec836c0fd369f9c4138f284ac68c0e56",
+    "sha256": "82462c0521a1645f447baa7d01b9553504fc17412929e20f283b954f07e71c4c",
     "bytes": 1081204,
     "references": [],
     "source_caveats": [
@@ -972,7 +996,7 @@
     "category": "ground",
     "name": "Generic concrete bunker",
     "source_sha256": "6b791a47359982263b497aec7fc5da8f39d8bbaca011fc42351732da666bb7e0",
-    "sha256": "67052d2c00044b0b6eb4084a355a5e93bc994f0bc596305f84ab341bcc0eb2cd",
+    "sha256": "eee84c1787a1ef578a76357a297c1fc389cdc043a8eb345da24814e82503e1ff",
     "bytes": 1418472,
     "references": [],
     "source_caveats": [
@@ -986,7 +1010,7 @@
     "category": "ground",
     "name": "Generic industrial building",
     "source_sha256": "1c1b8ba011a32757398700de00a2d7a3bee10c16b84c4b8e333fa9844c716042",
-    "sha256": "7418f376be9d0e089f817f9fb56b6bacea41271f20d64b7b1ee8b1f139988979",
+    "sha256": "ca0856f3dea0fb42c0627f84cf7f4359505f9d5e88c4a834c5c353ce14ea2ccd",
     "bytes": 1068610,
     "references": [],
     "source_caveats": [
@@ -1000,7 +1024,7 @@
     "category": "ground",
     "name": "Generic mobile SAM launcher",
     "source_sha256": "5d9e1d2a8ecdfd9688e92d7be4ebb551228b0b0ba641d971a7c7b188904d5969",
-    "sha256": "bca2e7176ff8450c3930dc7264fdc13c1801cd075ccdfb0fa5abfc172eeeb282",
+    "sha256": "740aed78c0d465d9a7edce3b7cd58b9e876c07c9375828df0f5f9f69a92b6072",
     "bytes": 1001440,
     "references": [],
     "source_caveats": [
@@ -1014,7 +1038,7 @@
     "category": "ground",
     "name": "Generic tracked anti-aircraft vehicle",
     "source_sha256": "f9c972af4c92768d1332eeb260d8761f3dc90fe594c629c781b43b1ef70ff453",
-    "sha256": "994260eb57e92155503142d5b7dc0babac844634f4bd339944998f988ca13784",
+    "sha256": "8539c9c41bee9010d034f443a36f8055f864141544a79d3c3b4a210c53cded9f",
     "bytes": 1147096,
     "references": [
       {
@@ -1033,7 +1057,7 @@
     "category": "ground",
     "name": "SA-10 / S-300PS-family launcher",
     "source_sha256": "8e8882932703a3bca38873d0b4d2d0fb670d7f9d61b5ed23a46a23318aac3650",
-    "sha256": "4c9824a8220cdecb2b17db67c7415da61a44975226b160ffe5561e5d7ebcc285",
+    "sha256": "cbda29e47ce5e666b26547986945e570f830b1a466e098dde059b47dc0930407",
     "bytes": 1144132,
     "references": [
       {
@@ -1056,7 +1080,7 @@
     "category": "ground",
     "name": "SA-11 / Buk-M1-family TELAR",
     "source_sha256": "ece61585a541226b1f473f5109783311adcd5dc59b5a6549ef41547d3d84477b",
-    "sha256": "f756325af3a965fe4cafaf814794293d0d7f5eeab9fad6c2e0fb047716288929",
+    "sha256": "54c872dc71636a6c16c7a2b5b58cd3d75f480e8bd4ea7087431f291d29173d56",
     "bytes": 1268338,
     "references": [
       {
@@ -1079,7 +1103,7 @@
     "category": "ground",
     "name": "SA-15 / Tor-family vehicle",
     "source_sha256": "b5918698f3d8e8ae83c97be87bddcc63a88d502d956c6780527499fd6c63b28f",
-    "sha256": "5396134734d0073339ab35c6fafed689825278b51ba388339194b83f36b22c52",
+    "sha256": "c5f8767e46afe03c8115d7f1187ec9efd3074e0bf88334b3af60e244e89924f4",
     "bytes": 1228274,
     "references": [
       {
@@ -1102,7 +1126,7 @@
     "category": "aircraft",
     "name": "F-14B Tomcat",
     "source_sha256": "cbb6b84b2b6fed85c83b6bfe6ac51c6e1dea97e312e4d85ef726543ed654bead",
-    "sha256": "5b6adbc5ccdd4aabc7a0447cbd543e639de43be7dbcb0b9d145a97649264fecc",
+    "sha256": "f62f61531b51a1bc3d5bc3fe862508a0a9c8cf8e79f7103fbf038ff03a43b7ce",
     "bytes": 2165878,
     "references": [
       {
@@ -1130,7 +1154,7 @@
     "category": "store",
     "name": "GBU-12 Paveway II",
     "source_sha256": "c9082d691ab0e799a4443598fd5b06ee38c0a273acc9b49f5ee66059a3f20701",
-    "sha256": "5696b6290882001aafee88a6a6d1b3bb2ef7add450f9dc89a6c8353b60539b91",
+    "sha256": "a06a03fb12b52abdef73ff189e63589b585799a3fb11c50f031164b069d17da8",
     "bytes": 163368,
     "references": [
       {
@@ -1148,7 +1172,7 @@
     "category": "store",
     "name": "AGM-65 Maverick family (D/H/L shared exterior)",
     "source_sha256": "903c209deac66157c94aad0bf002cb676ee7de4e2ba3cc876f557da0878beb16",
-    "sha256": "eda9a3dc7c29ca045ec9fc69dcea956c66dd7b41a5bf6bb76c07eeea51e3c5d4",
+    "sha256": "12017b6bfae4b170442572d7707b22b9e16839da9718bef7eeda552c017f758d",
     "bytes": 142460,
     "references": [
       {
@@ -1175,7 +1199,7 @@
     "category": "store",
     "name": "LAU-131 seven-tube APKWS carriage pod",
     "source_sha256": "4d6161416a0aa4db1a6fd00262cfbc66dd608c3a280ce3c97df150447af05ff5",
-    "sha256": "b9eadc6c9737cd7479032d002c03a55aa0da92aecf2526d00f07b68049a24826",
+    "sha256": "58da70b9d8e087fbfc55d700dd9173056df4a35cab046ac83dbbe42fed52f911",
     "bytes": 133034,
     "references": [
       {
@@ -1197,7 +1221,7 @@
     "category": "store",
     "name": "Mk 82 low-drag bomb",
     "source_sha256": "c9082d691ab0e799a4443598fd5b06ee38c0a273acc9b49f5ee66059a3f20701",
-    "sha256": "651615e65cbc1881a541305fb6eb48d18d83f9ce30b66aa5afce06eaca5b709b",
+    "sha256": "2138411d488eaa43cf98b179b55689ceda1951c9e6724ed083ec9d30f1001007",
     "bytes": 118782,
     "references": [
       {
@@ -1219,7 +1243,7 @@
     "category": "store",
     "name": "CBU-97 closed canister",
     "source_sha256": "c9082d691ab0e799a4443598fd5b06ee38c0a273acc9b49f5ee66059a3f20701",
-    "sha256": "0abea9d53d37e169294cf73413598de68955135c0d3dabc9f922d0887c53aecf",
+    "sha256": "77981fb4ddd1f41eaa3a0c368113716e5de9ded6e580506d5b54cd41bf1901bd",
     "bytes": 130720,
     "references": [
       {
@@ -1237,7 +1261,7 @@
     "category": "store",
     "name": "Litening targeting pod",
     "source_sha256": "4d6161416a0aa4db1a6fd00262cfbc66dd608c3a280ce3c97df150447af05ff5",
-    "sha256": "f6d36a63c17088b31dedcaa01ec259619693ce080a6456aa883959ea692a5465",
+    "sha256": "368e651ff77137b9c42831201967424c617e18dd73ab97d34ff093c41f567804",
     "bytes": 145608,
     "references": [
       {
@@ -1260,7 +1284,7 @@
     "category": "aircraft",
     "name": "A-10C II Tank Killer",
     "source_sha256": "e7a313b4b8f4eefd56f1beccfa7e0b4745eae9a834d3f0cd4d81676b3237c25f",
-    "sha256": "57420280368da64a82c0cbaf614daa267e7c6b88b8064fb4b5943db6fd2f87cf",
+    "sha256": "4fa4ca512e1bf995ce244d29d9a319d413a9cd04a4a73474903bb6092ef9f54e",
     "bytes": 1874612,
     "references": [
       {
@@ -1292,7 +1316,7 @@
     "category": "store",
     "name": "GBU-38 JDAM",
     "source_sha256": "c9082d691ab0e799a4443598fd5b06ee38c0a273acc9b49f5ee66059a3f20701",
-    "sha256": "986c38e52ff1d71dffd308b5df1b4ad44459388d11ca264a5a0e438d65773539",
+    "sha256": "064602005294b8e4fd268a0545dd04ab3716966604904929c21fa51ba8c20d8d",
     "bytes": 147764,
     "references": [
       {
@@ -1314,7 +1338,7 @@
     "category": "store",
     "name": "AGM-88C HARM",
     "source_sha256": "903c209deac66157c94aad0bf002cb676ee7de4e2ba3cc876f557da0878beb16",
-    "sha256": "a99c0ed2785f89016dcc0d8fcde7be63299db85cbe8b735e1df78b22e330ad26",
+    "sha256": "55b917d20ab95ce5703b47d5db2be2c167cc1b25c6eef02ebeb8f5872f76643d",
     "bytes": 168920,
     "references": [
       {
@@ -1340,7 +1364,7 @@
     "category": "ground",
     "name": "SA-6 / 1S91 Straight Flush radar vehicle",
     "source_sha256": "a4f17518c15f7a147be26c24344f1b43a83738233e3541d50487c8c920c78c7e",
-    "sha256": "d98332a0e95e83c002e3b17643c5d5fd767216812ea4b2d0199c560792b846c2",
+    "sha256": "fd5c09687bd304bb5a6bfedf60682dea7d5063446d97881458c0de5c5c3268c1",
     "bytes": 1181978,
     "references": [
       {
@@ -1363,7 +1387,7 @@
     "category": "ground",
     "name": "SA-6 / 2P25 launcher",
     "source_sha256": "0eb6ea87ad20320b8182a7c72dbbe31991fa726ce9b4ea6506d57711fbb7e951",
-    "sha256": "cf87b59a5325978eb90417e91623c0ff8ba2cd0aeee191d39cb9c7d494bd0c76",
+    "sha256": "839169e4d79ca0d3ee409addda8dae7d9611fd4d58a424198d5a1c2a3c548ac9",
     "bytes": 1096672,
     "references": [
       {
@@ -1386,7 +1410,7 @@
     "category": "ground",
     "name": "SA-8 / 9A33 Osa",
     "source_sha256": "c60e2d612d6403db1e2fd4de74dc90362864a52210635ef23f48ec7bf4ea1d97",
-    "sha256": "bd79e3337e3148d4e649f78f58ea0145cd4ed59ec42bfb930ef63769e2cf42ae",
+    "sha256": "e78a77147d26935bfe4f6b0f05fe7b4f17fe334720be04fe2a31f4b10220ab87",
     "bytes": 1061066,
     "references": [
       {
@@ -1405,7 +1429,7 @@
     "category": "ground",
     "name": "SA-11 / 9S18M1 Snow Drift radar vehicle",
     "source_sha256": "cda2b23eefc7db25e8842e25bc1cdfb632297751410b39ec5821efc2ef42cbc8",
-    "sha256": "f89c86baf7e99805e2d1af4eaad4daa91e5c2d92fb89e3a19a740306aac0c567",
+    "sha256": "a1a45d44620b667d20ec7c8e8b01dda6fec89f5df4f59cacbaf367da81fae797",
     "bytes": 1282516,
     "references": [
       {
@@ -1424,7 +1448,7 @@
     "category": "ground",
     "name": "SA-11 / 9S470M1 command post",
     "source_sha256": "0a738969e58191a5ef8e18a58a0138f1152ccffd34c493c69fe9c6f01c74e1e9",
-    "sha256": "12cbbb1efa199b83f97c5c1c1576cda592e38bb98a91bccab68f28fd5f3f67fe",
+    "sha256": "7002f96b36c30a6db9653e9bbb9a671bf8136157768ac0b29e4bf3374b8bdea5",
     "bytes": 1170792,
     "references": [
       {
@@ -1443,7 +1467,7 @@
     "category": "ground",
     "name": "SA-10 / 64N6E Big Bird radar vehicle",
     "source_sha256": "fb150b48755f7e064f61303449db01f4dbcb950744c7051d3f5c8f09a0ce9533",
-    "sha256": "0d25b2fbf8be44a94006589a53b3ba90c2b264c92499446d00c4c33ada1a0942",
+    "sha256": "5fb63774ec7e7629d13989107614fecf25ca9233c53d8c8bfbe3d6ababd0489c",
     "bytes": 1288720,
     "references": [
       {
@@ -1462,7 +1486,7 @@
     "category": "ground",
     "name": "SA-10 / 30N6 Flap Lid radar vehicle",
     "source_sha256": "c7f4dc80db6e65d854f14feb67511bb0657b9c7049e75de1766385d2ffb21f9a",
-    "sha256": "8dedb5a80e620f80c6e73ee0a4a078ef7d63d5be15936717464ab46b5397c6eb",
+    "sha256": "6319ffb1ed94d4536889cb053ffa0399274e3877aad1aa9ef748ce85483eb317",
     "bytes": 1164060,
     "references": [
       {
@@ -1481,7 +1505,7 @@
     "category": "aircraft",
     "name": "IL-78M tanker",
     "source_sha256": "238183d9a001cba775d1e5a217b2e618de537e81fcce53e51b8ac69a8198ab35",
-    "sha256": "4e52af0a692d798b30092a8a88be3632f907f8be1b43e43849f8570c57cd9fa2",
+    "sha256": "43c4bab3b965aef0d93830d929587882418f790d8789daa8d65e0d1a65ca1292",
     "bytes": 1868342,
     "references": [
       {
@@ -1512,7 +1536,7 @@
     "category": "aircraft",
     "name": "KC-135 tanker",
     "source_sha256": "4993970b7b9f4ace5ffe950ae8923cca99670f0cdc1c49991e3f58b4db37bef3",
-    "sha256": "708f4e369dee67791e5baaf971aaf0d934b0dbabd87b1e0213fd0c9153b07dd2",
+    "sha256": "9dfc9114836639ed25e5d0483b9278afd7dfaee82f4671eb07a245054d242c2c",
     "bytes": 1593730,
     "references": [
       {
@@ -1543,7 +1567,7 @@
     "category": "aircraft",
     "name": "KC-130 tanker",
     "source_sha256": "eb13820d397090cbf0e3d97efd654fddcf481ed42d9ae351fccea9c58ce1a581",
-    "sha256": "51f230255e32520723305b80a5d31b55ee8459810d6b0c8f6f10c37128c81029",
+    "sha256": "184c241c5c8598fd3e074cb82dbdfab4c1ba144502fc8bbd21ccc6bf9bdd3ed2",
     "bytes": 1547756,
     "references": [
       {

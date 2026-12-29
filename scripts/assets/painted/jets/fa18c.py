@@ -1,10 +1,12 @@
 """Legacy Hornet, including the tip stores in the drawn span."""
 IDS = ['fa18c']
 import sys
+from math import radians
 from pathlib import Path
 
+FOLD = (4.035,10.125,12.686,.062,.072)
 WING = [(1.33,8.74,12.74,.235,.116),(1.58,8.88,12.73,.218,.108),
-        (3.79,10.0,12.69,.08,.077),(5.49,10.86,12.66,-.045,.043),(5.69,11.04,12.66,-.06,.035)]
+        (3.79,10.0,12.69,.08,.077),FOLD,(5.49,10.86,12.66,-.045,.043),(5.69,11.04,12.66,-.06,.035)]
 FIN = [(.29,11.62,14.34,.977,.093),(.60,11.89,14.41,1.073,.079),
        (2.35,13.49,14.91,1.636,.036),(2.74,13.82,15.01,1.76,.022)]
 TAIL = [(.76,13.18,15.92,-.095,.076),(1.12,13.57,16.12,-.10,.068),
@@ -39,7 +41,8 @@ if __name__ == '__main__':
            (1.246,7.18,12.7,.327,.091),(1.355,7.88,12.7,.278,.104),(1.422,8.77,12.7,.232,.115)]
     for s,side in SIDES:
         m.foil('Extension',lex,s)
-        flap_wing(m,s,side,WING,1,2,.76,40)
+        # Leave the flap hinge and the narrow strip beside the flap on the fixed panel.
+        flap_wing(m,s,side,WING[:4],1,2,.76,40)
         m.plate('Fence',[(s*1.072,7.71,.35),(s*1.072,7.92,.628),(s*1.072,8.48,.618),
                          (s*1.072,8.64,.349)],.025,(1,0,0),bevel=.006)
         duct(m,s,[(8.8,.888,-.376,.321,.389,.81),(9.48,.85,-.35,.355,.45,.74),
@@ -53,16 +56,26 @@ if __name__ == '__main__':
         m.tube('Fin foot',[(11.38,.028),(11.99,.131),(13.22,.146),(14.6,.075)],14,
                x=s*.99,z=.323,squash_=1.39,caps=(None,'steel'))
         m.foil('Tailplane',TAIL,s,gap=.30)
+        # Raised collars on the upper surface; closed painted ends either side of the cut.
+        x0,front,back,height,half = FOLD
+        for y,z in [(10.47,.119),(10.93,.13),(11.50,.12),(11.93,.095)]:
+            m.box('Fold pad',(s*(x0-.037),y,z),(.10,.215,.05),bevel=.012)
+            m.tube('Fold lug',[(y-.104,.023),(y-.093,.034),(y-.055,.034),(y-.052,.029),
+                   (y+.052,.029),(y+.055,.034),(y+.093,.034),(y+.104,.023)],10,
+                   x=s*x0,z=height+half,caps=('skin','skin'))
+        m.on = 'wing.fold.'+side
+        m.pivot(m.on,'fold',(s*x0,front,height+half),(0,1,0),s*radians(102))
+        # Lap the fixed edge by 1 mm to keep a continuous skin after GLB quantisation.
+        m.foil('Wing outer',[(x0-.001,front,back,height,half),*WING[4:]],s,gap=.36)
         m.box('Rail',(s*5.726,11.32,-.06),(.155,2.96,.141),bevel=.022)
         tx = s*5.854
         m.tube('Tip store',[(9.29,.024),(9.35,.052),(9.48,.064),(12.29,.064),(12.33,.057)],
                18,'store',caps=('visor','dark'),x=tx,z=-.06)
         fins(m,'Forward vane',[(.058,9.55,9.91),(.163,9.76,9.89)],.011,centre=(tx,-.06))
         fins(m,'Aft vane',[(.057,11.66,12.32),(.294,11.94,12.32)],.017,angles=(0,90,180,270),centre=(tx,-.06))
+        m.on = None
         for x in (1.74,2.77,3.61):
             m.tube('Hinge',[(11.41,.01),(11.86,.064),(12.4,.039),(12.74,.012)],10,x=s*x,z=.215-.065*x)
-        for y in (10.42,11.04,11.56,12.15):
-            m.box('Fold lug',(s*3.81,y,.145),(.068,.22,.038),bevel=.012)
         pylon(m,s*2.45,9.39,11.69,.169,-.265)
         pylon(m,s*3.46,9.94,11.84,.102,-.285)
         m.rod('Probe',(s*.522,2.72,.038),(s*.674,2.39,.02),.037,.009)

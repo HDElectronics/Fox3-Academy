@@ -301,14 +301,16 @@ and points are skipped. Unlike `AssetVisual.bounds` (the template's node boxes) 
 **3D models page** (`src/pages/models`, route `#/models`): every bundled file at true size on its own metre-scale
 stage (`viewer.ts`: a Stage without the sky, `autoPause: true`, render on demand, OrbitControls, a token-coloured studio
 light probe, a metric grid and length / width / height brackets), with a compare slot, clay and wire shadings and the
-app's procedural fallbacks (`src=fallback`). Use it to review an asset before and after a rebuild:
+app's procedural fallbacks (`src=fallback`). On a folding aircraft the Wings control (`#/models?id=su33&fold=1`)
+changes the primary model only. Brackets and measured width follow its pose; the reference span stays spread.
+Use it to review an asset before and after a rebuild:
 `#/models?id=su25t&compare=fa18c&view=top`. `usage.ts` lists every `new AssetVisual(` consumer; its test fails when a
 new consumer is added without an entry there.
 
 `JetMesh(id, side, palette, { onReady? })` retains its existing API and adds `usingAsset` and `dispose()`.
 `setScreenSize(px)` drives that mix (WorldView calls it each frame); Pattern & landing uses side `neutral`.
 A loaded exterior stays on screen in every configuration. `jetRig.ts` (`bindJetRig(content)`) moves the hinges a
-file carries: nodes with `fox3_drive` (`gear`, `flaps`, `speedbrake`, `hook`), `fox3_axis` and `fox3_travel` in
+file carries: nodes with `fox3_drive` (`gear`, `flaps`, `speedbrake`, `hook`, `fold`), `fox3_axis` and `fox3_travel` in
 `userData`, authored by `scripts/assets/kit/shapes.py` for painted files; stowed gear is hidden, except a leg with
 `fox3_stays` (the A-10's main wheels stay half out of their pods). For a drive the file does not carry the simple
 procedural parts are added to the exterior; the whole procedural airframe is only for loading and failure.
@@ -653,7 +655,7 @@ The Merge Cockpit camera still draws its overlay sight over the main 3D view.
   anhedral stabs), F-14B (swing wings, glove, beaver tail, wide nacelles), JF-17 (side intakes, single
   tall fin), M-2000C (tailless delta, shock cones). Materials per side: body (side colour lightened),
   fins (side colour), canopy tint, dark nozzles/intakes, red/green nav lights.
-- `jet.setConfig({ gear?, flaps?, speedbrake?, hook? })`: configurable parts, each position 0..1 (clamped;
+- `jet.setConfig({ gear?, flaps?, speedbrake?, hook?, fold? })`: configurable parts, each position 0..1 (clamped;
   missing or non-finite values keep the previous one). Every jet has landing gear (nose + two mains,
   strut and wheel, a door beside each bay; the nose leg swings forward, the mains aft) and a
   speedbrake; all but the M-2000C have trailing-edge flaps (up to 25-40°; F-16C and Flankers:
@@ -668,6 +670,12 @@ The Merge Cockpit camera still draws its overlay sight over the main 3D view.
   wing. Default config is gear up, flaps up, speedbrake in, hook stowed, and parts at 0 are hidden, so BVR pages
   see the unchanged clean jet. Read back with `jet.config`, `jet.configParts` (which parts exist)
   and `jet.groundClearanceM` (model origin above the wheel contact line with the gear down, metres).
+- `fold`: 0 spread (default), 1 parked. `hasWingFold(id)` / `jet.configParts.fold` indicate support.
+  The Su-33 raises its outer wings, their pylons, tip rails and lights, and the outer tailplanes. The canards,
+  inner pylons and fins stay fixed. The F/A-18C raises the panels outboard of its pylons with the rails and tip
+  stores attached. Approximate deck widths: [Su-33, 7.4 m](../../scripts/assets/painted/notes/su33.json) and
+  [F/A-18C, 8.38 m](../../scripts/assets/painted/notes/fa18c.json); see the linked photo and dimension references.
+  The file interpolates hinge rotation, the lightweight `model.folded` silhouette switches at 0.5.
 - `getJetModel(id)` (`model.parts` holds the part list), `JET_DIMENSIONS`, `jetMaterials(palette, side)`,
   `f14SweepForMach(mach)`.
 - `createMissileMesh(missileId, palette)`: sized from `MISSILES[id].lengthM/diameterM` (AIM-54 is
@@ -793,7 +801,9 @@ metres, origin at the landing threshold centreline, x east, y up, z south, landi
   of the runway, off the side camera's view and the approach (tested). `FlightOpsScene` adds it to the runway.
 - `ParkedJets(aircraft, spots, palette, shadowMaterial | null, onReady?)`: one fleet jet drawn many times (instanced),
   gear down. `setNear(on)`: the detailed exterior within `PARKED_DETAIL_M`, else (and for the shadows) the procedural
-  airframe.
+  airframe. At ship deck height, folding types are parked folded at both distances and in the shadow.
+  The detailed deck instances are grouped by row so a launch camera can cull the row behind it.
+  Airfield parking and the lesson aircraft, including at the launch station, stay spread.
 - `castShadow.ts`: hard sun shadows on one flat surface without a shadow map. `takesShadows(material, 'ground' | 'deck')`
   marks a surface (stencil), `shadowMaterial(color, on)` draws only there and never twice, and
   `flattenAlongSun(sun, y, lift)` is the matrix that presses a shape onto it. `FlightOpsScene` draws the lesson's jet a

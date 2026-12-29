@@ -72,15 +72,15 @@ describe('app figures beside the measured file', () => {
 
 describe('URL state', () => {
   it('defaults to the picked jet, then the first item, and drops what does not apply', () => {
-    expect(parseState(new URLSearchParams(), cat, 'f15c')).toEqual({ id: 'f15c', compare: null, view: 'three-quarter', shade: 'paint', source: 'file' });
+    expect(parseState(new URLSearchParams(), cat, 'f15c')).toEqual({ id: 'f15c', compare: null, view: 'three-quarter', shade: 'paint', source: 'file', folded: false });
     expect(parseState(new URLSearchParams('id=nope'), cat, 'nope').id).toBe(cat.items[0]!.id);
     const s = parseState(new URLSearchParams('id=su25t&compare=su25t&view=sideways&shade=wire&src=fallback'), cat, 'f15c');
-    expect(s).toEqual({ id: 'su25t', compare: null, view: 'three-quarter', shade: 'wire', source: 'fallback' });
+    expect(s).toEqual({ id: 'su25t', compare: null, view: 'three-quarter', shade: 'wire', source: 'fallback', folded: false });
     expect(parseState(new URLSearchParams('id=tank&src=fallback'), cat, 'f15c').source).toBe('file');
     expect(parseState(new URLSearchParams('id=su25t&compare=fa18c&view=side'), cat, 'f15c')).toMatchObject({ compare: 'fa18c', view: 'side' });
   });
   it('writes a canonical query that reads back the same state, defaults left out', () => {
-    for (const q of ['id=su25t', 'id=su25t&compare=fa18c&view=top&shade=clay', 'id=aim54c&view=front&src=fallback']) {
+    for (const q of ['id=su33&fold=1', 'id=su25t', 'id=su25t&compare=fa18c&view=top&shade=clay', 'id=aim54c&view=front&src=fallback']) {
       const s = parseState(new URLSearchParams(q), cat, 'f15c');
       expect(stateQuery(s)).toBe(q);
       expect(parseState(new URLSearchParams(stateQuery(s)), cat, 'f15c')).toEqual(s);
