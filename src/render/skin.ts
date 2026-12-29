@@ -55,6 +55,24 @@ vec3 skinSky(vec3 r, float blur) {
 }
 `;
 
+// Normalized mesh-local positions keep the soot pattern fixed through motion and replay.
+const CHAR = /* glsl */ `
+varying vec3 vSkinPoint;
+float skinHash(vec3 p) {
+  p = fract(p * .1031);
+  p += dot(p, p.yzx + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+float skinAsh(vec3 p) {
+  vec3 i = floor(p), f = smoothstep(0., 1., fract(p));
+  vec3 e = vec3(0., 1., 0.);
+  vec2 a = mix(vec2(skinHash(i), skinHash(i + e.xxy)),
+               vec2(skinHash(i + e.yxx), skinHash(i + e.yxy)), f.x);
+  vec2 b = mix(vec2(skinHash(i + e), skinHash(i + e.xyy)),
+               vec2(skinHash(i + e.yyx), skinHash(i + e.yyy)), f.x);
+  return mix(mix(a.x,b.x,f.y), mix(a.y,b.y,f.y), f.z);
+}`;
+
 const RELIEF = /* glsl */ `
 #ifdef SKIN_RELIEF
 {
@@ -83,9 +101,12 @@ export function paintedMaterial(maps: SkinMaps, burn: { value: number }, inside 
       uBurn: burn, uSurface: { value: maps.orm }, uRelief: { value: relief },
       uReliefPx: { value: new Vector2(1 / size, 1 / size) }, uReliefK: { value: span * size / (2 * maps.info.textureM) },
     });
+    sh.vertexShader = 'varying vec3 vSkinPoint;\n' + sh.vertexShader
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSkinPoint = position;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <lights_pars_begin>', `#include <lights_pars_begin>
         ${REFLECTION}
+        ${CHAR}
         uniform sampler2D uSurface, uRelief;
         uniform vec2 uReliefPx;
         uniform float uReliefK;`)
@@ -93,10 +114,14 @@ export function paintedMaterial(maps: SkinMaps, burn: { value: number }, inside 
         vec3 surface = texture2D(uSurface, vMapUv).rgb;
         float contact = surface.r * surface.r;
         // Ash catches on high spots; recesses and streaks of grease blacken first.
-        float ash = smoothstep(.34, .93, surface.g * .67 + diffuseColor.g * 1.3 + contact * .18);
-        float soot = smoothstep(ash * .51, .45 + ash * .55, uBurn);
-        vec3 cinder = diffuseColor.rgb * .066 + mix(vec3(.006, .005, .004), vec3(.052, .038, .029), ash * contact);
-        diffuseColor.rgb = mix(diffuseColor.rgb, cinder, soot);`)
+        float soot = 0.;
+        if (uBurn > 0.) {
+          float patches = .63 * skinAsh(vSkinPoint * 6.) + .37 * skinAsh(vSkinPoint * 26.);
+          float ash = smoothstep(.49, .82, patches + .14 * (surface.g - .5) + diffuseColor.g * .19);
+          soot = smoothstep(patches * .56, .46 + patches * .54, uBurn);
+          vec3 cinder = mix(vec3(.007, .006, .005), vec3(.125, .111, .096), ash * contact);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .055 + cinder, soot);
+        }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(surface.g, .91, soot);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = surface.b * (1. - soot);')
       .replace('#include <normal_fragment_maps>', RELIEF)

@@ -68,7 +68,10 @@ from both sides. Keep bevels below half the plate thickness. End with `m.finish(
 `finish` packs the UV charts, bakes contact shade with and without lowered gear, and makes a decimated, single-draw `far`
 copy. Detail consumes charts as well as triangles. Use `cull=False` for mostly open surfaces or many small parts. Lower
 `around`, `seg`, and span subdivisions first when over budget. Leave enough margin for mipmaps; `.002` at 3072 or `.004`
-at 1024 is a starting point. Folds and very narrow charts can bleed; check the small copy as well as the full paint.
+at 1024 is a starting point. Inspect `setFar(true)` enlarged: decimation can open holes in disconnected
+tracks. For these vehicles use `finish(..., far=0)` and [distant.py](../../scripts/assets/kit/distant.py): build a closed
+`Distant(c)` silhouette in author coordinates, then pass `proxy.apply()` instead of `c.d` to `save_model` as in tank paint.
+Each primitive takes its paint from a named part. Keep the same footprint, barrel, wheels and major roof shapes. Folds and very narrow charts can bleed; check the small copy as well as the full paint.
 
 ## Paint and export
 
