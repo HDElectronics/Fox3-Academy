@@ -23,6 +23,16 @@ displays and the lesson steps, which a phone screen cannot show together.
    Defense practice, Free fight and Fly the pattern.
 5. Open **Fly** for a sortie, or **Reference** for bindings, procedures and aircraft facts.
 
+### Graphics and sound
+
+**Graphics** in the top bar is Auto, High or Low. Auto looks at your graphics card and steps down once if the picture
+stays slow. Choose Low on a laptop without its own graphics card: the same lessons with simpler clouds, smoke and
+shadows. The choice stays in your browser.
+
+The **speaker** beside it mutes everything or sets the volume of all sound, effects and radio. Browsers allow sound
+only after your first click or key. You hear engines, weapons and hits in the lessons and in replays up to 4×, and the
+JTAC and the carrier's landing signal officer speak. The RWR and seeker tones keep their own switches in the lessons.
+
 ### Finding your way
 
 The second row under the top bar is your lesson path while you are in Learn: numbered steps for the selected
@@ -497,6 +507,7 @@ through all of them). It opens on the jet in the top bar. Each model stands at t
   camera slowly round the model.
 - **Shading:** **Paint** shows the model as the app draws it, **Clay** one matte grey with every facet visible (shape
   without the paint), **Wire** the triangle edges (**W** cycles).
+- **Wings** (Su-33 and F/A-18C) shows them spread or folded as on the carrier deck; the measured width follows.
 - **Compare with** puts a second model beside the first at the same scale, noses on one line, both named in the
   view. In the side view the second one sits above the first so neither hides the other. **Swap** puts it first.
 - **Facts:** the size measured from the file, in your units; for jets and air-to-air missiles the app's own figures

@@ -6,7 +6,20 @@
 
 - Lesson path: RWR comes before Defense, so you can read the warning before you react to it. The quiz questions about what
   to do now join when Defense is done; a switch brings them in earlier.
-- Lessons: positional flight and combat sounds, voiced JTAC and LSO calls, and saved volume, effects and radio controls beside Graphics.
+- Sound: 37 engine, weapon, hit and cockpit sounds with distance and direction, and 81 spoken JTAC and LSO lines, in the
+  lessons, the Sortie and its replays. The speaker button in the top bar has mute and three volumes. The audio was made
+  with AI tools.
+- A realistic look for everything: sun, sky, volumetric clouds, sea and coast, land with plains, forest, valleys and towns,
+  fields with hedges and furrows close by, sun shadows, fire, smoke, dust and water. A shot-down jet burns until it hits
+  the ground. No model wears a side colour any more; name tags and markers show the sides.
+- Graphics setting in the top bar: Auto, High or Low. Low is for laptops without a graphics card. In the four lessons
+  measured without one it ran faster than the version before.
+- All 70 models are redrawn with painted panel lines, light wear and markings: 15 aircraft, 38 weapons and pods, 17
+  vehicles and buildings. The Su-33 and the F/A-18C fold their wings, parked on the carriers and on the 3D models page.
+- Lessons: 58 corrections from two reviews. Changing units keeps the exercise, CAS needs the radio call, a partial landing
+  keeps its score without credit, first cards explain their words, and facts follow the current DCS manuals.
+- The single-file build opens from disk with every model painted at a size of about 20 MB. It needs a browser from 2023 or
+  later (DecompressionStream).
 - First visit: while no jet was ever chosen, Learn opens on "Pick your jet", one screen with all twelve aircraft and
   one sentence saying what the app is. Learn names every lesson on its card, the Flight log is one table for the
   whole fleet, Back returns to the same spot, and several open tabs no longer erase each other's progress.
@@ -14,7 +27,7 @@
   cockpit screen has an Enlarge button. Text, panels and displays grow with large windows; laptop sizes stay.
 - Aircraft: the F-15C, Su-27, J-11A, Su-33, F/A-18C, F-16C, F-14B, M-2000C and JF-17 are redrawn from three-view
   drawings (the JF-17 outline is an estimate) with two-tone paint and markings. The detailed jet stays on screen
-  while gear, flaps, brakes and hook move. Near jets wear their own paint; the side colour returns at distance.
+  while gear, flaps, brakes and hook move.
   Ground vehicles are redrawn at about a fifth of their old size.
 - The rest of the 3D models, same treatment: the MiG-29S, A-10C and Su-25T with their own gear, flaps and brakes
   (the A-10's ailerons split, its wheels stay half out); the IL-78M, KC-135 and KC-130 as real aircraft instead of code
