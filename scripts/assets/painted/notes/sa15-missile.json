@@ -1,0 +1,16 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:9M330_surface-to-air_missile_of_Tor_system.jpg",
+      "use": "side view: outline and paint; outside view only, no image or mesh included"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Surface-to-air_guided_missile_9M330.jpg",
+      "use": "nose and fins; outside view only, no image or mesh included"
+    }
+  ],
+  "caveats": [
+    "Drawn at the length the lessons use.",
+    "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:A-10_Warthog_-_Litening_(Balikatan_2016).JPG",
+      "use": "tube, slots and tail; outside view only, no image or mesh included"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:ANAAQ-28_LITENING.JPG",
+      "use": "side view: outline and paint; outside view only, no image or mesh included"
+    }
+  ],
+  "caveats": [
+    "The window is an estimate: in the photographs the head is turned away and hides it.",
+    "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
+  ]
+}

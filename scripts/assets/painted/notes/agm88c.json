@@ -1,0 +1,19 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:AGM-88B_HARM_(USN).png",
+      "use": "side drawing: outline; outside view only, no image or mesh included"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:AGM-88_AGM-45_and_AGM-65.jpg",
+      "use": "view from above: wings, tail fins and bands; outside view only, no image or mesh included"
+    },
+    {
+      "url": "https://designation-systems.net/dusrm/m-88.html",
+      "use": "overall sizes, photographs; outside view only, no image or mesh included"
+    }
+  ],
+  "caveats": [
+    "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
+  ]
+}

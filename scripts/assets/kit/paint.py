@@ -126,12 +126,12 @@ class Canvas:
             v = np.where((t > 0) & (t < L), np.exp(-(np.hypot(np.abs((t / sp) % 1 - .5) * sp, s) / size) ** 2), 0) * strength
             self.h[idx] += v * .0005; self.col[idx] *= (1 - .15 * v)[:, None]; self.wear[idx] = np.maximum(self.wear[idx], v * .5)
 
-    def frame(self, m, y, depth=1.0, rivets=.03, axis=1, offset=.014, tint=.55):
-        """A joint right round a body at y."""
+    def frame(self, m, y, depth=1.0, rivets=.03, axis=1, offset=.014, tint=.55, centre_z=.1):
+        """A joint around a body at y. Set centre_z to the axis of a round shell."""
         idx = np.nonzero(m & (np.abs(self.P[:, axis] - y) < .05))[0]; s = (self.P[idx, axis] - y) / np.sqrt(np.maximum(.04, 1 - self.N[idx, axis] ** 2)); l = np.exp(-(s / (max(.0045, self.texel * .8) * .62)) ** 2)
         self.line[idx] = np.maximum(self.line[idx], l * depth); self.h[idx] -= l * depth * .0016; self.col[idx] *= (1 - tint * l * min(1, depth))[:, None]
         if rivets:
-            a = np.arctan2(self.P[idx, 2] - .1, self.P[idx, 0]) * np.hypot(self.P[idx, 2] - .1, self.P[idx, 0]) if axis == 1 else self.P[idx, 1]
+            a = np.arctan2(self.P[idx, 2] - centre_z, self.P[idx, 0]) * np.hypot(self.P[idx, 2] - centre_z, self.P[idx, 0]) if axis == 1 else self.P[idx, 1]
             dt = np.abs((a / rivets) % 1 - .5) * rivets
             for o in (offset, -offset): v = np.exp(-(np.hypot(dt, s - o) / .0030) ** 2); self.h[idx] += v * .0007; self.col[idx] *= (1 - .15 * v)[:, None]; self.wear[idx] = np.maximum(self.wear[idx], v * .6)
 
