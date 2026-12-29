@@ -86,7 +86,7 @@ const LIST = {
   hbJesterBU: ['Heatblur F-14 manual, Jester for the F-14B(U)', 'https://f14.manuals.heatblur.se/f14bu/jester_iceman/overview.html'],
 
   // --- Chuck's Guides ---
-  chucksHornet: ["Chuck's Guides, DCS F/A-18C Hornet (Dec 2025)", 'https://assets.chucksguides.com/pdf/DCS%20FA-18C%20Hornet%20Guide.pdf'],
+  chucksHornet: ["Chuck's Guides, DCS F/A-18C Hornet (25 Apr 2025, accessed 29 Dec 2026)", 'https://assets.chucksguides.com/pdf/DCS%20FA-18C%20Hornet%20Guide.pdf'],
   chucksF14: ["Chuck's Guides, DCS F-14B Tomcat (Aug 2023)", 'https://assets.chucksguides.com/pdf/DCS%20F-14B%20Tomcat%20Guide.pdf'],
   chucksJf17: ["Chuck's Guides, DCS JF-17 Thunder (Apr 2026)", 'https://assets.chucksguides.com/pdf/DCS%20JF-17%20Thunder%20Guide.pdf'],
   chucksM2000: ["Chuck's Guides, DCS Mirage 2000C (Aug 2024)", 'https://assets.chucksguides.com/pdf/DCS%20Mirage%202000C%20Guide.pdf'],

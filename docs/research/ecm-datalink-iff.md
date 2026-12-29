@@ -238,7 +238,7 @@ Label **"not verified"**:
 7. Heatblur, *F-14 manual*, "Identification Systems" (mirror). https://officialdsplayer.github.io/f-14-manual/systems/identification_systems.html (accessed 2026-09-27)
 8. Heatblur, *F-14 manual*, "Electronic Countermeasures". https://f14.manuals.heatblur.se/f14ab/systems/defensive_systems/ecm.html (accessed 2026-09-27)
 9. Heatblur, "F-14 v2.8 – Jamming, JESTER, and Headless Bodies" (dev blog). https://store.heatblur.com/blogs/news/f-14-v2-8-jamming-jester-and-headless-bodies (accessed 2026-09-27)
-10. Chuck's Guides, *DCS F/A-18C Hornet* (PDF, Dec 2025), Part 12 "Datalink & IFF". https://assets.chucksguides.com/pdf/DCS%20FA-18C%20Hornet%20Guide.pdf (accessed 2026-09-27)
+10. Chuck's Guides, *DCS F/A-18C Hornet* (PDF cover: 25 Apr 2025), Part 12 "Datalink & IFF". https://assets.chucksguides.com/pdf/DCS%20FA-18C%20Hornet%20Guide.pdf (accessed 2026-12-29)
 11. Chuck's Guides, *DCS F-16C Viper* (PDF), Part 13 "Datalink & IFF" and ECM pod section. https://assets.chucksguides.com/pdf/DCS%20F-16C%20Viper%20Guide.pdf (accessed 2026-09-27)
 12. Chuck's Guides, *DCS JF-17 Thunder* (PDF, 10/04/2026), Part 13 (KG-600 SPJ) and Part 14 (Datalink & IFF). https://assets.chucksguides.com/pdf/DCS%20JF-17%20Thunder%20Guide.pdf (accessed 2026-09-27)
 13. Chuck's Guides, *DCS Mirage 2000C* (PDF, 14/08/2024): controls table (S = IFF, E = jammer), TAF section 3.6.2. https://assets.chucksguides.com/pdf/DCS%20Mirage%202000C%20Guide.pdf (accessed 2026-09-27)

@@ -92,3 +92,10 @@ Record the exact DCS version, module version shown by Module Manager, mission fi
 7. **Cue labels:** capture an F-16 AIM-120 HUD at RPI and a classic F-14 TID/HUD approaching optimum launch range. Verify that the Viper uses DLZ/ASC/ASEC geometry without `SHOOT`, and that the classic Tomcat uses launch-zone vectors/blinking without `IN RNG`.
 8. **SPO-15 active missile cue:** launch an AIM-120 from TWS at the Su-27. Record the SPO-15 power ring, primary-threat bearing/type lamps, red Lock/Launch lamp, and audio from before activation through seeker lock.
 9. **JF-17 entry mode:** record the centre MFCD radar mode after a hot air start in NAV, then after selecting A/A INTC, and repeat from cold start after DTC load. The expected manual result is RWS in NAV and TWS in INTC.
+
+### Hornet BYPASS count (reviewed 2026-12-29)
+
+ED Hornet guide (2024-03-24, pp. 74 and 408) gives conflicting counts. [ED 2.9.20.15010,
+2025-09-17](https://www.digitalcombatsimulator.com/en/news/changelog/release/2.9.20.15010/)
+corrected four chaff instead of two in BYPASS. That fix does not verify a flare count.
+The MAN programs and Forward E / Aft D controls are separate from the BYPASS count.

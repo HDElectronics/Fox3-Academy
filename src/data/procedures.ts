@@ -251,8 +251,8 @@ const FA18C_BINDS: KeyBind[] = [
   { group: 'weapons', keyboard: 'Space', action: 'Launch A/A missile', keys: 'Trigger', note: 'A/A missiles fire on the trigger, not the Weapon Release button (RAlt + Space).' },
   { group: 'weapons', keyboard: 'C', action: 'AIM-9 cage / uncage (AIM-7: STT on the L&S)', keys: 'Cage/Uncage Button' },
   { group: 'radar', keyboard: 'RAlt + ; / RAlt + . / RAlt + ,', action: 'ACM: boresight (BST) / vertical (VACQ) / wide (WACQ)', keys: 'Sensor Control Switch - Fwd / Aft / Left', note: '(the manual prints LAlt + , for Left)' },
-  { group: 'defence', keyboard: 'E', action: 'Chaff: MAN program 5 or consent (BYPASS: single chaff)', keys: 'Dispense Switch - Forward' },
-  { group: 'defence', keyboard: 'D', action: 'Flares: EW-page MAN program (BYPASS: single flare)', keys: 'Dispense Switch - Aft' },
+  { group: 'defence', keyboard: 'E', action: 'Chaff: MAN program 5 or consent (BYPASS: two chaff)', keys: 'Dispense Switch - Forward' },
+  { group: 'defence', keyboard: 'D', action: 'Flares: EW-page MAN program (BYPASS: flares)', keys: 'Dispense Switch - Aft' },
 ];
 
 const FA18C_PROCEDURES: Procedure[] = [
