@@ -611,7 +611,21 @@ const factory: PageFactory = (): Page => {
     });
     layout.overlay('tl', pill);
     layout.overlay('tr', camSeg.el);
-    layout.overlay('bl', pauseBtn.el, restartBtn.el, timeSeg.el);
+    const timeControls = layout.overlay('bl', pauseBtn.el, restartBtn.el, timeSeg.el);
+    const tablet = window.matchMedia('(max-width: 900px)');
+    const playback = h('div', { class: 'fo-playback' });
+    layout.view.after(playback);
+    function placePlayback(): void {
+      if (tablet.matches) {
+        playback.append(modeSeg.el, startBtn.el, pauseBtn.el, restartBtn.el, timeSeg.el, coach.el);
+      } else {
+        startSeg.el.after(coach.el, modeSeg.el);
+        touchToggle.el.before(startBtn.el);
+        timeControls.append(pauseBtn.el, restartBtn.el, timeSeg.el);
+      }
+    }
+    placePlayback();
+    bag.on(tablet, 'change', placePlayback);
     layout.overlay('br', callLine);
     ctx.root.append(h('div', { class: 'fo-page' }, layout.el));
     bag.add(() => layout.destroy());
