@@ -12,12 +12,12 @@ const states = (id: Parameters<typeof lessonSteps>[0], done: number[] = []): Ste
 
 describe('lesson path per jet', () => {
   it('gives every fighter the BVR steps, close combat, then the pattern', () => {
-    const shared = ['radar', 'tws', 'missiles', 'defense', 'rwr', 'merge', 'flight-ops'];
+    const shared = ['radar', 'tws', 'missiles', 'rwr', 'defense', 'merge', 'flight-ops'];
     for (const id of FIGHTER_ORDER) expect(routes(id).slice(0, 7), id).toEqual(shared);
     expect(routes('f15c')).toEqual(shared);
   });
   it('adds the Hornet\'s own pages after the shared path', () => {
-    expect(routes('fa18c')).toEqual(['radar', 'tws', 'missiles', 'defense', 'rwr', 'merge', 'flight-ops', 'harm', 'atflir', 'jdam']);
+    expect(routes('fa18c')).toEqual(['radar', 'tws', 'missiles', 'rwr', 'defense', 'merge', 'flight-ops', 'harm', 'atflir', 'jdam']);
   });
   it('starts the attack jets in their own cockpit, then CAS', () => {
     expect(routes('su25t')).toEqual(['strike', 'cas']);

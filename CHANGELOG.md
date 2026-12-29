@@ -4,6 +4,8 @@
 
 ### Improvement round, December 2026
 
+- Lesson path: RWR comes before Defense, so you can read the warning before you react to it. The quiz questions about what
+  to do now join when Defense is done; a switch brings them in earlier.
 - Lessons: positional flight and combat sounds, voiced JTAC and LSO calls, and saved volume, effects and radio controls beside Graphics.
 - First visit: while no jet was ever chosen, Learn opens on "Pick your jet", one screen with all twelve aircraft and
   one sentence saying what the app is. Learn names every lesson on its card, the Flight log is one table for the

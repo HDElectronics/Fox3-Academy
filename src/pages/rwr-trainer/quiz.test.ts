@@ -254,6 +254,13 @@ describe('question generator', () => {
     }
   });
 
+  it('leaves the "what now" questions out until they are wanted', () => {
+    const kinds = (actions?: boolean) => new Set(Array.from({ length: 200 }, (_, i) =>
+      makeQuestion({ rwr: 'alr67', own: 'fa18c', difficulty: 'medium', seed: i + 1, actions }).kind));
+    expect([...kinds(false)].sort()).toEqual(['identify', 'launch-clock', 'seeker', 'tap-lock']);
+    expect(kinds().has('action')).toBe(true);
+  });
+
   it('works for every jet in the top bar', () => {
     for (const own of FIGHTER_ORDER) {
       const q = makeQuestion({ rwr: AIRCRAFT[own].rwr, own, difficulty: 'hard', seed: 99, kind: 'action' });

@@ -31,7 +31,7 @@ where you are (**Lesson 2/7**) and offers **Next**. When you finish the lesson, 
 lesson it hands you to **Fly a sortie**. In Practice, Reference and Fly the same row lists that area's pages and
 offers **Continue**, the way back to the next lesson on your path.
 
-The path is the same for every fighter: Radar, TWS, Missiles, Defense, RWR, Merge & guns, Pattern & landing.
+The path is the same for every fighter: Radar, TWS, Missiles, RWR, Defense, Merge & guns, Pattern & landing.
 The F/A-18C adds HARM & SEAD, ATFLIR and JDAM. The Su-25T starts with Shkval & Vikhr and the A-10C II with
 Targeting pod & Mavericks; both continue with CAS & JTAC. A page with several lessons (Pattern & landing,
 HARM & SEAD, CAS & JTAC...) counts as done when you finish all its scored lessons. Learn and Practice are chosen in the
@@ -135,6 +135,13 @@ NO LAUNCH, move inside the displayed IR lock range or reduce the altitude gap. T
 support; perfect support remains available for range comparisons. Phoenix mode controls demonstrate the
 DCS TWS, PD-STT, P-STT and PH ACT guidance differences.
 
+### RWR
+Study mode explains your jet's RWR part by part (the SPO-15 lamp panel, or the round scope on Western jets) with a
+sandbox where you drag threats around your jet and set them to search, lock, launch or active. Quiz mode asks you
+to read the display: who is locking you, where the launch is, and which jet is at 2 o'clock. Ten right in
+one quiz run finish the lesson; the top bar shows your best run. Questions about what to do now join once you have
+finished Defense, the next lesson; a switch beside the quiz brings them in earlier.
+
 ### Defense
 You are the target. Drills: break an R-27ER or AIM-7 by notching the shooter's radar, beat an active AIM-120 or
 R-77 with notch and chaff at pitbull, drag a long shot out of energy, and see what a late defense costs. Your RWR,
@@ -153,12 +160,6 @@ search, lock, then launch. Beam the site (`X` or `V`) and drop chaff while you b
 or turn out of the ring (`G`). The debrief says why the track broke or held. Pick your start altitude and the
 ridge in the brief. Ring sizes and altitude bands are community figures from the game files, not verified in
 the Mission Editor.
-
-### RWR
-Study mode explains your jet's RWR part by part (the SPO-15 lamp panel, or the round scope on Western jets) with a
-sandbox where you drag threats around your jet and set them to search, lock, launch or active. Quiz mode asks you
-to read the display: who is locking you, where the launch is, which jet is at 2 o'clock, and what to do now. Ten
-right in one quiz run finish the lesson; the top bar shows your best run.
 
 ### Pattern & landing
 All ten fighters. Watch the demo fly the overhead pattern (initial, break, downwind, abeam, final turn,

@@ -96,6 +96,8 @@ export interface QuizOptions {
   difficulty: Difficulty;
   seed: number;
   kind?: QuestionKind;
+  /** Mix in "what do you do now" questions (default true). They need the moves the Defense lesson teaches. */
+  actions?: boolean;
 }
 
 // ---------------------------------------------------------------------------------------- RWR tells
@@ -783,12 +785,12 @@ const KIND_WEIGHTS: Record<Difficulty, Record<QuestionKind, number>> = {
   hard: { 'tap-lock': 2, 'launch-clock': 2, identify: 2, seeker: 3, action: 4 },
 };
 
-function pickKind(ctx: Ctx): QuestionKind {
-  const w = KIND_WEIGHTS[ctx.diff];
-  const total = QUESTION_KINDS.reduce((s, k) => s + w[k], 0);
+function pickKind(ctx: Ctx, actions: boolean): QuestionKind {
+  const w = KIND_WEIGHTS[ctx.diff], from = actions ? QUESTION_KINDS : QUESTION_KINDS.filter(k => k !== 'action');
+  const total = from.reduce((s, k) => s + w[k], 0);
   let x = ctx.rng() * total;
-  for (const k of QUESTION_KINDS) { x -= w[k]; if (x <= 0) return k; }
-  return 'action';
+  for (const k of from) { x -= w[k]; if (x <= 0) return k; }
+  return from[from.length - 1]!;
 }
 
 const THREAT_COUNT: Record<Difficulty, [number, number]> = { easy: [1, 2], medium: [2, 3], hard: [3, 5] };
@@ -806,7 +808,7 @@ export function makeQuestion(o: QuizOptions): Question {
       ids: 0, rwr: o.rwr, own: o.own, diff: o.difficulty, rng, lamps, kinds,
       n: intBetween(rng, n0, n1), sepDeg: SEPARATION[o.difficulty],
     };
-    const kind = o.kind ?? pickKind(ctx);
+    const kind = o.kind ?? pickKind(ctx, o.actions ?? true);
     let q: Question | null = null;
     switch (kind) {
       case 'tap-lock': q = buildTapLock(ctx); break;
