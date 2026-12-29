@@ -1,7 +1,7 @@
 """A seamless aerial mosaic. All distances in working pixels (one pixel = 64 m).
 
-The whole 197 km square is built offline so a single filtered lookup suffices
-in flight. Heights here are just a way to paint ridges, never terrain data.
+The 197 km square is both a distant painting and a guide for the fine fields.
+Heights here are just a way to paint ridges, never terrain data.
 """
 from pathlib import Path
 
@@ -103,9 +103,10 @@ stands = noise(20, .64, 7) + .37*wet + .85*upland - 2*ramp(hills-1.1)
 forest = ramp((stands + grain*.21 - .81)*3)
 woods = np.float32([53, 71, 48]) + (shade*upland*.6 + grain*5 + noise(320, .64, 3)*8)[:, :, None]
 blend(land, woods, forest)
-del rock, woods, stands, forest, ridge, shade, hills
+del rock, woods, stands, ridge, shade, hills
 blend(land, np.float32([71, 99, 57]), ramp(1.1 - bank*19 + .11*grain)*.74)
-blend(land, np.float32([35, 66, 68]), ramp(2.6 - channel + .35*wet))
+river = 2.6 - channel + .35*wet
+blend(land, np.float32([35, 66, 68]), ramp(river))
 
 
 def settlements():
@@ -142,8 +143,36 @@ def settlements():
     roofs = np.float32([143, 136, 126]) + (rng.standard_normal(x.shape, dtype=np.float32)*34 + grain*6)[:, :, None]
     blend(land, roofs, built)
     blend(land, np.float32([185, 174, 147]), lanes*.78)
+    return lanes, built
 
 
-settlements()
-land = cv2.resize(land, (2304, 2304), interpolation=cv2.INTER_AREA)
-Image.fromarray(np.uint8(np.clip(land, 0, 255))).save(out / 'districts.webp', quality=76, method=6)
+def reduce_map(a):
+    return cv2.resize(a, (2304, 2304), interpolation=cv2.INTER_AREA)
+
+
+def blur(a, sigma):
+    padded = np.pad(a, 7, mode='wrap')
+    return cv2.GaussianBlur(padded, (0, 0), sigma)[7:-7, 7:-7]
+
+
+lanes, built = settlements()
+land = reduce_map(land)
+# Separate tree cover from dark pastures, and mark roofs in blue (removed
+# in landscape.ts). Keep the chroma differences well above WebP noise.
+town = reduce_map(built)
+land[:, :, 2] += town*48
+land[:, :, 0] -= reduce_map(forest)*(1 - town)*14
+
+# Alpha is data: river below 128, road above. Give each road a smooth
+# ridge wider than a texel so its crest survives oblique interpolation.
+# Normalise by the local mean so diagonals are as strong as straight runs.
+road = reduce_map(lanes)
+line = blur(road, .9) / np.maximum(.056, blur(road, 2.1))
+crest = np.clip((line - .45)*.6, 0, 1)
+# Stop roads at the bank. Their filter support is wider than the road
+# itself and would otherwise cut holes through the winding channels.
+water = reduce_map(np.clip(river, 0, 1))
+coverage = np.where((water < .01) & (crest > .12), crest, -water)
+alpha = 128 + np.round(coverage*15)*8
+rgba = np.dstack((land, alpha))
+Image.fromarray(np.uint8(np.clip(rgba, 0, 255))).save(out / 'districts.webp', quality=74, method=6, exact=True)
