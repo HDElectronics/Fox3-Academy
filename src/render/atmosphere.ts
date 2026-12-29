@@ -32,6 +32,10 @@ export interface AtmosphereUniforms {
   uCloudMap: U<Texture | null>;
   /** Lattice values of the noise, one texel each (noiseTexture): fields, woods and cirrus read it instead of computing it. */
   uNoise: U<Texture>;
+  /** Six metres of close ground seen from above (assets/ground), and how much of it to use: 0 until loaded, and always on Low. */
+  uSoilMap: U<Texture | null>; uSoilRelief: U<Texture | null>; uSoilOn: U<number>;
+  /** Scene units per metre: 0.001, except in a scene built larger (the HARM vehicle gallery). */
+  uMetre: U<number>;
   /** 0: sea with a coastline (BVR); 1: land with lakes (airfields, SAM ranges). */
   uLandMode: U<number>;
   uFieldA: U<Color>; uFieldB: U<Color>; uFieldC: U<Color>; uFieldD: U<Color>;
@@ -47,7 +51,7 @@ export function createAtmosphereUniforms(p: Palette, sunDir: Vector3, clock: U<n
     uZenith: c(p.zenith), uSkyMid: c(p.skyMid), uHorizon: c(p.horizon), uAirHaze: c(p.airHaze),
     uHazeKm: { value: hazeKm },
     uCloudAlt: { value: 2.2 }, uCloudCover: { value: 0 }, uCloudShadow: { value: 0.42 },
-    uClock: clock, uCloudMap: { value: null }, uNoise: { value: noiseTexture() },
+    uClock: clock, uCloudMap: { value: null }, uNoise: { value: noiseTexture() }, uSoilMap: { value: null }, uSoilRelief: { value: null }, uSoilOn: { value: 0 }, uMetre: { value: 0.001 },
     uLandMode: { value: 0 },
     uFieldA: c(p.fieldA), uFieldB: c(p.fieldB), uFieldC: c(p.fieldC), uFieldD: c(p.fieldD),
     uForest: c(p.forest), uScrub: c(p.scrub), uSoil: c(p.soil), uRock: c(p.rock), uSand: c(p.sand),
@@ -268,6 +272,28 @@ float wGridLine(vec2 p, float spacing) {
   return l * clamp(1.0 - max(fw.x, fw.y) * 3.0, 0.0, 1.0);
 }`;
 
+/** Side of the close-ground picture (m) and its mean colour (linear), which it is measured against so fields keep their own tone. */
+const SOIL_M = 6, SOIL_MEAN = '0.151, 0.139, 0.050';
+/**
+ * Close ground: grass, bare earth and stones as a change of the colour underneath, two turns of one picture mixed by slow noise so it does
+ * not repeat. Fades out where a pixel covers more than a few centimetres. Sets wAlb and wBump.
+ */
+const W_SOIL = /* glsl */ `
+#ifdef W_CLOSE
+if (uSoilOn > 0.5) {
+  float near = 1.0 - smoothstep(0.02, 0.30, wPx / uMetre);
+  if (near > 0.0) {
+    vec2 m = wP / uMetre, a = m / ${SOIL_M}.0, b = mat2(0.80, 0.60, -0.60, 0.80) * m / ${(SOIL_M * 1.62).toFixed(2)} + 0.37; float pick = smoothstep(0.42, 0.58, tFbm3(m * 0.07));
+    vec3 soil = mix(texture2D(uSoilMap, a).rgb, texture2D(uSoilMap, b).rgb, pick) / vec3(${SOIL_MEAN}); soil = mix(vec3(dot(soil, vec3(0.45, 0.45, 0.10))), soil, 0.55);
+    wAlb *= mix(vec3(1.0), clamp(soil, 0.25, 2.6), near * 0.85);
+    vec2 e = vec2(1.0 / 1024.0, 0.0); vec4 h = mix(vec4(texture2D(uSoilRelief, a - e.xy).r, texture2D(uSoilRelief, a + e.xy).r, texture2D(uSoilRelief, a - e.yx).r, texture2D(uSoilRelief, a + e.yx).r),
+      vec4(texture2D(uSoilRelief, b - e.xy).r, texture2D(uSoilRelief, b + e.xy).r, texture2D(uSoilRelief, b - e.yx).r, texture2D(uSoilRelief, b + e.yx).r), pick);
+    wBump += vec2(h.y - h.x, h.w - h.z) * 2.6 * near;
+  }
+}
+#endif
+`;
+
 export interface SurfacePatch {
   /** 'ground': the Environment's far ground (sea or land, grid). 'terrain': the attack height-field mesh. */
   kind: 'ground' | 'terrain';
@@ -303,7 +329,7 @@ const WORLD_POS = /* glsl */ `{
 export function patchSurface(material: MeshStandardMaterial | MeshLambertMaterial, o: SurfacePatch): void {
   const terrain = o.kind === 'terrain';
   const detail = o.detail !== false;
-  material.defines = { ...material.defines, [terrain ? 'W_TERRAIN' : 'W_GROUND']: '', ...(detail ? { W_DETAIL: '' } : {}) };
+  material.defines = { ...material.defines, [terrain ? 'W_TERRAIN' : 'W_GROUND']: '', ...(detail ? { W_DETAIL: '' } : {}), ...((material as MeshStandardMaterial).isMeshStandardMaterial ? { W_CLOSE: '' } : {}) };
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, o.atmosphere);
     if (o.grid) Object.assign(shader.uniforms, o.grid);
@@ -335,6 +361,9 @@ ${W_NOISE}
 ${W_ATMOS}
 ${W_CLOUD}
 ${W_NOISE_FAST}
+#ifdef W_CLOSE
+uniform sampler2D uSoilMap, uSoilRelief; uniform float uSoilOn, uMetre;
+#endif
 ${landFast}
 #ifdef W_GROUND
 ${W_GRID}
@@ -363,6 +392,7 @@ vec2 wBump = vec2(0.0);
     // Land world: keep open farmland around the origin (the airfield) instead of woods.
     wAlb = wLand(wP, wPx, 0.0, 0.0, uLandMode * exp(-dot(wP, wP) / 12.0));
     wAlb = mix(wAlb, uSand, (1.0 - smoothstep(0.0, 0.002 + 1.5 * wCw, wC)) * 0.6);
+    if (wWater < 0.001) { ${W_SOIL} }
   }
   diffuseColor.rgb = mix(wAlb, wWaterColour(wC), wWater);
   // Wind ripples near the eye; far away the roughness carries the glint.
@@ -389,6 +419,7 @@ vec2 wBump = vec2(0.0);
     + (tNoise(wP * 16.0) - 0.5) * 0.14 * (1.0 - smoothstep(0.02, 0.08, wPx));
   wBump = (wNoiseGrad(wP, 26.0) * 0.1 * (1.0 - smoothstep(0.01, 0.05, wPx)) + wNoiseGrad(wP, 140.0) * 0.02 * wNear);
   #endif
+  ${W_SOIL}
   diffuseColor.rgb = wAlb;
 }
 #endif`)

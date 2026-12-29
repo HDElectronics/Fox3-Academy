@@ -83,8 +83,9 @@ export function mountGallery(host: HTMLElement, opts: GalleryOptions): GalleryHa
       autoStart: !opts.reducedMotion,
       fov: 40,
       ariaLabel: label,
-      environment: { surface: 'land', grid: false, hazeKm: 60, sunAzimuthDeg: 150, sunElevationDeg: 36 },
+      environment: { surface: 'land', grid: false, hazeKm: 60, sunAzimuthDeg: 150, sunElevationDeg: 36, unitsPerM: GAL_UNIT_PER_M },
     });
+    if (stage.env) stage.env.ground.receiveShadow = true; // the vehicles' sun shadows
   } catch {
     host.append(fallback('3D view unavailable: WebGL failed to start. The vehicle list below still applies.'));
     return { ok: false, show() {}, setEmitting() {}, dispose() {} };

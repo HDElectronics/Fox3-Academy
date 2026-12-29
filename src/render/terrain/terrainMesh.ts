@@ -77,6 +77,7 @@ export class TerrainMesh extends Group {
       chunk.geometries.set(level, geometry);
       const tile: Chunk = { ...chunk, level, mesh: new Mesh(geometry, this.material) };
       tile.mesh.name = `terrain:${ix},${iz}`;
+      tile.mesh.receiveShadow = true; // of vehicles near the eye (sunShadow.ts)
       this.tiles.push(tile);
       this.add(tile.mesh);
     }

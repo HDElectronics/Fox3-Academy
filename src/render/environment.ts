@@ -9,13 +9,16 @@
  */
 import {
   BackSide, BufferGeometry, Color, DirectionalLight, DoubleSide, Float32BufferAttribute, HemisphereLight, Mesh, MeshLambertMaterial,
-  MeshStandardMaterial, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Vector3, type Object3D, type WebGLRenderer, type WebGLRenderTarget,
+  MeshStandardMaterial, PMREMGenerator, RepeatWrapping, Scene, ShaderMaterial, SphereGeometry, Vector3, type Object3D, type WebGLRenderer, type WebGLRenderTarget,
 } from 'three';
 import type { Stage } from './stage';
 import { ORDER, type EffectUniforms } from './shared';
 import type { GraphicsLevel } from './graphics';
 import { takesShadows } from './castShadow';
 import { createAtmosphereUniforms, fastNoise, patchSurface, W_ATMOS, W_NOISE_FAST, type AtmosphereUniforms } from './atmosphere';
+import { loadPicture } from './skin';
+import soilColor from '../assets/ground/soil-color.webp?url';
+import soilRelief from '../assets/ground/soil-height.webp?url';
 import { bakeCloudMap, CLOUD_STEPS, CLOUD_THICK_KM, cloudFrag, CloudGovernor, cloudVert, startCloudLevel, type CloudLevel } from './clouds';
 
 export interface EnvironmentOptions {
@@ -35,6 +38,8 @@ export interface EnvironmentOptions {
   sunElevationDeg?: number;
   /** Sea-level visibility scale (km) at which haze reaches ~63 %; thinner with altitude. Default 130. */
   hazeKm?: number;
+  /** Scene units per metre, for the grain of close ground. Default 0.001 (a kilometre scene). */
+  unitsPerM?: number;
 }
 
 export interface CloudOptions {
@@ -166,6 +171,7 @@ export class Environment {
     const atmo = this.atmosphere = createAtmosphereUniforms(p, this.sunDirection, stage.shared.uClock, opts.hazeKm ?? 130);
     this.surface = opts.surface ?? 'sea';
     atmo.uLandMode.value = this.surface === 'land' ? 1 : 0;
+    atmo.uMetre.value = opts.unitsPerM ?? 0.001;
 
     // Sky dome (follows the camera; drawn after the solid world, only where it shows).
     const skyMaterial = (capture: boolean) => new ShaderMaterial({
@@ -264,9 +270,28 @@ export class Environment {
     if (level === this.level) return;
     this.level = level; this.litAt = null;
     this.ground.material = this.groundMats[level];
+    if (this.soil) this.closeGround();
     const m = this.clouds.material, steps = Math.min(CLOUD_STEPS[this.governor.level], level === 'low' ? CLOUD_STEPS[1] : 99);
     if (m.defines!.CLOUD_STEPS !== steps) { m.defines!.CLOUD_STEPS = steps; m.needsUpdate = true; }
   }
+
+  /** Fetch the close-ground pictures once, when a scene on High wants to stand near the ground. */
+  private closeGround(): void {
+    const a = this.atmosphere;
+    if (this.soil) { a.uSoilOn.value = this.level === 'high' && a.uSoilMap.value ? 1 : 0; return; }
+    if (this.level !== 'high' || typeof createImageBitmap === 'undefined') return;
+    this.soil = true;
+    void Promise.all([loadPicture(soilColor, { srgb: true, anisotropy: 8 }), loadPicture(soilRelief, { grey: true, anisotropy: 4 })]).then(([c, r]) => {
+      if (this.gone) { c.dispose(); r.dispose(); return; }
+      for (const t of [c, r]) t.wrapS = t.wrapT = RepeatWrapping;
+      a.uSoilMap.value = c; a.uSoilRelief.value = r; a.uSoilOn.value = this.level === 'high' ? 1 : 0;
+      this.onChange?.();
+    }, e => console.warn('render: close ground unavailable', e));
+  }
+  private soil = false;
+  private gone = false;
+  /** Called when something arrived that a paused view should show. */
+  onChange: (() => void) | null = null;
 
   /** Light of this place for smoke (shaders multiply their smoke colour with it). */
   lightEffects(fx: EffectUniforms): void {
@@ -281,6 +306,7 @@ export class Environment {
    */
   refreshLight(eye: Vector3): void {
     const y = Math.max(0.02, eye.y);
+    if (y < 1200 * this.atmosphere.uMetre.value && !this.soil) this.closeGround();
     if (this.litAt !== null && Math.abs(y - this.litAt) < 0.4 + 0.35 * this.litAt) return;
     if (this.litAt !== null && this.litWait-- > 0) return;
     this.litWait = 120; this.litAt = y;
@@ -355,6 +381,7 @@ export class Environment {
   }
 
   dispose(): void {
+    this.gone = true; this.atmosphere.uSoilMap.value?.dispose(); this.atmosphere.uSoilRelief.value?.dispose();
     this.off();
     this.stage.canvas.removeEventListener('webglcontextrestored', this.onRestored);
     this.groundMats.high.dispose(); this.groundMats.low.dispose();

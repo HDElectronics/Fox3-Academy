@@ -286,6 +286,7 @@ const factory: PageFactory = (): Page => {
     if (isWebGLAvailable()) {
       try {
         stage = new Stage(sceneHost, { autoPause: 'render', maxDpr: 1.5, environment: { surface: 'land', grid: false, hazeKm: 90 }, ariaLabel: 'HARM shot in 3D' });
+        if (stage.env) stage.env.ground.receiveShadow = true; // the vehicles' sun shadows
         scene = new HarmScene(stage);
         stage.onFrame(dt => { if (dt > 0) tick(Math.min(dt, 0.1)); });
       } catch { stage = null; scene = null; }

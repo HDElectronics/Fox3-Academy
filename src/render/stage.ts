@@ -215,7 +215,7 @@ export class Stage {
 
     this.env = opts.environment === false ? null : new Environment(this, opts.environment === true || opts.environment === undefined ? {} : opts.environment);
     if (this.env) this.track(this.env);
-    if (this.env && this.picture) { this.env.setLevel(graphicsLevel()); this.sunShadow = new SunShadow(this.env.sun, graphicsLevel()); this.env.lightEffects(this.fx); }
+    if (this.env && this.picture) { this.env.setLevel(graphicsLevel()); this.sunShadow = new SunShadow(this.env.sun, graphicsLevel()); this.env.lightEffects(this.fx); this.env.onChange = () => this.requestRender(); }
 
     // Size
     this.ro = new ResizeObserver(() => this.resize());
