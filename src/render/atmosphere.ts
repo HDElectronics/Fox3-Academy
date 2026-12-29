@@ -7,7 +7,7 @@
  * WebGL2 (it must compile under SwiftShader); identifiers carry a `w` / `atmo` prefix so they never collide with
  * three.js chunks. Scene units are kilometres (1 unit = 1 km).
  */
-import { Color, Vector3, Vector4, type MeshStandardMaterial, type Texture } from 'three';
+import { Color, DataTexture, LinearFilter, RedFormat, RepeatWrapping, Vector3, Vector4, type MeshStandardMaterial, type Texture } from 'three';
 import type { Palette } from './palette';
 
 type U<T> = { value: T };
@@ -30,6 +30,8 @@ export interface AtmosphereUniforms {
   uClock: U<number>;
   /** Baked cloud pattern (clouds.ts bakeCloudMap); null without an Environment (then uCloudCover is 0). */
   uCloudMap: U<Texture | null>;
+  /** Lattice values of the noise, one texel each (noiseTexture): fields, woods and cirrus read it instead of computing it. */
+  uNoise: U<Texture>;
   /** 0: sea with a coastline (BVR); 1: land with lakes (airfields, SAM ranges). */
   uLandMode: U<number>;
   uFieldA: U<Color>; uFieldB: U<Color>; uFieldC: U<Color>; uFieldD: U<Color>;
@@ -45,13 +47,42 @@ export function createAtmosphereUniforms(p: Palette, sunDir: Vector3, clock: U<n
     uZenith: c(p.zenith), uSkyMid: c(p.skyMid), uHorizon: c(p.horizon), uAirHaze: c(p.airHaze),
     uHazeKm: { value: hazeKm },
     uCloudAlt: { value: 2.2 }, uCloudCover: { value: 0 }, uCloudShadow: { value: 0.42 },
-    uClock: clock, uCloudMap: { value: null },
+    uClock: clock, uCloudMap: { value: null }, uNoise: { value: noiseTexture() },
     uLandMode: { value: 0 },
     uFieldA: c(p.fieldA), uFieldB: c(p.fieldB), uFieldC: c(p.fieldC), uFieldD: c(p.fieldD),
     uForest: c(p.forest), uScrub: c(p.scrub), uSoil: c(p.soil), uRock: c(p.rock), uSand: c(p.sand),
     uSeaDeep: c(p.seaDeep), uSeaShallow: c(p.seaShallow),
   };
 }
+
+/** Lattice size of the noise texture: the pattern repeats after this many cells. */
+const NOISE_PX = 256;
+let noise: DataTexture | null = null;
+/** The noise's own hash at 256 x 256 whole points, so near the origin the pattern is the computed one. Shared, never disposed. */
+export function noiseTexture(): DataTexture {
+  if (noise) return noise;
+  // Single precision, step by step, as a graphics card computes wHash.
+  const f = Math.fround, fract = (x: number) => f(x - Math.floor(x)), d = new Uint8Array(NOISE_PX * NOISE_PX);
+  for (let y = 0; y < NOISE_PX; y++) for (let x = 0; x < NOISE_PX; x++) {
+    let a = fract(f(x * f(0.1031))), b = fract(f(y * f(0.1031))), c = a;
+    const o = f(33.33), k = f(f(f(a * f(b + o)) + f(b * f(c + o))) + f(c * f(a + o)));
+    a = f(a + k); b = f(b + k); c = f(c + k);
+    d[y * NOISE_PX + x] = Math.round(fract(f(f(a + b) * c)) * 255);
+  }
+  noise = new DataTexture(d, NOISE_PX, NOISE_PX, RedFormat);
+  noise.wrapS = noise.wrapT = RepeatWrapping; noise.minFilter = noise.magFilter = LinearFilter; noise.needsUpdate = true;
+  return noise;
+}
+
+/** The same noise read from the texture: one fetch instead of four hashes, for shaders that need many octaves. */
+export const W_NOISE_FAST = /* glsl */ `
+uniform sampler2D uNoise;
+float tNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return textureLod(uNoise, (i + f + 0.5) / ${NOISE_PX}.0, 0.0).r; }
+const mat2 T_ROT = mat2(0.8, 0.6, -0.6, 0.8);
+float tFbm3(vec2 p) { float s = 0.5 * tNoise(p); p = T_ROT * p * 2.03 + 17.1; s += 0.25 * tNoise(p); p = T_ROT * p * 2.01 + 9.2; s += 0.125 * tNoise(p); return s / 0.875; }
+float tFbm5(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * tNoise(p); p = T_ROT * p * 2.03 + vec2(17.1, 9.2); a *= 0.5; } return s / 0.96875; }`;
+/** Let a piece of GLSL read its noise from the texture. */
+export const fastNoise = (glsl: string): string => glsl.replace(/\bw(Noise|Fbm3|Fbm5)\(/g, 't$1(');
 
 /** Hash, value noise and fBm (all 0..1). */
 export const W_NOISE = /* glsl */ `
@@ -252,6 +283,8 @@ export interface SurfacePatch {
 }
 
 export const MAX_PADS = 8;
+/** Coast and lakes keep the computed noise (their place matters to lessons); fields and woods read the texture. */
+const coastEnd = W_LAND.indexOf('vec3 wWaterColour'), landFast = W_LAND.slice(0, coastEnd) + fastNoise(W_LAND.slice(coastEnd));
 
 /** World position of the vertex (km), instance transform included (props are InstancedMeshes). */
 const WORLD_POS = /* glsl */ `{
@@ -301,7 +334,8 @@ uniform float uRelief;
 ${W_NOISE}
 ${W_ATMOS}
 ${W_CLOUD}
-${W_LAND}
+${W_NOISE_FAST}
+${landFast}
 #ifdef W_GROUND
 ${W_GRID}
 #endif
@@ -309,8 +343,8 @@ ${W_GRID}
 vec2 wNoiseGrad(vec2 p, float f) {
   float e = 0.35;
   vec2 q = p * f;
-  float n0 = wNoise(q);
-  return vec2(wNoise(q + vec2(e, 0.0)) - n0, wNoise(q + vec2(0.0, e)) - n0) / e;
+  float n0 = tNoise(q);
+  return vec2(tNoise(q + vec2(e, 0.0)) - n0, tNoise(q + vec2(0.0, e)) - n0) / e;
 }
 ` + shader.fragmentShader
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
@@ -341,18 +375,18 @@ vec2 wBump = vec2(0.0);
   vec3 wTN = normalize(vTerrainN);
   float wSlope = degrees(acos(clamp(wTN.y, 0.0, 1.0)));
   float wH = clamp(vTerrainH / uRelief, 0.0, 1.0);
-  float wPad = 0.0, wJit = 0.92 + 0.16 * wNoise(wP * 3.0);
+  float wPad = 0.0, wJit = 0.92 + 0.16 * tNoise(wP * 3.0);
   for (int i = 0; i < ${MAX_PADS}; i++) {
     vec4 d = uPads[i];
     if (d.w > 0.0) wPad = max(wPad, 1.0 - smoothstep(d.z, d.w, length(wP - d.xy) * wJit));
   }
   vec3 wAlb = wLand(wP, wPx, wSlope * (1.0 - wPad), wH, wPad);
-  wAlb = mix(wAlb, uSoil * (0.86 + 0.28 * wNoise(wP * 32.0)), smoothstep(13.0, 22.0, wSlope) * 0.65);
-  wAlb = mix(wAlb, uRock * (0.82 + 0.36 * wNoise(wP * 55.0)), smoothstep(22.0, 34.0, wSlope));
+  wAlb = mix(wAlb, uSoil * (0.86 + 0.28 * tNoise(wP * 32.0)), smoothstep(13.0, 22.0, wSlope) * 0.65);
+  wAlb = mix(wAlb, uRock * (0.82 + 0.36 * tNoise(wP * 55.0)), smoothstep(22.0, 34.0, wSlope));
   #ifdef W_DETAIL
   float wNear = 1.0 - smoothstep(0.0015, 0.008, wPx);
-  wAlb *= 1.0 + (wNoise(wP * 400.0) - 0.5) * 0.18 * wNear + (wNoise(wP * 55.0) - 0.5) * 0.2 * (1.0 - smoothstep(0.006, 0.03, wPx))
-    + (wNoise(wP * 16.0) - 0.5) * 0.14 * (1.0 - smoothstep(0.02, 0.08, wPx));
+  wAlb *= 1.0 + (tNoise(wP * 400.0) - 0.5) * 0.18 * wNear + (tNoise(wP * 55.0) - 0.5) * 0.2 * (1.0 - smoothstep(0.006, 0.03, wPx))
+    + (tNoise(wP * 16.0) - 0.5) * 0.14 * (1.0 - smoothstep(0.02, 0.08, wPx));
   wBump = (wNoiseGrad(wP, 26.0) * 0.1 * (1.0 - smoothstep(0.01, 0.05, wPx)) + wNoiseGrad(wP, 140.0) * 0.02 * wNear);
   #endif
   diffuseColor.rgb = wAlb;
@@ -383,7 +417,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, uGridColor, (wGridLine(wP, uGridKm) * 0
 #endif
 gl_FragColor.rgb = atmoApply(gl_FragColor.rgb, cameraPosition, vWorldPos);`);
   };
-  material.customProgramCacheKey = () => `world-surface-v3:${o.kind}:${detail ? 1 : 0}`;
+  material.customProgramCacheKey = () => `world-surface-v4:${o.kind}:${detail ? 1 : 0}`;
 }
 
 /**
