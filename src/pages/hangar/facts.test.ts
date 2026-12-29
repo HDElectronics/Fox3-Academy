@@ -138,6 +138,7 @@ describe('weapons', () => {
     expect(primaryRadarMissile(AIRCRAFT.m2000c)?.id).toBe('s530d');
     expect(weaponsSummary(AIRCRAFT.su27)).toMatch(/^No Fox 3/);
     expect(weaponsSummary(AIRCRAFT.f15c)).toBe('Fire the AIM-120B or AIM-120C from TWS and the target gets no lock or launch warning until the missile goes active.');
+    expect(weaponsSummary(AIRCRAFT.mig29s)).toMatch(/one target.*STT.*СНП2/);
     expect(weaponsSummary(AIRCRAFT.j11a)).toMatch(/^R-77 is the Fox 3 here, but it leaves from STT/);
   });
   it('lays weapon cards out in full rows', () => {

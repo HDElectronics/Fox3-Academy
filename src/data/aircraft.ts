@@ -27,9 +27,9 @@ function fc3RuRadar(o: {
   const twsBase =
     'Press RAlt + I for СНП ДВБ (PRF ППС or ЗПС; АВТ cannot run TWS). The scan stays 60° wide and centres on the ' +
     'tracked target. Slew the cursor onto a contact until it snaps to it: that is your one designated track. The ' +
-    'radar then locks it (АТК ДВБ, STT) by itself at 85 % of the selected missile\'s computed Rmax. The Su-27 manual ' +
-    'says Enter forces an earlier lock; the later MiG-29 and Su-33 manuals say a lock above 85 % will not happen. ' +
-    'So every radar shot leaves from STT and the bandit gets a lock warning.';
+    'radar then locks it (АТК ДВБ, STT) by itself at 85 % of the selected missile\'s computed Rmax. Here Enter can lock earlier. ' +
+    'The Su-27 manual disagrees with itself (pp. 60, 128). Early lock in DCS is not verified. ' +
+    'For a single target, you fire from STT and the bandit gets a lock warning.';
   const snp2 =
     ' СНП2 (press RAlt + I twice from ОБЗ): slew onto the lead and the radar picks a second target within 8° of ' +
     'azimuth; primary = diamond, secondary = cross. When Ц1/Ц2 and ПР show, hold the trigger and two R-77s leave, ' +
@@ -585,7 +585,7 @@ const FC3_RU_NOTES = [
   'Detection ranges are the DCS AI sensor table for N-001 (reference RCS not stated). ED\'s Su-33 manual gives the real N001K as ≥100 km head-on.',
   'Bars are not selectable in FC3; 4 bars × 2.5° and the scan speed are assumed so one frame takes ~5 s, as the datamine and manual imply.',
   'Range scales 10/25/50/100/200 km are not verified.',
-  'Early lock above 85 % Rmax: the Su-27 manual says Enter forces it, the later MiG-29 and Su-33 manuals say it will not happen.',
+  'Early Enter lock above 85 % Rmax is not verified. Su-27 p. 60 says yes; p. 128 and the MiG-29 and Su-33 procedures say no.',
   'The Doppler notch is applied at any look angle (the AI table gives a flat radial-speed gate). Whether DCS needs look-down here is not verified.',
   'The close-combat HUD label "БВБ" is not verified.',
   'Launch warning for an R-77 fired from STT is not verified; this trainer gives the target a lock only until the seeker goes active.',

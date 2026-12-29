@@ -116,8 +116,8 @@ items that still require a current DCS installation. No in-game validation is im
   Su-33 and MiG-29S jammers, the J-11A having none, which missiles besides the AIM-120, AIM-7M, R-27R/ER and
   AIM-54 can home on jam, and the AI "ECM Using" default (docs/research/ecm-datalink-iff.md, open questions).
 - Whether an R-77 or AIM-120 fired from STT gives a launch warning or only the lock until pitbull.
-- Whether pressing Enter in the Su-27's СНП forces a lock before 85 % of Rmax (the Su-27 manual says yes; the
-  MiG-29 and Su-33 manuals say no). The app follows the Su-27 manual.
+- Whether pressing Enter in the Su-27's СНП forces a lock before 85 % of Rmax (Su-27 p. 60 says yes; p. 128 and
+  the MiG-29 and Su-33 procedures say no). The trainer allows early lock.
 - Active-radar pitbull distances for the AIM-120B/C and SD-10 (read from Lua fields whose meaning is disputed).
 - Whether the FC3 player radars use the datamined AI detection tables (68 km head-on for the N001), and whether
   the FC3 notch applies when looking up.

@@ -78,7 +78,7 @@ function ruProcedures(id: 'su27' | 'su33' | 'j11a' | 'mig29s'): Procedure[] {
       s('From ОБЗ press RAlt + I; check СНП ДВБ at lower left. PRF must be ППС or ЗПС.', { keys: 'RAlt + I' }),
       s('Slew the cursor onto the contact until it snaps to it and follows it. That is your one designated track; he hears no lock yet.', { keys: '; , . /' }),
       s('Keep closing. At 85 % of Rmax the radar locks him by itself (АТК ДВБ, STT) and his RWR shows a lock.', {
-        note: 'Su-27 manual: Enter forces an earlier lock. MiG-29 and Su-33 manuals: a lock above 85 % will not happen.',
+        note: 'Here Enter can lock earlier. Su-27 manual: yes on p. 60, no on p. 128. Early lock in DCS not verified.',
       }),
       s('Carry on with the STT shot. If STT is lost the radar falls back to СНП, not ОБЗ.'),
     ],

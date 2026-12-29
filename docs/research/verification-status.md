@@ -15,7 +15,7 @@ Checked 21 September 2026. This note covers DCS player-facing behavior only. It 
 
 ### Su-27 СНП cursor and the 85% transition
 
-The official Su-27 manual is explicit: in СНП/TWS, moving the radar cursor over a target makes the cursor snap to and follow that target; transition to STT is automatic at 85% of the calculated maximum weapon launch range; `Enter` forces an earlier STT lock (source 1, pp. 53–54). This corroborates the Su-27 behavior described in the existing research.
+The official Su-27 manual is explicit: in СНП/TWS, moving the radar cursor over a target makes the cursor snap to and follow that target; transition to STT is automatic at 85% of the calculated maximum weapon launch range; early `Enter` is disputed even within source 1 (p. 60 allows it, p. 128 rules it out).
 
 The three actions must remain distinct in the trainer:
 
@@ -23,7 +23,7 @@ The three actions must remain distinct in the trainer:
 - the cursor snapping to a target once the player places it over that target in СНП;
 - automatic STT at 85% Rmax, or explicit early STT with `Enter`.
 
-Discrete target-to-target cursor stepping is a trainer aid, not behavior supported by this manual. Confidence: **high for the documented Su-27 behavior**, but current DCS must still be checked because the MiG-29 and Su-33 manuals reportedly contradict the early-`Enter` sentence.
+Discrete target-to-target cursor stepping is a trainer aid, not behavior supported by this manual. The automatic transition is documented. Early `Enter` in current DCS is not verified.
 
 ### Viper launch cue label
 

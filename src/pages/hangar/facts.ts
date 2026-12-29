@@ -132,7 +132,7 @@ export function twsRule(spec: AircraftSpec, units: Units): TwsRule {
   if (!tws.launchFromTws) {
     const f3 = primaryFox3(spec);
     let rule = tws.autoSttAtRmaxFraction
-      ? `${twsLabel(spec)} holds one designated track and locks it (${sttLabel(spec)}) by itself at ${pct(tws.autoSttAtRmaxFraction)} of Rmax, so every shot leaves from STT.`
+      ? `${twsLabel(spec)} holds one designated track and locks it (${sttLabel(spec)}) by itself at ${pct(tws.autoSttAtRmaxFraction)} of Rmax, so a single-target shot leaves from STT.`
       : `Radar missiles leave from STT only.`;
     if (tws.maxSimultaneousTargets > 1 && f3) {
       rule += ` The exception is ${spec.display === 'ru-hud' ? 'СНП2' : 'the two-target mode'}: two ${f3.name}s at two targets within 8° of each other, in one trigger pull.`;
@@ -281,6 +281,7 @@ export function weaponsSummary(spec: AircraftSpec): string {
   const radar = spec.missiles.map(m => MISSILES[m]).filter(m => m.seeker !== 'ir').map(m => m.name);
   if (!f.has(3)) return `No Fox 3 on the ${spec.short}: every radar missile (${radar.join(', ')}) is semi-active and needs your lock until impact.`;
   const names = fox3Missiles(spec).map(m => m.name);
+  if (spec.id === 'mig29s') return 'For one target, fire the R-77 from STT. In the TWS lesson, use СНП2 for a pair of targets.';
   if (!launchesFromTws(spec)) return `${names.join(' and ')} ${names.length > 1 ? 'are the Fox 3s' : 'is the Fox 3'} here, but ${names.length > 1 ? 'they leave' : 'it leaves'} from STT, so the target sees your lock.`;
   return `Fire the ${names.join(' or ')} from TWS and the target gets no lock or launch warning until the missile goes active.`;
 }
@@ -350,7 +351,7 @@ export function lessonLine(route: LessonRoute, spec: AircraftSpec, units: Units)
     case 'sortie': {
       const f3 = primaryFox3(spec);
       if (!f3) return `Fight AI that shoots back with the ${spec.short}'s rules: every radar shot from ${sttLabel(spec)}, held to impact. Then debrief it in 3D.`;
-      if (!launchesFromTws(spec)) return `Fight AI with the ${spec.short}'s rules: ${f3.name} from STT, let go inside ~${fmtR((f3.pitbullKm ?? 15) * 1000, units)}, then defend. Then debrief it in 3D.`;
+      if (!launchesFromTws(spec)) return `Fight AI with the ${spec.short}'s single-target setup: ${f3.name} from STT, let go inside ~${fmtR((f3.pitbullKm ?? 15) * 1000, units)}, then defend. Then debrief it in 3D.`;
       return `Fight AI with the ${spec.short}'s rules: ${f3.name}s from TWS, crank, leave once they go active. Then debrief it in 3D.`;
     }
     case 'reference': return referenceLine(spec);

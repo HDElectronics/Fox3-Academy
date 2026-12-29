@@ -76,7 +76,7 @@ export function stepsFor(ac: FighterId, b: JetBinds): LessonStep[] {
   const k = (act: PageAct) => stepKeys(b, act, fc3);
   const lbl = spec.radar.modeLabels;
   const cur = b.cursor ? `${b.cursor.up} ${b.cursor.left} ${b.cursor.down} ${b.cursor.right}` : undefined;
-  const snap = { keys: cur ?? k('designate').keys, note: `Or click it. ${keyText(b, 'designate')} on the designated track locks him early (Su-27 manual).` };
+  const snap = { keys: cur ?? k('designate').keys, note: `Or click it. In this trainer, ${keyText(b, 'designate')} on the designated track locks early. DCS behavior not verified.` };
   switch (ac) {
     case 'su27':
     case 'su33':
@@ -193,7 +193,7 @@ export function introFor(ac: FighterId): JetIntro {
     'A missile that reaches its target always kills: no Pk roll.',
     'Detection is a range test with a soft edge (DCS AI sensor tables), no PRF or ECM effects.',
   ];
-  if (spec.radar.tws?.autoSttAtRmaxFraction) simplified.push(`Enter on the designated track locks him before 85 % Rmax here, as the Su-27 manual says. The MiG-29 and Su-33 manuals say that early lock "will not take place"; which one DCS does today is not verified.`);
+  if (spec.radar.tws?.autoSttAtRmaxFraction) simplified.push(`СНП locks automatically at 85 % Rmax. Here Enter can lock earlier. The Su-27 manual says yes on p. 60 and no on p. 128. Early lock in DCS is not verified.`);
   if (ac === 'mig29s') simplified.push('СНП2 uses the shared radar and launch rules. What the two targets\' RWRs show in СНП2 is not documented; here they hear search until pitbull. The bandits fly a tighter wall so a pair fits in the 8° strobe.');
   if (ac === 'j11a' || ac === 'mig29s') simplified.push('A launch warning for an R-77 fired from STT is not verified in DCS; here the target hears a lock until the seeker goes active.');
   if (ac === 'f14b') simplified.push('Jester\'s menu is replaced by the mode buttons, and the 3 s from trigger to missile away is not modelled. This run carries six Phoenix. A PD-STT Phoenix stays semi-active to impact; TWS uses datalink then active, while close shots launch active.');

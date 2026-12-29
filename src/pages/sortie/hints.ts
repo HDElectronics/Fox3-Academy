@@ -203,7 +203,7 @@ export function flightHint(s: HintState): Hint {
   }
   if (s.contacts > 0) {
     if (s.jet.hasTws && s.radarMode === 'rws') return { text: `Contacts on the scope. Go TWS${k(s.keys.mode)} and designate the nearest${k(s.keys.designate)}.`, why: s.jet.twsLaunch ? 'TWS tracks them without a lock warning, and your Fox 3 can leave from TWS silently.' : 'In TWS you track him without a lock warning until the radar locks for the shot.', tone: 'hi' };
-    if (s.jet.autoStt) return { text: `Slew the cursor onto the nearest contact (or click it) and designate${k(s.keys.designate)}: the radar locks by itself at ${Math.round(s.jet.autoStt * 100)} % of Rmax.`, why: 'FC3 Russian radars fire from STT only; СНП keeps him unaware until the auto-lock.', tone: 'hi' };
+    if (s.jet.autoStt) return { text: `Slew the cursor onto the nearest contact (or click it) and designate${k(s.keys.designate)}: the radar locks by itself at ${Math.round(s.jet.autoStt * 100)} % of Rmax.`, why: 'For one target, СНП switches to STT. For the MiG-29S two-target exception, see СНП2 in TWS.', tone: 'hi' };
     return { text: `Designate the nearest contact: click it on the radar${k(s.keys.designate)}.`, why: s.jet.hasTws ? 'Designate first, then the launch zone and cue come up.' : `The ${s.jet.short} has no TWS: you lock (STT) to shoot, and he hears it.`, tone: 'hi' };
   }
   const near = s.bandits.slice().sort((a, b) => a.range - b.range)[0];

@@ -15,9 +15,9 @@ Where this file says "manual", it means the Eagle Dynamics (ED) FC3-era manuals:
   - **АТК ДВБ**: STT lock.
 - **PRF labels**: **ППС** is high PRF, for head-on targets. **ЗПС** is medium PRF, for tail-on targets. **АВТ** interleaves the two for any aspect, at about −25 % detection range. TWS works only with ППС or ЗПС.
 - **The "0.85 Rmax" claim is confirmed in ED's own manuals.** In СНП you slew the cursor onto a contact and it "snaps" to the track (designation). The radar then **locks STT automatically at 85 % of the selected missile's computed max launch range**.
-  - The Su-27 manual says you can force an earlier lock with Enter.
+  - ED Su-27 manual (2014, reviewed 2026-12-29), p. 60, allows early Enter; p. 128 rules it out.
   - The later MiG-29 and Su-33 procedure text says a lock commanded above 85 % "will not take place". These two statements conflict.
-- **In practice every radar-missile shot in FC3 is fired from STT**, which means the target's RWR shows a lock.
+- **The normal single-target shot in Russian FC3 jets uses STT**, which means the target's RWR shows a lock.
   - R-27R/ER need the STT held until impact.
   - The J-11A and MiG-29S fire R-77 from STT only, with one exception: the MiG-29S in СНП2 can fire at 2 targets at once. Those targets must be within 8° of each other in azimuth, pulling no more than 3 g, and not jamming.
   - The manual says that once the R-77 is within about 15 km (8 nm) of its target you can drop lock and switch targets.
@@ -70,12 +70,12 @@ Where this file says "manual", it means the Eagle Dynamics (ED) FC3-era manuals:
 | PRF | ППС = HI PRF (head-on, longest range). ЗПС = MED PRF (tail-on). АВТ = interleaved on alternate bars, all-aspect, −25 % range. Toggle with RShift+I | yes | high | 1,3 |
 | TWS restrictions | Needs ППС or ЗПС, so АВТ is incompatible. Unusable in heavy ECM (use ОБЗ instead) | yes | high | 1,3 |
 | TWS designation and auto-STT | Move the cursor over a contact and it snaps to it and follows it. Auto-lock to STT happens at **85 % of the computed max launch range** for the selected weapon | yes (manual 2014, 2018, 2021) | high that it is documented; med that it is unchanged in 2026 | 1,3,4 |
-| Early lock in TWS | Su-27 manual: "the pilot can force an earlier lock on by pressing Enter". MiG-29 and Su-33 procedure: a lock "initiated over 85 % ... will not take place". Conflicting | yes | med | 1,3,4 |
+| Early lock in TWS | Su-27 p. 60: "the pilot can force an earlier lock on by pressing Enter". Su-27 p. 128, MiG-29 and Su-33 procedures: a lock "initiated over 85 % ... will not take place". Current DCS behavior not verified | conflicting | low | 1,3,4 |
 | Unlock in TWS | "Target unlock" in Russian TWS clears the current track and the contact data. When STT is lost, the radar returns to TWS, not RWS (FC3 changelog, about 2012–13) | yes | med | 12 |
 | Multiple designations (Su-27/33/J-11A) | Only one designated TWS track at a time. No multi-target launch | yes | med-high | 1,10,11 |
 | R-27 from TWS | Not possible in effect. СНП converts to STT (АТК ДВБ) before ПР, and R-27R/ER need STT for the whole flight | yes | high | 1,3 |
 | R-77 on J-11A | STT only. The target gets a lock warning. There is no F-15C-style TWS launch | yes | med-high | 11,3 |
-| R-77 on MiG-29S, СНП2 | Enter it by pressing RAlt+I twice from ОБЗ. Primary target shows as a diamond, secondary as a cross ("crosshairs"). **Ц1** and **Ц2** appear bottom-centre when in zone. Launch needs Ц1/Ц2 plus ПР; hold the trigger and both missiles fire | yes | high (manual 2018) | 3 |
+| R-77 on MiG-29S, СНП2 | Enter it by pressing RAlt+I twice from ОБЗ. Primary target shows as a diamond, secondary as a cross ("crosshairs"). **Ц1** and **Ц2** appear bottom-centre when in zone. Launch needs Ц1/Ц2 plus ПР; hold the trigger and both missiles fire | yes | high (MiG-29 manual 2018, pp. 55, 91) | 3 |
 | СНП2 limits | Targets within 8° of azimuth (the cursor/strobe width), target g ≤ 3, no organised ECM. If Ц2 leaves coverage the radar may reset or drop to single-target track. Community reports a solution time of about 10 s | yes | high (manual); low (the 10 s) | 3,10 |
 | R-77 switch-away | "In case of ARH missiles, when target range is 15 km and less, you can switch to another target." This enables sequential shots at several targets | yes | med | 3 |
 | R-77 seeker | Manual: seeker lock-on range about 16 km (8.6 nm) against 5 m². Datamine (legacy "rockets" table): `Range_max` 50 km (27 nm), `D_max` 15 000 m, launch gimbal `Fi_start` 0.88 rad (50°), `hoj = 1`, burn 3 s boost + 6 s sustain | yes | med | 3,9 |
