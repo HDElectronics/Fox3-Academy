@@ -31,7 +31,7 @@ import {
 import { readTheme } from '../../ui/theme';
 import {
   LESSONS, LESSON_ORDER, MISS_TEXT, STRIKE_CAVEATS, strikeWeaponsResolved, progressKey, scoreBombs, scoreCcip, scoreSead, scoreThreat, scoreVikhr,
-  passSteps, type Debrief, type LessonId, type ShotRecord, type StrikeSnap,
+  nextTankHint, passSteps, type Debrief, type LessonId, type ShotRecord, type StrikeSnap,
 } from './lessons';
 import { createSu25tCockpit } from './cockpit';
 import { BUNKER_AT, START, TANKS_AT, TRUCKS_AT, buildScenario, centreOf, type Scenario } from './scenario';
@@ -711,6 +711,7 @@ const factory: PageFactory = (): Page => {
       let why = !ended && check.reason && ag.master !== 'nav' && sel ? check.reason : def.goal;
       if (!ended && check.pr) { tone = 'ok'; why = 'ПР: launch authorised.'; }
       const flying = [...w.agWeapons.values()].some(x => x.alive && x.guided && x.shooterId === me.id && x.type === 'vikhr');
+      if (!ended && lesson === 'vikhr' && cur?.id === 'next') text = nextTankHint(!!sh.lockedUnitId);
       if (flying) { text = 'Vikhr in flight: hold the lock and the laser until impact.'; tone = 'caution'; why = 'Beam-riding: the missile follows the Shkval line of sight to the end.'; }
       const ccrp = ccrpSolution(w, me);
       if (!ended && lesson === 'bombs' && bombPhase === 'ccip' && cur) {

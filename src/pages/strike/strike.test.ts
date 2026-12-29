@@ -4,7 +4,7 @@ import { jetAllowed, pickerJets } from '../../app/roleGate';
 import { LESSON_LINKS } from '../../app/navigation';
 import { PROCEDURES } from '../../data/procedures';
 import { parseChord, parseKeyList, splitAlternatives } from '../../ui/keys';
-import { passSteps, LESSONS, LESSON_ORDER, MISS_TEXT, STRIKE_CAVEATS, strikeWeaponsResolved, progressKey, scoreBombs, scoreCcip, scoreSead, scoreThreat, scoreVikhr, type ShotRecord } from './lessons';
+import { nextTankHint, passSteps, LESSONS, LESSON_ORDER, MISS_TEXT, STRIKE_CAVEATS, strikeWeaponsResolved, progressKey, scoreBombs, scoreCcip, scoreSead, scoreThreat, scoreVikhr, type ShotRecord } from './lessons';
 import { AG_CAVEATS, AG_WEAPONS } from '../../data/agWeapons';
 import { samRingM } from '../../sim/sam';
 import { D2R, relBearing } from '../../sim/math';
@@ -30,6 +30,11 @@ describe('strike route', () => {
 });
 
 describe('strike lessons', () => {
+  it('reserves the column headline for all three trucks without changing the top grade', () => {
+    const score = (kills: number) => scoreCcip({ kills, salvos: 1, bestMissM: 0 });
+    expect(score(2)).toMatchObject({ stars: 3, title: 'Two trucks destroyed' });
+    expect(score(buildScenario('ccip').trucks.length).title).toBe('Column destroyed');
+  });
   it('prints only bindable Su-25T keys that exist in the procedures data', () => {
     const binds = PROCEDURES.su25t.binds.map(b => b.keys).join(' ');
     for (const id of LESSON_ORDER) for (const s of LESSONS[id].steps) {
@@ -107,6 +112,9 @@ describe('strike scenario', () => {
     expect(Array.isArray(out)).toBe(true);
     for (let i = 0; i < 400 && world.agWeapons.size && [...world.agWeapons.values()].some(w => w.alive); i++) world.step(0.1);
     expect(tank.alive).toBe(false);
+    world.step(.1);
+    expect(nextTankHint(!!me.ag!.shkval.lockedUnitId)).not.toMatch(/unlock/);
+    expect(nextTankHint(true)).toContain('АС');
   });
 });
 

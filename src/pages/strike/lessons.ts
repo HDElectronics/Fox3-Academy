@@ -111,7 +111,7 @@ export const LESSONS: Record<LessonId, LessonDef> = {
       { id: 'lock', text: 'Find the platoon, stabilise, zoom and lock a tank (10 m).', keys: '; , . /, Enter, =', check: s => s.locked === 'tank' },
       { id: 'laser', text: 'Laser on. Wait for ПР: inside the launch range.', keys: 'RShift+O', check: s => s.laserOn },
       { id: 'fire', text: 'Fire. Keep the lock and the laser on until the IT-23M time of flight reaches 0.', keys: 'Space', check: s => s.shots > 0 },
-      { id: 'next', text: 'Unlock, move to the next tank, lock and fire again.', check: s => s.hits >= 2 },
+      { id: 'next', text: 'After impact, lock the next tank and fire again.', check: s => s.hits >= 2 },
     ],
   },
   ccip: {
@@ -197,6 +197,11 @@ export interface ShotRecord { weapon: string; rangeM: number | null; result: 'hi
 export interface Debrief { stars: 0 | 1 | 2 | 3; title: string; lines: string[]; coaching: string[]; passed: boolean }
 
 /** Vikhr drill: hits and kills against misses, laser time noted (S1 laser use limit is 20 min per flight). */
+export function nextTankHint(locked: boolean): string {
+  return locked ? 'АС: check the tank. Fire at ПР, or press Enter to unlock and change targets.'
+    : 'Slew to the next tank. Press Enter to lock, then fire at ПР.';
+}
+
 export function scoreVikhr(o: { shots: ShotRecord[]; tanks: number; tanksKilled: number; laserS: number }): Debrief {
   const hits = o.shots.filter(s => s.result === 'hit').length;
   const misses = o.shots.filter(s => s.result === 'miss');
@@ -211,7 +216,7 @@ export function scoreVikhr(o: { shots: ShotRecord[]; tanks: number; tanksKilled:
   for (const m of misses) if (m.reason && m.reason !== 'hit') reasons.set(m.reason, (reasons.get(m.reason) ?? 0) + 1);
   for (const [r, n] of reasons) coaching.push(`${n} × ${MISS_TEXT[r as AgMissReason]}`);
   if (o.shots.length === 0) coaching.push('No Vikhr fired. Lock a tank, laser on, wait for ПР inside 10 km, then Space.');
-  if (o.tanksKilled < o.tanks && o.shots.length > 0 && !misses.length) coaching.push('Keep a steady rhythm: after each hit unlock, slew to the next tank and lock again.');
+  if (o.tanksKilled < o.tanks && o.shots.length > 0 && !misses.length) coaching.push('After each hit, check the TV. In КС, slew to the next tank and lock it.');
   if (stars === 3) coaching.push('Clean attack: every Vikhr guided to impact.');
   return { stars, title: ['No kills', 'Some kills', 'Good attack', 'Platoon destroyed'][stars]!, lines, coaching, passed: stars >= 2 };
 }
@@ -225,7 +230,7 @@ export function scoreCcip(o: { salvos: number; kills: number; bestMissM: number 
   if (o.salvos === 0) coaching.push('Nothing fired. Fire when the pipper sits on a truck and ПР is lit.');
   else if (o.kills === 0) coaching.push('Put the pipper on the truck before you fire: the rockets land where the pipper is, with some spread.');
   if (stars >= 2) coaching.push('The pipper shows where the rockets will land: fly it onto the target, then fire.');
-  return { stars, title: ['No hits', 'Close', 'Hit', 'Column destroyed'][stars]!, lines, coaching, passed: stars >= 2 };
+  return { stars, title: ['No hits', 'Close', 'Hit', o.kills === 2 ? 'Two trucks destroyed' : 'Column destroyed'][stars]!, lines, coaching, passed: stars >= 2 };
 }
 
 /** A bomb impact that counts as a hit (m from the nearest target). Trainer value. */
