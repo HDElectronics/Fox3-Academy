@@ -1,0 +1,19 @@
+{
+  "references": [
+    {
+      "url": "https://designation-systems.net/dusrm/m-54.html",
+      "use": "photographs of A and C, overall sizes; outside view only, no image or mesh included"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:AIM-54_PHOENIX_Sideview.png",
+      "use": "side drawing: outline; outside view only, no image or mesh included"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Point_Mugu_Missile_Park_Phoenix.jpg",
+      "use": "wings and bands; outside view only, no image or mesh included"
+    }
+  ],
+  "caveats": [
+    "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
+  ]
+}
