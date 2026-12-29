@@ -1,0 +1,20 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Mikoyan_MiG-29_3-view.svg",
+      "use": "Three-view of the basic 9-12 (CC BY-SA 3.0): plan, side and front outlines measured as a size reference; no lines or geometry imported"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Mikoyan-Gurevich_MiG-29_Fulcrum-C_LSide_EASM_4Feb2010_(14404358840).jpg",
+      "use": "Photograph of a parked 9-13 (CC BY 2.0): height and shape of the fat back, place of the number, two-tone grey scheme; not used as a texture"
+    },
+    {
+      "url": "https://www.digitalcombatsimulator.com/en/products/flaming_cliffs/",
+      "use": "DCS variant identity"
+    }
+  ],
+  "caveats": [
+    "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+    "Raised C-model back, root intakes and fin booms estimated from views of the family. Shoulder vents are painted relief."
+  ]
+}
