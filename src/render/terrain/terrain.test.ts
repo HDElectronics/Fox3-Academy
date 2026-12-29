@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BufferGeometry, Color, Group, InstancedMesh, Material, Matrix4, Mesh, Vector3 } from 'three';
+import { BufferGeometry, Color, Group, InstancedMesh, Material, Matrix4, Mesh, MeshLambertMaterial, MeshStandardMaterial, ShaderLib, Texture, Vector3 } from 'three';
 import { createAtmosphereUniforms } from '../atmosphere';
 import { groundCover } from './groundCover';
+import { patchLandscape } from './landscape';
 import type { Palette } from '../palette';
 import { createHeightField, heightAt, lineOfSight, normalAt, slopeAt, TerrainMesh, TerrainProps } from './index';
 
@@ -97,6 +98,32 @@ describe('terrain line of sight', () => {
 });
 
 describe('terrain rendering resources', () => {
+  it.each([MeshLambertMaterial, MeshStandardMaterial])('shares late district imagery across the map edge with %s', MaterialType => {
+    const atmosphere = createAtmosphereUniforms(palette, new Vector3(0, 1, 0), { value: 0 });
+    const map = { value: null as Texture | null };
+    atmosphere.uDistricts = map;
+    atmosphere.uRegions = { value: 0 };
+    const shaders = (['ground', 'terrain'] as const).map(kind => {
+      const material = new MaterialType();
+      patchLandscape(material, { kind, atmosphere });
+      const lib = material instanceof MeshLambertMaterial ? ShaderLib.lambert : ShaderLib.standard;
+      const shader = { ...lib, uniforms: {} as Record<string, { value: unknown }> };
+      material.onBeforeCompile(shader as never, undefined as never);
+      material.dispose();
+      return shader;
+    });
+    map.value = new Texture();
+    atmosphere.uRegions.value = 1;
+    for (const shader of shaders) {
+      expect(shader.uniforms.uDistricts.value).toBe(map.value);
+      expect(shader.uniforms.uRegions.value).toBe(1);
+      expect(shader.fragmentShader.match(/vec3 wLand\(/g)).toHaveLength(1);
+      expect(shader.fragmentShader).toContain('textureLod(uDistricts');
+      expect(shader.fragmentShader).toContain('abs(wP) - uTerrainHalf');
+    }
+    map.value.dispose();
+  });
+
   it('restores the flat world after a non-square terrain is removed', () => {
     const atmosphere = createAtmosphereUniforms(palette, new Vector3(0, 1, 0), { value: 0 });
     const field = createHeightField({ extentM: { x: 5000, z: 9000 }, segments: 16 });
