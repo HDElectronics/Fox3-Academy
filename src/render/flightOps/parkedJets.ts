@@ -40,7 +40,16 @@ export class ParkedJets extends Group {
       if (this.gone) return;
       const legs = proto.usingAsset;
       if (!legs) proto.setConfig({ gear: 0 }); // the detailed exterior has no gear of its own: plain struts below
-      this.stamp(proto, this.near);
+      // A single bound across both CVN rows also draws the aircraft behind the launch camera.
+      // Ship spots run aft to forward. Split the detailed instances at a break in the row.
+      let first = 0;
+      if (onDeck) for (let i = 1; i < spots.length; i++) {
+        if (Math.abs(spots[i]!.z - spots[i - 1]!.z) > 2 * proto.lengthM) {
+          this.stamp(proto, this.near, this.at.slice(first, i));
+          first = i;
+        }
+      }
+      this.stamp(proto, this.near, this.at.slice(first));
       if (!legs) this.struts(h, palette);
       this.setNear(this.wantNear);
       onReady?.();
@@ -49,8 +58,8 @@ export class ParkedJets extends Group {
     this.at = spots.map(s => new Matrix4().compose(new Vector3(s.x, s.y + h, s.z), new Quaternion().setFromAxisAngle(UP, -s.heading), new Vector3(1, 1, 1)));
     // Set once before loading. The same pose drives the light silhouette, shadow and arriving file.
     proto.setConfig({ gear: 1, fold: onDeck ? 1 : 0 });
-    this.stamp(proto, this.far);
-    if (shadow) this.stamp(proto, this.shadows, shadow);
+    this.stamp(proto, this.far, this.at);
+    if (shadow) this.stamp(proto, this.shadows, this.at, shadow);
   }
 
   private wantNear = false;
@@ -62,16 +71,16 @@ export class ParkedJets extends Group {
   }
 
   /** Instanced copies of every visible part of `jet`. */
-  private stamp(jet: Object3D, into: Group, material?: Material): void {
+  private stamp(jet: Object3D, into: Group, at: readonly Matrix4[], material?: Material): void {
     jet.updateMatrixWorld(true);
     const inv = jet.matrixWorld.clone().invert();
     const shown = (o: Object3D) => { for (let p: Object3D | null = o; p && p !== jet; p = p.parent) if (!p.visible) return false; return true; };
     jet.traverse(o => {
       const m = o as Mesh;
       if (!m.isMesh || !shown(m)) return;
-      const c = new InstancedMesh(m.geometry, material ?? m.material, this.at.length), local = new Matrix4().multiplyMatrices(inv, m.matrixWorld);
-      this.at.forEach((t, k) => c.setMatrixAt(k, new Matrix4().multiplyMatrices(t, local)));
-      if (!material) for (let k = 0; k < this.at.length; k++) c.setColorAt(k, WORN);
+      const c = new InstancedMesh(m.geometry, material ?? m.material, at.length), local = new Matrix4().multiplyMatrices(inv, m.matrixWorld);
+      at.forEach((t, k) => c.setMatrixAt(k, new Matrix4().multiplyMatrices(t, local)));
+      if (!material) for (let k = 0; k < at.length; k++) c.setColorAt(k, WORN);
       if (material) { c.renderOrder = ORDER.shadows; c.frustumCulled = false; } else c.computeBoundingSphere();
       this.own.push(c);
       into.add(c);

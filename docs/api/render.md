@@ -778,6 +778,7 @@ metres, origin at the landing threshold centreline, x east, y up, z south, landi
 - `ParkedJets(aircraft, spots, palette, shadowMaterial | null, onReady?)`: one fleet jet drawn many times (instanced),
   gear down. `setNear(on)`: the detailed exterior within `PARKED_DETAIL_M`, else (and for the shadows) the procedural
   airframe. At ship deck height, folding types are parked folded at both distances and in the shadow.
+  The detailed deck instances are grouped by row so a launch camera can cull the row behind it.
   Airfield parking and the lesson aircraft, including at the launch station, stay spread.
 - `castShadow.ts`: hard sun shadows on one flat surface without a shadow map. `takesShadows(material, 'ground' | 'deck')`
   marks a surface (stencil), `shadowMaterial(color, on)` draws only there and never twice, and
