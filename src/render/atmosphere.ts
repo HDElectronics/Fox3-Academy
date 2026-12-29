@@ -7,7 +7,7 @@
  * WebGL2 (it must compile under SwiftShader); identifiers carry a `w` / `atmo` prefix so they never collide with
  * three.js chunks. Scene units are kilometres (1 unit = 1 km).
  */
-import { Color, DataTexture, LinearFilter, RedFormat, RepeatWrapping, Vector2, Vector3, Vector4, type MeshLambertMaterial, type MeshStandardMaterial, type Texture } from 'three';
+import { Color, DataTexture, LinearFilter, RedFormat, RepeatWrapping, ShaderChunk, Vector2, Vector3, Vector4, type MeshLambertMaterial, type MeshStandardMaterial, type Texture } from 'three';
 import { DAYLIGHT } from './daylight';
 import type { Palette } from './palette';
 
@@ -455,6 +455,15 @@ if (wWater > .001) {
 gl_FragColor.rgb = mix(gl_FragColor.rgb, uGridColor, (wGridLine(wP, uGridKm) * 0.45 + wGridLine(wP, uGridKm * 5.0) * 0.55) * uGridAlpha);
 #endif
 gl_FragColor.rgb = atmoApply(gl_FragColor.rgb, cameraPosition, vWorldPos);`);
+    // At a grazing angle the centre of a multisampled pixel can fall beyond the
+    // horizon even though a corner covers land. Extrapolating log depth there
+    // yields a false near occluder. Interpolate inside the covered area instead.
+    if (!terrain && (material as MeshStandardMaterial).isMeshStandardMaterial) {
+      const centroid = (src: string, chunk: 'logdepthbuf_pars_vertex' | 'logdepthbuf_pars_fragment') =>
+        src.replace(`#include <${chunk}>`, ShaderChunk[chunk].replace('varying float vFragDepth;', 'centroid varying float vFragDepth;'));
+      shader.vertexShader = centroid(shader.vertexShader, 'logdepthbuf_pars_vertex');
+      shader.fragmentShader = centroid(shader.fragmentShader, 'logdepthbuf_pars_fragment');
+    }
   };
   material.customProgramCacheKey = () => `world-surface-v4:${o.kind}:${detail ? 1 : 0}:${material.type}`;
 }
