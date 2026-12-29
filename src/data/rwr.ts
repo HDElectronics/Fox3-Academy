@@ -51,14 +51,14 @@ export const RWRS: Record<RwrId, RwrSpec> = {
         'power ring jumps up fast. There is no separate missile lamp.',
     },
     teach: [
-      'П means any airborne radar. The SPO cannot tell an F-15 from an Su-27.',
+      'П means any airborne radar. The SPO cannot tell an F-15 from a Su-27.',
       'Elevation (В above / Н below), the power ring and the red lock/launch lamp describe the primary threat only.',
       'The power ring is signal strength, a rough hint of range, not a distance readout.',
       'Azimuth lamps sit at 10, 30, 50 and 90° each side; behind you there are only two rear-quadrant lamps and bearing is poor.',
       'A Fox 3 fired from TWS gives no lock or launch warning until its seeker goes active: you only see his search radar. By then you have seconds, not minutes.',
       'IR missiles (R-27ET, R-73, AIM-9) never show. Inside their range, flare pre-emptively.',
       'Other letters: З long-range SAM, Х medium-range SAM, Н short-range SAM, F early-warning radar, С AWACS.',
-      'The new full-fidelity MiG-29A SPO-15LM (2025) is different: no launch warning and ARH missiles seen only 2–4 s before impact. The FC3 jets keep this simpler model.',
+      'This lesson uses the FC3 receiver. The separate MiG-29A module can give launch warnings on detection or lock for threats selected in the DTC. Defaults and timing not verified.',
     ],
   },
 
@@ -137,9 +137,9 @@ export const RWRS: Record<RwrId, RwrSpec> = {
     teach: [
       'More lethal means nearer the centre: search outside, track (box) just outside the inner circle, guidance inside it.',
       'This is the opposite of the Hornet and F-14 ALR-67, where the outer ring is critical.',
-      'The diamond marks the priority threat (HANDOFF can latch another).',
+      'Here the diamond follows priority (Floating). In DCS, HANDOFF can latch another threat or turn the diamond off.',
       'Blind beyond ±45° elevation: a hard bank can hide a lock or a launch from you.',
-      'OPEN mode shows 16 threats, PRIORITY mode 5. "U" shows unknown emitters (UNKNOWN button).',
+      'OPEN mode shows 16 threats, PRIORITY mode 5. UNKNOWN filters threats. In DCS the data cartridge can assign radar types to SEARCH or UNKNOWN. Here the list is fixed and U means unknown.',
       'A TWS Fox 3 gives no lock or launch warning until "M" appears.',
     ],
   },
@@ -155,7 +155,7 @@ export const RWRS: Record<RwrId, RwrSpec> = {
     ),
     cues: {
       search: 'Yellow threat symbol in the outer (non-lethal) ring: rectangle for air, circle for a known surface emitter.',
-      lock: 'The symbol turns red and moves to the inner (lethal) ring, with a "Tracking!" voice.',
+      lock: 'The symbol turns red and moves to the inner (lethal) ring, with a "Tracking" voice.',
       launch: 'The red symbol flashes and the HUD shows "MSL LCH".',
       missile:
         'MAWS adds a missile symbol at its bearing (a number such as 120 for a known active type, "M" for others), ' +
@@ -246,6 +246,7 @@ export const RWR_CAVEATS: Record<RwrId, string[]> = {
     'Tones are not documented in research.',
   ],
   jf17rwr: [
+    'Four ticks mark priority here. Current DCS appearance not verified.',
     'Only "M2K", "M29" and "SA8" are confirmed; other labels follow the same pattern.',
     'How the RWR (not MAWS) shows an active radar missile is not documented; "M" is used.',
   ],

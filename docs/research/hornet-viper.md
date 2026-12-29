@@ -361,3 +361,10 @@ Primary sources: the ED F/A-18C Early Access Guide ("Updated 24 March 2024") and
 11. SimTuts, F/A-18C radar modes (secondary; "12 trackfiles" claim). https://simtuts.com/guides/fa18-attack-radar-air-to-air
 12. ED Forums, "[MISSING TRACK FILE] TWS missile HUD countdown" (search snippet only; page returned 403). https://forum.dcs.world/topic/223978-missing-track-file-tws-missile-hud-countdown
 13. ED Forums, "RWR symbol" / "RWR Symbology" threads (search snippets only; pages returned 403). https://forum.dcs.world/topic/199266-rwr-symbol/ , https://forum.dcs.world/topic/182888-rwr-symbology/
+
+### Viper RWR display updates (reviewed 2026-12-29)
+
+ED Viper guide [2], 2026-08-16, pp. 694–696: look for the boxed track just outside the solid circle.
+HANDOFF has Floating, Off and Latched modes ([ED 2.9.28.26283, 2026-07-22](https://www.digitalcombatsimulator.com/en/news/changelog/release/2.9.28.26283/)).
+The trainer shows Floating. UNKNOWN is a filter; the trainer uses a fixed list. The DCS Viper DTC can
+assign types to SEARCH or UNKNOWN ([ED 2.9.21.16362, 2025-10-22](https://www.digitalcombatsimulator.com/en/news/changelog/release/2.9.21.16362/)).

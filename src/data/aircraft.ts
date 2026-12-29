@@ -380,7 +380,7 @@ export const AIRCRAFT: JetTable = {
       'TWS: PDT + 3 SDTs, AIM-120s ripple in designation order',
       'A TWS AIM-120 gives the target no lock and no launch warning until pitbull',
       'Up to 8 AIM-120',
-      'APG-63: 88 km head-on in the AI table; players report ~120 km on an Su-27',
+      'APG-63: 88 km head-on in the AI table; players report ~120 km on a Su-27',
     ],
     limits: [
       'TWS scan limited to ±30° (slewable across ±60°)',
@@ -610,7 +610,7 @@ export const AIRCRAFT_CAVEATS: Record<AircraftId, string[]> = {
     PERF_NOTE, RCS_NOTE,
   ],
   f15c: [
-    'Detection is the DCS AI sensor table (88 km head-on). Players report ~120 km against an Su-27, so the player radar may scale differently.',
+    'Detection is the DCS AI sensor table (88 km head-on). Players report ~120 km against a Su-27, so the player radar may scale differently.',
     'Bars are not selectable in FC3 and the count is undocumented; 4 bars × 2.5° are assumed.',
     'The 16-track limit is the manual\'s LRS figure; a TWS track-file limit is not documented.',
     'AIM-120 from STT: DCS most likely shows the target only a lock until pitbull (2020 forum); the 2014 manual implies a launch warning.',

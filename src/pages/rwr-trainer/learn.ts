@@ -362,12 +362,15 @@ export function mountLearn(host: ModeHost): ModeController {
       demo: [lamps ? 'The yellow lamp and the red lamp belong to the lock at 1 o\'clock. The green lamps are the others.'
         : rwrId === 'alr56c' ? 'The lock jumps to the inner ring and takes the diamond. Searches sit by signal strength: stronger nearer the centre, not closer.'
           : rwrId === 'jf17rwr' ? 'The lock turns red and drops into the inner ring. Air threats use rectangles, surface threats use circles, and the main threat gets four ticks. Searches stay yellow in the outer ring.'
-            : 'The lock sits where this RWR puts locks, with the diamond. The searches sit where searches go, whatever their range.',
+            : rwrId === 'alr56m' ? 'Find the boxed symbol just outside the solid circle. That’s the lock. Search symbols sit farther out. The rings don’t show range.'
+              : 'Find the lock under the diamond. Compare its position with the search symbols.',
         'Hover or tap a part in the Anatomy guide to find it on the display.'],
       lock: [rs.cues.lock, 'A lock means he is ready to shoot.'],
       sarh: [rs.cues.launch, 'His radar guides the missile: beam him and chaff, and it goes dumb when the lock breaks.'],
       fox3: [rs.cues.missile, 'A TWS shot gave no lock and no launch warning. This is your first cue.'],
-      busy: [lamps ? 'Five emitters, one yellow lamp. Only the primary threat gets elevation, power and the red lamp; the other types light green.' : `Five emitters. ${rwrId === 'jf17rwr' ? 'The line through the red box' : 'The diamond'} marks the priority threat: lock before search.`,
+      busy: [lamps ? 'Five emitters, one yellow lamp. Only the primary threat gets elevation, power and the red lamp; the other types light green.'
+        : rwrId === 'jf17rwr' ? 'Five emitters. Here four ticks mark the priority threat. Current DCS appearance not verified.'
+          : 'Five emitters. The diamond marks the priority threat: lock before search.',
         'Find the one that can hurt you first.'],
       clear: ['Nothing on the RWR. Add a threat, or load a scenario.', null],
     };
