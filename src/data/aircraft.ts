@@ -128,7 +128,7 @@ const APG73: RadarSpec = {
       '6B 20°; MAN centering slews with the TDC, AUTO follows the L&S. The top-ranked track becomes L&S (star) by ' +
       'itself; TDC Depress on another track makes it DT2 (diamond). The AIM-120 goes to whatever is L&S at launch. ' +
       'Undesignate swaps L&S and DT2 (or steps L&S down the ranked list when there is no DT2), so press it between ' +
-      'shots. Sensor Control Switch toward the radar DDI puts the L&S into STT and drops every other trackfile.',
+      'shots. Sensor Control Switch toward the radar DDI puts the L&S into STT and drops every other track file.',
   },
   sttArhLaunchWarning: false,
 };
@@ -399,14 +399,14 @@ export const AIRCRAFT: JetTable = {
     perf: { maxMach: 1.8, cruiseMach: 0.8, maxG: 7.5, cornerKts: 330, ceilingFt: 50000 },
     rcsM2: 4,
     blurb:
-      'A full-fidelity Hornet: TWS with 10 ranked trackfiles, an automatic L&S and a DT2 you choose, RAID and EXP ' +
+      'A full-fidelity Hornet: TWS with 10 ranked track files, an automatic L&S and a DT2 you choose, RAID and EXP ' +
       'to split groups, and AIM-120s that go wherever the L&S is at launch. It is slower and lower than the Eagle ' +
       'and the Flankers, so it wins on sensor work and shot timing, not raw energy.',
     strengths: [
-      'TWS: 10 trackfiles; Undesignate steps or swaps L&S and DT2',
+      'TWS: 10 track files; Undesignate steps or swaps L&S and DT2',
       'HUD "ACT" countdown then "TTG"; SHOOT flashes inside RNE',
       'RAID and EXP resolve tight formations',
-      'LTWS keeps trackfile awareness while you search in RWS',
+      'LTWS keeps track file awareness while you search in RWS',
     ],
     limits: [
       'Top speed ~M1.8 and a lower ceiling: less energy to give a missile',
@@ -537,7 +537,7 @@ export const AIRCRAFT: JetTable = {
       'No air-to-air radar: R-60 and R-73 are cued by their own seeker only',
       'Laser weapons need the lock and the laser held until impact',
       'Shkval gimbal ±35° azimuth, +15° to −85° elevation',
-      'Subsonic and slow to climb: terrain and the SPO-15 are your defence',
+      'Subsonic and slow to climb: terrain and the SPO-15 are your defense',
     ],
   },
   a10c: {
@@ -562,8 +562,8 @@ export const AIRCRAFT: JetTable = {
       'Datalink (SADL) tasking: the 9-line and the target triangle appear on the TAD',
     ],
     limits: [
-      'No air-to-air radar: the AIM-9M pair is for self-defence only',
-      'Slow: 300 kt cruise, 450 kt limit. You cannot outrun a SAM; terrain and the ALR-69 are your defence',
+      'No air-to-air radar: the AIM-9M pair is for self-defense only',
+      'Slow: 300 kt cruise, 450 kt limit. You cannot outrun a SAM; terrain and the ALR-69 are your defense',
       'Every sensor action depends on the SOI: the wrong SOI means the switch does nothing',
       'Laser weapons need a spot with their code on the target, from you or the JTAC: the whole flight for AGM-65L and APKWS, the last seconds for a GBU-12',
     ],
@@ -620,7 +620,7 @@ export const AIRCRAFT_CAVEATS: Record<AircraftId, string[]> = {
   ],
   fa18c: [
     'Detection is the DCS AI sensor table for APG-73; the player radar model is not published.',
-    'ED gives no cap on simultaneous AIM-120s; the 10-trackfile limit is used.',
+    'ED gives no cap on simultaneous AIM-120s; the limit of 10 track files is used.',
     'Beam width (3°) and scan speed (60°/s) are estimates; the TWS frame limit is derived from the allowed bar/azimuth pairs.',
     'The ±60° elevation gimbal is assumed.',
     'The 54 kt notch gate is the AI table\'s; the player radar\'s gate is not published.',

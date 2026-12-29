@@ -263,7 +263,7 @@ const FA18C_PROCEDURES: Procedure[] = [
       s('Attack radar on the right DDI; give it the TDC (diamond top right).', { hotas: SCS_RIGHT, keys: 'RAlt + /' }),
       s('RWS at 40–80 nm, 140° or 80°, 2–4 bars, INTL PRF (HI for long-range hot targets).'),
       s('Set the antenna so the TDC altitude numbers bracket the target altitude.', { hotas: 'Radar Elevation Control - Up / Down', keys: '= / -' }),
-      s('LTWS shows trackfile HAFUs while in RWS, but cannot launch. VS finds nose-on targets far out, with closure only and no range.'),
+      s('LTWS shows track files as HAFUs in RWS, but cannot launch. VS finds nose-on targets far out, with closure only and no range.'),
     ],
   },
   {
@@ -275,7 +275,7 @@ const FA18C_PROCEDURES: Procedure[] = [
       s('Steering dot in the ASE circle. SHOOT is steady inside RMAX and flashes inside RNE.'),
       s('Fire at the L&S.', { hotas: 'Trigger', keys: 'Space' }),
       s('Undesignate: DT2 becomes L&S (or the L&S steps to the next ranked track). Re-steer and fire again.', { hotas: UNDESIGNATE, keys: 'S' }),
-      s('Do not bump the SCS toward the radar DDI now: it puts the L&S in STT and drops every other trackfile.'),
+      s('Do not bump the SCS toward the radar DDI now: it puts the L&S in STT and drops every other track file.'),
     ],
   },
   {
@@ -293,7 +293,7 @@ const FA18C_PROCEDURES: Procedure[] = [
       s('Stay in TWS and keep every target in the scan. The steering dot flashes within 15° (azimuth) or 5° (elevation) of the gimbal limit: crank just short of that.'),
       s('Watch the HUD "xx ACT" count down to 0, then "xx TTG". On the radar format the fly-out pyramid shows seconds to active, then "A".'),
       s('After "A" you may turn cold or defend.'),
-      s('If a trackfile drops, its missile flies on to the last intercept point and goes active there, with a lower chance of a hit.'),
+      s('If a track file drops, its missile flies on to the last intercept point and goes active there, with a lower chance of a hit.'),
     ],
   },
   {
