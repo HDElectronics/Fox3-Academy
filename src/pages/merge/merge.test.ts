@@ -93,10 +93,16 @@ describe('scoring', () => {
     expect(scoreLesson('yoyo', m)).toBeLessThan(50);
     m.outOfPlane = true;
     expect(scoreLesson('yoyo', m)).toBeLessThan(50);
+    const card = () => debrief('yoyo', m, { corner: '420 kt', minSpeed: '300 kt' });
     m.recoveredS = 0.99;
+    expect(card()).toMatchObject({ score: 49, coaching: [expect.stringMatching(/^Recovery:/)] });
     expect(scoreLesson('yoyo', m)).toBeLessThan(50);
     m.recoveredS = 1;
     m.climbM = 150;
+    expect(card().coaching[0]).toMatch(/^Climb:/);
+    m.outOfPlane = false;
+    expect(card().coaching[1]).toMatch(/^Pull:/);
+    m.outOfPlane = true;
     expect(scoreLesson('yoyo', m)).toBeLessThan(50);
     m.climbM = 300;
     expect(scoreLesson('yoyo', m)).toBe(100);

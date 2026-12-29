@@ -36,7 +36,7 @@ import { GunSightDisplay, buildAcmPicture, buildGunSight, noLockOptions, sightSt
 import { GUN_HUD_BORE_Y } from '../../ui/displays/gunSight';
 import { BANDIT_LABEL, isAiMode, type BanditMode } from './bandit';
 import { autoLock, eas } from './bfm';
-import { CIRCLE_EVAL_S, IR_LESSONS, LESSONS, LESSON_ORDER, SCORED_LESSONS, PURSUIT_HOLD_S, debrief, type Debrief, type LessonId } from './lessons';
+import { CIRCLE_EVAL_S, IR_LESSONS, LESSONS, LESSON_ORDER, PASS_SCORE, SCORED_LESSONS, PURSUIT_HOLD_S, debrief, type Debrief, type LessonId } from './lessons';
 import { lessonHref, lessonPicker, onlyChanged } from '../../ui/lessonPicker';
 import { anglesOf } from './runner';
 import { chooseCircle } from '../../sim/bfmAi';
@@ -151,7 +151,7 @@ const factory: PageFactory = (): Page => {
     const lessonLink = (id: LessonId) => lessonHref('merge', urlParams, { lesson: id, lab: null }, ['bandit']);
     const best = (id: LessonId) => Number(ctx.app.getProgress(`merge:${id}:${ac}`) ?? 0) || 0;
     const pickerItems = () => SCORED_LESSONS.map(id => ({
-      id, label: LESSON_SHORT[id], title: LESSONS[id].title, done: best(id) >= 50, note: best(id) ? `best ${best(id)}` : undefined,
+      id, label: LESSON_SHORT[id], title: LESSONS[id].title, done: best(id) >= PASS_SCORE, note: best(id) ? `best ${best(id)}` : undefined,
     }));
     const picker = lessonPicker<LessonId>({
       id: 'mrg-lessons', topic: 'Merge', header: false, value: lesson === 'fight' ? null : lesson, href: lessonLink, items: pickerItems(),
@@ -457,7 +457,7 @@ const factory: PageFactory = (): Page => {
         const key = `merge:${lesson}:${ac}`;
         const prev = Number(ctx.app.getProgress(key) ?? 0) || 0;
         ctx.app.setProgress(key, Math.max(prev, d.score, 1));
-        const all = SCORED_LESSONS.every(id => (Number(ctx.app.getProgress(`merge:${id}:${ac}`) ?? 0) || 0) >= 50);
+        const all = SCORED_LESSONS.every(id => (Number(ctx.app.getProgress(`merge:${id}:${ac}`) ?? 0) || 0) >= PASS_SCORE);
         if (all) ctx.app.setProgress(`merge:${ac}:done`, true);
       }
       refreshStatic();
@@ -468,15 +468,17 @@ const factory: PageFactory = (): Page => {
       closeResult();
       const idx = LESSON_ORDER.indexOf(lesson);
       const next = LESSON_ORDER[idx + 1];
+      const retryFirst = lesson !== 'fight' && d.score < PASS_SCORE;
       result = modal({
         id: 'mrg-result', title: d.title, tone: d.tone as Tone, within: lab.view, open: true,
         body: h('div', { class: 'mrg-result' },
           h('p', { class: 'mrg-score' }, `Score ${d.score} / 100`),
           h('dl', { class: 'mrg-stats' }, d.stats.map(([k, v]) => h('div', { class: 'mrg-stat' }, h('dt', null, k), h('dd', null, v)))),
-          h('ul', { class: 'mrg-coaching' }, d.coaching.map(c => h('li', null, c)))),
+          h('ul', { class: 'mrg-coaching' }, d.coaching.map(c => h('li', null, c))),
+          retryFirst ? h('p', { class: 'mrg-note' }, `Pass mark: ${PASS_SCORE} / 100. Retry to pass this drill.`) : null),
         actions: [
-          { label: 'Retry', keys: 'R', onClick: () => retry() },
-          ...(next ? [{ label: `Next: ${LESSON_SHORT[next]}`, keys: 'N', primary: true, onClick: () => goLesson(next) }] : []),
+          { label: 'Retry', keys: 'R', primary: retryFirst, onClick: () => retry() },
+          ...(next ? [{ label: `Next: ${LESSON_SHORT[next]}`, keys: 'N', primary: !retryFirst, onClick: () => goLesson(next) }] : []),
         ],
       });
     }
