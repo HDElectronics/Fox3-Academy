@@ -452,6 +452,11 @@ gl_FragColor.rgb = atmoApply(gl_FragColor.rgb, cameraPosition, vWorldPos);`);
  * like the ground around it. `key` must be unique per distinct material setup.
  */
 export function patchHaze(material: MeshStandardMaterial, atmosphere: AtmosphereUniforms, key = 'haze'): void {
+  // Airfield and deck paints already carry the stencil used for long projected shadows.
+  // Also take the nearby sun map on the actual painted surface, including its markings.
+  material.onBeforeRender = (_renderer, _scene, _camera, _geometry, object) => {
+    if (material.stencilWrite) object.receiveShadow = true;
+  };
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, atmosphere);
     shader.vertexShader = 'varying vec3 vWorldPos;\n' + shader.vertexShader.replace('#include <begin_vertex>',

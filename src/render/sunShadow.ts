@@ -10,7 +10,7 @@ import type { GraphicsLevel } from './graphics';
 /** Half width (units) kept around the focus, as a multiple of its radius, and the most the picture may cover. */
 const ROOM = 1.12, WIDEST = 0.055;
 /** Below this share of the view's height a model's own shade is not worth drawing. */
-const SMALLEST = 0.03;
+const SMALLEST = 0.012;
 
 export interface ShadowCaster { at: Vector3; r: number }
 /** Middle and half width that hold the main caster and every other one that fits within `widest`. Pure. */
@@ -30,12 +30,14 @@ export class SunShadow {
   private readonly cover: ShadowCaster = { at: new Vector3(), r: 0 };
   private last: AssetVisual | null = null;
   private settled = 0;
+  private level: GraphicsLevel;
 
   constructor(private readonly sun: DirectionalLight, level: GraphicsLevel) {
-    sun.castShadow = true; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.00002; sun.shadow.intensity = 0; this.setLevel(level);
+    this.level = level; sun.castShadow = true; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.00002; sun.shadow.intensity = 0; this.setLevel(level);
   }
 
   setLevel(level: GraphicsLevel): void {
+    this.level = level;
     const n = level === 'high' ? 3072 : 1024, s = this.sun.shadow;
     s.radius = level === 'high' ? 2 : 1.2;
     if (s.mapSize.x !== n) { s.mapSize.set(n, n); s.map?.dispose(); s.map = null; }
@@ -43,25 +45,35 @@ export class SunShadow {
 
   /** Call before every draw, after the camera is placed. `toSun`: unit vector toward the sun. */
   update(scene: Scene, camera: PerspectiveCamera, toSun: Vector3): void {
+    const forward = camera.getWorldDirection(_f);
     const k = 1 / Math.tan((camera.getEffectiveFOV() * Math.PI) / 360), found: { v: AssetVisual; at: Vector3; r: number; size: number }[] = [];
     for (const v of exteriors) {
       if (!v.ready || !shown(v, scene)) continue;
+      // Update the matrix before reading scale: the first frame of a newly loaded jet matters.
+      const at = v.getWorldPosition(new Vector3());
       const r = v.worldRadius(); if (r <= 0) continue;
-      const at = v.getWorldPosition(new Vector3()), d = Math.max(at.distanceTo(camera.position), r * 0.5);
+      // The flattened copies for the landing lesson have virtually no thickness.
+      // Their enlarged outlines must not pull the sun camera down onto the runway.
+      const scale = v.matrixWorld.getMaxScaleOnAxis();
+      if (Math.abs(v.matrixWorld.determinant()) < .0001 * scale ** 3) continue;
+      const d = Math.max(at.distanceTo(camera.position), r * 0.5);
       // What stands behind the viewer counts a little: its shadow can still fall into the picture.
-      const behind = _d.copy(at).sub(camera.position).dot(camera.getWorldDirection(_f)) < -r;
+      const behind = _d.copy(at).sub(camera.position).dot(forward) < -r;
       found.push({ v, at, r, size: (r / d) * k * (behind ? 0.2 : 1) * (v === this.last ? 1.3 : 1) });
     }
     let main = found[0]; for (const f of found) if (f.size > main!.size) main = f;
     const s = this.sun.shadow;
     // The shaders always read a shadow picture: an empty one must exist even when nothing casts.
     if (!s.map) s.needsUpdate = true;
-    if (!main || main.size < SMALLEST) { this.last = null; s.intensity = 0; s.autoUpdate = false; return; }
+    if (!main || main.size < (this.level === 'high' ? SMALLEST : .029)) { this.last = null; s.intensity = 0; s.autoUpdate = false; return; }
     this.last = main.v; s.intensity = 1; s.autoUpdate = true;
-    const c = coverCasters(main, found.filter(f => f !== main && f.size > SMALLEST * 0.4).sort((a, b) => b.size - a.size), Math.max(WIDEST, main.r), this.cover), half = c.r * ROOM;
+    const c = coverCasters(main, found.filter(f => f !== main && f.size > SMALLEST * 0.4).sort((a, b) => b.size - a.size), Math.max(WIDEST, main.r * 10), this.cover), half = c.r * ROOM;
     // Whole steps of size, so the shadow's texels do not swim while the picture grows and shrinks a little.
     const step = Math.pow(1.25, Math.ceil(Math.log(half) / Math.log(1.25)));
-    if (step !== this.settled) { const q = s.camera; q.left = q.bottom = -step; q.right = q.top = step; q.near = step * 0.05; q.far = step * 8; q.updateProjectionMatrix(); this.settled = step; }
+    if (step !== this.settled) { const q = s.camera; q.left = q.bottom = -step; q.right = q.top = step; q.near = step * 0.05; q.far = step * 12; q.updateProjectionMatrix(); this.settled = step; }
+    // Express bias in shadow texels, including scenes authored at ten times the usual scale.
+    s.normalBias = 2.4 * step / s.mapSize.x;
+    s.bias = -.34 / s.mapSize.x;
     this.sun.target.position.copy(c.at); this.sun.position.copy(c.at).addScaledVector(toSun, step * 4); this.sun.target.updateMatrixWorld(); this.sun.updateMatrixWorld();
   }
 }

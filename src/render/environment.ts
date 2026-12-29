@@ -178,6 +178,7 @@ export class Environment {
     this.groundMats = { high: takesShadows(new MeshStandardMaterial({ roughness: 0.96, metalness: 0 })), low: takesShadows(new MeshLambertMaterial()) };
     for (const m of Object.values(this.groundMats)) patchSurface(m, { kind: 'ground', atmosphere: atmo, grid: this.grid });
     this.ground = new Mesh(atmo.uMetre.value > .002 ? polarDisc(2000, .08, 96, 152) : polarDisc(2000, 0.05, 26, 48), this.groundMats.high);
+    this.ground.receiveShadow = true;
     this.ground.renderOrder = ORDER.ground;
     this.ground.frustumCulled = false;
     stage.scene.add(this.ground);
