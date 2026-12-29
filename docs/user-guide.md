@@ -162,8 +162,9 @@ All ten jets. Watch the demo fly the overhead pattern (initial, break, downwind,
 groove) or fly it yourself from the initial, downwind or final: arrows for the stick, Num+ / Num- for the throttle,
 G gear, F flaps, B speed brake (the M-2000C has no flap selector; the F-16C flaps follow the gear). The HUD, AoA
 indexer and a top-down trace guide you; the 3D gate rings sit where you actually passed each gate, green or red.
-The debrief grades each gate, the glide path, lineup, on-speed time and the touchdown zone. A score of 70 or more
-in Fly mode completes it.
+The debrief grades each gate, the glide path, lineup, on-speed time and the touchdown zone. To complete Pattern,
+choose Fly, start at Initial, reach every gate and score 70 or more. Downwind, Final and Return to base are
+scored practice. Choose **Fly from Initial** in the debrief to fly the full pattern.
 
 **Return to base** (Su-27, J-11A, Su-33, MiG-29S, F-15C): start 40 km out and navigate home. On the Russian jets
 press 1 to cycle МРШ, ВЗВ, ПОС: ВЗВ steers you to the glide-slope intercept point, then ПОС comes up and the tower

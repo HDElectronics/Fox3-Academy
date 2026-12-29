@@ -56,7 +56,7 @@ import { BallDisplay, HudDisplay, HUD_VFOV_DEG, IndexerDisplay, NavDisplay, Trac
 import { carrierCaption, lessonSteps, legCaption } from './lesson';
 import {
   FLARE_COACH_M, FLIGHT_OPS_JETS, GLIDE_TOL_DEG, LINEUP_TOL_DEG, PASS_SCORE, altFtText, altVal, aoaText, currentStep, errLevel, flapControl,
-  gatesForStart, isFlightOpsJet, kt, ktText, lessonPassed, navMilestones, navPicture, placeGates, plannedGates, spdUnit, spdVal,
+  gatesForStart, isFlightOpsJet, kt, ktText, lessonPassed, navMilestones, navPicture, patternGrade, placeGates, plannedGates, spdUnit, spdVal,
   stepOrder, stepsDone, stepsSkippedBy, altUnit, landingConfigured, overspeedTitle, progressKey, sinkText, takeoffChecklist, takeoffItems, takeoffItemsNow, throttleMaxKey,
   type FlownPoint, type LessonKind, type NavMilestones, type TakeoffItem,
   ballPicture, ballPrompt, carrierPlannedGates, pointAt, carrierStarts, gradeCard, toLandingOverlay, type CarrierStart,
@@ -1051,6 +1051,10 @@ const factory: PageFactory = (): Page => {
       if (lev) { launchCoach(); return; }
       if (cev) { carrierCoach(over); return; }
       const fin = toScore ?? score;
+      if (finished && score && !patternGrade(start, score).full) {
+        coach.set(`Practice: ${score.total} / 100. ${score.verdict ?? ''}`, 'Fly from Initial through every gate for Pattern credit.', 'caution');
+        return;
+      }
       if (finished && fin) { coach.set(`${fin.total} / 100. ${fin.verdict ?? ''}`, 'Read the gates below, then fly it again.', lessonPassed(fin.total) ? 'ok' : 'caution'); return; }
       if (!started && tev) {
         coach.set(mode === 'watch' ? 'Watch the demo take off.' : 'Fly it: runway takeoff.',
@@ -1060,7 +1064,7 @@ const factory: PageFactory = (): Page => {
       }
       if (!started) {
         const what = rtb() ? 'the return to base' : 'the overhead pattern';
-        coach.set(mode === 'watch' ? `Watch the demo fly ${what}.` : rtb() ? 'Fly it: return to base.' : `Fly it: start from the ${start}.`,
+        coach.set(mode === 'watch' ? `Watch the demo fly ${what}.` : start === 'initial' ? 'Fly it: start from the initial.' : `Practice: ${rtb() ? 'return to base' : start}. Start at Initial for Pattern credit.`,
           mode === 'watch' ? 'Captions follow each leg. Change the camera at the top right.'
             : `Stick on the arrows, throttle on Num+ and Num-. ${d.keys.gear} gear${d.nav && rtb() ? `, ${d.nav.keys.modeCycle.value} nav mode` : ''}.`);
         return;
@@ -1259,23 +1263,33 @@ const factory: PageFactory = (): Page => {
       startBtn.setDisabled(false);
       const pct = (v: number | null) => (v === null ? 'n/a' : `${Math.round(v * 100)} %`);
       const deg = (v: number | null) => (v === null ? 'n/a' : `${v.toFixed(2)}°`);
+      const grade = patternGrade(start, sco);
       const zone = sco.touchdownInZone === null ? 'n/a' : s.phase === 'crashed' ? 'Crashed' : sco.touchdownInZone ? 'In the zone' : 'Outside the zone';
       debriefBody.replaceChildren(
         h('div', { class: 'fo-score' },
           h('span', { class: 'fo-score__n' }, String(sco.total ?? 0)), h('span', { class: 'fo-score__of' }, '/ 100'),
           h('p', { class: 'fo-score__verdict' }, sco.verdict ?? '')),
+        ...(!grade.full ? [
+          h('p', { class: 'fo-debrief__foot' }, `Practice only.${grade.skipped.length ? ` Gates skipped: ${grade.skipped.join(', ')}.` : ''}`),
+          button({ label: 'Fly from Initial', variant: 'primary', onClick: () => {
+            setQuery({ start: 'initial', mode: 'fly', shot: null }, true);
+            go();
+            layout.view.scrollIntoView({ block: 'nearest' });
+          } }).el,
+        ] : []),
         gateList(sco.gates),
         h('dl', { class: 'fo-numbers' },
           h('dt', null, 'Glide path RMS'), h('dd', null, deg(sco.glideRmsDeg)),
           h('dt', null, 'Lineup RMS'), h('dd', null, deg(sco.lineupRmsDeg)),
           h('dt', null, 'On speed'), h('dd', null, pct(sco.onSpeedFraction)),
           h('dt', null, 'Touchdown'), h('dd', null, zone)),
-        h('p', { class: 'fo-debrief__foot' }, mode === 'fly' && scripted ? SCRIPTED_FOOT : mode === 'fly'
-          ? (lessonPassed(sco.total) ? `Lesson complete for the ${spec.short}.` : `Score ${PASS_SCORE} or more in Fly mode to complete the lesson.`)
+        h('p', { class: 'fo-debrief__foot' }, !grade.full ? `Fly from Initial, reach every gate and score ${PASS_SCORE} or more to complete Pattern.`
+          : mode === 'fly' && scripted ? SCRIPTED_FOOT : mode === 'fly'
+          ? (grade.passed ? `Lesson complete for the ${spec.short}.` : `Score ${PASS_SCORE} or more in Fly mode to complete the lesson.`)
           : 'Demo flight. Switch to Fly to be graded.'),
       );
       debriefPanel.el.hidden = false;
-      if (mode === 'fly' && !scripted && lessonPassed(sco.total)) ctx.app.setProgress(progressKey(ac, kind()), true);
+      if (mode === 'fly' && !scripted && grade.passed) ctx.app.setProgress(progressKey(ac, kind()), true);
       gatesSeen = -1;
       refresh(true);
     }

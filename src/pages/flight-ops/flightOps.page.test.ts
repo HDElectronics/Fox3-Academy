@@ -8,7 +8,7 @@ import {
 } from '../../sim/flightOps';
 import {
   FLIGHT_OPS_JETS, NAV_STEP_ORDER, STEP_ORDER, currentStep, flapControl, gateState, gatesForStart, indexerLamps, isFlightOpsJet, lampToken,
-  lessonPassed, navMilestones, navPicture, placeGates, plannedGates, pointAt, stepsDone, stepsSkippedBy, type FlownPoint,
+  lessonPassed, navMilestones, navPicture, patternGrade, placeGates, plannedGates, pointAt, stepsDone, stepsSkippedBy, type FlownPoint,
   PASS_SCORE, TAKEOFF_STEP_ORDER, landingConfigured, overspeedTitle, progressKey, showTakeoffCues, stepOrder, takeoffChecklist,
   takeoffItems, takeoffItemsNow, takeoffSpeeds, tapeY, throttleMaxKey, type TakeoffItem,
 } from './logic';
@@ -194,6 +194,17 @@ describe('flight-ops page logic', () => {
     expect(lessonPassed(70)).toBe(true);
   });
 
+  it('keeps high-scoring partial passes as practice, even from Initial or on a return to base', () => {
+    const final = { total: 98, gates: [gate('groove'), gate('touchdown')] };
+    for (const start of ['initial', 'final', 'downwind', 'rtb']) {
+      expect(patternGrade(start, final)).toEqual({ full: false, passed: false, skipped: ['initial', 'break', 'downwind', 'abeam', 'ninety'] });
+    }
+    const gates = [gate('initial'), gate('break', false), gate('downwind'), gate('abeam'), gate('ninety'), ...final.gates];
+    expect(patternGrade('initial', { total: 70, gates }).passed).toBe(true);
+    expect(patternGrade('initial', { total: 69, gates }).passed).toBe(false);
+    expect(patternGrade('downwind', { total: 95, gates }).passed).toBe(false);
+  });
+
   it('flags unverified numbers in the lesson copy', () => {
     const f15 = lessonSteps(FLIGHT_OPS.f15c);
     expect(f15.find(s => s.id === 'initial')!.text).toContain('not verified');
@@ -224,6 +235,7 @@ describe('flight-ops page logic', () => {
       const sc = ev.score();
       expect(s.phase).toBe('stopped');
       expect(sc.total).not.toBeNull();
+      expect(patternGrade('initial', sc).skipped, id).toEqual([]);
     }
   });
 });

@@ -337,9 +337,19 @@ export const progressKey = (ac: FlightOpsJetId, kind: LessonKind) => (kind === '
   : kind === 'launch' ? `flight-ops:${ac}:launch`
   : isCarrierKind(kind) ? `flight-ops:${ac}:carrier` : `flight-ops:${ac}:done`);
 
-/** Progress threshold: a scored landing at or above this marks the lesson done. */
+/** Minimum score for lesson credit. */
 export const PASS_SCORE = 70;
 export const lessonPassed = (total: number | null) => total !== null && total >= PASS_SCORE;
+
+// The trace combines Downwind and Abeam into one ring. The evaluator grades both.
+const PATTERN_GATES = ['initial', 'break', 'downwind', 'abeam', 'ninety', 'groove', 'touchdown'] as const satisfies readonly GateId[];
+
+/** A partial pass gets its own score, but cannot complete the overhead pattern. */
+export function patternGrade(start: string, score: { gates: readonly GateResult[]; total: number | null }) {
+  const skipped = PATTERN_GATES.filter(id => !score.gates.some(g => g.id === id));
+  const full = start === 'initial' && skipped.length === 0;
+  return { skipped, full, passed: full && lessonPassed(score.total) };
+}
 
 // ------------------------------------------------------------------ formatting
 
