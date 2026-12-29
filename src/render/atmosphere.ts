@@ -281,14 +281,14 @@ const SOIL_M = 6, SOIL_MEAN = '0.151, 0.139, 0.050';
 const W_SOIL = /* glsl */ `
 #ifdef W_CLOSE
 if (uSoilOn > 0.5) {
-  float near = 1.0 - smoothstep(0.02, 0.30, wPx / uMetre);
-  if (near > 0.0) {
-    vec2 m = wP / uMetre, a = m / ${SOIL_M}.0, b = mat2(0.80, 0.60, -0.60, 0.80) * m / ${(SOIL_M * 1.62).toFixed(2)} + 0.37; float pick = smoothstep(0.42, 0.58, tFbm3(m * 0.07));
-    vec3 soil = mix(texture2D(uSoilMap, a).rgb, texture2D(uSoilMap, b).rgb, pick) / vec3(${SOIL_MEAN}); soil = mix(vec3(dot(soil, vec3(0.45, 0.45, 0.10))), soil, 0.55);
-    wAlb *= mix(vec3(1.0), clamp(soil, 0.25, 2.6), near * 0.85);
-    vec2 e = vec2(1.0 / 1024.0, 0.0); vec4 h = mix(vec4(texture2D(uSoilRelief, a - e.xy).r, texture2D(uSoilRelief, a + e.xy).r, texture2D(uSoilRelief, a - e.yx).r, texture2D(uSoilRelief, a + e.yx).r),
-      vec4(texture2D(uSoilRelief, b - e.xy).r, texture2D(uSoilRelief, b + e.xy).r, texture2D(uSoilRelief, b - e.yx).r, texture2D(uSoilRelief, b + e.yx).r), pick);
-    wBump += vec2(h.y - h.x, h.w - h.z) * 2.6 * near;
+  float wClose = 1.0 - smoothstep(0.02, 0.30, wPx / uMetre);
+  if (wClose > 0.0) {
+    vec2 wM = wP / uMetre, wA = wM / ${SOIL_M}.0, wB = mat2(0.80, 0.60, -0.60, 0.80) * wM / ${(SOIL_M * 1.62).toFixed(2)} + 0.37; float wPick = smoothstep(0.42, 0.58, tFbm3(wM * 0.07));
+    vec3 wSoil = mix(texture2D(uSoilMap, wA).rgb, texture2D(uSoilMap, wB).rgb, wPick) / vec3(${SOIL_MEAN}); wSoil = mix(vec3(dot(wSoil, vec3(0.45, 0.45, 0.10))), wSoil, 0.55);
+    wAlb *= mix(vec3(1.0), clamp(wSoil, 0.25, 2.6), wClose * 0.85);
+    vec2 wE = vec2(1.0 / 1024.0, 0.0); vec4 wHt = mix(vec4(texture2D(uSoilRelief, wA - wE.xy).r, texture2D(uSoilRelief, wA + wE.xy).r, texture2D(uSoilRelief, wA - wE.yx).r, texture2D(uSoilRelief, wA + wE.yx).r),
+      vec4(texture2D(uSoilRelief, wB - wE.xy).r, texture2D(uSoilRelief, wB + wE.xy).r, texture2D(uSoilRelief, wB - wE.yx).r, texture2D(uSoilRelief, wB + wE.yx).r), wPick);
+    wBump += vec2(wHt.y - wHt.x, wHt.w - wHt.z) * 2.6 * wClose;
   }
 }
 #endif
