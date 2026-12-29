@@ -1,0 +1,224 @@
+{
+ "engine": {
+  "loop": true,
+  "seconds": 4.25,
+  "gainDb": -8,
+  "use": "Light single engine jets and the cockpit view: steady cruise rumble"
+ },
+ "engine-heavy": {
+  "loop": true,
+  "seconds": 4.25,
+  "gainDb": -8,
+  "use": "Outside view of big twins (F-14, F-15, Flankers, MiG-29, Hornet)"
+ },
+ "engine-fan": {
+  "loop": true,
+  "seconds": 4.25,
+  "gainDb": -8,
+  "use": "Outside view of the A-10C; also Su-25T a little lower in pitch"
+ },
+ "engine-prop": {
+  "loop": true,
+  "seconds": 4.25,
+  "gainDb": -10,
+  "use": "KC-130 nearby"
+ },
+ "engine-idle": {
+  "loop": true,
+  "seconds": 4.25,
+  "gainDb": -10,
+  "use": "On the ground or deck with throttle at idle"
+ },
+ "burner": {
+  "loop": true,
+  "seconds": 3.25,
+  "gainDb": -6,
+  "use": "Afterburner while it is lit, outside louder than in the cockpit"
+ },
+ "burner-on": {
+  "loop": false,
+  "seconds": 1.8,
+  "gainDb": -6,
+  "use": "The moment the burner lights"
+ },
+ "wind": {
+  "loop": true,
+  "seconds": 4.25,
+  "gainDb": -12,
+  "use": "Air rush in cockpit and chase view, by speed"
+ },
+ "buffet": {
+  "loop": true,
+  "seconds": 3.25,
+  "gainDb": -12,
+  "use": "Speedbrakes out, stall, very high AoA"
+ },
+ "flyby": {
+  "loop": false,
+  "seconds": 5.0,
+  "gainDb": -5,
+  "use": "A jet passes close to a fixed camera (tower, side)"
+ },
+ "gun": {
+  "loop": false,
+  "seconds": 3.0,
+  "gainDb": -5,
+  "use": "Fast rotary cannon (US jets): 0.5 s burst with tail; start a new one while firing goes on"
+ },
+ "gun-gau8": {
+  "loop": false,
+  "seconds": 3.0,
+  "gainDb": -3,
+  "use": "A-10C cannon"
+ },
+ "gun-single": {
+  "loop": false,
+  "seconds": 2.9,
+  "gainDb": -5,
+  "use": "Single and twin barrel cannons (Russian jets, JF-17, Mirage)"
+ },
+ "gun-aaa": {
+  "loop": false,
+  "seconds": 2.67,
+  "gainDb": -8,
+  "use": "Four barrel anti aircraft gun on the ground"
+ },
+ "launch": {
+  "loop": false,
+  "seconds": 4.0,
+  "gainDb": -5,
+  "use": "Rail launched missile leaves (Sidewinder class, Vikhr, Maverick, HARM lower in pitch)"
+ },
+ "eject": {
+  "loop": false,
+  "seconds": 4.42,
+  "gainDb": -5,
+  "use": "Missile pushed off first, then its motor (AIM-120, AIM-7, AIM-54, R-27, R-77, Kh)"
+ },
+ "rockets": {
+  "loop": false,
+  "seconds": 3.0,
+  "gainDb": -5,
+  "use": "Rocket salvo"
+ },
+ "release": {
+  "loop": false,
+  "seconds": 2.0,
+  "gainDb": -8,
+  "use": "Bomb leaves the pylon"
+ },
+ "sam-launch": {
+  "loop": false,
+  "seconds": 5.0,
+  "gainDb": -6,
+  "use": "SAM or MANPADS launch on the ground, by distance"
+ },
+ "flare": {
+  "loop": false,
+  "seconds": 2.0,
+  "gainDb": -8,
+  "use": "Flares"
+ },
+ "chaff": {
+  "loop": false,
+  "seconds": 1.38,
+  "gainDb": -10,
+  "use": "Chaff"
+ },
+ "hit-own": {
+  "loop": false,
+  "seconds": 3.0,
+  "gainDb": -3,
+  "use": "Own jet is hit"
+ },
+ "blast-near": {
+  "loop": false,
+  "seconds": 5.0,
+  "gainDb": -3,
+  "use": "Explosion under about 1.5 km"
+ },
+ "blast-far": {
+  "loop": false,
+  "seconds": 5.0,
+  "gainDb": -5,
+  "use": "Explosion farther away"
+ },
+ "crash": {
+  "loop": false,
+  "seconds": 5.0,
+  "gainDb": -4,
+  "use": "Aircraft hits the ground"
+ },
+ "splash": {
+  "loop": false,
+  "seconds": 4.0,
+  "gainDb": -5,
+  "use": "Aircraft, bomb or missile hits water"
+ },
+ "fire": {
+  "loop": true,
+  "seconds": 4.25,
+  "gainDb": -14,
+  "use": "Burning vehicle near the camera"
+ },
+ "gear": {
+  "loop": false,
+  "seconds": 4.0,
+  "gainDb": -10,
+  "use": "Gear up or down"
+ },
+ "flaps": {
+  "loop": false,
+  "seconds": 1.74,
+  "gainDb": -13,
+  "use": "Flaps move"
+ },
+ "touchdown": {
+  "loop": false,
+  "seconds": 1.85,
+  "gainDb": -6,
+  "use": "Wheels touch the runway"
+ },
+ "trap": {
+  "loop": false,
+  "seconds": 4.0,
+  "gainDb": -4,
+  "use": "Carrier landing with a wire"
+ },
+ "catapult": {
+  "loop": false,
+  "seconds": 4.0,
+  "gainDb": -4,
+  "use": "Catapult stroke; the thump is at about 1.25 s"
+ },
+ "deck": {
+  "loop": true,
+  "seconds": 4.25,
+  "gainDb": -14,
+  "use": "On the carrier deck and at the LSO platform"
+ },
+ "probe": {
+  "loop": false,
+  "seconds": 1.2,
+  "gainDb": -10,
+  "use": "Refuelling contact"
+ },
+ "radio": {
+  "loop": false,
+  "seconds": 0.78,
+  "gainDb": -10,
+  "use": "Click for a radio text without a recording"
+ },
+ "switch": {
+  "loop": false,
+  "seconds": 0.22,
+  "gainDb": -16,
+  "use": "Cockpit switch or pushbutton"
+ },
+ "done": {
+  "loop": false,
+  "seconds": 0.83,
+  "gainDb": -12,
+  "use": "Lesson step or lesson finished"
+ }
+}
