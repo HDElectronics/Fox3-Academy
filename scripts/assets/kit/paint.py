@@ -172,12 +172,13 @@ class Canvas:
 
 
 def save_model(path, d, heights, length, span=None, lift=0.0, ground=False, nozzles=(), labels=()):
-    """ID.glb for the app: nose -Z, up +Y, metres, centred on the airframe's bounds (gear and hook do not count).
+    """ID.glb for the app: nose -Z, up +Y, metres, centred on the airframe's bounds (exclude gear, hook and boom).
     length: true length, fits the drawing; span: checked within 2 %. lift: added height of the drawing's z = 0 (keep the old
     file's, so wheels stay on the runway); ground=True puts the lowest point at y = 0. heights: what Canvas.save returned.
     nozzles: [(x, y, z, r)] author frame, the aft rims the burner flames start from. labels: part names kept for the app and tests."""
     L = float(d['length']); names, mats, on = d['names'], d['mats'], d['on']; hinges = json.loads(str(d['pivots'])); part = d['part']; P = d['pos']
-    fixed = ~np.array([bool(o) and hinges[o]['drive'] in ('gear', 'hook') for o in on])[part]; q = P[np.repeat(fixed, 3)]; lo, hi = q.min(0), q.max(0); fit = length / (hi[1] - lo[1]); mid = (lo + hi) / 2
+    fixed = ~np.array([bool(o) and hinges[o]['drive'] in ('gear', 'hook', 'boom', 'boom.inner') for o in on])[part]
+    q = P[np.repeat(fixed, 3)]; lo, hi = q.min(0), q.max(0); fit = length / (hi[1] - lo[1]); mid = (lo + hi) / 2
     assert .94 < fit < 1.06, f'drawn {hi[1] - lo[1]:.2f} m long, wanted {length}'
     if span: assert abs((hi[0] - lo[0]) * fit / span - 1) < .02, f'span {(hi[0] - lo[0]) * fit:.2f} m, wanted {span}'
     if ground: lift = -lo[2] * fit
