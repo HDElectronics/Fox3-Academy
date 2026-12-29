@@ -23,6 +23,7 @@ export class PodView {
   private readonly renderer: WebGLRenderer;
   private readonly camera = new PerspectiveCamera(38, 1, .001, 5);
   private readonly overview = new PerspectiveCamera(48, 1, .001, 5);
+  get rangeCamera() { return this.overview; }
   private readonly orbit: OrbitControls;
   private readonly range: AtflirRange;
   /** Sky, fields and haze of the range view; made on first use, never in the sensor picture. */

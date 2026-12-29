@@ -4,6 +4,8 @@
  * cards (range vs Rmax / Rne at launch, radar mode, aspect, outcome, F-pole, warning), and the
  * coaching list from coach.ts. Saves 'sortie:<ac>:best' and 'sortie:<ac>:done' on a win.
  */
+import { FlightSound } from '../../ui/sound/flight';
+import { sound } from '../../ui/sound/mixer';
 import type { FighterId, RadarModeId } from '../../data/types';
 import { AIRCRAFT } from '../../data/aircraft';
 import { MISSILES } from '../../data/missiles';
@@ -40,6 +42,7 @@ const CAT_LABEL: Record<Cat, string> = { launch: 'Launch', pitbull: 'Pitbull', d
 
 export function mountDebrief(host: HTMLElement, o: DebriefOptions): { dispose(): void } {
   const bag = cleanup();
+  bag.add(() => sound.reset());
   const { ctx, outcome } = o;
   const { world, eng, recorder: rec, result, setup } = outcome;
   const ac: FighterId = ctx.app.aircraft;
@@ -63,6 +66,7 @@ export function mountDebrief(host: HTMLElement, o: DebriefOptions): { dispose():
   // A fight the scripted pilot flew (screenshot states) never counts as yours.
   if (result.outcome === 'win' && !outcome.scripted) {
     if (typeof prevBest !== 'number' || sc.score > prevBest) { ctx.app.setProgress(bestKey, sc.score); newBest = true; }
+    sound.done();
     ctx.app.setProgress(`sortie:${ac}:done`, true);
   }
   const kills = eng.enemyIds.filter(id => !world.get(id)?.alive).length;
@@ -353,6 +357,7 @@ export function mountDebrief(host: HTMLElement, o: DebriefOptions): { dispose():
   }
   function setPlaying(p: boolean): void {
     playing = p;
+    if (!p) sound.time(0);
     playBtn.setLabel(p ? 'Pause' : 'Play');
     if (p && cur >= t1 - 0.01) setTime(t0);
   }
@@ -383,7 +388,7 @@ export function mountDebrief(host: HTMLElement, o: DebriefOptions): { dispose():
     el.classList.add('is-hl');
     if (scroll) el.scrollIntoView({ block: 'nearest' });
   }
-  bag.on(scrub, 'input', () => { cur = Number(scrub.value); replay?.setTime(cur); syncUi(); });
+  bag.on(scrub, 'input', () => { setPlaying(false); cur = Number(scrub.value); replay?.setTime(cur); syncUi(); });
 
   const firstShot = inp.shots[0]?.t;
   setTime(o.startAt ?? (firstShot !== undefined ? firstShot - 10 : t0));
@@ -393,11 +398,14 @@ export function mountDebrief(host: HTMLElement, o: DebriefOptions): { dispose():
   const worst = result.outcome === 'loss' && o.startAt === undefined ? openingItem(items) : null;
   if (worst && worst.t !== null) { jump(worst.t, worst.focus, true); highlight(worst.id, false); }
 
+  const flightSound = new FlightSound();
   let uiAcc = 0;
   const onFrame = (dt: number) => {
     drawLine();
     if (dt <= 0 || !playing) return;
+    const from = cur;
     cur = Math.min(t1, cur + dt * speed);
+    flightSound.replay(world.recording, rec.events, inp.playerId, stage?.camera, from, cur, speed);
     replay?.setTime(cur);
     if (cur >= t1) setPlaying(false);
     uiAcc += dt;

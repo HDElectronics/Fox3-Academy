@@ -1,3 +1,5 @@
+import { sound } from '../../ui/sound/mixer';
+import { RangeSound } from '../atflir/sound';
 /** Hornet JDAM TOO: cockpit workflow and explicitly scripted delivery, not weapon engineering. */
 import type { PageFactory } from '../../app/page';
 import { h, button, row, group, labLayout, screenBezel, cleanup, bindKeys, setText, lessonPicker, lessonHref } from '../../ui';
@@ -24,7 +26,7 @@ const page: PageFactory = () => {
     const sensor = new AtflirSession('track'); sensor.focused = true; sensor.fov = 2;
     const worldHost = h('div', { class: 'atflir-pod-host' }), podHost = h('div', { class: 'atflir-ddi-pod' });
     let world: PodView | null = null, pod: PodView | null = null;
-    const act = (fn:()=>void) => { fn(); update(); };
+    const act = (fn:()=>void) => { sound.switchClick(); fn(); update(); };
     let fuzeMenu = false;
     const master = button({label:'MASTER ARM SAFE',lamp:true,onClick:()=>act(()=>{session.masterArm=!session.masterArm;})});
     const ag = button({label:'A/G',lamp:true,onClick:()=>act(()=>{session.ag=!session.ag;})});
@@ -97,7 +99,9 @@ const page: PageFactory = () => {
     catch(error){worldHost.append(h('p',{role:'alert'},'WebGL unavailable. Enable graphics acceleration for the 3D delivery.'));console.error(error);}
     if(preview){session.selectWeapon(true);session.skipWarmup();session.ag=true;session.masterArm=true;session.mode='TOO';session.efuz='INST';session.designation=ctx.params.get('shot')==='miss'?'wrong':'assigned';session.step(.01);
       if(['flight','hit','miss'].includes(ctx.params.get('shot')??'')){session.startRun();session.setRelease(true);session.step(8);session.step(ctx.params.get('shot')==='flight'?5:12);session.setRelease(false);}}
+    const audio = new RangeSound();
     function update(continuous=false){
+      if (!preview) audio.update(world, session.phase, session.releasedTarget === 'wrong');
       if(session.complete&&!saved&&!preview){ctx.app.setProgress(jdamKey(id),true);saved=true;}
       const target=session.designation;
       sensor.x=target==='wrong'?-140:140;sensor.y=target==='wrong'?30:-70;sensor.mode=target?'AUTO':'INR';sensor.tracked=target;sensor.designation=target?{x:sensor.x,y:sensor.y}:null;
@@ -112,7 +116,11 @@ const page: PageFactory = () => {
       setText(status,`${station} · ${rangeCue} · ${target?'TGT '+(target==='assigned'?'WP2':'WP3'):'NO TGT'} · NO LASER REQUIRED`);
       const pending = session.done.indexOf(false);
       setText(currentStep, pending < 0 ? 'Lesson complete.' : `Step ${pending + 1} · ${lesson.steps[pending]}`);
-      steps.forEach((el,i)=>{el.dataset.done=String(session.done[i]);el.setAttribute('aria-label',`${session.done[i]?'Complete':'Pending'}: ${lesson.steps[i]}`);});
+      steps.forEach((el, i) => {
+        if (session.done[i] && el.dataset.done === 'false' && !preview) sound.done();
+        el.dataset.done = String(session.done[i]);
+        el.setAttribute('aria-label', `${session.done[i]?'Complete':'Pending'}: ${lesson.steps[i]}`);
+      });
       setText(result,session.complete?(preview?'Preview — progress not saved.':'Lesson complete. Progress saved.'):'Complete all three checks.');nextButton.el.hidden=!session.complete;
       for(const view of [world,pod])view?.setStoreDelivery(session);world?.setFollowBomb(follow);world?.update(sensor,false,true,preview,continuous);pod?.update(sensor,true,false,preview,continuous);}
     let frame=0,prev=performance.now();const tick=(now:number)=>{const dt=document.hidden?0:Math.min(.1,(now-prev)/1000);prev=now;if(!preview)session.step(dt);update(true);frame=requestAnimationFrame(tick);};frame=requestAnimationFrame(tick);clean.add(()=>cancelAnimationFrame(frame));

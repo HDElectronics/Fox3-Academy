@@ -18,6 +18,8 @@ export default defineConfig(({ mode }) => {
       ? {
           target: 'es2022',
           outDir: 'dist-web',
+          // Even the short switch click is independent of the shell and only fetched on use.
+          assetsInlineLimit: file => file.endsWith('.mp3') ? false : undefined,
           rolldownOptions: {
             output: { codeSplitting: { groups: [{ name: 'three', test: /[\\/]node_modules[\\/]three[\\/]/ }] } },
           },

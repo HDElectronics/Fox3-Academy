@@ -6,6 +6,8 @@
  * drill with the demo pilot (screenshots; a demo-flown checklist is never saved, a reset hands the drill back);
  * &pause=1 starts paused; &cam=top|chase picks the camera.
  */
+import { sound } from '../../ui/sound/mixer';
+import { FlightSound } from '../../ui/sound/flight';
 import './style.css';
 import type { Page, PageContext, PageFactory } from '../../app/page';
 import type { AircraftId, FighterId, MissileId } from '../../data/types';
@@ -188,7 +190,7 @@ function mountTws(ctx: PageContext, bag: ReturnType<typeof cleanup>): void {
 
   const modeSeg = segmented<PageMode>({
     id: 'tws-mode', label: 'Radar mode', value: L.mode, fill: true, options: modeOptions(),
-    onChange: v => { flash(L.setMode(v)); syncControls(true); },
+    onChange: v => { sound.switchClick(); flash(L.setMode(v)); syncControls(true); },
   });
   const scanRow = h('div', { class: 'tws-scanrow' });
   let azSeg: ReturnType<typeof segmented<number>> | null = null;
@@ -776,6 +778,7 @@ function mountTws(ctx: PageContext, bag: ReturnType<typeof cleanup>): void {
   const rank = (s: string) => ['dead', 'quiet', 'search', 'lock', 'launch', 'missile'].indexOf(s);
 
   // ------------------------------------------------------------------ loop
+  const flightSound = new FlightSound();
   const frame = (dt: number) => {
     labInput.step(L, Math.min(dt, 0.1), paused || !!L.ended);
     if (dt > 0 && !paused && !L.ended) {
@@ -783,6 +786,7 @@ function mountTws(ctx: PageContext, bag: ReturnType<typeof cleanup>): void {
       if (autoplay && !L.freeLab) autopilotTick(L, ap);
       L.step(d);
     }
+    flightSound.live(L.world, L.me, stage?.camera ?? null, paused && !L.ended ? 0 : speed, false, undefined, !!L.ended);
     pic = L.picture();
     radar.draw(pic, { ownHeading: L.me.heading });
     rwr.draw(hisRwrId ? L.banditContacts(hisRwrId) : [], L.world.t);

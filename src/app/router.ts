@@ -14,10 +14,13 @@ import { jetAllowed, roleGatePanel } from './roleGate';
 import type { NavigateOptions, Page, PageFactory } from './page';
 import { ScrollMemory } from './scrollMemory';
 import type { AppStore } from './store';
+import { lessonSound } from '../ui/sound/controls';
+import { LESSON_LINKS, routeOf } from './lessonPath';
 import { h } from '../ui/dom';
 
 export class Router {
   private current: { route: RouteDef; query: string; page: Page } | null = null;
+  private stopSound?: () => void;
   private token = 0;
   private scroll = new ScrollMemory();
   /** The route on screen, a gate or an error panel included. */
@@ -82,6 +85,7 @@ export class Router {
     this.shown = route;
     if (this.current) {
       try { this.current.page.unmount(); } catch (e) { console.error(e); }
+      this.stopSound?.(); this.stopSound = undefined;
       this.current = null;
     }
     // The selected jet's role does not fit this route (the Su-25T on a BVR page): offer the jets that do.
@@ -110,6 +114,7 @@ export class Router {
       this.outlet.dataset.page = route.path;
       this.current = { route, query: queryKey, page };
       this.scroll.top();
+      if (route.path === 'sortie' || LESSON_LINKS.some(link => routeOf(link.path) === route.path)) this.stopSound = lessonSound(this.outlet);
       const mounted = page.mount({ root: this.outlet, app: this.app, params, navigate: (p, o) => this.navigate(p, o) });
       if (back) this.scroll.restore(back, this.outlet);
       if (refocus) focusTitle(this.outlet);

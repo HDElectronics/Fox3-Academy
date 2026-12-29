@@ -17,6 +17,7 @@ export function notesSection(spec: JetSpec, lead: string): HTMLElement {
       title: 'What this app simplifies',
       body: [
         h('p', null, lead),
+        h('p', null, 'Sound effects and radio voice were made with AI tools (Mirelo SFX and ElevenLabs through Higgsfield).'),
         h('details', { class: 'hg-more' },
           h('summary', null, `Values for the ${spec.short} research could not confirm (${cav.length})`),
           h('ul', null, cav.map(c => h('li', null, c)))),

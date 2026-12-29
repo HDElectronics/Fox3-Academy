@@ -4,6 +4,8 @@
  * The World steps inside the frame loop in chunks of at most 0.25 s of sim time; the recorder samples
  * after each chunk. UI text updates at ~8 Hz, coach hints at 2 Hz.
  */
+import { FlightSound } from '../../ui/sound/flight';
+import { sound } from '../../ui/sound/mixer';
 import { ZONE_MARKS, zoneText } from '../../data/zoneMarks';
 import type { FighterId, MissileId, RadarModeId, RwrId } from '../../data/types';
 import { AIRCRAFT } from '../../data/aircraft';
@@ -87,6 +89,7 @@ export const rwrLabel = (id: RwrId) => RWR_LABEL[id];
 
 export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } {
   const bag = cleanup();
+  bag.add(() => sound.reset());
   const { ctx, setup, keymap } = o;
   const ac = ctx.app.aircraft, spec = ctx.app.spec, units = ctx.app.units;
   const K = keymap.keys;
@@ -809,6 +812,7 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
     }
   }
 
+  const flightSound = new FlightSound();
   function frame(dt: number): void {
     if (finished) return;
     if (paused) clearHeldInputs();
@@ -823,7 +827,8 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
       launchHold.tick(); modeHold.tick();
       if (!paused) stepSim(Math.min(dt, 0.1) * timeScale);
     }
-    if (finished) return;
+    flightSound.live(world, me, stage?.camera ?? null, paused ? 0 : timeScale);
+    if (finished) { flightSound.finish(); return; }
     syncHiddenShots();
     pic = buildRadarPicture(world, me.id, { units });
     if (pic?.launchBlockedReason) pic.launchBlockedReason = zoneText(ac, pic.launchBlockedReason);

@@ -4,6 +4,7 @@
 
 ### Improvement round, December 2026
 
+- Lessons: positional flight and combat sounds, voiced JTAC and LSO calls, and saved volume, effects and radio controls beside Graphics.
 - First visit: while no jet was ever chosen, Learn opens on "Pick your jet", one screen with all twelve aircraft and
   one sentence saying what the app is. Learn names every lesson on its card, the Flight log is one table for the
   whole fleet, Back returns to the same spot, and several open tabs no longer erase each other's progress.

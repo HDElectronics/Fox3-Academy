@@ -3,6 +3,7 @@
  * log, readout rows, callouts, annunciator lamps, result modal, toasts and data tables.
  * Every factory returns { el, ...small handle }. Styles live in src/styles/components.css.
  */
+import { sound } from './sound/mixer';
 import { h, append, setText, setAttr, cx, srOnly, type Child } from './dom';
 import { kbd, restorableFocus } from './keys';
 import { button } from './controls';
@@ -224,6 +225,7 @@ export function checklist(o: ChecklistOptions): ChecklistHandle {
     el,
     setDone(k, done = true) {
       const it = find(k); if (!it) return;
+      if (done && el.isConnected && !it.li.classList.contains('is-done')) sound.done();
       it.li.classList.toggle('is-done', done);
       setText(it.sr, done ? ' (done)' : '');
     },

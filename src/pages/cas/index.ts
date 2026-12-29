@@ -17,6 +17,9 @@
  * screenshots, never saved as progress), ?cam=chase|target|tv (A-10C II also cdu: the CDU and AAP over the 3D view),
  * ?touch=1.
  */
+import { FlightSound } from '../../ui/sound/flight';
+import { speak } from './sound';
+import { sound } from '../../ui/sound/mixer';
 import { fmtRange } from '../../app/format';
 import '../strike/style.css';
 import './style.css';
@@ -320,6 +323,7 @@ const factory: PageFactory = (): Page => {
     // ------------------------------------------------------------------ lesson lifecycle
     function restart(): void {
       result?.destroy(); result = null;
+      sound.reset();
       sc = buildCasScenario(lesson, 11, { jet });
       me = sc.me;
       nl = makeNineLine(sc, markFor(jet, lesson));
@@ -327,6 +331,9 @@ const factory: PageFactory = (): Page => {
         ? { aim, pilot: 'Hawg 1', datalink: true, weapons: a10Weapons() }
         : { aim });
       jtac.onCall(c => {
+        const controller = jtac;
+        // The controller applies the state change just after notifying subtitle listeners.
+        if (!scripted) queueMicrotask(() => { if (controller === jtac) speak(c, jtac, sc); });
         subs.push({ from: c.from === 'jtac' ? jtac.callsign : 'You', text: c.text, t: c.t, tone: c.tone, unverified: !c.verified });
         menu.refresh();
       });
@@ -409,12 +416,14 @@ const factory: PageFactory = (): Page => {
       });
     }
 
+    const flightSound = new FlightSound();
     function tick(dt: number): void {
       const w = sc.world;
-      if (ended && endAt == null) return;
+      if (ended && endAt == null) { flightSound.finish(); return; }
       w.step(dt);
       jtac.step();
       ck.step(dt);
+      flightSound.live(w, me, stage?.camera ?? null, 1, cam === 'tv');
       subs.tick(w.t);
       readEvents();
       checkSteps();

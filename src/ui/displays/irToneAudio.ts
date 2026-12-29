@@ -3,8 +3,9 @@
  * no AudioContext exists until start(), which must be called from a user gesture. Tones (gameplay, simplified):
  *   - growl: a low, rough tone while the seeker sees heat;
  *   - lock: a steady high tone while it tracks (AIM-9 / PL-5 high tone, FC3 ПР).
- * setTone() every frame; setMuted() for the page's mute toggle; dispose() in the page's unmount closes the context.
+ * setTone() every frame; setMuted() for the page's mute toggle; dispose() in the page's unmount releases its nodes.
  */
+import { sound } from '../sound/mixer';
 import type { IrTone } from '../../sim/acm';
 
 type AudioCtor = new () => AudioContext;
@@ -34,6 +35,7 @@ export class IrToneAudio {
   private fmDepth: GainNode | null = null;
   private tone: IrTone = 'none';
   private volume: number;
+  private readonly standalone: boolean;
   private readonly ctor: AudioCtor | null;
   private disposed = false;
   /** True between start() and stop(). */
@@ -42,6 +44,7 @@ export class IrToneAudio {
 
   constructor(o: IrToneOptions = {}) {
     this.volume = o.volume ?? 0.15;
+    this.standalone = !!o.ctor;
     this.ctor = o.ctor ?? browserCtor();
   }
 
@@ -52,11 +55,13 @@ export class IrToneAudio {
   async start(): Promise<void> {
     if (!this.ctor || this.disposed) return;
     if (!this.ctx) {
-      const ctx = new this.ctor();
+      const bus = this.standalone ? null : sound.unlock(this.ctor, true);
+      if (bus === undefined) return;
+      const ctx = bus?.ctx ?? new this.ctor();
       this.ctx = ctx;
       this.master = ctx.createGain();
       this.master.gain.value = this.muted ? 0 : this.volume;
-      this.master.connect(ctx.destination);
+      this.master.connect(bus?.master ?? ctx.destination);
       this.amp = ctx.createGain();
       this.amp.gain.value = 0;
       this.amp.connect(this.master);
@@ -79,15 +84,16 @@ export class IrToneAudio {
     this.apply(this.tone);
   }
 
-  /** Silence and suspend (keeps the graph for a later start()). */
+  /** Silence this tone (keeps the graph for a later start()). */
   stop(): void {
     this.enabled = false;
     this.apply('none');
-    void this.ctx?.suspend();
+    if (this.standalone) void this.ctx?.suspend();
   }
 
   setMuted(m: boolean): void {
     this.muted = m;
+    sound.tone(this, this.enabled && !m && this.tone !== 'none');
     if (this.master && this.ctx) this.master.gain.setTargetAtTime(m ? 0 : this.volume, this.ctx.currentTime, 0.02);
   }
 
@@ -103,19 +109,21 @@ export class IrToneAudio {
     if (!ctx || !this.amp || !this.osc || !this.fmDepth) return;
     const now = ctx.currentTime;
     const on = this.enabled && t !== 'none';
+    sound.tone(this, on && !this.muted);
     this.amp.gain.setTargetAtTime(on ? (t === 'lock' ? 0.8 : 0.6) : 0, now, 0.015);
     this.osc.frequency.setTargetAtTime(t === 'lock' ? LOCK_HZ : GROWL_HZ, now, 0.01);
     this.fmDepth.gain.setTargetAtTime(t === 'growl' ? 70 : 0, now, 0.01);
   }
 
-  /** Stop everything and close the context. Safe to call twice. */
+  /** Release the tone graph. Safe to call twice. */
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
     this.enabled = false;
     try { this.osc?.stop(); this.fm?.stop(); } catch { /* already stopped */ }
     this.osc?.disconnect(); this.fm?.disconnect(); this.fmDepth?.disconnect(); this.amp?.disconnect(); this.master?.disconnect();
-    void this.ctx?.close();
+    sound.tone(this, false);
+    if (this.standalone) void this.ctx?.close();
     this.ctx = null; this.osc = null; this.fm = null; this.fmDepth = null; this.amp = null; this.master = null;
   }
 }

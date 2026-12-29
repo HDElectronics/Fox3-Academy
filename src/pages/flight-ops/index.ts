@@ -26,6 +26,9 @@
  * the pre-roll, and a pass started from the demo's state is never saved; debrief with start=caseI is the carrier debrief), ?cam=chase|side|tower|lso|cockpit|deck|wing|receiver,
  * ?touch=1 (show the on-screen controls on a fine pointer).
  */
+import { OpsSound } from './sound';
+import { sound } from '../../ui/sound/mixer';
+import { listen } from '../../ui/sound/flight';
 import './style.css';
 import type { Page, PageFactory, PageContext } from '../../app/page';
 import type { AircraftId } from '../../data/types';
@@ -701,10 +704,12 @@ const factory: PageFactory = (): Page => {
     }
 
     // ---------------------------------------------------------------- sim
+    const audio = new OpsSound();
     function reset(autostart: boolean): void {
       s = createFlightOpsState(ac, start, d, atLaunch() ? { station, heavy } : atAar() && tankerId ? { tanker: tankerId } : undefined);
       // Fly the return from МРШ so the lesson starts with selecting ВЗВ (jets with a return mode).
       if (rtb() && mode === 'fly' && d.nav?.modes.some(m => m.id === 'return')) initNav(s, d, 'route');
+      audio.reset(s);
       ev = new ApproachEvaluator(d);
       tev = start === 'takeoff' ? new TakeoffEvaluator(d) : null;
       cev = atSea() ? new CarrierEvaluator(d) : null;
@@ -906,8 +911,11 @@ const factory: PageFactory = (): Page => {
           if (why) { timeScale = 1; timeSeg.set(1); acc = Math.min(acc, FLIGHT_OPS_DT); timeNote = `Time back to 1×: ${timeHoldText(why, units())}`; timeNoteAt = s.t; }
         }
       }
+      sound.time(paused ? 0 : timeScale);
       const drawn = between.at(s, acc / FLIGHT_OPS_DT);
       sc?.update(drawn);
+      listen(st?.camera);
+      if (!paused) audio.update(s, cam, finished);
       if (hudCam && sc) {
         sc.cockpitPose(drawn, hudPos, hudQ);
         hudCam.fitTo(hudCanvas);   // the picture fills the glass: same shape, or it is stretched
@@ -1344,7 +1352,7 @@ const factory: PageFactory = (): Page => {
     // ---------------------------------------------------------------- keys and actions
     const flying = () => started && !paused && !finished && mode === 'fly';
     const hold = (k: keyof typeof held) => ({ down: () => { held[k] = true; }, up: () => { held[k] = false; } });
-    function act(fn: () => void): () => void { return () => { if (flying()) { fn(); refresh(true); } }; }
+    function act(fn: () => void): () => void { return () => { if (flying()) { sound.switchClick(); fn(); refresh(true); } }; }
     function cycleFlaps(): void {
       if (s.flapIndex < d.flapLabels.length - 1) applyAction(s, 'flapsDown', d);
       else while (s.flapIndex > 0) { const before = s.flapIndex; applyAction(s, 'flapsUp', d); if (s.flapIndex === before) break; }
@@ -1476,6 +1484,7 @@ const factory: PageFactory = (): Page => {
       };
       let ticks = 0;
       for (; ticks < 60 * 600 && !doneAt(); ticks++) tick();
+      audio.reset(s);
       if (wantFly && !finished) {
         mode = 'fly'; modeSeg.set('fly');
         scripted = ticks > 0;
