@@ -22,7 +22,7 @@ describe('quick filter', () => {
     expect(splitHits('text', [])).toEqual([{ text: 'text', hit: false }]);
   });
   it('finds the glossary terms the brief asks for', () => {
-    const want = ['RWS', 'TWS', 'STT', 'L&S', 'DT2', 'Bugged', 'Pitbull', 'Husky', 'Notch', 'Beam', 'Crank', 'Pump', 'Drag',
+    const want = ['Bar', 'SOI', 'SPI', 'RWS', 'TWS', 'STT', 'L&S', 'DT2', 'Bugged', 'Pitbull', 'Husky', 'Notch', 'Beam', 'Crank', 'Pump', 'Drag',
       'F-pole', 'A-pole', 'Rmax', 'Rne', 'Rtr', 'Rpi', 'Rmin', 'MLC', 'HPRF', 'ППС', 'ЗПС', 'АВТ', 'SARH', 'ARH',
       'Datalink', 'Loft', 'Fox 1', 'Bandit', 'Bogey', 'Spike', 'Mud'];
     for (const w of want) expect(GLOSSARY.some(g => matches(glossaryHaystack(g), queryTokens(w))), w).toBe(true);

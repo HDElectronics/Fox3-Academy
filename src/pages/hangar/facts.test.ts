@@ -168,7 +168,8 @@ describe('lessons', () => {
     expect(lessonLine('tws', AIRCRAFT.su27, 'metric')).toContain('0.85 Rmax');
     expect(lessonLine('tws', AIRCRAFT.m2000c, 'imperial')).toContain('no multi-target TWS');
     expect(lessonLine('defense', AIRCRAFT.su27, 'metric')).not.toMatch(/drag cold when it runs out/);
-    expect(lessonLine('tws', AIRCRAFT.f15c, 'imperial')).toContain('PDT');
+    expect(lessonLine('tws', AIRCRAFT.f15c, 'imperial')).toMatch(/PDT.*star.*SDT.*hollow rectangle/);
+    expect(lessonLine('tws', AIRCRAFT.f15c, 'imperial')).not.toContain('16 tracks');
     expect(lessonLine('radar', AIRCRAFT.su27, 'metric')).toContain('km/h');
     expect(lessonLine('radar', AIRCRAFT.f16c, 'imperial')).toContain('kt');
     expect(lessonLine('rwr', AIRCRAFT.su27, 'metric')).toContain('П');

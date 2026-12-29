@@ -252,3 +252,10 @@ Also present: "Countermeasures Release" and "Countermeasures Continuously Dispen
 17. ED Forums, "F-15C radar changes" (Jun–Aug 2022): https://forum.dcs.world/topic/303413-f-15c-radar-changes/
 18. Chuck's Guides, DCS F-15E Strike Eagle (PDF, May 2025): https://chucksguides.com/aircraft/dcs/f-15e/
 19. Steam DCS discussions, "F-15 TWS Multiple Targets" (Jul 2021) and general TWS/STT threads: https://steamcommunity.com/app/223750/discussions/0/5190945662891130944/
+
+### Learn and TWS terminology (reviewed 2026-12-29)
+
+ED F-15C manual (2014), p. 67 gives the 16-target figure for LRS. The trainer uses it for TWS;
+the DCS TWS limit is not verified. Pages 69–70 show the primary designated target (star),
+secondary designated targets (hollow rectangles) and designation order. A bar is one horizontal sweep.
+For the A-10C II glossary terms see [SOI and SPI](a10c.md#2-sensor-of-interest-soi-and-spi), ED manual pp. 107 and 487–488.

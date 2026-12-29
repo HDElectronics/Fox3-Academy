@@ -7,6 +7,7 @@ import type { FighterId, AircraftSpec, JetSpec, MissileId, MissileSpec, RadarMod
 import { fmtRange, fmtSpeed, rangeUnit, rangeValue, type Units } from '../../app/format';
 import { MPS_PER_KT } from '../../sim/units';
 import { defaultScan as scanPattern } from '../../sim/scanPattern';
+import { BAR, EAGLE_DESIGNATIONS, RTR, STT } from '../../data/terms';
 import { gunSpecFor } from '../../data/wvr';
 
 const R2D = 180 / Math.PI;
@@ -171,7 +172,7 @@ export function capFacts(spec: AircraftSpec, units: Units): CapFacts {
     radarName: spec.radar.name,
     modes: modeChips(spec),
     scan: defaultScan(spec),
-    twsTracks: tws ? String(tws.maxTracks) : spec.radar.singleTargetTws?.label ? `1 (${spec.radar.singleTargetTws?.label})` : 'none',
+    twsTracks: tws ? `${tws.maxTracks}${spec.id === 'f15c' ? ' here' : ''}` : spec.radar.singleTargetTws?.label ? `1 (${spec.radar.singleTargetTws?.label})` : 'none',
     targetsAtOnce: String(tws ? tws.maxSimultaneousTargets : 1) + (spec.radar.tws?.capConfidence === 'unpublished' ? ' (simplified)' : ''),
     tws: twsRule(spec, units),
     detectHeadOnM: spec.radar.detectKm.headOn * 1000,
@@ -296,7 +297,6 @@ import type { LessonRoute } from '../../app/learningProgress';
 export const REFERENCE_TITLE = 'Keys and procedures';
 
 const TWS_VOCAB: Partial<Record<FighterId, string>> = {
-  f15c: 'Learn the PDT and SDT order.',
   fa18c: 'Learn L&S, DT2 and Undesignate.',
   f16c: 'Learn the TMS shoot list: bug, fire, step.',
   f14b: 'Learn how the WCS numbers targets 1 to 6.',
@@ -309,6 +309,7 @@ export function lessonLine(route: LessonRoute, spec: AircraftSpec, units: Units)
   switch (route) {
     case 'radar': {
       const s = defaultScan(spec);
+      if (spec.id === 'f15c') return `${BAR} Watch the ${r.name} scan ${s.bars} bars here (simplified). Find the contact that drops out as it crosses your view. See Reference → Glossary.`;
       const notch = fmtSpeed(r.notchKts * MPS_PER_KT, units);
       const scan = spec.display === 'ru-hud'
         ? `The ${r.name} scans a 60° window you move left, centre or right, ${s.bars} bars, one frame every ${s.frameS} s.`
@@ -316,6 +317,7 @@ export function lessonLine(route: LessonRoute, spec: AircraftSpec, units: Units)
       return `${scan} See what the bars cover at range, and why a bandit on the beam slower than ${notch} radial drops out${r.notchNeedsLookDown ? ' when you look down' : ''}.`;
     }
     case 'tws': {
+      if (spec.id === 'f15c') return `Pick your targets in order. ${EAGLE_DESIGNATIONS} Compare their warnings with a lock (${STT.toLowerCase()}, STT).`;
       const tws = r.tws;
       if (!tws && spec.radar.singleTargetTws?.label) return `The ${r.name} has no multi-target TWS (${spec.radar.singleTargetTws?.label} tracks one target for awareness): every shot needs ${sttLabel(spec)} and the target sees the lock from the start. See what TWS would change.`;
       if (!tws) return `The ${r.name} has no TWS: every shot needs ${sttLabel(spec)} and the target sees the lock from the start. See what TWS would change.`;
@@ -330,12 +332,14 @@ export function lessonLine(route: LessonRoute, spec: AircraftSpec, units: Units)
       return `${tws.maxTracks} tracks and one ${f3?.name ?? 'Fox 3'} at each of ${at}, with no lock warning until pitbull. ${TWS_VOCAB[spec.id] ?? ''}`.trim();
     }
     case 'missiles': {
+      if (spec.id === 'f15c') return `Compare the Rpi estimate for a steady target with Rtr (${RTR}). Predict what happens when the target turns away.`;
       const m = primaryRadarMissile(spec);
       if (!m) return 'Learn how altitude, speed and target aspect move a launch zone.';
       const hi = fmtRange(m.ref.highHeadOnKm * 1000, units), cold = fmtRange(m.ref.highColdKm * 1000, units);
       return `${m.name}: ${hi} head-on high, only ${cold} if he runs. Learn why altitude, speed and aspect move Rmax.`;
     }
     case 'defense': {
+      if (spec.id === 'f15c') return 'Try a notch: turn until the threat is at 3 or 9 o’clock and watch for the track to drop. Compare that with turning away.';
       const few = spec.cms.chaff <= 48;
       return `Put the missile on your beam to hide in its notch and chaff there, or turn cold and drag it until it runs out of energy. You carry ${spec.cms.chaff} chaff${few ? ': make every bundle count' : ''}.`;
     }
@@ -350,6 +354,7 @@ export function lessonLine(route: LessonRoute, spec: AircraftSpec, units: Units)
     }
     case 'sortie': {
       const f3 = primaryFox3(spec);
+      if (spec.id === 'f15c') return 'Crank: turn away far enough to slow the closure while keeping the target on radar. Watch for pitbull, when your missile goes active.';
       if (!f3) return `Fight AI that shoots back with the ${spec.short}'s rules: every radar shot from ${sttLabel(spec)}, held to impact. Then debrief it in 3D.`;
       if (!launchesFromTws(spec)) return `Fight AI with the ${spec.short}'s single-target setup: ${f3.name} from STT, let go inside ~${fmtR((f3.pitbullKm ?? 15) * 1000, units)}, then defend. Then debrief it in 3D.`;
       return `Fight AI with the ${spec.short}'s rules: ${f3.name}s from TWS, crank, leave once they go active. Then debrief it in 3D.`;

@@ -3,6 +3,7 @@
  * what each bandit's RWR means, and the end-of-run summary. Everything reads a TwsLesson (no DOM).
  */
 import { AIRCRAFT, AIRCRAFT_CAVEATS } from '../../data/aircraft';
+import { EAGLE_DESIGNATIONS } from '../../data/terms';
 import { MISSILES } from '../../data/missiles';
 import { RWRS, rwrSymbol } from '../../data/rwr';
 import type { FighterId, MissileId } from '../../data/types';
@@ -108,7 +109,7 @@ export function stepsFor(ac: FighterId, b: JetBinds): LessonStep[] {
       return [
         { id: 'tws', text: 'Switch to TWS: the scan becomes a ±30° window', ...k('mode'), done: L => L.flags.tws },
         { id: 'firm', text: 'Wait for two firm track files', done: L => L.flags.firm2 },
-        { id: 'des', text: 'Designate two or more: first Enter = PDT, next ones = SDTs', ...k('designate'), done: L => L.flags.des2 },
+        { id: 'des', text: `Press Enter on one track, then on another. ${EAGLE_DESIGNATIONS}`, ...k('designate'), done: L => L.flags.des2 },
         { id: 'fire', text: 'Fire one AIM-120 per designated track: they ripple PDT, SDT…', ...k('fire'), done: L => twsTargets(L) >= 2 },
         { id: 'support', text: 'Keep them in the window until every missile goes active. Never lock anyone', done: L => twsActiveTargets(L) >= 2 },
       ];
