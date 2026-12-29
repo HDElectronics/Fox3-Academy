@@ -296,9 +296,9 @@ function threatLine(m: MissileId, shooter: FighterId, units: Units): string {
   return `${spec.name} (Fox 3) from STT: you see his lock; here, no launch warning until it goes active${pit ? ` about ${pit} out` : ''} (DCS most likely does the same; not verified).`;
 }
 
-/** 'an F-16C', 'an Su-27', 'an M-2000C', 'a J-11A', 'a MiG-29S' (said "mig"): the article by the spoken first sound. */
+/** 'an F-16C', 'a Su-27', 'an M-2000C', 'a J-11A', 'a MiG-29S' (said "mig"): the article by the spoken first sound. */
 export function article(short: string): 'a' | 'an' {
-  if (/^Mi[G-]/.test(short)) return 'a';
+  if (/^(Mi[G-]|Su-)/.test(short)) return 'a';
   return /^[AEFHILMNORSX]/.test(short) ? 'an' : 'a';
 }
 

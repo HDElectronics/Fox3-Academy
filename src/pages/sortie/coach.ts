@@ -241,7 +241,7 @@ function ruleSupportLost(inp: CoachInput, nm: Namer): CoachItem[] {
       ? ': it still hit.'
       : sarh ? `: ${s.label} went dumb and ${reasonText(s.reason)}.` : `: ${s.label} lost support and ${reasonText(s.reason)}.`;
     const lesson = sarh
-      ? (defending && pastGimbal ? ' That is the Fox 1 trade: defending costs you the shot. Shoot earlier or with a Fox 3.' : ' A Fox 1 needs STT all the way to impact.')
+      ? (defending && pastGimbal ? ' Check the lock-loss frame in the replay.' : ' A Fox 1 needs STT all the way to impact.')
       : ' Hold the track until pitbull.';
     out.push({
       id: `support-${s.id}`, kind: mistake ? 'mistake' : 'note', severity: s.outcome === 'hit' ? 1 : mistake ? 3 : 2, t: lost.t,
@@ -379,7 +379,7 @@ export function firstReaction(inp: Pick<CoachInput, 'samples' | 'events' | 'play
 function ruleDefence(inp: CoachInput, nm: Namer): CoachItem[] {
   const out: CoachItem[] = [];
   const goods: { s: ShotRecord; r: Reaction; delay: number }[] = [];
-  const aboveArh: ShotRecord[] = [];
+  const aboveArh: { shot: ShotRecord; turn: number }[] = [];
   for (const s of inp.shots) {
     if (s.targetId !== inp.playerId || !inp.enemies.includes(s.shooterId)) continue;
     if (s.reason === 'target-dead') continue;       // you were already down
@@ -402,7 +402,7 @@ function ruleDefence(inp: CoachInput, nm: Namer): CoachItem[] {
     const react = firstReaction(inp, s.id, s.warnedAt, end);
     if (!react) {
       out.push({
-        id: `nodef-${s.id}`, kind: 'mistake', severity: killed ? 3 : 2, t: s.warnedAt, focus: s.id, title: 'No defence',
+        id: `nodef-${s.id}`, kind: 'mistake', severity: killed ? 3 : 2, t: s.warnedAt, focus: s.id, title: 'No defense',
         text: killed
           ? `You never went defensive after ${who} ${s.warnKind === 'missile' ? 'pitbulled' : 'launched'} (${secs(end - s.warnedAt)} s before impact): it hit you. Beam it at once, chaff, and go below it.`
           : `You never went defensive against ${who} after ${warnWord}; it ${reasonText(s.reason)} anyway. Next time beam it the moment you see it.`,
@@ -416,16 +416,16 @@ function ruleDefence(inp: CoachInput, nm: Namer): CoachItem[] {
       if (delay > 4) text = `You ${did} ${who} ${secs(delay)} s after ${warnWord}: too late, and it hit you. Start the turn the moment you see it.`;
       else {
         let why: string;
-        if (react.how === 'beam' && react.above && seeker === 'arh') why = 'but you stayed above it: in DCS a notch needs ground behind you. Dive below the missile.';
+        if (react.how === 'beam' && react.above && seeker === 'arh') why = 'but you were above it during part of the turn. Check your altitude against the missile in replay.';
         else if (react.how === 'beam' && react.chaff === 0 && seeker !== 'ir') why = 'but no chaff went out while you were in the beam.';
         else if (react.how === 'drag') why = 'but it still had the energy to catch you: dragging only works from far out.';
         else why = 'but it held on: keep the missile within a few degrees of the beam and keep chaff going.';
         text = `You ${did} ${who} ${secs(delay)} s after ${warnWord}, ${why}`;
       }
-      out.push({ id: `deffail-${s.id}`, kind: 'mistake', severity: 3, t: react.t, focus: s.id, title: 'Defence failed', text });
+      out.push({ id: `deffail-${s.id}`, kind: 'mistake', severity: 3, t: react.t, focus: s.id, title: 'Defense failed', text });
     } else {
       goods.push({ s, r: react, delay });
-      if (react.how === 'beam' && react.above && seeker === 'arh' && s.reason !== 'notched' && s.reason !== 'chaff') aboveArh.push(s);
+      if (react.how === 'beam' && react.above && seeker === 'arh' && s.reason !== 'notched' && s.reason !== 'chaff') aboveArh.push({ shot: s, turn: react.t });
     }
   }
   if (goods.length >= 3) {
@@ -434,7 +434,7 @@ function ruleDefence(inp: CoachInput, nm: Namer): CoachItem[] {
     const beams = goods.filter(g => g.r.how === 'beam').length;
     const d = goods.map(g => g.delay);
     out.push({
-      id: 'def-all', kind: 'good', severity: 1, t: goods[0].r.t, focus: goods[0].s.id, title: 'Good defence',
+      id: 'def-all', kind: 'good', severity: 1, t: goods[0].r.t, focus: goods[0].s.id, title: 'Good defense',
       text: `You defeated ${goods.length} missiles aimed at you (${beams} beamed, ${goods.length - beams} dragged), turning ${secs(Math.min(...d))}–${secs(Math.max(...d))} s after each warning: ` +
         [...reasons].map(([k, n]) => `${n} ${k}`).join(', ') + '.',
     });
@@ -449,8 +449,8 @@ function ruleDefence(inp: CoachInput, nm: Namer): CoachItem[] {
   }
   if (aboveArh.length) {
     out.push({
-      id: 'above', kind: 'note', severity: 1, t: aboveArh[0].t, focus: aboveArh[0].id, title: 'Beam above the missile',
-      text: `You beamed ${aboveArh.length > 1 ? `${aboveArh.length} active missiles` : nm.shot(aboveArh[0])} while above ${aboveArh.length > 1 ? 'them' : 'it'}. In DCS a notch against an active seeker needs ground behind you: dive below the missile.`,
+      id: 'above', kind: 'note', severity: 1, t: aboveArh[0].turn, focus: aboveArh[0].shot.id, title: 'Beam above the missile',
+      text: `Check ${aboveArh.map(({ shot, turn }) => `${nm.shot(shot)} (turn at ${fmtTime(turn)})`).join(', ')}. You were above the missile during part of the turn.`,
     });
   }
   return out;
