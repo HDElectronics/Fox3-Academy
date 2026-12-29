@@ -13,7 +13,6 @@ export class FlightSmoke {
   }
   sample(pos: Point, t: number): void {
     const path = this.trail.ribbon;
-    if (Math.fround(t) === path.lastTime) return;
     path.track(pos.x*UNIT_PER_M,pos.y*UNIT_PER_M,pos.z*UNIT_PER_M,t,1);
     path.trimBefore(t-this.life);
     path.flush();

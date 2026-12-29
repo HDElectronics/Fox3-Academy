@@ -5,6 +5,20 @@ import { createEffectUniforms } from '../shared';
 import { setGraphicsChoice } from '../graphics';
 import { burst, effectsFor } from './index';
 import { shows } from '../picture';
+import { RibbonGeometry } from '../ribbon';
+
+it('holds the full smoke trail on pause, even when the stored time rounds up', () => {
+  const trail = new RibbonGeometry(16, .1);
+  try {
+    for (const t of [119, 120, 120.2, 120.4]) trail.track(t, 0, 0, t, 1);
+    const count = trail.geometry.drawRange.count;
+    expect(count).toBeGreaterThan(0);
+    for (let i = 0; i < 10; i++) trail.track(120.4, 0, 0, 120.4, 1);
+    expect(trail.geometry.drawRange.count).toBe(count);
+    trail.track(0, 0, 0, 0, 1);
+    expect(trail.geometry.drawRange.count).toBe(0);
+  } finally { trail.dispose(); }
+});
 
 function scene() {
   const effects = new Scene(), camera = new PerspectiveCamera(45,1,.001,100);

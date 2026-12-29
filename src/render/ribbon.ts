@@ -252,7 +252,10 @@ export class RibbonGeometry {
    * `minInterval` sim seconds passed since the previous one. Time going backwards clears the trail.
    */
   track(x: number, y: number, z: number, t: number, smoke = 0): void {
-    if (this.n > 0 && t < this.lastTime - 1e-6) this.clear();
+    // Compare at the buffer's precision: a rounded-up head is not a rewind on pause.
+    const sampleTime = Math.fround(t);
+    if (sampleTime === this.lastTime) return;
+    if (sampleTime < this.lastTime) this.clear();
     if (this.n - this.first < 2) { this.push(x, y, z, t, smoke); return; }
     const prevT = this.tt[(this.n - 2) * 2];
     if (t - prevT >= this.minInterval) {
