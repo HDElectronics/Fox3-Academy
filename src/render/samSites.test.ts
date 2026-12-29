@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Color, Group, Mesh, PerspectiveCamera, Vector3, type Box3, type Material } from 'three';
+import { Color, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Vector3, type Box3, type Material } from 'three';
 import { SAMS } from '../data/sams';
 import { World } from '../sim/world';
 import { samDrill } from '../sim/scenarios';
@@ -25,7 +25,6 @@ vi.mock('./assets', async () => {
         this.add(this.content); opts.onReady(this);
       } }; assets.push(this.entry);
     }
-    setTint(): void {}
     setWreck(m: Material | null): void { this.setMaterial(m); }
     setMaterial(material: Material | null): void { this.entry.material = material; }
     override dispose(): void { this.entry.disposed = true; this.removeFromParent(); }
@@ -108,7 +107,15 @@ describe('reviewed SAM site visuals', () => {
     expect(fallback.visible).toBe(true);
     const context = { palette: p, units: 'metric', rings: false, labels: false, illumination: false,
       showSide: () => true, minPx: 10, labelTick: false, symbols: { put: vi.fn() } } as unknown as SamDrawContext;
-    layer.draw(context);
+    p.hostile.setRGB(1, 0, 0);
+    p.friendly.setRGB(0, 0, 1);
+    const hull = (fallback.children[0] as Mesh).material as MeshStandardMaterial;
+    for (const side of ['red', 'blue'] as const) {
+      s.side = side;
+      layer.draw(context);
+      expect(hull.color.equals(p.dark)).toBe(true);
+      expect(context.symbols.put).toHaveBeenLastCalledWith(1, 0.2005, 3, expect.anything(), 14, side === 'red' ? p.hostile : p.friendly, 0.95);
+    }
     expect(mesh.position.toArray()).toEqual([1, 0.2, 3]);
     s.alive = false;
     layer.draw(context);

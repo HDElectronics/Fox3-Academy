@@ -123,7 +123,6 @@ interface SiteVis {
   mesh: Group;
   fallback: Group;
   dead: boolean | null;
-  tint: Color;
   asset: AssetVisual;
   mat: MeshStandardMaterial;
   tag: Tag;
@@ -172,7 +171,7 @@ export class SamSiteLayer {
 
   private create(s: SamSiteLike): SiteVis {
     const P = this.stage.palette;
-    const mat = new MeshStandardMaterial({ color: P.dark.clone().lerp(sideColor(P, s.side), 0.35), roughness: 0.85, metalness: 0.1, flatShading: true });
+    const mat = new MeshStandardMaterial({ color: P.dark.clone(), roughness: 0.85, metalness: 0.1, flatShading: true });
     const mesh = new Group();
     const fallback = new Group();
     for (const p of vehicleParts(s.type)) {
@@ -187,12 +186,11 @@ export class SamSiteLayer {
       fallback.visible = false;
       this.stage.requestRender();
     } });
-    asset.setTint(sideColor(P, s.side));
     mesh.add(fallback, asset);
     mesh.name = 'sam:' + s.type;
     this.group.add(mesh);
     const tag = new Tag(this.stage.labels, 'site', s.side);
-    const v: SiteVis = { id: s.id, data: s, mesh, fallback, dead: null, tint: sideColor(P, s.side).clone(), asset, mat, tag, unregister: () => {}, seen: 0, pos: new Vector3() };
+    const v: SiteVis = { id: s.id, data: s, mesh, fallback, dead: null, asset, mat, tag, unregister: () => {}, seen: 0, pos: new Vector3() };
     v.unregister = this.register(tag, { priority: LabelPriority.site });
     this.sites.set(s.id, v);
     return v;
@@ -213,12 +211,10 @@ export class SamSiteLayer {
       const sc = boostedScale(ppu, VEHICLE_M, c.minPx);
       v.mesh.position.copy(v.pos);
       v.mesh.scale.set(sc, dead ? sc * 0.55 : sc, sc);
-      if (v.dead !== dead || !v.tint.equals(col)) {
-        v.dead = dead; v.tint.copy(col);
+      if (v.dead !== dead) {
+        v.dead = dead;
         v.mat.color.copy(dead ? P.soot : P.dark);
-        if (!dead) v.mat.color.lerp(col, 0.35);
         v.asset.setWreck(dead ? v.mat : null);
-        if (!dead) v.asset.setTint(col);
       }
       c.symbols.put(x, y + 0.0005, z, Shape.diamond, 14, col, dead ? 0.35 : 0.95);
       if (c.rings && !dead) {
