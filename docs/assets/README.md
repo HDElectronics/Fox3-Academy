@@ -109,8 +109,20 @@ Each primitive takes its paint from a named part. Keep the same footprint, barre
 3. Use float32 fields and `c.field(lambda p: fbm(p, ...))` for noise in slices. Keep the default sizes on a 5 GB machine;
    avoid whole-image float64 expressions. `height` is a grey picture, **not** a normal map. Write `heights = c.save(stem)`
    then `save_model(stem+'.glb', c.d, heights, length=...)`. It centres, swaps to glTF axes (+Y up, −Z nose), checks fit,
-   and writes KHR_mesh_quantization directly (16-bit position and UV, 8-bit normals). **Do not run `pack_glb.py` again**:
-   that packer is for old vertex colours and strips UVs. Check the output triangle breakdown and the printed KB.
+   and writes KHR_mesh_quantization directly (16-bit position and UV, 8-bit normals). `save_model` calls
+   `pack_glb.order_painted` to order the vertices and triangles for delivery. Check the output triangle breakdown and KB.
+
+To bring an existing painted GLB into this order without repainting (including after merging another artist's change):
+
+```sh
+python3 scripts/assets/pack_glb.py src/assets/models/su33.glb src/assets/models/fa18c.glb
+python3 scripts/assets/build_painted.py --manifest
+```
+
+One path also works. Repeating the first command gives identical bytes. The file stays a normal GLB for Blender,
+the audits and development. Whole vertices move together, including UV seams and normals; triangle winding, transparent
+face order, pivots, names and the far copy are preserved. Both production builds apply the reversible delivery filter
+in `vite.config.ts` automatically. Do not check in a second set of compressed files.
 
 | Category | Full KB, decimal | Near triangles | Far triangles | Default colour/height | Small colour base/ORM |
 |---|---:|---:|---:|---:|---:|

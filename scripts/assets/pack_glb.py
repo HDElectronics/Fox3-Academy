@@ -1,4 +1,5 @@
-"""Shrink an exported GLB without changing how it looks: positions as 16-bit, normals and paint as 8-bit integers,
+"""Order painted meshes for lossless delivery, or quantize an older vertex-colour export:
+positions as 16-bit, normals and paint as 8-bit integers,
 interleaved (KHR_mesh_quantization, read natively by three.js GLTFLoader). Meshes must be leaf nodes: each gets the
 scale and offset that turns its integers back into metres; named pivots stay untouched.
 python3 pack_glb.py file.glb [...]    or    pack(path) from prepare_models.py
@@ -6,7 +7,7 @@ python3 pack_glb.py file.glb [...]    or    pack(path) from prepare_models.py
 import json,struct,sys
 from pathlib import Path
 import numpy as np
-TYPES={5121:np.uint8,5123:np.uint16,5125:np.uint32,5126:np.float32}
+TYPES={5120:np.int8,5121:np.uint8,5122:np.int16,5123:np.uint16,5125:np.uint32,5126:np.float32}
 WIDTH={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4}
 
 def read(path):
@@ -21,8 +22,43 @@ def values(doc,blob,index):
  out=rows.view(kind).reshape(a['count'],n)
  return out/np.iinfo(kind).max if a.get('normalized') else out
 
+def order_painted(doc, blob):
+    """Permute complete vertices and oriented triangles only. Leave all GLB offsets and metadata intact."""
+    body = bytearray(blob)
+    for mesh in doc['meshes']:
+        for p in mesh['primitives']:
+            # Preserve the draw order of overlapping transparent faces.
+            if doc['materials'][p['material']].get('alphaMode') == 'BLEND':
+                continue
+            pos = doc['accessors'][p['attributes']['POSITION']]
+            idx = doc['accessors'][p['indices']]
+            view = doc['bufferViews'][pos['bufferView']]
+            assert view['byteStride'] == 16 and idx['componentType'] in (5123, 5125)
+            rows = np.frombuffer(body, 'u1', pos['count'] * 16, view['byteOffset']).reshape(-1, 16)
+            faces = np.frombuffer(body, TYPES[idx['componentType']], idx['count'],
+                                  doc['bufferViews'][idx['bufferView']]['byteOffset']).reshape(-1, 3)
+            # Longitudinal sections on aircraft; on repeated parts sharing charts, group by UV.
+            x, y, z = rows.view('<i2')[:, :3].T
+            u, v = rows.view('<u2')[:, 6:].T
+            shared = len(np.unique(rows.view('<u4')[:, 3])) < len(rows) * .7
+            keys = (x, y, z, u, v) if shared else (u, v, x, y, z)
+            order = np.lexsort((rows.view('<u4')[:, 2], *keys))
+            rows[:] = rows[order]
+            inverse = np.empty_like(order)
+            inverse[order] = np.arange(len(rows))
+            tri = inverse[faces]
+            # Cyclic rotation preserves winding. The first index now predicts the other two.
+            tri = np.take_along_axis(tri, (tri.argmin(1)[:, None] + np.arange(3)) % 3, axis=1)
+            faces[:] = tri[np.lexsort((tri[:, 2], tri[:, 1], tri[:, 0]))]
+    return body
+
 def pack(path):
- doc,blob=read(path);nodes=doc['nodes'];body=bytearray();views=[];accessors=[]
+ doc,blob=read(path)
+ if doc['scenes'][0].get('extras',{}).get('painted'):
+  header=Path(path).read_bytes()[:-len(blob)]
+  Path(path).write_bytes(header+order_painted(doc,blob))
+  return
+ nodes=doc['nodes'];body=bytearray();views=[];accessors=[]
  def view(raw,target,stride=None):
   body.extend(b'\0'*(-len(body)%4));v={'buffer':0,'byteOffset':len(body),'byteLength':len(raw),'target':target}
   if stride:v['byteStride']=stride

@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BoxGeometry, Color, Group, LOD, Mesh, PerspectiveCamera, MeshBasicMaterial, MeshStandardMaterial, Texture, Vector3 } from 'three';
 
-const mock = vi.hoisted(() => ({ load: vi.fn(), url: vi.fn() }));
+const mock = vi.hoisted(() => ({ load: vi.fn(), url: vi.fn(), skin: vi.fn() }));
 vi.mock('three/addons/loaders/GLTFLoader.js', () => ({
   GLTFLoader: class { loadAsync = mock.load; },
 }));
-vi.mock('./assetRegistry', () => ({ assetUrl: mock.url, skinUrls: () => ({ color: "paint", orm: "surface" }) }));
+vi.mock('./assetRegistry', () => ({ assetUrl: mock.url, skinUrls: mock.skin }));
 import { AssetVisual, TINT_FAR, TINT_NEAR, tintForSize } from './assets';
 
 function deferred<T>() {
@@ -49,6 +49,7 @@ function body(v: AssetVisual): Mesh { return v.content!.getObjectByName('body') 
 beforeEach(() => {
   mock.load.mockReset();
   mock.url.mockReset().mockReturnValue('/model.glb');
+  mock.skin.mockReset();
   vi.stubGlobal('window', {});
 });
 afterEach(() => {
@@ -288,7 +289,23 @@ describe('AssetVisual materials and transforms', () => {
 
 
 describe('painted instances', () => {
+  it('starts pictures alongside geometry and closes both bitmaps when the model fails', async () => {
+    mock.skin.mockReturnValue({ color: 'paint', orm: 'surface' });
+    const geometry = deferred<never>(), close = vi.fn(), failed = deferred<void>();
+    mock.load.mockReturnValueOnce(geometry.promise);
+    vi.stubGlobal('fetch', async () => ({ ok: true, blob: async () => ({}) }));
+    const bitmap = vi.fn(async () => ({ close }));
+    vi.stubGlobal('createImageBitmap', bitmap);
+    visual({ onFail: () => failed.resolve() });
+    await flush();
+    expect(bitmap).toHaveBeenCalledTimes(2);
+    geometry.reject(new Error('Missing model'));
+    await failed.promise;
+    expect(close).toHaveBeenCalledTimes(2);
+  });
+
   it('reselects detail for pod zoom and keeps early burn, glow and overrides local', async () => {
+    mock.skin.mockReturnValue({ color: 'paint', orm: 'surface' });
     const scene = new Group(), geo = new BoxGeometry(1, 1, 4);
     scene.userData = { painted: 1, heightM: [-.004, .002], textureM: 5 };
     for (const name of ['skin', 'nozzle inside', 'far']) {

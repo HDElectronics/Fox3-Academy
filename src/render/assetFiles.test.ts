@@ -2,7 +2,8 @@ import { readFile, stat } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { Box3, Mesh, Raycaster, Vector3, type MeshStandardMaterial, type Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { assetFileId, assetUrl, type AssetId } from './assetRegistry';
+import { assetFileId, assetUrl, unpackModel, type AssetId } from './assetRegistry';
+import { packModel } from '../../vite.config';
 import { AIRCRAFT } from '../data/aircraft';
 import { MISSILES } from '../data/missiles';
 import { AG_WEAPONS } from '../data/agWeapons';
@@ -47,6 +48,9 @@ describe('production exterior files', () => {
   });
   for (const record of records) it(`${record.id} loads finite, bounded geometry without external resources`, async () => {
     const data = await readFile(new URL(`../assets/models/${record.id}.glb`, import.meta.url));
+    const packed = packModel(data);
+    const restored = await unpackModel(new Response(new Uint8Array(packed)));
+    expect(Buffer.from(restored).equals(data), 'lossless delivery').toBe(true);
     const jsonLength = data.readUInt32LE(12);
     const gltf = JSON.parse(data.subarray(20, 20 + jsonLength).toString()) as { buffers: { uri?: string }[]; images?: unknown[] };
     expect(gltf.buffers.every(b => !b.uri)).toBe(true);

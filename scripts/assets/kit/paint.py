@@ -295,7 +295,12 @@ def save_model(path, d, heights, length, span=None, lift=0.0, ground=False, nozz
     g = {'asset': {'version': '2.0', 'generator': 'Fox3 Academy scripts/assets/kit'}, 'scene': 0, 'scenes': [{'nodes': tops, 'extras': {'painted': 1, 'heightM': list(heights), 'textureM': float(d['scale']) * fit, **({'nozzles': nz} if nz else {}), **({'partNames': list(labels)} if labels else {})}}], 'nodes': nodes, 'meshes': meshes, 'accessors': acc, 'bufferViews': views,
          'materials': [{'name': roles[r], **({'alphaMode': 'BLEND'} if r == 'glass' else {}), 'pbrMetallicRoughness': {'baseColorFactor': look[r][0], 'metallicFactor': look[r][1], 'roughnessFactor': look[r][2]}} for r in used], 'extensionsUsed': ['KHR_mesh_quantization'], 'extensionsRequired': ['KHR_mesh_quantization']}
     while blob.tell() % 4: blob.write(b'\0')
-    g['buffers'] = [{'byteLength': blob.tell()}]; j = json.dumps(g, separators=(',', ':'), default=float).encode(); j += b' ' * (-len(j) % 4); b = blob.getvalue()
+    # build_painted.py puts kit/ on PYTHONPATH; the standalone packer lives one level above it.
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from pack_glb import order_painted
+    sys.path.pop(0)
+    g['buffers'] = [{'byteLength': blob.tell()}]; j = json.dumps(g, separators=(',', ':'), default=float).encode(); j += b' ' * (-len(j) % 4); b = order_painted(g, blob.getvalue())
     Path(path).write_bytes(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(b)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(b), 0x004E4942) + b)
     print(Path(path).name, round((28 + len(j) + len(b)) / 1024), 'KB', total, 'bounds', [round(float(v), 3) for v in (*place(q).min(0), *place(q).max(0))], flush=True)
 
