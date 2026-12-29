@@ -1139,8 +1139,8 @@ const factory: PageFactory = (): Page => {
       const L = s.launch;
       const name = ld.kind === 'catapult' ? 'catapult launch' : 'ski-jump launch';
       if (finished && lScore) {
-        const c = launchCard(lScore);
-        coach.set(`${c.title}. ${lScore.total} / 100.`, lScore.verdict ?? '', lessonPassed(lScore.total) ? 'ok' : 'caution');
+        const c = launchCard(lScore, s.phase);
+        coach.set(`${c.title}. ${lScore.total} / 100.`, lScore.verdict ?? '', c.tone === 'warning' ? 'warning' : lessonPassed(lScore.total) ? 'ok' : 'caution');
         return;
       }
       if (!started) {
@@ -1159,7 +1159,7 @@ const factory: PageFactory = (): Page => {
       finished = true; lScore = sco;
       startBtn.setLabel(mode === 'watch' ? 'Watch again' : 'Fly again');
       startBtn.setDisabled(false);
-      const card = launchCard(sco), L = s.launch, u = units();
+      const card = launchCard(sco, s.phase), L = s.launch, u = units();
       const rows: HTMLElement[] = [];
       if (L && ld) {
         rows.push(h('dt', null, ld.kind === 'catapult' ? 'Catapult' : 'Position'), h('dd', null, stationLabel(ld, L.station)));
@@ -1176,7 +1176,9 @@ const factory: PageFactory = (): Page => {
         h('div', { class: 'fo-score' },
           h('span', { class: 'fo-score__n' }, String(sco.total ?? 0)), h('span', { class: 'fo-score__of' }, '/ 100'),
           h('p', { class: 'fo-score__verdict' }, sco.verdict ?? '')),
-        gateList(sco.gates),
+        gateList(s.phase === 'crashed' && !sco.gates.some(g => g.id === 'climb') ? [...sco.gates, {
+          label: 'Climb', ok: false, notes: [`Did not reach ${altFtText(1000, u)} with gear up`],
+        }] : sco.gates),
         ...(sco.errors.length ? [h('ul', { class: 'fo-faults', 'aria-label': 'Sequence faults' }, sco.errors.map(e => h('li', null, e)))] : []),
         h('dl', { class: 'fo-numbers' }, rows),
         h('p', { class: 'fo-debrief__foot' }, mode === 'fly' && scripted ? SCRIPTED_FOOT : mode === 'fly'
@@ -1278,7 +1280,7 @@ const factory: PageFactory = (): Page => {
       refresh(true);
     }
 
-    function gateList(gates: readonly GateResult[]): HTMLElement {
+    function gateList(gates: readonly Pick<GateResult, 'label' | 'ok' | 'notes'>[]): HTMLElement {
       return h('ol', { class: 'fo-gates' }, gates.map(g => h('li', { class: g.ok ? 'is-ok' : 'is-miss' },
         h('span', { class: 'fo-gates__mark', 'aria-label': g.ok ? 'passed' : 'missed' }, g.ok ? 'OK' : 'MISS'),
         h('span', { class: 'fo-gates__label' }, g.label),

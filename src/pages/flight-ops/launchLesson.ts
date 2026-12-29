@@ -227,8 +227,9 @@ const OUTCOME: Record<LaunchOutcome, { title: string; meaning: string; tone: 'ok
   'short run': { title: 'Short run', meaning: 'Too slow at the ramp: the jet settled off the bow.', tone: 'warning' },
 };
 
-/** Debrief card for a launch score: outcome words and tone. */
-export function launchCard(sc: LaunchScore): { title: string; meaning: string; tone: 'ok' | 'caution' | 'warning' } {
+/** The outcome grades leaving the deck. A crash before the climb gate overrides it. */
+export function launchCard(sc: LaunchScore, phase: FlightOpsState['phase']): { title: string; meaning: string; tone: 'ok' | 'caution' | 'warning' } {
+  if (phase === 'crashed') return { title: 'Crashed', meaning: 'The jet did not reach the climb gate.', tone: 'warning' };
   if (!sc.outcome) return { title: 'No launch', meaning: 'The jet did not leave the deck.', tone: 'warning' };
   return OUTCOME[sc.outcome];
 }
