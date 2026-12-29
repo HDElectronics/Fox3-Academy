@@ -31,7 +31,7 @@ import {
 import { readTheme } from '../../ui/theme';
 import {
   LESSONS, LESSON_ORDER, MISS_TEXT, STRIKE_CAVEATS, strikeWeaponsResolved, progressKey, scoreBombs, scoreCcip, scoreSead, scoreThreat, scoreVikhr,
-  type Debrief, type LessonId, type ShotRecord, type StrikeSnap,
+  passSteps, type Debrief, type LessonId, type ShotRecord, type StrikeSnap,
 } from './lessons';
 import { createSu25tCockpit } from './cockpit';
 import { BUNKER_AT, START, TANKS_AT, TRUCKS_AT, buildScenario, centreOf, type Scenario } from './scenario';
@@ -279,6 +279,7 @@ const factory: PageFactory = (): Page => {
       const fresh = checklist({ steps: def.steps.map(s => ({ id: s.id, text: s.text, keys: s.keys })) });
       stepsHost.replaceChildren(fresh.el);
       steps = fresh;
+      restartBtn.setLabel('Restart');
       picker.set(lesson);
       endBtn.el.hidden = !def.scored;
       log.clear();
@@ -475,7 +476,14 @@ const factory: PageFactory = (): Page => {
         log.push('Repositioned for another CCRP leg', { t: w.t });
         return;
       }
+      const missed = new Set(passSteps('bombs', 'ccrp').filter(step => !done.has(step.id)).map(step => step.id));
       bombPhase = 'ccip';
+      if (missed.size) {
+        steps = checklist({ done: [...done], steps: LESSONS.bombs.steps.map(step => missed.has(step.id)
+          ? { id: step.id, text: `Missed on CCRP: ${step.text}` } : step) });
+        stepsHost.replaceChildren(steps.el);
+        restartBtn.setLabel('Retry from CCRP');
+      }
       if (me.ag!.shkval.laserOn) w.laser(me.id, false);
       if (me.ag!.shkval.on) w.shkvalPower(me.id, false);
       const c = centreOf(w, sc.trucks) ?? { x: TRUCKS_AT.x, y: sc.groundM, z: TRUCKS_AT.z };
@@ -603,10 +611,10 @@ const factory: PageFactory = (): Page => {
       const def = LESSONS[lesson];
       const s = snap();
       let changed = false;
-      for (const st of def.steps) {
+      for (const st of passSteps(lesson, bombPhase)) {
         if (done.has(st.id)) continue;
         if (st.check(s)) { done.add(st.id); steps.setDone(st.id); changed = true; continue; }
-        break;
+        if (lesson !== 'bombs') break;
       }
       if (changed && !def.scored && done.size === def.steps.length && !ended) {
         ended = true;
@@ -693,7 +701,7 @@ const factory: PageFactory = (): Page => {
         : `${live(list)} of ${list.length} ${list === sc.trucks ? 'trucks' : 'tanks'}`);
       ro.set('sam', samTxt || '—');
       ck.updateLamps();
-      const cur = def.steps.find(s => !done.has(s.id));
+      const cur = passSteps(lesson, bombPhase).find(s => !done.has(s.id));
       steps.setCurrent(cur?.id ?? null);
       let tone: Tone | undefined;
       // Once the lesson has ended the trigger is dead (canFire): no launch check or release cue applies any more.
@@ -705,6 +713,12 @@ const factory: PageFactory = (): Page => {
       const flying = [...w.agWeapons.values()].some(x => x.alive && x.guided && x.shooterId === me.id && x.type === 'vikhr');
       if (flying) { text = 'Vikhr in flight: hold the lock and the laser until impact.'; tone = 'caution'; why = 'Beam-riding: the missile follows the Shkval line of sight to the end.'; }
       const ccrp = ccrpSolution(w, me);
+      if (!ended && lesson === 'bombs' && bombPhase === 'ccip' && cur) {
+        if (sh.on) text = 'Switch the Shkval off (O) for the CCIP pass on the trucks.';
+        if (passSteps('bombs', 'ccrp').some(step => !done.has(step.id))) {
+          why = 'CCRP checks missed. Finish the truck pass or retry from CCRP.';
+        }
+      }
       if (!ended && ccrp.active && lesson === 'bombs' && bombPhase === 'ccrp') {
         why = ag.ccrpHeld
           ? `Release held. ${ccrp.inCircle ? 'Keel in the circle' : `Steer ${ccrp.errDeg! > 0 ? 'right' : 'left'} into the circle`}; ${ccrp.ttrS! > 10 ? 'the arrow starts 10 s before release' : `release in ${Math.max(0, Math.ceil(ccrp.ttrS!))} s`}.`

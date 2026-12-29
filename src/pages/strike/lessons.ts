@@ -134,7 +134,7 @@ export const LESSONS: Record<LessonId, LessonDef> = {
       { id: 'laser', text: 'Laser on for the range: the director circle and the time scale appear on the HUD.', keys: 'RShift+O', check: s => s.ccrpActive || s.ccrpReleases > 0 },
       { id: 'hold', text: 'Hold release and fly the keel of the aircraft symbol into the director circle.', keys: 'Space, Left / Right', check: s => s.ccrpHeld || s.ccrpReleases > 0 },
       { id: 'release', text: 'Keep holding: the arrow runs down the last 10 s and the bomb releases itself.', check: s => s.ccrpReleases > 0 },
-      { id: 'ccip', text: 'CCIP dive on the trucks: Shkval off, walk the pipper onto a truck and release.', keys: 'O, Space', check: s => s.ccipBombs > 0 },
+      { id: 'ccip', text: 'CCIP: leave the Shkval off. Dive on the trucks, put the pipper on a truck and release.', keys: 'Up, Space', check: s => s.ccipBombs > 0 },
     ],
   },
   sead: {
@@ -185,6 +185,12 @@ export const MISS_TEXT: Record<AgMissReason, string> = {
   ground: 'Hit the ground short of the target.',
   timeout: 'Ran out of energy before the target: fire closer.',
 };
+
+/** The trainer changes targets even if the first designation missed the tanks. */
+export function passSteps(lesson: LessonId, phase: 'ccrp' | 'ccip'): LessonStep[] {
+  const steps = LESSONS[lesson].steps;
+  return lesson !== 'bombs' ? steps : steps.filter(step => (step.id === 'ccip') === (phase === 'ccip'));
+}
 
 export interface ShotRecord { weapon: string; rangeM: number | null; result: 'hit' | 'miss' | 'flying'; reason?: AgMissReason | 'hit'; killed: boolean }
 

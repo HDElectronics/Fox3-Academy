@@ -4,7 +4,7 @@ import { jetAllowed, pickerJets } from '../../app/roleGate';
 import { LESSON_LINKS } from '../../app/navigation';
 import { PROCEDURES } from '../../data/procedures';
 import { parseChord, parseKeyList, splitAlternatives } from '../../ui/keys';
-import { LESSONS, LESSON_ORDER, MISS_TEXT, STRIKE_CAVEATS, strikeWeaponsResolved, progressKey, scoreBombs, scoreCcip, scoreSead, scoreThreat, scoreVikhr, type ShotRecord } from './lessons';
+import { passSteps, LESSONS, LESSON_ORDER, MISS_TEXT, STRIKE_CAVEATS, strikeWeaponsResolved, progressKey, scoreBombs, scoreCcip, scoreSead, scoreThreat, scoreVikhr, type ShotRecord } from './lessons';
 import { AG_CAVEATS, AG_WEAPONS } from '../../data/agWeapons';
 import { samRingM } from '../../sim/sam';
 import { D2R, relBearing } from '../../sim/math';
@@ -111,6 +111,14 @@ describe('strike scenario', () => {
 });
 
 describe('bombs, SEAD and SAM-threat lessons', () => {
+  it('moves to the truck pass even after an automatic release off target', () => {
+    const done = new Set(['mode', 'weapon', 'laser', 'hold', 'release']);
+    const pending = (phase: 'ccrp' | 'ccip') => passSteps('bombs', phase).filter(s => !done.has(s.id)).map(s => s.id);
+    expect(pending('ccrp')).toEqual(['designate']);
+    expect(pending('ccip')).toEqual(['ccip']);
+    done.add('ccip');
+    expect(pending('ccip')).toEqual([]);
+  });
   it('scores the bombs lesson on automatic CCRP release and miss distance', () => {
     expect(scoreBombs({ ccrpAuto: true, ccrpMissM: 8, ccrpPassesMissed: 0, ccipMissM: 12, kills: 3 }).stars).toBe(3);
     const one = scoreBombs({ ccrpAuto: true, ccrpMissM: 10, ccrpPassesMissed: 1, ccipMissM: 90, kills: 1 });
