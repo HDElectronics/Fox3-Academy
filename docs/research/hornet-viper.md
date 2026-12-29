@@ -372,3 +372,8 @@ assign types to SEARCH or UNKNOWN ([ED 2.9.21.16362, 2025-10-22](https://www.dig
 ED Viper [2], 2026-08-16, pp. 414–416: TMS Forward (Up) upgrades a Track Target to a System
 Track, then bugs a System Track. Right steps among System Tracks. A Cursor Target can also
 narrow the scan to A2/3B. The trainer folds the upgrade into designation.
+
+ED Viper guide [2], 2026-08-16, p. 596: RTR is a probability cue for a stated turn-away case,
+not a guarantee. [ED 2.9.32.30490, 2026-11-26](https://www.digitalcombatsimulator.com/en/news/changelog/release/2.9.32.30490/)
+mentions a Hornet DLZ correction without replacement values. The trainer uses simplified estimates
+and the same lesson labels in Missiles and Sortie. No in-game numerical verification.

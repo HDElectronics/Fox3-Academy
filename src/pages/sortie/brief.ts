@@ -3,6 +3,7 @@
  * and your jet's rules in one paragraph each, and the head-on launch zones of both sides at the
  * chosen altitudes (the in-game DLZ numbers), drawn to one scale.
  */
+import { ZONE_MARKS } from '../../data/zoneMarks';
 import type { FighterId } from '../../data/types';
 import { AIRCRAFT, FIGHTER_ORDER } from '../../data/aircraft';
 import { MISSILE_REF_NOTE } from '../../data/missiles';
@@ -144,21 +145,23 @@ export function mountBrief(host: HTMLElement, o: BriefOptions): { dispose(): voi
     drawPicture();
   }
 
+  const marks = (who: 'you' | 'them') => ZONE_MARKS[who === 'you' ? ac : s.enemy];
+
   function drawZones(zones: ReturnType<typeof briefFacts>['zones'], edge: string): void {
     const maxR = Math.max(s.range, ...zones.map(z => z.rmax)) * 1.05;
     const pct = (m: number) => `${Math.min(100, (m / maxR) * 100).toFixed(1)}%`;
     zonesEl.replaceChildren(
-      placard(`Head-on launch zones at these altitudes`),
+      placard(`Head-on comparison (simplified)`),
       ...zones.map(z => h('div', { class: `sortie-zone sortie-zone--${z.who}` },
         h('div', { class: 'sortie-zone__label' }, h('b', null, z.who === 'you' ? 'You' : 'Him'), ` ${z.name}`),
-        h('div', { class: 'sortie-zone__bar', role: 'img', 'aria-label': `${z.name}: Rne ${fmtRange(z.rne, units, 0)}, Rmax ${fmtRange(z.rmax, units, 0)}` },
+        h('div', { class: 'sortie-zone__bar', role: 'img', 'aria-label': `${z.name}: ${marks(z.who).rne} ${fmtRange(z.rne, units, 0)}, ${marks(z.who).rmax} ${fmtRange(z.rmax, units, 0)}` },
           h('span', { class: 'sortie-zone__rmax', style: { width: pct(z.rmax) } }),
           h('span', { class: 'sortie-zone__rne', style: { width: pct(z.rne) } }),
           h('span', { class: 'sortie-zone__start', style: { left: pct(s.range) }, title: 'Start range' })),
-        h('div', { class: 'sortie-zone__nums' }, `Rne ${fmtRange(z.rne, units, 0)} · Rmax ${fmtRange(z.rmax, units, 0)}`))),
+        h('div', { class: 'sortie-zone__nums' }, `${marks(z.who).rne} ${fmtRange(z.rne, units, 0)} · ${marks(z.who).rmax} ${fmtRange(z.rmax, units, 0)}`))),
       h('div', { class: 'sortie-zone__legend' },
-        h('span', null, h('i', { class: 'sw sw--rne' }), 'no escape (Rne)'),
-        h('span', null, h('i', { class: 'sw sw--rmax' }), 'max range (Rmax)'),
+        h('span', null, h('i', { class: 'sw sw--rne' }), 'turn away'),
+        h('span', null, h('i', { class: 'sw sw--rmax' }), 'steady target'),
         h('span', null, h('i', { class: 'sw sw--start' }), `start ${fmtRange(s.range, units, 0)}`)),
       ...(edge ? [h('p', { class: 'sortie-edge' }, edge)] : []),
     );
@@ -179,7 +182,7 @@ export function mountBrief(host: HTMLElement, o: BriefOptions): { dispose(): voi
       g.append(svg('line', { x1: x, y1: you ? y0 - 12 : y1 + 12, x2: x, y2: yy, class: `pic-reach pic-reach--${z.who}` }));
       if (z.rmax * k > y0 - y1) continue;
       g.append(svg('line', { x1: W / 2 - 30, y1: yy, x2: W / 2 + 30, y2: yy, class: `pic-zone pic-zone--${z.who}` }));
-      g.append(svg('text', { x: you ? W / 2 + 36 : W / 2 - 36, y: yy + 4, class: `pic-txt pic-txt--${z.who}`, 'text-anchor': you ? 'start' : 'end' }, `${you ? 'your' : 'his'} Rmax`));
+      g.append(svg('text', { x: you ? W / 2 + 36 : W / 2 - 36, y: yy + 4, class: `pic-txt pic-txt--${z.who}`, 'text-anchor': you ? 'start' : 'end' }, `${you ? 'your' : 'his'} ${marks(z.who).rmax}`));
     }
     const jet = (x: number, y: number, up: boolean, cls: string) => {
       const d = up ? `M${x} ${y - 9} L${x + 7} ${y + 7} L${x} ${y + 3} L${x - 7} ${y + 7} Z` : `M${x} ${y + 9} L${x + 7} ${y - 7} L${x} ${y - 3} L${x - 7} ${y - 7} Z`;

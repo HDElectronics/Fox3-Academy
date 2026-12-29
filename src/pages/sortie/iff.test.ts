@@ -71,7 +71,7 @@ describe('IFF brief', () => {
 describe('IFF hint', () => {
   const base = (iff: HintState['iff']): HintState => ({
     units: 'imperial', alive: true,
-    jet: { short: 'F-16C', hasTws: true, twsLaunch: true, autoStt: 0, gimbalDeg: 60 },
+    jet: { id: 'f16c', hasTws: true, twsLaunch: true, autoStt: 0, gimbalDeg: 60 },
     keys: { designate: 'RCtrl + Up', launch: 'RAlt + Space', mode: 'RCtrl + Right', chaff: null },
     radarMode: 'tws', weapon: { name: 'AIM-120C', seeker: 'arh', count: 4 }, missilesLeft: 6,
     shootCue: true, cueLabel: '', blocked: '', contacts: 3,

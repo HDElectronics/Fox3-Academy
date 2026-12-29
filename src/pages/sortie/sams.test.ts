@@ -41,7 +41,7 @@ describe('sortie SAM sites', () => {
 
 describe('SAM hints and debrief coaching', () => {
   const hint = (rwr: HintState['rwr']): HintState => ({
-    units: 'metric', alive: true, jet: { short: 'F-15C', hasTws: true, twsLaunch: true, autoStt: 0, gimbalDeg: 60 },
+    units: 'metric', alive: true, jet: { id: 'f15c', hasTws: true, twsLaunch: true, autoStt: 0, gimbalDeg: 60 },
     keys: { designate: null, launch: null, mode: null, chaff: 'Delete' }, radarMode: 'rws', weapon: null, missilesLeft: 4,
     shootCue: false, cueLabel: '', blocked: '', contacts: 0, primary: null, rwr, own: [], bandits: [], ownAlt: 9000,
   });

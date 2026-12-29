@@ -90,7 +90,7 @@ describe('datalink brief lines', () => {
 describe('datalink in flight', () => {
   const base = (p: Partial<HintState> = {}): HintState => ({
     units: 'imperial', alive: true,
-    jet: { short: 'F-16C', hasTws: true, twsLaunch: true, autoStt: 0, gimbalDeg: 60 },
+    jet: { id: 'f16c', hasTws: true, twsLaunch: true, autoStt: 0, gimbalDeg: 60 },
     keys: { designate: null, launch: null, mode: null, chaff: null },
     radarMode: 'rws', weapon: { name: 'AIM-120C', seeker: 'arh', count: 6 }, missilesLeft: 8,
     shootCue: false, cueLabel: '', blocked: '', contacts: 0, primary: null, rwr: null, own: [],

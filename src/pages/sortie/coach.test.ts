@@ -9,6 +9,7 @@ import {
 
 function shot(p: Partial<ShotRecord> & Pick<ShotRecord, 'id' | 'shooterId' | 't'>): ShotRecord {
   return {
+    shooterType: p.shooterId === 'player' ? 'f15c' : 'mig29s',
     label: p.shooterId === 'player' ? 'M1' : 'R-77', missile: p.shooterId === 'player' ? 'aim120c' : 'r77',
     targetId: p.shooterId === 'player' ? 'bandit1' : 'player', side: p.shooterId === 'player' ? 'blue' : 'red',
     range: 40000, rmax: 60000, rne: 20000, rmin: 2000, radarMode: 'tws', targetAspectDeg: 10,
@@ -100,12 +101,14 @@ describe('coachSortie', () => {
 
   test('a long shot on a cold target', () => {
     const m1 = shot({ id: 'M1', shooterId: 'player', t: 10, range: 33000, rmax: 30000, targetAspectDeg: 160, outcome: 'hit', reason: null });
-    expect(texts(input({ shots: [m1] })).some(t => t.includes('You fired M1 at 1.1× Rmax on a cold target'))).toBe(true);
+    expect(texts(input({ shots: [m1] })).some(t => t.includes('You fired M1 at 1.1× Rpi on a cold target'))).toBe(true);
   });
 
-  test('a missile that runs out of energy says Rne', () => {
-    const m1 = shot({ id: 'M1', shooterId: 'player', t: 10, range: 50000, rmax: 55000, rne: 21000, targetAspectDeg: 20, outcome: 'miss', reason: 'kinematic' });
-    expect(texts(input({ shots: [m1] })).find(t => t.includes('Out of energy'))).toMatch(/fired at 50 km on a hot target \(0\.91× Rmax, Rne 21 km\)/);
+  test('a hot MiG shot points to the launch frame and the Rtr estimate', () => {
+    const m1 = shot({ id: 'M1', shooterId: 'player', t: 10, shooterType: 'mig29s', missile: 'r77', range: 50000, rmax: 55000, rne: 21000, targetAspectDeg: 20, outcome: 'miss', reason: 'kinematic' });
+    const note = texts(input({ playerType: 'mig29s', shots: [m1] })).find(t => t.includes('Out of energy'));
+    expect(note).toMatch(/fired at 50 km on a hot target .*Rmax, Rtr 21 km.*00:10/);
+    expect(note).not.toMatch(/when he is hot/);
   });
 
   test('never going defensive after an R-77 pitbull', () => {
@@ -142,12 +145,12 @@ describe('coachSortie', () => {
   test('holding a hot aspect inside the bandit Rne', () => {
     const samples = run(0, 60, t => ({ bandits: [bandit({ range: 30000 - t * 300, offNoseDeg: 8, rne: 20000 })] }));
     const out = texts(input({ samples }));
-    expect(out.find(t => t.includes('Hot inside his Rne'))).toMatch(/You held a hot aspect inside Bandit-1's Rne \(about 20 km\) for \d+ s/);
+    expect(out.find(t => t.includes('Hot inside his estimated zone'))).toMatch(/You held a hot aspect inside Bandit-1's turn-and-run estimate \(about 20 km\) for \d+ s/);
   });
 
   test('not while he is defending', () => {
     const samples = run(0, 60, () => ({ bandits: [bandit({ range: 15000, offNoseDeg: 8, rne: 20000, defending: true })] }));
-    expect(texts(input({ samples })).some(t => t.includes('Hot inside his Rne'))).toBe(false);
+    expect(texts(input({ samples })).some(t => t.includes('Hot inside his estimated zone'))).toBe(false);
   });
 
   test('good crank with the F-pole', () => {
@@ -209,7 +212,7 @@ describe('helpers', () => {
     const row = describeShot(shot({ id: 'M1', shooterId: 'player', t: 10, range: 55560, rmax: 74080, rne: 37040, outcome: 'hit', reason: null, fPole: 33336, warnedAt: 40, warnKind: 'missile', endT: 58 }), inp);
     expect(row.title).toBe('M1 · AIM-120C → Bandit-1');
     expect(row.outcome).toBe('HIT');
-    expect(row.launch).toBe('30 nm · 0.75 Rmax · outside Rne (20 nm)');
+    expect(row.launch).toBe('30 nm · 0.75 Rpi · outside Rtr (20 nm)');
     expect(row.fPole).toBe('18 nm');
     expect(row.warning).toBe('none until pitbull, 18 s before impact');
   });

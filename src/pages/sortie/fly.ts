@@ -4,6 +4,7 @@
  * The World steps inside the frame loop in chunks of at most 0.25 s of sim time; the recorder samples
  * after each chunk. UI text updates at ~8 Hz, coach hints at 2 Hz.
  */
+import { ZONE_MARKS } from '../../data/zoneMarks';
 import type { FighterId, MissileId, RadarModeId, RwrId } from '../../data/types';
 import { AIRCRAFT } from '../../data/aircraft';
 import { MISSILES } from '../../data/missiles';
@@ -857,7 +858,7 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
     const hojLock = !!pic?.stt?.hoj;
     setText(fireWhy, !me.alive ? '' : pic?.shootCue && hojLock ? 'Jam lock: a home-on-jam shot is valid. No range and no launch zone: the missile flies at the jammer.'
       : pic?.shootCue ? (cue ? `${cue} ${pic.cueLabel === '*' || pic.cueLabel === '▲' ? 'flashing' : 'lit'}: the shot is valid.` : 'Launch available: the shot is valid in this trainer.')
-      : inRange && pic?.dlz ? `In range: you can fire now. ${cue} lights inside Rne (${rng(pic.dlz.rne)}), where he cannot escape.`
+      : inRange && pic?.dlz ? `In range: you can fire now. ${cue} lights inside ${ZONE_MARKS[ac].rne} (${rng(pic.dlz.rne)}, simplified).`
         : pic?.launchBlockedReason ?? '');
     radarBezel.setStatus(me.alive ? `${pic?.modeLabel ?? ''}` : '');
     if (SEARCH_MODES.includes(me.radar.mode)) modeSeg.set(me.radar.mode);
@@ -905,7 +906,7 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
     const wingmanUp = eng.friendIds.some(id => world.get(id)?.alive);
     const state: HintState = {
       units, alive: me.alive,
-      jet: { short: spec.short, hasTws: !!spec.radar.tws, twsLaunch: !!spec.radar.tws?.launchFromTws, autoStt: spec.radar.tws?.autoSttAtRmaxFraction ?? 0, gimbalDeg: spec.radar.gimbalAzDeg },
+      jet: { id: ac, hasTws: !!spec.radar.tws, twsLaunch: !!spec.radar.tws?.launchFromTws, autoStt: spec.radar.tws?.autoSttAtRmaxFraction ?? 0, gimbalDeg: spec.radar.gimbalAzDeg },
       keys: { designate: K.designate?.keys ?? null, launch: K.launch?.keys ?? null, mode: K.modeToggle?.keys ?? null, chaff: (K.chaff ?? K.decoys)?.keys ?? CM_KEYS.chaff, launchHoldS: K.launch?.holdS },
       radarMode: me.radar.mode,
       weapon: me.selectedWeapon ? { name: MISSILES[me.selectedWeapon].name, seeker: MISSILES[me.selectedWeapon].seeker, count: me.stores[me.selectedWeapon] ?? 0 } : null,

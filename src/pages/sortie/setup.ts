@@ -3,6 +3,7 @@
  * all derived from data: loadouts, missile seekers and pitbull distances, the radar's TWS rules, the
  * in-game launch zone (dlzFor) at the chosen altitudes, and the AI skill table.
  */
+import { ZONE_MARKS } from '../../data/zoneMarks';
 import { Vector3 } from 'three';
 import type { FighterId, MissileId, SamId } from '../../data/types';
 import { SAMS, SAM_ORDER } from '../../data/sams';
@@ -290,7 +291,7 @@ function threatLine(m: MissileId, shooter: FighterId, units: Units): string {
   const pit = spec.pitbullKm ? fmtRange(spec.pitbullKm * 1000, units, 0) : null;
   if (spec.seeker === 'sarh') return `${spec.name} (Fox 1): you get his lock, then a launch warning, and it needs his lock to impact. Notch his radar: beam him low, his lock breaks and it goes dumb.`;
   if (spec.seeker === 'ir') return `${spec.name} (Fox 2, IR): the RWR never shows it. Inside ${fmtRange(spec.ref.lowHeadOnKm * 1000, units, 0)} or so, flare early and stay out of his nose.`;
-  if (radar.tws?.launchFromTws) return `${spec.name} (Fox 3) from TWS: no lock, no launch warning, nothing until it goes active${pit ? ` about ${pit} from you` : ''}. Keep your own timeline.`;
+  if (radar.tws?.launchFromTws) return `${spec.name} (Fox 3) from TWS: no lock, no launch warning until it goes active${pit ? ` about ${pit} from you` : ''}. Keep your own timeline.`;
   if (radar.sttArhLaunchWarning) return `${spec.name} (Fox 3) from STT: you see his lock and a launch warning, then it goes active${pit ? ` about ${pit} out` : ''}.`;
   // DCS most likely shows only the lock until pitbull for a Fox 3 fired from STT (not re-verified): say so.
   return `${spec.name} (Fox 3) from STT: you see his lock; here, no launch warning until it goes active${pit ? ` about ${pit} out` : ''} (DCS most likely does the same; not verified).`;
@@ -324,13 +325,13 @@ export function briefFacts(ac: FighterId, s: SortieSetup, units: Units, jamKey: 
   const hasFox3 = mine.some(m => m.seeker === 'arh');
   if (!hasFox3) yourJet.push(`No Fox 3 on the ${me.short}: your ${mine.find(m => m.seeker === 'sarh')?.name ?? 'radar missile'} needs your lock all the way to impact, and he sees lock and launch the whole time.`);
   if (!me.radar.tws) yourJet.push(`No multi-target TWS on the ${me.short}: you lock (${me.radar.modeLabels.stt ?? 'STT'}) to shoot, and he hears the lock.`);
-  else if (me.radar.tws.autoSttAtRmaxFraction) yourJet.push(`${me.radar.modeLabels.tws ?? 'TWS'} tracks one target silently; the radar locks by itself at ${Math.round(me.radar.tws.autoSttAtRmaxFraction * 100)} % of Rmax and the shot leaves from STT.`);
+  else if (me.radar.tws.autoSttAtRmaxFraction) yourJet.push(`${me.radar.modeLabels.tws ?? 'TWS'} tracks one target without a lock warning; the radar locks by itself at ${Math.round(me.radar.tws.autoSttAtRmaxFraction * 100)} % of Rmax and the shot leaves from STT.`);
   else if (me.radar.tws.launchFromTws && hasFox3) yourJet.push(`Your Fox 3 leaves from TWS with no warning to him until pitbull; ${multiShot(ac)}`);
   yourJet.push(`Crank to about ${Math.min(50, me.radar.gimbalAzDeg - 10)}° while you guide: the radar gimbal is ±${me.radar.gimbalAzDeg}°.`);
 
   const sk = AI_SKILLS[s.skill];
   const skill = `${s.skill[0].toUpperCase() + s.skill.slice(1)}: reacts to a warning in ${sk.reactS[0]}–${sk.reactS[1]} s, beams within ±${sk.notchErrDeg}°, ` +
-    `shoots at ${Math.round(sk.launchFrac * 100)} % of Rmax, cranks ${sk.crankDeg}°` +
+    `shoots at ${Math.round(sk.launchFrac * 100)} % of ${ZONE_MARKS[s.enemy].rmax}, cranks ${sk.crankDeg}°` +
     `${sk.inFlightPerTarget > 1 ? ', may ripple two missiles' : ''}.`;
 
   const zones: ZoneBar[] = [];
@@ -342,10 +343,10 @@ export function briefFacts(ac: FighterId, s: SortieSetup, units: Units, jamKey: 
     const [y, t] = zones;
     const d = y.rmax - t.rmax;
     edge = Math.abs(d) < 3000
-      ? `Head-on you and he reach about the same range (${R(y.rmax)} vs ${R(t.rmax)}): whoever is higher and faster at the shot wins it.`
+      ? `Head-on you and he reach about the same range (${R(y.rmax)} vs ${R(t.rmax)}): compare both estimates again after a change in speed or altitude.`
       : d > 0
         ? `You outrange him by ${R(d)} head-on: shoot first, crank, and be cold before his ${R(t.rmax)}.`
-        : `He outranges you by ${R(-d)} head-on: do not trade shots at max range. Beam his first shot, then come back hot and shoot inside your own Rne, or climb and speed up to stretch your missile.`;
+        : `He outranges you by ${R(-d)} head-on: do not trade shots at max range. Beam his first shot, then come back hot and compare your range with ${ZONE_MARKS[ac].rne}, or climb and speed up to stretch your missile.`;
   }
   // Head-on detection as the sim computes it (radar.ts), looking down when the target is below.
   const det = (obs: FighterId, obsAlt: number, tgt: FighterId, tgtAlt: number) => {

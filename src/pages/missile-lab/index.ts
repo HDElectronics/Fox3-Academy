@@ -416,7 +416,7 @@ const factory: PageFactory = (): Page => {
         const p = zonePlace(setup.range, { ...dlz, rne: z.rne, rmax: z.rmax });
         const where = {
           'inside-rmin': `inside ${cues.rmin}: too close`,
-          nez: `inside ${cues.rne}: no escape by running`,
+          nez: `inside ${cues.rne}: turn-and-run estimate`,
           'rne-rmax': `between ${cues.rne} and ${cues.rmax}: hits only if he does not run`,
           'beyond-rmax': `beyond ${cues.rmax}: it will not get there`,
         }[p];
@@ -911,7 +911,7 @@ const factory: PageFactory = (): Page => {
         });
         const offTxt = Math.abs(off) < 150 ? 'at your altitude' : `${fmtAltU(Math.abs(off), u)} ${off > 0 ? 'above' : 'below'} you`;
         const other = dlzAxis === 'alt' ? `you at M${setup.shooterMach.toFixed(2)}` : `you at ${fmtAltU(setup.shooterAlt, u)}`;
-        setText(dlzCaption, `${MISSILES[setup.missile].name}, ${other}, target ${ASPECT_LABEL[setup.aspect].toLowerCase()} ${offTxt} at M${setup.targetMach.toFixed(2)}. The shaded band is the no-escape zone. From the game's launch-zone table.`);
+        setText(dlzCaption, `${MISSILES[setup.missile].name}, ${other}, target ${ASPECT_LABEL[setup.aspect].toLowerCase()} ${offTxt} at M${setup.targetMach.toFixed(2)}. The shaded band shows the estimated no-escape zone (simplified).`);
       }
       const dlzChart = new DlzChart(dlzCanvas);
       plots.push(dlzChart);
@@ -932,8 +932,8 @@ const factory: PageFactory = (): Page => {
         cueBody.replaceChildren();
         append(cueBody, [
           h('dl', { class: 'ml-defs' },
-            def(c.rmax, 'Longest shot if he keeps flying as he is. A shot here makes him defend; a turn away beats it.'),
-            def(c.rne, 'He cannot escape even if he turns cold at launch and runs in afterburner. Shoot here to kill.'),
+            def(c.rmax, 'Estimated limit if he keeps flying as he is. A turn away can beat the shot.'),
+            def(c.rne, 'Estimated limit if he turns away as you fire. You can still miss inside this mark.'),
             def(c.rmin, 'Closer than this the missile cannot arm and turn in time.'),
             def(c.cue, c.prFraction !== null ? `Shoot cue, only inside ${Math.round(c.prFraction * 100)} % of Rmax.`
               : c.cueInsideRne ? `Shoot cue, only inside ${c.rne}.`
