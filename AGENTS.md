@@ -65,6 +65,7 @@ See `docs/api/sim-physics.md`, "Tuning workflow".
 | `src/sim/` | `World` (fixed 60 Hz loop), flight, radar, RWR, launch rules, missile model, DLZ tables, AI, scenarios, ground units, Shkval, A-G weapons | `docs/api/sim-*.md` |
 | `src/render/` | three.js kit: `Stage`, sky and ground, procedural jets, `WorldView`, `RadarVolume`, `CameraRig`, `ReplayView` | `docs/api/render.md` |
 | `src/ui/` | Controls, panels, layouts, `bindKeys` | `docs/api/ui-kit.md` |
+| `src/ui/sound/` | Lesson mixer, positional effects, radio and speaker controls | `docs/api/sound.md` |
 | `src/ui/displays/` | Canvas cockpit displays: five radar formats, six RWRs, DLZ bar, missile timeline, RWR audio | `docs/api/displays.md` |
 | `src/pages/<name>/` | One folder per route: hangar, radar-lab, tws, missile-lab, defense, rwr-trainer, sortie, reference, harm (F/A-18C HARM, page-local sim and SAMs), models (3D model viewer under Reference: every GLB at true size, compare, facts) | page `index.ts` header |
 | `missions/`, `public/missions/` | pydcs generators for DCS practice missions; the built `.miz` files the site serves | `missions/README.md` |

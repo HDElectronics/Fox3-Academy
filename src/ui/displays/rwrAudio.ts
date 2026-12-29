@@ -7,8 +7,9 @@
  *   - launch / active missile: warble (SPO-15: intermittent high tone).
  * Call update(contacts, t) every frame; the most severe state wins. A lock or launch tone sounds until the contacts
  * change, so a page whose clock can stop must say so: hold(true) while paused or over, hold(false) when it runs again.
- * A hidden tab goes silent by itself. dispose() closes the context.
+ * A hidden tab goes silent by itself. dispose() releases its nodes.
  */
+import { sound } from '../sound/mixer';
 import type { RwrId } from '../../data/types';
 import type { EntityId, RwrContact } from '../../sim/types';
 
@@ -49,6 +50,7 @@ export class RwrAudio {
   private lastChirp = -Infinity;
   private rwr: RwrId;
   private volume: number;
+  private readonly standalone: boolean;
   private readonly ctor: AudioCtor | null;
   private readonly doc: PageVisibility | null;
   private held = false;
@@ -59,6 +61,7 @@ export class RwrAudio {
   constructor(options: RwrAudioOptions = {}) {
     this.rwr = options.rwr ?? 'alr56c';
     this.volume = options.volume ?? 0.2;
+    this.standalone = !!options.ctor;
     this.ctor = options.ctor ?? browserCtor();
     this.doc = options.doc ?? (typeof document !== 'undefined' ? document : null);
     this.doc?.addEventListener('visibilitychange', this.onVisibility);
@@ -103,11 +106,13 @@ export class RwrAudio {
   async start(): Promise<void> {
     if (!this.ctor || this.disposed) return;
     if (!this.ctx) {
-      const ctx = new this.ctor();
+      const bus = this.standalone ? null : sound.unlock(this.ctor, true);
+      if (bus === undefined) return;
+      const ctx = bus?.ctx ?? new this.ctor();
       this.ctx = ctx;
       this.master = ctx.createGain();
       this.master.gain.value = this.silent ? 0 : this.volume;
-      this.master.connect(ctx.destination);
+      this.master.connect(bus?.master ?? ctx.destination);
       this.amp = ctx.createGain();
       this.amp.gain.value = 0;
       this.amp.connect(this.master);
@@ -144,13 +149,13 @@ export class RwrAudio {
   }
   private wantOn = false;
 
-  /** Silence and suspend (keeps the graph for a later start()). */
+  /** Silence this tone (keeps the graph for a later start()). */
   stop(): void {
     this.enabled = false;
     this.wantOn = false;
     this.applyTone('none');
     this.tone = 'none';
-    void this.ctx?.suspend();
+    if (this.standalone) void this.ctx?.suspend();
   }
 
   /** Feed the current contacts every frame. */
@@ -185,7 +190,9 @@ export class RwrAudio {
     this.wantOn = false;
     this.doc?.removeEventListener('visibilitychange', this.onVisibility);
     for (const o of [this.carrier, this.fm, this.am]) { try { o?.stop(); } catch { /* already stopped */ } }
-    void this.ctx?.close();
+    this.master?.disconnect();
+    sound.tone(this, false);
+    if (this.standalone) void this.ctx?.close();
     this.ctx = null;
     this.master = this.amp = this.fmDepth = this.amDepth = null;
     this.carrier = this.fm = this.am = null;
@@ -196,6 +203,7 @@ export class RwrAudio {
     const ctx = this.ctx;
     if (!ctx || !this.amp || !this.carrier || !this.fmDepth || !this.amDepth || !this.fm || !this.am) return;
     const now = ctx.currentTime;
+    sound.tone(this, tone !== 'none' && this.volume > 0);
     const spo = this.rwr === 'spo15';
     const set = (p: AudioParam, v: number) => { p.cancelScheduledValues(now); p.setTargetAtTime(v, now, 0.015); };
     if (tone === 'none') {
@@ -245,8 +253,9 @@ export class RwrAudio {
     gn.gain.setValueAtTime(0.35, now + dur - 0.02);
     gn.gain.linearRampToValueAtTime(0, now + dur);
     o.connect(gn).connect(master);
+    sound.tone(o, true);
     o.start(now);
     o.stop(now + dur + 0.02);
-    o.onended = () => { o.disconnect(); gn.disconnect(); };
+    o.onended = () => { sound.tone(o, false); o.disconnect(); gn.disconnect(); };
   }
 }

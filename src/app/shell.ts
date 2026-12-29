@@ -18,6 +18,7 @@ import type { AppStore } from './store';
 import { h, $$ } from '../ui/dom';
 import { clearLessonPosition, lessonPosition, positionText, watchLessonPosition, type LessonPosition } from '../ui/lessonPicker';
 import { focusedByKeyboard, releasePointerFocus } from '../ui/keys';
+import { speaker } from '../ui/sound/controls';
 import { graphicsChoice, graphicsLevel, onGraphicsLevel, setGraphicsChoice, type GraphicsChoice } from '../render/graphics';
 
 type ProgressModel = typeof import('../pages/progress/model');
@@ -62,7 +63,7 @@ export function buildShell(root: HTMLElement, app: AppStore, onGraphicsChoice?: 
     nav,
     h('div', { class: 'topbar-right' },
       h('label', { class: 'jet-label', for: 'jetSelect' }, 'Jet'), select, unitsBtn,
-      h('label', { class: 'jet-label gfx-label', for: 'gfxSelect' }, 'Graphics'), gfx),
+      h('label', { class: 'jet-label gfx-label', for: 'gfxSelect' }, 'Graphics'), gfx, speaker()),
   );
   const outlet = h('main', { class: 'outlet', id: 'outlet' });
   // First Tab stop on every page: past the bars (up to 18 stops) to the page itself.
