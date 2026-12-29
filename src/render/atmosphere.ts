@@ -7,7 +7,7 @@
  * WebGL2 (it must compile under SwiftShader); identifiers carry a `w` / `atmo` prefix so they never collide with
  * three.js chunks. Scene units are kilometres (1 unit = 1 km).
  */
-import { Color, DataTexture, LinearFilter, RedFormat, RepeatWrapping, Vector3, Vector4, type MeshLambertMaterial, type MeshStandardMaterial, type Texture } from 'three';
+import { Color, DataTexture, LinearFilter, RedFormat, RepeatWrapping, Vector2, Vector3, Vector4, type MeshLambertMaterial, type MeshStandardMaterial, type Texture } from 'three';
 import { DAYLIGHT } from './daylight';
 import type { Palette } from './palette';
 
@@ -39,6 +39,7 @@ export interface AtmosphereUniforms {
   uSoilMap: U<Texture | null>; uSoilOn: U<number>;
   /** Scene units per metre: 0.001, except in a scene built larger (the HARM vehicle gallery). */
   uMetre: U<number>;
+  uTerrainHalf: U<Vector2>;
   /** 0: sea with a coastline (BVR); 1: land with lakes (airfields, SAM ranges). */
   uLandMode: U<number>;
   uFieldA: U<Color>; uFieldB: U<Color>; uFieldC: U<Color>; uFieldD: U<Color>;
@@ -54,7 +55,7 @@ export function createAtmosphereUniforms(p: Palette, sunDir: Vector3, clock: U<n
     uZenith: c(p.zenith), uSkyMid: c(p.skyMid), uHorizon: c(p.horizon), uAirHaze: c(p.airHaze),
     uHazeKm: { value: hazeKm },
     uCloudAlt: { value: 2.2 }, uCloudCover: { value: 0 }, uCloudShadow: { value: 0.42 },
-    uClock: clock, uVolume: { value: null }, uCloudMap: { value: null }, uNoise: { value: noiseTexture() }, uValley: { value: null }, uFields: { value: 0 }, uSoilMap: { value: null }, uSoilOn: { value: 0 }, uMetre: { value: 0.001 },
+    uClock: clock, uVolume: { value: null }, uCloudMap: { value: null }, uNoise: { value: noiseTexture() }, uValley: { value: null }, uFields: { value: 0 }, uSoilMap: { value: null }, uSoilOn: { value: 0 }, uMetre: { value: 0.001 }, uTerrainHalf: { value: new Vector2() },
     uLandMode: { value: 0 },
     uFieldA: c(p.fieldA), uFieldB: c(p.fieldB), uFieldC: c(p.fieldC), uFieldD: c(p.fieldD),
     uForest: c(p.forest), uScrub: c(p.scrub), uSoil: c(p.soil), uRock: c(p.rock), uSand: c(p.sand),
@@ -71,7 +72,7 @@ export function noiseTexture(): DataTexture {
   // Single precision, step by step, as a graphics card computes wHash.
   const f = Math.fround, fract = (x: number) => f(x - Math.floor(x)), d = new Uint8Array(NOISE_PX * NOISE_PX);
   for (let y = 0; y < NOISE_PX; y++) for (let x = 0; x < NOISE_PX; x++) {
-    let a = fract(f(x * f(0.1031))), b = fract(f(y * f(0.1031))), c = a;
+    let a = fract(f((x > 127 ? x - 256 : x) * f(0.1031))), b = fract(f((y > 127 ? y - 256 : y) * f(0.1031))), c = a;
     const o = f(33.33), k = f(f(f(a * f(b + o)) + f(b * f(c + o))) + f(c * f(a + o)));
     a = f(a + k); b = f(b + k); c = f(c + k);
     d[y * NOISE_PX + x] = Math.round(fract(f(f(a + b) * c)) * 255);
@@ -187,6 +188,7 @@ vec3 wOcean(vec2 p, float c, float px, out vec2 slope) {
   vec3 deep = uSeaDeep * (.71 + .53 * gust);
   vec3 water = mix(deep, uSeaShallow * (.74 + .5 * gust), shelf);
   slope = vec2(0.);
+  #ifdef W_CLOSE
   if (px < .06) {
     vec2 a = wind * vec2(26., 63.) + uClock * vec2(.03, .18);
     vec2 b = wind * vec2(95., 213.) + uClock * vec2(-.27, .56);
@@ -199,6 +201,13 @@ vec3 wOcean(vec2 p, float c, float px, out vec2 slope) {
     slope = ripple * (.08 + .09 * gust) * (1. - smoothstep(.007, .06, px));
     water *= 1. + .26 * ripple.y;
   }
+  #else
+  if (px < .015) {
+    vec2 f = wind * vec2(47., 134.) + uClock * vec2(.16, .4);
+    slope = (vec2(tNoise(f), tNoise(f + 13.)) - .5) * .12 * (1. - smoothstep(.003, .015, px));
+    water *= 1. + 1.9 * slope.y;
+  }
+  #endif
   float surf = 1. - smoothstep(.00015, .00083, abs(c));
   return mix(water, vec3(.48, .63, .65), surf * (.35 + .65 * gust));
 }
@@ -214,11 +223,13 @@ vec3 wLand(vec2 p, float px, float slopeDeg, float hN, float openG) {
   float pad = openG * (1. - smoothstep(.18, .55, field.r));
   crop = mix(crop, uForest, thicket * .72);
   crop = mix(crop, mix(uFieldC, uFieldB, .48), pad * .84);
+  #ifdef W_CLOSE
   if (px < .015) {
     float crown = tNoise(p * 96.) * .62 + tNoise(p * 210.) * .38;
     float strength = mix(.11, .87, (1. - smoothstep(.18, .32, field.r)) * (1. - openG));
     crop *= 1. + strength * (crown - .5) * (1. - smoothstep(.002, .015, px));
   }
+  #endif
   return crop;
 }`;
 
@@ -275,9 +286,6 @@ export interface SurfacePatch {
 }
 
 export const MAX_PADS = 8;
-/** Coast and lakes keep the computed noise (their place matters to lessons); fields and woods read the texture. */
-const coastEnd = W_LAND.indexOf('vec3 wOcean'), landFast = W_LAND.slice(0, coastEnd) + fastNoise(W_LAND.slice(coastEnd));
-
 /** World position of the vertex (km), instance transform included (props are InstancedMeshes). */
 const WORLD_POS = /* glsl */ `{
   vec4 wLocal = vec4(transformed, 1.0);
@@ -339,9 +347,10 @@ ${W_ATMOS}
 ${W_CLOUD}
 ${W_NOISE_FAST}
 uniform sampler2D uSoilMap; uniform float uSoilOn;
-${landFast}
+${(material as MeshStandardMaterial).isMeshStandardMaterial ? W_LAND : fastNoise(W_LAND)}
 #ifdef W_GROUND
 ${W_GRID}
+uniform vec2 uTerrainHalf;
 #endif
 /** Gradient of value noise at frequency f (per km), for normal detail. */
 vec2 wNoiseGrad(vec2 p, float f) {
@@ -359,6 +368,8 @@ float wWater = 0.0;
 vec2 wBump = vec2(0.0);
 #ifdef W_GROUND
 {
+  // Solid, skirted height tiles completely cover this portion of the disc.
+  if (all(lessThan(abs(wP), uTerrainHalf))) discard;
   float wC = wCoast(wP * (.001 / uMetre));
   float wCw = max(fwidth(wC), 1e-6);
   wWater = 1.0 - smoothstep(-wCw, wCw, wC);
@@ -422,22 +433,23 @@ if (wBump.x != 0.0 || wBump.y != 0.0) normal = normalize(normal + (viewMatrix * 
 }`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
 #ifndef STANDARD
-// The plain material of the Low setting has no mirror picture: sky light on land, a simple sky mirror on water.
-{
-
-  gl_FragColor.rgb += diffuseColor.rgb * uSkyMid * 0.42;
-
-}
+// Replace the sky fill from the environment map on Lambert surfaces.
+gl_FragColor.rgb += diffuseColor.rgb * dayAmbient * .31;
 #endif
 #ifdef W_GROUND
 if (wWater > .001) {
   vec3 wV = normalize(vWorldPos - cameraPosition);
   vec3 wR = reflect(wV, normalize(vec3(-wBump.x, 1., -wBump.y)));
+  #ifdef W_CLOSE
   vec3 wSky = min(atmoSky(wR), vec3(2.));
+  #else
+  vec3 wSky = mix(dayHorizon(dot(wR, uSunDir)), vec3(.1,.27,.54), min(1., 1.7 * sqrt(max(0., wR.y))));
+  #endif
   float wFresnel = .045 + .78 * pow(1. - clamp(-wV.y, 0., 1.), 5.);
   float wGlint = max(0., dot(wR, uSunDir));
-  vec3 wSea = mix(diffuseColor.rgb * (.36 + .9 * wCloudShade(vWorldPos)), wSky, wFresnel);
-  wSea += dayDirect * (pow(wGlint, 65.) * .22 + pow(wGlint, 510.) * 3.8) * wCloudShade(vWorldPos);
+  float wLight = wCloudShade(vWorldPos);
+  vec3 wSea = mix(diffuseColor.rgb * (.36 + .9 * wLight), wSky, wFresnel);
+  wSea += dayDirect * (pow(wGlint, 65.) * .22 + pow(wGlint, 510.) * 3.8) * wLight;
   gl_FragColor.rgb = mix(gl_FragColor.rgb, wSea, wWater);
 }
 gl_FragColor.rgb = mix(gl_FragColor.rgb, uGridColor, (wGridLine(wP, uGridKm) * 0.45 + wGridLine(wP, uGridKm * 5.0) * 0.55) * uGridAlpha);

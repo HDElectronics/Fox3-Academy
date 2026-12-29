@@ -3,10 +3,12 @@ import { Color, ConeGeometry, Group, InstancedMesh, Matrix4, MeshStandardMateria
 import { patchHaze, type AtmosphereUniforms } from './atmosphere';
 import type { Palette } from './palette';
 import { terrainRandom } from './terrain/heightmap';
+import { graphicsLevel } from './graphics';
 import { ORDER } from './shared';
 
 /** Ragged tiers narrow towards the tip. Keep the trunk and every crown in instanced draws. */
 export function crownGeometry(radius: number, height: number, bottom: number) {
+  if (graphicsLevel() === 'low') return new ConeGeometry(radius, height, 6).translate(0, height / 2 + bottom, 0);
   const g = new ConeGeometry(radius, height, 9, 6, true);
   const p = g.getAttribute('position'), rand = terrainRandom(438);
   for (let i = 0; i < p.count; i++) {

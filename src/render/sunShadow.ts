@@ -38,7 +38,7 @@ export class SunShadow {
 
   setLevel(level: GraphicsLevel): void {
     this.level = level;
-    const n = level === 'high' ? 3072 : 1024, s = this.sun.shadow;
+    const n = level === 'high' ? 3072 : 768, s = this.sun.shadow;
     s.radius = level === 'high' ? 2 : 1.2;
     if (s.mapSize.x !== n) { s.mapSize.set(n, n); s.map?.dispose(); s.map = null; }
   }

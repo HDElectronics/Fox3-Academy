@@ -54,7 +54,7 @@ export class TerrainMesh extends Group {
     if (!Number.isInteger(size) || size < 4 || size % 4 !== 0 ||
       !distances.every(Number.isFinite) || distances[0] < 0 || distances[1] <= distances[0])
       throw new RangeError('Terrain chunks require a positive multiple of 4 and increasing LOD distances');
-    this.distances = [...distances];
+    this.distances = graphicsLevel() === 'low' ? [distances[0] * .53, distances[1] * .6] : [...distances];
     let low = Infinity, high = -Infinity;
     for (const h of field.heights) { low = Math.min(low, h); high = Math.max(high, h); }
     this.skirtDepth = Math.max(1, high - low + 1);
@@ -66,7 +66,7 @@ export class TerrainMesh extends Group {
     const pads = [...field.flattenedAreas].sort((a, b) => b.radiusM - a.radiusM).slice(0, MAX_PADS)
       .map(a => new Vector4(a.x / 1000, a.z / 1000, (a.radiusM * 1.05) / 1000, (a.outerRadiusM * 1.3) / 1000));
     while (pads.length < MAX_PADS) pads.push(new Vector4(0, 0, -1, -1));
-    patchSurface(this.material, { kind: 'terrain', atmosphere, detail: opts.detail !== false, pads: { value: pads }, reliefM: field.maxReliefM });
+    patchSurface(this.material, { kind: 'terrain', atmosphere, detail: opts.detail !== false && graphicsLevel() === 'high', pads: { value: pads }, reliefM: field.maxReliefM });
     for (let iz = 0; iz < field.segments; iz += size) for (let ix = 0; ix < field.segments; ix += size) {
       const nx = Math.min(size, field.segments - ix), nz = Math.min(size, field.segments - iz);
       // No unused placeholder geometries: build only the initial selected LOD.
@@ -85,6 +85,7 @@ export class TerrainMesh extends Group {
       this.add(tile.mesh);
     }
     this.chunks = this.tiles;
+    atmosphere.uTerrainHalf.value.set(field.extentM.x / 2000, field.extentM.z / 2000);
   }
   private levelAt(c: Pick<TerrainChunk, 'xM' | 'zM' | 'widthM' | 'depthM'>, x: number, z: number): number {
     const dx = Math.max(c.xM - x, 0, x - c.xM - c.widthM);
@@ -160,7 +161,9 @@ export class TerrainMesh extends Group {
       c.geometries.clear();
       c.mesh.dispose();
     }
-    if (relief.get(this.atmosphere) === this.field) relief.delete(this.atmosphere);
+    if (relief.get(this.atmosphere) === this.field) {
+      this.atmosphere.uTerrainHalf.value.set(0, 0); relief.delete(this.atmosphere);
+    }
     this.material.dispose();
     this.clear();
     this.tiles.length = 0;
