@@ -95,5 +95,6 @@ export function rwrSection(rc: RefCtx): HTMLElement {
     h('h3', null, 'Know this'),
     h('ul', { class: 'ref-notes' }, rwr.teach.map(t => h('li', null, t))),
     callout({ kind: 'simplified', body: h('ul', null, RWR_CAVEATS[rwr.id].map(c => h('li', null, c))) }),
-    h('div', { class: 'ref-links' }, lessonLink(`RWR trainer: quiz on the ${rwr.name.replace(/\s*".*"/, '')}`, 'rwr'), lessonLink('SAM drills', 'defense?drill=sa11')));
+    spec.role === 'attack' ? h('p', null, 'The RWR quiz and SAM drills are fighter lessons.')
+      : h('div', { class: 'ref-links' }, lessonLink(`RWR trainer: quiz on the ${rwr.name.replace(/\s*".*"/, '')}`, 'rwr'), lessonLink('SAM drills', 'defense?drill=sa11')));
 }

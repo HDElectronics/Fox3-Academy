@@ -1,5 +1,5 @@
 /**
- * [OWNER: page-reference] All ten jets side by side. The selected jet is highlighted; clicking
+ * [OWNER: page-reference] All ten fighters side by side. The selected jet is highlighted; clicking
  * another one switches the whole app to it (the page remounts and comes back to this table).
  */
 import { h } from '../../ui/dom';
@@ -42,7 +42,7 @@ export function fleetSection(rc: FighterRefCtx): HTMLElement {
   const empty = h('tr', { class: 'ref-empty-row', hidden: true }, h('td', { colspan: '9' }, 'No jets match the filter.'));
 
   const head = ['Jet', 'Module', 'Radar', `Detects (${u})`, 'TWS tracks', 'Targets at once', 'Fox 3', 'RWR', 'Chaff / flares'];
-  const table = h('div', { class: 'ui-table-wrap ref-ftable', role: 'region', 'aria-label': 'All ten jets compared', tabindex: '0' },
+  const table = h('div', { class: 'ui-table-wrap ref-ftable', role: 'region', 'aria-label': 'All ten fighters compared', tabindex: '0' },
     h('table', { class: 'ui-table ref-table' },
       h('thead', null, h('tr', null, head.map((c, i) => h('th', { scope: 'col', class: [i === 0 ? 'ref-sticky' : '', i === 3 || i === 4 || i === 5 || i === 8 ? 'is-num' : ''].filter(Boolean).join(' ') || undefined }, c)))),
       h('tbody', null, rows.map(r => r.tr), empty)));
@@ -62,7 +62,7 @@ export function fleetSection(rc: FighterRefCtx): HTMLElement {
   });
 
   return h('div', { class: 'ref-fleet' },
-    h('p', null, `The ten jets this trainer flies, as DCS models their BVR kit. Your ${rc.spec.short} is highlighted; pick another row to switch the whole app to it.`),
+    h('p', null, `Compare the BVR displays and controls of all ten fighters. Your ${rc.spec.short} is highlighted; pick another row to switch the whole app to it.`),
     table,
     callout({
       kind: 'simplified',
