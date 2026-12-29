@@ -256,7 +256,7 @@ export interface CasSummary {
   aborts: number;
   shotDown: boolean;
   /** 9-line lesson: fields right out of 9, and whether the key lines passed. */
-  card?: { correct: number; passed: boolean };
+  card?: { correct: number; passed: boolean; brief: boolean; readback: boolean };
 }
 
 const VIOLATION_TEXT: Record<Violation, string> = {
@@ -269,7 +269,12 @@ export function scoreCas(s: CasSummary): Debrief {
   const n = (c: ImpactClass) => s.impacts[c] ?? 0;
   const lines: string[] = [];
   const coaching: string[] = [];
-  if (s.lesson === 'nine-line' && s.card) {
+  if (s.lesson === 'nine-line') {
+    if (!s.card?.brief) return { stars: 0, title: 'Brief not received', lines, passed: false,
+      coaching: ['Check in, select Ready to copy and listen to all nine lines.'] };
+    if (!s.card.readback) return { stars: s.card.correct >= 5 ? 1 : 0, title: 'Readback missing',
+      lines: [`Kneeboard lines right ${s.card.correct} of 9`], passed: false,
+      coaching: ['Copy the remarks, then read back the grid, elevation and attack heading on the radio.'] };
     const stars: Debrief['stars'] = s.card.correct === 9 ? 3 : s.card.passed ? 2 : s.card.correct >= 5 ? 1 : 0;
     lines.push(`Kneeboard lines right ${s.card.correct} of 9`, s.card.passed ? 'Key lines right: IP, elevation, grid, mark, friendlies' : 'A key line is wrong or missing');
     if (!s.card.passed) coaching.push('Copy lines 1, 4, 6, 7 and 8 first: where to start, how high the target sits, where it is, the mark and the friendlies.');

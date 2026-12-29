@@ -90,6 +90,8 @@ export const RELEASE_GAP_S = 0.3;
 
 export class JtacController {
   state: JtacState = 'idle';
+  briefReceived = false;
+  readbackSent = false;
   readonly calls: JtacCall[] = [];
   readonly violations: { t: number; why: Violation; weaponId: EntityId }[] = [];
   /** Clearance at each release (a single store, a gun burst or a salvo), by the id of its first weapon. */
@@ -178,7 +180,7 @@ export class JtacController {
         say('Ready to copy.');
         this.state = 'nine-line';
         NINE_LINE_ORDER.forEach(f => this.jtac(lineText(nl, f), false));
-        this.jtac('Advise when ready for remarks.', false, () => { this.state = 'remarks-ready'; });
+        this.jtac('Advise when ready for remarks.', false, () => { this.briefReceived = true; this.state = 'remarks-ready'; });
         break;
       case 'ready-remarks':
         say('Ready to copy remarks.');
@@ -187,6 +189,7 @@ export class JtacController {
         this.jtac('Read back.', false, () => { this.state = 'readback'; });
         break;
       case 'readback':
+        this.readbackSent = true;
         say(`${lineText(nl, 'location')}, ${lineText(nl, 'elevation')}, final attack heading ${nl.remarks.find(r => r.startsWith('Final'))?.replace('Final attack heading ', '') ?? 'none'}${nl.dangerClose ? ', danger close' : ''}.`);
         if (this.opts.datalink) {
           // ED A-10C II manual: "Standby for data", then the digital 9-line arrives on the MSG page and the TAD.

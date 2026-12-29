@@ -23,9 +23,14 @@ describe('JTAC flow', () => {
     const { j, wait, act } = setup();
     expect(j.allowed()).toEqual(['check-in']);
     act('check-in'); wait('checked-in');
-    act('ready-to-copy'); wait('remarks-ready');
+    act('ready-to-copy');
+    expect(j.briefReceived).toBe(false);
+    wait('remarks-ready');
+    expect(j.briefReceived).toBe(true);
     act('ready-remarks'); wait('readback');
+    expect(j.readbackSent).toBe(false);
     act('readback'); wait('await-ip');
+    expect(j.readbackSent).toBe(true);
     // The run-in starts inside 10 nm, so the smoke follows "Continue." at once.
     act('ip-inbound'); wait('mark-down');
     const jtacLines = j.calls.filter(c => c.from === 'jtac').map(c => c.text);

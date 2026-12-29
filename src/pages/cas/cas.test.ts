@@ -123,8 +123,14 @@ describe('CAS scoring', () => {
   it('drops a danger-close impact to two stars', () => {
     expect(scoreCas({ ...base, impacts: { 'on-target': 3, 'danger-close': 1 } }).stars).toBe(2);
   });
+  it('requires the brief and radio readback even with nine correct answers', () => {
+    const card = { correct: 9, passed: true, brief: false, readback: false };
+    expect(scoreCas({ ...base, lesson: 'nine-line', card })).toMatchObject({ passed: false, stars: 0, lines: [] });
+    expect(scoreCas({ ...base, lesson: 'nine-line', card: { ...card, brief: true } }))
+      .toMatchObject({ passed: false, title: 'Readback missing' });
+  });
   it('grades the kneeboard card', () => {
-    const card = (correct: number, passed: boolean) => scoreCas({ ...base, lesson: 'nine-line', card: { correct, passed } });
+    const card = (correct: number, passed: boolean) => scoreCas({ ...base, lesson: 'nine-line', card: { correct, passed, brief: true, readback: true } });
     expect(card(9, true).stars).toBe(3);
     expect(card(7, true).stars).toBe(2);
     expect(card(7, false).passed).toBe(false);

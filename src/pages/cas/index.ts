@@ -173,7 +173,10 @@ const factory: PageFactory = (): Page => {
     });
     const codeRow = ro.row('code');
     if (codeRow) codeRow.hidden = !!su;   // the Su-25T stores have no laser code
-    const card = kneeboard(bag, { onInput: () => checkSteps() });
+    const card = kneeboard(bag, { onInput: () => {
+      cardPassed = false;
+      done.delete('card'); steps.setDone('card', false);
+    } });
     const gradeBtn = button({ label: 'Check the card', size: 's', id: 'cas-grade', onClick: () => gradeCard() });
     const cardHost = h('div', { class: 'cas-card' }, card.el, h('div', { class: 'strk-row' }, gradeBtn.el));
 
@@ -386,6 +389,7 @@ const factory: PageFactory = (): Page => {
     }
 
     function gradeCard(): void {
+      if (!jtac.briefReceived || ended) return;
       const g = card.grade(nl);
       cardPassed = g.passed; cardCorrect = g.correct.length;
       log.push(`Card: ${g.correct.length} of 9 lines right${g.passed ? '' : '; a key line is wrong'}`, { t: sc.world.t, tone: g.passed ? 'ok' : 'caution' });
@@ -452,7 +456,7 @@ const factory: PageFactory = (): Page => {
       const s = snap();
       for (const st of def.steps) {
         if (done.has(st.id)) continue;
-        if (st.check(s)) { done.add(st.id); steps.setDone(st.id); continue; }
+        if (st.check(s) && (st.id !== 'readback' || jtac.readbackSent)) { done.add(st.id); steps.setDone(st.id); continue; }
         break;
       }
       if (!def.scored && done.size === def.steps.length && !ended) {
@@ -476,11 +480,11 @@ const factory: PageFactory = (): Page => {
     function finish(): void {
       if (result) return;
       ended = true;
-      if (lesson === 'nine-line' && !cardCorrect) { const g = card.grade(nl); cardCorrect = g.correct.length; cardPassed = g.passed; }
+      if (lesson === 'nine-line' && jtac.briefReceived) { const g = card.grade(nl); cardCorrect = g.correct.length; cardPassed = g.passed; }
       const d = scoreCas({
         lesson, targets: sc.targets.length, targetsKilled: sc.targets.length - alive(sc.targets), impacts,
         releases: jtac.releases.size, violations: jtac.violations.map(v => v.why), aborts: jtac.calls.filter(c => c.tone === 'warning').length,
-        shotDown: !me.alive, ...(lesson === 'nine-line' ? { card: { correct: cardCorrect, passed: cardPassed } } : {}),
+        shotDown: !me.alive, ...(lesson === 'nine-line' ? { card: { correct: cardCorrect, passed: cardPassed, brief: jtac.briefReceived, readback: jtac.readbackSent } } : {}),
       });
       if (d.passed && !scripted) ctx.app.setProgress(progressKey(lesson, jet), true);
       showDebrief(d, scripted);
@@ -553,10 +557,11 @@ const factory: PageFactory = (): Page => {
       else if (jtac.busy) { why = 'The JTAC is talking: listen, then answer from the radio menu.'; }
       else if (jtac.state === 'lasing') { why = 'The JTAC is lasing: find the spot with the LSS, then call Spot.'; }
       else if (jtac.state === 'data' && jtac.tasking?.state === 'new') { why = 'The digital 9-line is on the MSG page: WILCO (OSB 19) or CNTCO (OSB 7).'; }
-      if (!ended && lesson === 'nine-line' && !done.has('card') && after9()) { text = 'Type each line on the kneeboard card, then Check the card.'; }
+      gradeBtn.setDisabled(!jtac.briefReceived || ended);
+      gradeBtn.setLabel(jtac.briefReceived ? 'Check the card' : 'Wait for the 9-line');
+      if (!ended && cur?.id === 'card' && jtac.briefReceived) { text = 'Type each line on the kneeboard card, then Check the card.'; }
       if (force || text) coach.set(text, why, tone);
     }
-    const after9 = () => !['idle', 'checked-in'].includes(jtac.state);
 
     bag.add(ctx.app.subscribe((app, what) => {
       if (what !== 'units') return;

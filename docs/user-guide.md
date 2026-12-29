@@ -405,8 +405,8 @@ mark, friendlies, egress), **Ready to copy remarks** (weapon, threats, final att
 **IP Inbound**. Inside 10 nm the JTAC puts white smoke down ("mark is on the deck"); **Contact the Mark** starts
 the talk-on from the smoke to the target. Turn onto the attack heading, call **In** and wait for **cleared hot**
 before you release; call **Off** after the attack for BDA and a re-attack or departure.
-Five lessons: **9-line** (type each line on the kneeboard card, then Check the card; IP, elevation, grid, mark and
-friendlies must be right), **Talk-on** (find the smoke, follow the talk-on and lock a tank with the Shkval; the
+Five lessons: **9-line** (type each line on the kneeboard card, check it after the nine lines and send the radio readback;
+IP, elevation, grid, mark and friendlies must be right), **Talk-on** (find the smoke, follow the talk-on and lock a tank with the Shkval; the
 smoke is a reference, not the target), **Cleared hot** (scored: release only when cleared, inside the briefed
 attack headings), **Danger close** (friendlies inside 500 m: any friendly hit fails) and **Sortie** (check-in at
 the holding point to egress, with the SA-15 and the ZSU-23-4). The Su-25T has no laser spot tracker, so a JTAC
