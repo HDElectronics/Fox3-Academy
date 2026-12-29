@@ -30,3 +30,8 @@ and counts a hit and its kill once. Strike passes its existing AAA exposure inte
 `replay` takes recorded frames, events, pilot ID, camera, previous and current time and rate. Only continuous
 1× playback sounds recorded events. On seeks, stop with `sound.time(0)`; a jump skips the intervening events.
 The Strike plan view listens from the recorded pilot. With no event log the map still works.
+
+Flight Ops compares successive `FlightOpsState` configurations, contact and LSO logs; a reset snapshots
+existing entries. `OpsSound` schedules the catapult clip from the accepted salute to align its thump with
+the stroke. HARM uses its own event cursor. ATFLIR and JDAM share `RangeSound`: session phase transitions
+trigger release and impact once for both displays, using the existing range coordinates and orbit camera.

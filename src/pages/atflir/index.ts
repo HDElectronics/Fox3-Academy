@@ -1,3 +1,4 @@
+import { RangeSound } from './sound';
 /** F/A-18C ATFLIR foundations. Page-local synthetic pod and simplified laser delivery exercises. */
 import type { PageFactory } from '../../app/page';
 import { h, button, row, group, labLayout, bindKeys, cleanup, setText, lessonPicker, lessonHref } from '../../ui';
@@ -101,6 +102,7 @@ const page: PageFactory = () => {
       const releaseInputs = () => { input.clear(); session.depress(false); delivery?.setTrigger(false); delivery?.setRelease(false); };
       clean.on(window, 'blur', releaseInputs);
       clean.on(document, 'visibilitychange', () => { if (document.hidden) releaseInputs(); });
+      const audio = new RangeSound();
       let slewFrame = 0, previous = performance.now();
       const onTarget = () => session.target === 'assigned' && session.designation !== null && (session.mode === 'SCENE' || session.tracked === 'assigned');
       const advanceSlew = (now: number) => {
@@ -108,6 +110,7 @@ const page: PageFactory = () => {
         const [dx, dy] = input.step(dt, session.fov); previous = now;
         if (dx || dy) session.slew(dx, dy);
         if (delivery && !preview) delivery.step(dt, { onTarget: onTarget() });
+        if (!preview) audio.update(range, delivery?.phase);
         if (dx || dy || delivery) update(true);
         slewFrame = requestAnimationFrame(advanceSlew);
       };

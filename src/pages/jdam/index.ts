@@ -1,3 +1,4 @@
+import { RangeSound } from '../atflir/sound';
 /** Hornet JDAM TOO: cockpit workflow and explicitly scripted delivery, not weapon engineering. */
 import type { PageFactory } from '../../app/page';
 import { h, button, row, group, labLayout, screenBezel, cleanup, bindKeys, setText, lessonPicker, lessonHref } from '../../ui';
@@ -97,7 +98,9 @@ const page: PageFactory = () => {
     catch(error){worldHost.append(h('p',{role:'alert'},'WebGL unavailable. Enable graphics acceleration for the 3D delivery.'));console.error(error);}
     if(preview){session.selectWeapon(true);session.skipWarmup();session.ag=true;session.masterArm=true;session.mode='TOO';session.efuz='INST';session.designation=ctx.params.get('shot')==='miss'?'wrong':'assigned';session.step(.01);
       if(['flight','hit','miss'].includes(ctx.params.get('shot')??'')){session.startRun();session.setRelease(true);session.step(8);session.step(ctx.params.get('shot')==='flight'?5:12);session.setRelease(false);}}
+    const audio = new RangeSound();
     function update(continuous=false){
+      if (!preview) audio.update(world, session.phase, session.releasedTarget === 'wrong');
       if(session.complete&&!saved&&!preview){ctx.app.setProgress(jdamKey(id),true);saved=true;}
       const target=session.designation;
       sensor.x=target==='wrong'?-140:140;sensor.y=target==='wrong'?30:-70;sensor.mode=target?'AUTO':'INR';sensor.tracked=target;sensor.designation=target?{x:sensor.x,y:sensor.y}:null;

@@ -10,6 +10,8 @@
  * pullback|live|troubleshoot (scripted pre-rolls for screenshots, never saved as progress), ?cam=chase|harm|site|top.
  * Troubleshooting deep links: ?lesson=troubleshoot&case=handoff|code|waypoint|silent|last.
  */
+import { sound } from '../../ui/sound/mixer';
+import { blast, Engine, fire, listen } from '../../ui/sound/flight';
 import './cockpit.css';
 import './style.css';
 import { fmtAlt, fmtSpeed } from '../../app/format';
@@ -89,6 +91,7 @@ const factory: PageFactory = (): Page => {
     const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // ------------------------------------------------------------------ state
+    const engine = new Engine();
     let sim = new HarmSim({ jet: { x: 0, z: 0, altFt: 25000, headingDeg: 0, speedKt: 450 }, sites: [] });
     let av = new HarmAvionics(sim, []);
     let evCursor = 0, uiClock = 0, stepIdx = 0, timeScale = 1;
@@ -141,7 +144,7 @@ const factory: PageFactory = (): Page => {
         tap('SENSOR ► RIGHT DDI', 'RAlt+/', 'Sensor Control right: TDC to the HARM display', () => act(av.tdcToHarm(), 'Sensor Control right')),
         tap('HARM SEQ', 'I', 'HARM Sequence: step emitters (SP) or targets (TOO)', () => act(av.sequence(), 'HARM Sequence')),
         tap('CAGE', 'C', 'Cage/Uncage: hand off (TOO), highest threat (SP)', () => act(av.cage(), 'Cage/Uncage')),
-        tap('CHAFF', 'E', 'Dispense switch forward', () => { if (sim.dropChaff()) log.push('Chaff', { t: sim.t }); })),
+        tap('CHAFF', 'E', 'Dispense switch forward', () => { if (sim.dropChaff()) { sound.play('chaff', { at: sim.jet.pos }); log.push('Chaff', { t: sim.t }); } })),
       h('div', { class: 'harm-ov__row' }, h('span', { class: 'harm-ov__label' }, 'STICK'), releaseBtn.el,
         fly('◄', 'Turn left (Left arrow)', () => { sim.jet.turnCmd = -1; }, turn0(-1)),
         fly('▲', 'Nose down (Up arrow)', () => { sim.jet.pitchCmd = -1; }, pitch0(-1)),
@@ -323,7 +326,7 @@ const factory: PageFactory = (): Page => {
       'C': () => act(av.cage(), 'Cage/Uncage (C)'),
       'RAlt+/': () => act(av.tdcToHarm(), 'Sensor Control right (RAlt+/)'),
       'RAlt+Space / R': { down: () => release(true), up: () => release(false) },
-      'E': () => { if (sim.dropChaff()) log.push('Chaff', { t: sim.t }); },
+      'E': () => { if (sim.dropChaff()) { sound.play('chaff', { at: sim.jet.pos }); log.push('Chaff', { t: sim.t }); } },
       'ArrowLeft': turn(-1), 'ArrowRight': turn(1),
       'ArrowDown': pitch(1), 'ArrowUp': pitch(-1),
     }, window, { enabled: () => doc === null }));
@@ -400,6 +403,7 @@ const factory: PageFactory = (): Page => {
     }
 
     function newSim(setup: SimSetup, waypoints: ReturnType<NonNullable<typeof LESSONS['sp']['setup']>>['waypoints'] | null): void {
+      sound.reset();
       sim = new HarmSim(setup);
       const pos = (id: string) => ({ ...sim.sites.find(s => s.id === id)!.vehicles[0]!.pos });
       av = new HarmAvionics(sim, waypoints ? waypoints(pos) : []);
@@ -516,6 +520,7 @@ const factory: PageFactory = (): Page => {
       const def = currentLesson();
       // Films keep playing once the Homing lesson is complete (the pilot may watch them again).
       if (def.kind !== 'gallery' && def.kind !== 'brief' && (!ended || def.kind === 'film') && !doc) {
+        sound.time(timeScale); listen(stage?.camera);
         const sdt = dt * timeScale;
         stepFilm(sdt);
         sim.step(sdt);
@@ -523,7 +528,11 @@ const factory: PageFactory = (): Page => {
         if (auto) act(auto, 'Weapon release (held)');
         readEvents();
         if (sim.contacts().some(c => c.lockedYou)) lockSeen = true;
-      }
+        if (sim.jet.alive) engine.update('fa18c', sim.jet.pos, sim.jet.speed);
+        else engine.stop();
+        fire(sim.sites.flatMap(site => site.vehicles).find(v => !v.alive)?.pos);
+      } else if (doc) sound.time(0);
+      else { sound.time(1); engine.stop(); fire(); }
       scene?.update(sim.scene());
       drawDisplays();
       uiClock += dt;
@@ -533,6 +542,16 @@ const factory: PageFactory = (): Page => {
     function readEvents(): void {
       for (; evCursor < sim.events.length; evCursor++) {
         const e = sim.events[evCursor]!;
+        if (e.type === 'harm-launch') sound.play('launch', { at: sim.jet.pos, rate: .86 });
+        if (e.type === 'jet-hit') sound.play('hit-own');
+        if (e.type === 'sam-launch' || e.type === 'harm-kill') {
+          const site = sim.sites.find(x => x.id === e.siteId);
+          if (e.type === 'sam-launch' && site) sound.play('sam-launch', { at: site.vehicles[0].pos });
+          if (e.type === 'harm-kill') {
+            const target = site?.vehicles.find(v => v.id === e.vehicle);
+            if (target) blast(target.pos);
+          }
+        }
         const tone: Tone | undefined = e.type === 'harm-kill' ? 'ok' : e.type === 'jet-hit' || e.type === 'sam-launch' ? 'warning'
           : e.type === 'harm-miss' || e.type === 'harm-lost' || e.type === 'radar-quiet' || e.type === 'lock' ? 'caution' : undefined;
         log.push(e.text, { t: e.t, ...(tone ? { tone } : {}) });
