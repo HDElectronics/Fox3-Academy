@@ -8,19 +8,20 @@
  * Shading lives in atmosphere.ts and is shared with the attack terrain. All values are drawing choices.
  */
 import {
-  BackSide, BufferGeometry, Color, DirectionalLight, DoubleSide, Float32BufferAttribute, HemisphereLight, Mesh, MeshLambertMaterial,
+  BackSide, BufferGeometry, Color, DirectionalLight, PlaneGeometry, Float32BufferAttribute, HemisphereLight, Mesh, MeshLambertMaterial,
   MeshStandardMaterial, PMREMGenerator, RepeatWrapping, Scene, ShaderMaterial, SphereGeometry, Vector3, type WebGLRenderer, type WebGLRenderTarget,
 } from 'three';
-import { DAY_SUN, DAY_SKY, DAYLIGHT } from './daylight';
+import { DAY_SUN, DAY_SKY } from './daylight';
 import type { Stage } from './stage';
 import { ORDER, type EffectUniforms } from './shared';
 import type { GraphicsLevel } from './graphics';
 import { takesShadows } from './castShadow';
-import { createAtmosphereUniforms, fastNoise, patchSurface, W_ATMOS, W_NOISE_FAST, type AtmosphereUniforms } from './atmosphere';
+import { createAtmosphereUniforms, patchSurface, W_ATMOS, type AtmosphereUniforms } from './atmosphere';
+import { noiseVolume } from './noiseTexture';
 import { loadPicture } from './skin';
 import soilColor from '../assets/ground/soil-color.webp?url';
 import soilRelief from '../assets/ground/soil-height.webp?url';
-import { bakeCloudMap, CLOUD_STEPS, CLOUD_THICK_KM, cloudFrag, CloudGovernor, cloudVert, startCloudLevel, type CloudLevel } from './clouds';
+import { bakeCloudMap, CLOUD_STEPS, CloudPicture, cloudFrag, CloudGovernor, cloudVert, startCloudLevel, type CloudLevel } from './clouds';
 
 export interface EnvironmentOptions {
   /** 'sea' (default: open water with a coastline) or 'land' (fields, woods and lakes). */
@@ -48,24 +49,12 @@ export interface CloudOptions {
   altitudeM?: number;
   /** 0..1, default 0.3. */
   coverage?: number;
-  /** How much the deck's shadow darkens the ground, 0..1. Default 0.42. */
+  /** How much the deck's shadow darkens the ground, 0..1. Default 0.62. */
   shadow?: number;
 }
 
 /** Cloud detail the last page settled on, so the next page does not start slow again (per page load, not stored). */
 let settledClouds: CloudLevel | null = null;
-
-/** Both faces of the cloud slab: the disc at height 0 and again at `height`. */
-export function slabFaces(radius: number, inner: number, rings: number, segments: number, height: number): BufferGeometry {
-  const g = polarDisc(radius, inner, rings, segments);
-  const p = Array.from(g.getAttribute('position').array), n = p.length / 3, idx = Array.from(g.index!.array);
-  g.dispose();
-  const out = new BufferGeometry();
-  out.setAttribute('position', new Float32BufferAttribute([...p, ...p.map((v, i) => (i % 3 === 1 ? height : v))], 3));
-  out.setIndex([...idx, ...idx.map(i => i + n)]);
-  out.computeBoundingSphere();
-  return out;
-}
 
 /** Disc in the xz plane, rings growing geometrically from `inner` to `radius` (km): dense near the eye, cheap far out. */
 export function polarDisc(radius: number, inner: number, rings: number, segments: number): BufferGeometry {
@@ -101,40 +90,32 @@ void main() {
   gl_Position.z = gl_Position.w; // on the far plane: every solid thing hides it
 }`;
 
-const skyFrag = fastNoise(/* glsl */ `
-${W_NOISE_FAST}
+const skyFrag = /* glsl */ `
 ${W_ATMOS}
-uniform float uCirrus;
-uniform float uEyeM;
+uniform float uCirrus, uEyeM;
+uniform highp sampler3D uVolume;
 uniform vec3 uEnvGround;
 varying vec3 vDir;
-float wCirrus(vec3 d) {
-  if (d.y < 0.012) return 0.0;
-  vec2 q = d.xz / (d.y + 0.06) * 5.0;
-  q = mat2(0.87, 0.49, -0.49, 0.87) * q;
-  float streak = wFbm5(vec2(q.x * 0.3, q.y * 1.9) + 3.0);
-  float mask = wFbm3(q * 0.11 + 9.0);
-  return smoothstep(0.52, 0.82, streak) * smoothstep(0.5, 0.72, mask) * smoothstep(0.012, 0.16, d.y);
-}
 void main() {
   vec3 d = normalize(vDir);
 #ifdef ENV_CAPTURE
-  vec3 col = min(daySky(d, uSunDir, uEyeM), vec3(2.0));
-  // Lighting capture: the ground below (lit albedo) fading into the haze toward the horizon.
-  if (d.y < 0.0) col = mix(uEnvGround, col, pow(1.0 - min(-d.y * 1.4, 1.0), 4.0));
+  // The sun is a separate light. Limit the energy of its reflection in the blurred sky.
+  vec3 col = min(daySky(d, uSunDir, uEyeM), vec3(2.));
+  if (d.y < 0.) col = mix(uEnvGround, col, pow(1. - min(-d.y * 1.4, 1.), 4.));
 #else
   vec3 col = atmoSky(d);
-  if (uCirrus > 0.0) {
-    float c = wCirrus(d) * uCirrus;
-    col = mix(col, uHorizon * 1.04 + atmoGlow(d) * 1.5, c * 0.32);
+  if (uCirrus > 0. && d.y > .005) {
+    vec3 eye = cameraPosition * (.001 / uMetre);
+    vec2 p = (eye.xz + d.xz * max(1., 11. - eye.y) / d.y) * vec2(.021, .032);
+    float w = texture(uVolume, vec3(p, .42)).r + .22 * (texture(uVolume, vec3(p * vec2(1., 4.), .15)).r - .5);
+    float cirrus = smoothstep(.55, .81, w) * .42 * smoothstep(.02, .14, d.y);
+    col = mix(col, vec3(1.4, 1.41, 1.42), cirrus);
   }
-  float s = dot(d, uSunDir);
-  col += uSunGlow * (smoothstep(0.99990, 0.99995, s) * 9.0 + pow(max(s, 0.0), 900.0) * 0.6);
 #endif
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(col, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
-}`);
+}`;
 
 /** What the Environment needs from its view: a Stage, or a page's own renderer and scene (the ATFLIR and JDAM range). */
 export type EnvironmentHost = Pick<Stage, 'palette' | 'shared' | 'scene' | 'camera' | 'renderer' | 'canvas' | 'onFrame' | 'isOffscreen'>;
@@ -155,6 +136,7 @@ export class Environment {
   private pmrem: PMREMGenerator | null = null;
   private envMap: WebGLRenderTarget | null = null;
   private cloudMap: WebGLRenderTarget | null = null;
+  private readonly cloudPicture: CloudPicture;
   private readonly governor: CloudGovernor;
   private surface: 'sea' | 'land';
   private level: GraphicsLevel = 'high';
@@ -178,7 +160,7 @@ export class Environment {
     // Sky dome (follows the camera; drawn after the solid world, only where it shows).
     const skyMaterial = (capture: boolean) => new ShaderMaterial({
       uniforms: { ...atmo, uCirrus: { value: opts.cirrus === false ? 0 : 1 }, uEyeM: { value: 0 }, uEnvGround: { value: new Color() } },
-      vertexShader: skyVert, fragmentShader: DAYLIGHT + skyFrag, defines: capture ? { ENV_CAPTURE: '' } : {},
+      vertexShader: skyVert, fragmentShader: skyFrag, defines: capture ? { ENV_CAPTURE: '' } : {},
       side: BackSide, depthWrite: false, depthTest: true,
     });
     this.sky = new Mesh(new SphereGeometry(1500, 48, 24), skyMaterial(false));
@@ -201,20 +183,11 @@ export class Environment {
 
     // Cumulus deck.
     this.governor = new CloudGovernor(settledClouds ?? startCloudLevel(rendererName(stage.renderer)));
-    this.clouds = new Mesh(
-      slabFaces(300, 0.05, 20, 48, CLOUD_THICK_KM),
-      new ShaderMaterial({
-        uniforms: {
-          ...atmo,
-          uCloudLit: { value: p.cloudLit.clone().multiply(p.sunlight).multiplyScalar(1.08) },
-          uCloudDark: { value: p.cloudShade.clone() },
-          uCloudThick: { value: CLOUD_THICK_KM },
-        },
-        defines: { CLOUD_STEPS: CLOUD_STEPS[this.governor.level] },
-        vertexShader: cloudVert, fragmentShader: cloudFrag,
-        transparent: true, depthWrite: false, side: DoubleSide,
-      }),
-    );
+    this.cloudPicture = new CloudPicture(atmo);
+    this.clouds = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
+      uniforms: { ...atmo, uDeck: { value: null } }, defines: { CLOUD_STEPS: CLOUD_STEPS[this.governor.level] },
+      vertexShader: cloudVert, fragmentShader: cloudFrag, transparent: true, depthWrite: false,
+    }));
     this.clouds.renderOrder = ORDER.clouds;
     this.clouds.frustumCulled = false;
     this.clouds.visible = false;
@@ -227,7 +200,10 @@ export class Environment {
     this.sun.position.copy(this.sunDirection);
     stage.scene.add(this.hemi, this.sun, this.sun.target);
 
-    this.bakeClouds();
+    void noiseVolume().then(volume => {
+      if (this.gone) { volume.dispose(); return; }
+      atmo.uVolume.value = volume; this.bakeClouds(); this.onChange?.();
+    }, e => console.warn('render: weather unavailable', e));
     this.capture = new Scene();
     this.captureSky = new Mesh(new SphereGeometry(50, 32, 16), skyMaterial(true));
     this.capture.add(this.captureSky);
@@ -247,8 +223,10 @@ export class Environment {
   };
 
   private bakeClouds(): void {
+    const volume = this.atmosphere.uVolume.value;
+    if (!volume) return;
     try {
-      this.cloudMap = bakeCloudMap(this.stage.renderer, this.stage.camera);
+      this.cloudMap = bakeCloudMap(this.stage.renderer, this.stage.camera, volume);
       this.atmosphere.uCloudMap.value = this.cloudMap.texture;
     } catch (e) {
       console.warn('render: cloud pattern unavailable', e);
@@ -258,7 +236,7 @@ export class Environment {
   /** Clouds get simpler on a machine that cannot keep up (clouds.ts). */
   private watchClouds(dt: number): void {
     if (!this.clouds.visible || this.stage.isOffscreen) return;
-    const level = this.governor.frame(dt), steps = Math.min(CLOUD_STEPS[level], this.level === 'low' ? CLOUD_STEPS[1] : 99), m = this.clouds.material;
+    const level = this.governor.frame(dt), steps = Math.min(CLOUD_STEPS[level], this.level === 'low' ? 0 : 99), m = this.clouds.material;
     if (m.defines!.CLOUD_STEPS === steps) return;
     settledClouds = level;
     m.defines!.CLOUD_STEPS = steps;
@@ -271,7 +249,7 @@ export class Environment {
     this.level = level; this.litAt = null;
     this.ground.material = this.groundMats[level];
     if (this.soil) this.closeGround();
-    const m = this.clouds.material, steps = Math.min(CLOUD_STEPS[this.governor.level], level === 'low' ? CLOUD_STEPS[1] : 99);
+    const m = this.clouds.material, steps = Math.min(CLOUD_STEPS[this.governor.level], level === 'low' ? 0 : 99);
     if (m.defines!.CLOUD_STEPS !== steps) { m.defines!.CLOUD_STEPS = steps; m.needsUpdate = true; }
   }
 
@@ -302,6 +280,10 @@ export class Environment {
 
   /** Isolated sky capture: never feed the scene's reflection back into itself or draw its shadow map six times. */
   refreshLight(eye: Vector3): void {
+    const m = this.clouds.material, steps = m.defines.CLOUD_STEPS as number;
+    if (this.clouds.visible && steps && this.cloudMap) {
+      m.uniforms.uDeck!.value = this.cloudPicture.render(this.stage.renderer, this.stage.camera, steps);
+    }
     const metres = Math.max(0, eye.y / this.atmosphere.uMetre.value);
     if (metres < 1200 && !this.soil) this.closeGround();
     const y = Math.min(10, metres / 1000);
@@ -342,7 +324,7 @@ export class Environment {
     this.clouds.visible = true;
     a.uCloudAlt.value = (o.altitudeM ?? 2200) / 1000;
     a.uCloudCover.value = Math.min(1, Math.max(0, o.coverage ?? 0.3));
-    a.uCloudShadow.value = Math.min(1, Math.max(0, o.shadow ?? 0.42));
+    a.uCloudShadow.value = Math.min(1, Math.max(0, o.shadow ?? 0.62));
     this.clouds.position.y = a.uCloudAlt.value;
   }
 
@@ -355,6 +337,7 @@ export class Environment {
   }
 
   dispose(): void {
+    this.cloudPicture.dispose(); this.atmosphere.uVolume.value?.dispose();
     this.gone = true; this.atmosphere.uSoilMap.value?.dispose(); this.atmosphere.uSoilRelief.value?.dispose();
     this.off();
     this.stage.canvas.removeEventListener('webglcontextrestored', this.onRestored);

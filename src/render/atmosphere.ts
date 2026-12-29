@@ -8,6 +8,7 @@
  * three.js chunks. Scene units are kilometres (1 unit = 1 km).
  */
 import { Color, DataTexture, LinearFilter, RedFormat, RepeatWrapping, Vector3, Vector4, type MeshLambertMaterial, type MeshStandardMaterial, type Texture } from 'three';
+import { DAYLIGHT } from './daylight';
 import type { Palette } from './palette';
 
 type U<T> = { value: T };
@@ -30,6 +31,7 @@ export interface AtmosphereUniforms {
   uClock: U<number>;
   /** Baked cloud pattern (clouds.ts bakeCloudMap); null without an Environment (then uCloudCover is 0). */
   uCloudMap: U<Texture | null>;
+  uVolume: U<Texture | null>;
   /** Lattice values of the noise, one texel each (noiseTexture): fields, woods and cirrus read it instead of computing it. */
   uNoise: U<Texture>;
   /** Six metres of close ground seen from above (assets/ground), and how much of it to use: 0 until loaded, and always on Low. */
@@ -51,7 +53,7 @@ export function createAtmosphereUniforms(p: Palette, sunDir: Vector3, clock: U<n
     uZenith: c(p.zenith), uSkyMid: c(p.skyMid), uHorizon: c(p.horizon), uAirHaze: c(p.airHaze),
     uHazeKm: { value: hazeKm },
     uCloudAlt: { value: 2.2 }, uCloudCover: { value: 0 }, uCloudShadow: { value: 0.42 },
-    uClock: clock, uCloudMap: { value: null }, uNoise: { value: noiseTexture() }, uSoilMap: { value: null }, uSoilRelief: { value: null }, uSoilOn: { value: 0 }, uMetre: { value: 0.001 },
+    uClock: clock, uVolume: { value: null }, uCloudMap: { value: null }, uNoise: { value: noiseTexture() }, uSoilMap: { value: null }, uSoilRelief: { value: null }, uSoilOn: { value: 0 }, uMetre: { value: 0.001 },
     uLandMode: { value: 0 },
     uFieldA: c(p.fieldA), uFieldB: c(p.fieldB), uFieldC: c(p.fieldC), uFieldD: c(p.fieldD),
     uForest: c(p.forest), uScrub: c(p.scrub), uSoil: c(p.soil), uRock: c(p.rock), uSand: c(p.sand),
@@ -109,79 +111,44 @@ float wFbm5(vec2 p) {
   return s / 0.96875;
 }`;
 
-/** Atmosphere: sky colour toward a direction, haze colour, altitude-aware aerial perspective. */
+/** Air density thins above flying height so terrain still reads in the tactical overview. */
 export const W_ATMOS = /* glsl */ `
-uniform vec3 uSunDir;
-uniform vec3 uSunGlow;
-uniform vec3 uZenith;
-uniform vec3 uSkyMid;
-uniform vec3 uHorizon;
-uniform vec3 uAirHaze;
-uniform float uHazeKm;
-vec3 atmoGlow(vec3 d) {
-  float c = max(dot(d, uSunDir), 0.0);
-  return uSunGlow * (pow(c, 5.0) * 0.09 + pow(c, 40.0) * 0.16);
-}
-/** Colour of the haze seen along unit direction v (camera to point): the horizon band, bluer looking down. */
-vec3 atmoHaze(vec3 v) {
-  return mix(uHorizon, uAirHaze, smoothstep(0.0, 0.42, -v.y)) + atmoGlow(v);
-}
-/** Sky toward unit direction d, without the sun disc. Below the horizon it is the haze, so the far ground fades into it. */
-vec3 atmoSky(vec3 d) {
-  if (d.y < 0.0) return atmoHaze(d);
-  float g = sqrt(d.y);
-  vec3 col = mix(uHorizon, uSkyMid, smoothstep(0.0, 0.42, g));
-  col = mix(col, uZenith, smoothstep(0.38, 1.0, g));
-  return col + atmoGlow(d);
-}
-/** Air mass (km at sea-level density) between two points (km), exponential atmosphere, 8 km scale height. */
-float atmoPath(vec3 a, vec3 b) {
-  float dist = length(b - a);
-  float y0 = max(min(a.y, b.y), 0.0), y1 = max(max(a.y, b.y), 0.0);
-  float dy = y1 - y0, e0 = exp(-y0 / 8.0);
-  return dist * (dy < 0.02 ? e0 : 8.0 * (e0 - exp(-y1 / 8.0)) / dy);
-}
-/** Aerial perspective: a blue veil that grows with the air in between, then the horizon haze. */
+${DAYLIGHT}
+uniform vec3 uSunDir, uSkyMid;
+uniform float uHazeKm, uMetre;
+vec3 atmoSky(vec3 d) { return daySky(d, uSunDir, cameraPosition.y / uMetre); }
 vec3 atmoApply(vec3 col, vec3 cam, vec3 p) {
-  vec3 v = p - cam;
-  v /= max(length(v), 1e-6);
-  float od = atmoPath(cam, p);
-  float air = 1.0 - exp(-od / 28.0);
-  col = mix(col, uAirHaze, air * 0.4);
-  float fog = 1.0 - exp(-pow(od / uHazeKm, 1.2));
-  return mix(col, atmoHaze(v), fog);
+  vec3 ray = p - cam;
+  float dist = max(length(ray), 1e-6);
+  float altitude = max(cam.y, p.y) * .001 / uMetre;
+  float air = dist * .001 / uMetre / (1.0 + .098 * max(0.0, altitude - 7.0));
+  float haze = 1.0 - exp(-air * .026 * (130.0 / uHazeKm));
+  vec3 veil = mix(vec3(.205, .344, .53), dayHorizon(dot(ray / dist, uSunDir)), haze * haze * haze);
+  return mix(col, veil, haze);
 }`;
 
-/** Side of the baked cloud pattern (km); mirrored beyond it. */
-export const CLOUD_MAP_KM = 160;
-
-/** The cloud pattern as noise: groups and cells, no puff detail. Only the bake (clouds.ts) evaluates it. */
+/** Three broad weather banks and eight narrower ones across a repeating square. */
+export const CLOUD_MAP_KM = 57.6;
 export const W_CLOUD_PATTERN = /* glsl */ `
-float wCloudPattern(vec2 q) { return wFbm5(q * 0.1) * 0.62 + (wFbm3(q * 0.03 + 1.7) - 0.5) * 0.45 + 0.09; }`;
+uniform highp sampler3D uVolume;
+float wCloudPattern(vec2 uv) {
+  return .74 * texture(uVolume, vec3(uv * 3., .27)).r + .26 * texture(uVolume, vec3(uv * 8., .46)).r;
+}`;
 
-/** Broken cumulus deck: a 2D density field at one altitude, shared by the deck and its ground shadows. */
+/** The same bank supplies the visible billows and the moving shade below them. */
 export const W_CLOUD = /* glsl */ `
-uniform float uCloudAlt;
-uniform float uCloudCover;
-uniform float uCloudShadow;
-uniform float uClock;
-vec2 wCloudQ(vec2 p) { return p + vec2(uClock * 0.004, uClock * 0.0016); }
+uniform float uCloudAlt, uCloudCover, uCloudShadow, uClock;
 uniform sampler2D uCloudMap;
-/** Added to the pattern in the deck and in its shadows alike. */
-#define CLOUD_LIFT 0.05
-/** Cloud groups and cells (no puff detail): enough for shadows, and to skip clear sky early. */
-float wCloudBase(vec2 q) { return texture2D(uCloudMap, q / ${CLOUD_MAP_KM.toFixed(1)}).r; }
-float wCloudField(vec2 p) { vec2 q = wCloudQ(p); return wCloudBase(q) + wFbm3(q * 0.55 + 7.0) * 0.2; }
-float wCloudThr() { return mix(0.7, 0.4, uCloudCover); }
-float wCloudAlpha(float n) { float t = wCloudThr(); return smoothstep(t, t + 0.06, n); }
-/** 1 = full sun, lower under a cloud (soft: the puff detail is averaged out). */
+vec2 wCloudQ(vec2 p) { return p + vec2(.004, .0016) * uClock; }
+float wCloudBase(vec2 q) { return texture2D(uCloudMap, q / ${CLOUD_MAP_KM}).r; }
+float wLift() { return (uCloudCover - .3) * .46; }
 float wCloudShade(vec3 pos) {
-  if (uCloudCover <= 0.0) return 1.0;
-  float t = (uCloudAlt - pos.y) / max(uSunDir.y, 0.08);
-  if (t <= 0.0) return 1.0;
-  float n = wCloudBase(wCloudQ(pos.xz + uSunDir.xz * t)) + CLOUD_LIFT;
-  float th = wCloudThr();
-  return 1.0 - uCloudShadow * smoothstep(th - 0.03, th + 0.08, n);
+  if (uCloudCover <= 0.) return 1.;
+  vec3 km = pos * (.001 / uMetre);
+  float t = (uCloudAlt + .45 - km.y) / max(.08, uSunDir.y);
+  if (t <= 0.) return 1.;
+  float n = wCloudBase(wCloudQ(km.xz + uSunDir.xz * t)) + wLift();
+  return 1. - uCloudShadow * smoothstep(.46, .64, n);
 }`;
 
 /** Procedural land and sea albedo (p in km, px = pixel footprint in km for anti-aliasing). */
@@ -362,7 +329,7 @@ ${W_ATMOS}
 ${W_CLOUD}
 ${W_NOISE_FAST}
 #ifdef W_CLOSE
-uniform sampler2D uSoilMap, uSoilRelief; uniform float uSoilOn, uMetre;
+uniform sampler2D uSoilMap, uSoilRelief; uniform float uSoilOn;
 #endif
 ${landFast}
 #ifdef W_GROUND
