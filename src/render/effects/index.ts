@@ -1,7 +1,8 @@
-import { Group, MathUtils, Vector3 } from 'three';
+import { Group, MathUtils, Vector3, type Object3D } from 'three';
 import { graphicsLevel } from '../graphics';
 import type { Stage } from '../stage';
 import { UNIT_PER_M } from '../units';
+import { plumeSlot } from './plume';
 import { acquireField } from './field';
 import { alive, billows, radiusM, shards, volumeSlot, type Burst, type Point } from './burst';
 import { Cloud, Kind } from './cloud';
@@ -30,6 +31,8 @@ export class Effects {
   private readonly low = graphicsLevel() === 'low';
   private readonly field;
   private readonly slots: ReturnType<typeof volumeSlot>[] = [];
+  private readonly plumes: ReturnType<typeof plumeSlot>[] = [];
+  private lit = 0;
   private readonly pending: { b: Burst; age: number; px: number; mpp: number }[] = [];
   readonly cloud: Cloud;
   private readonly off;
@@ -40,6 +43,18 @@ export class Effects {
     stage.effects.add(this.root);
     this.off = stage.onFrame(() => this.commit(), { priority: 350, always: true });
     stage.track(this);
+  }
+  get uniforms() { return this.field.uniforms; }
+  plume(model: Object3D, x: number, y: number, z: number, r: number, length: number, t: number, missile = false, power = 1): void {
+    if (!model.visible || this.lit >= (this.low ? 16 : 40)) return;
+    if (!this.plumes[this.lit]) {
+      const slot = plumeSlot(this.field,this.low);
+      this.plumes.push(slot); this.root.add(slot.mesh);
+    }
+    this.plumes[this.lit++].draw(model,x,y,z,r,length,t,missile,power);
+  }
+  exhaust(model: Object3D, length: number, t: number): void {
+    this.plume(model,0,0,length*.49,length*.019,length*.45,t,true);
   }
   show(b: Burst, t: number): void {
     if (alive(b,t)) this.pending.push({ b, age: t-b.t0, px: 0, mpp: 0 });
@@ -57,6 +72,8 @@ export class Effects {
     }
   }
   private commit(): void {
+    for (let i=this.lit; i<this.plumes.length; i++) this.plumes[i].mesh.visible = false;
+    this.lit = 0;
     for (const slot of this.slots) slot.mesh.visible = false;
     const camera = this.stage.camera.position;
     for (const e of this.pending) {
@@ -86,6 +103,7 @@ export class Effects {
   dispose(): void {
     this.off(); this.root.removeFromParent();
     for (const slot of this.slots) slot.dispose();
+    for (const slot of this.plumes) slot.dispose();
     this.cloud.dispose(); this.field.dispose(); pools.delete(this.stage);
   }
 }

@@ -20,6 +20,7 @@ import { flattenAlongSun, shadowMaterial } from '../castShadow';
 import { Note } from '../tags';
 import type { FlightOpsJetId, FlightOpsState, ShipId, TankerFrameVec, TankerId } from '../../sim/flightOps/types';
 import { JetMesh, NOMINAL_JET_M } from '../jets';
+import { effectsFor } from '../effects';
 import { BurnerFlames } from '../burner';
 import type { VisualSide } from '../palette';
 import { FramePriority, type Stage } from '../stage';
@@ -159,7 +160,7 @@ export class FlightOpsScene {
     this.landing.add(this.overlay);
     this.runwayApproach = { ...opts, glideDeg: this.overlay.glideDeg, aimPointM: this.overlay.aimPointM, lengthM: opts.lengthM ?? 4 * 1852 };
     this.jet = new JetMesh(aircraft, this.side, stage.palette, { onReady: () => stage.requestRender() });
-    this.flames = new BurnerFlames(stage.shared, stage.palette);
+    this.flames = new BurnerFlames(effectsFor(stage));
     this.jet.add(this.flames);
     this.shadowJet = this.makeShadowJet(aircraft);
     stage.scene.add(this.root, this.jet);
@@ -469,7 +470,7 @@ export class FlightOpsScene {
     const jet = this.jetPoint(_t);
     const m = UNIT_PER_M;
     this.jet.visible = this.mode !== 'cockpit';
-    this.flames.update(!!s?.afterburner, dt);
+
 
     if (this.mode === 'cockpit' && s) {
       if (cam.fov !== this.baseFov) { cam.fov = this.baseFov; cam.updateProjectionMatrix(); }
@@ -592,6 +593,7 @@ export class FlightOpsScene {
     const boost = view === 'side' || view === 'tower' ? this.boostPx : view === 'lso' ? Math.min(this.boostPx, 24) : 0;
     const d = cam.position.distanceTo(jet);
     this.placeJet(boostedScale(this.stage.pxPerUnit(d), NOMINAL_JET_M, boost));
+    this.flames.update(!!s?.afterburner, s?.t ?? 0);
   }
 
   dispose(): void {

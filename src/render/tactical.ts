@@ -20,7 +20,7 @@ import type { Stage } from './stage';
 import { FramePriority } from './stage';
 import { LineBatch } from './lines';
 import { Shape, SymbolLayer } from './symbols';
-import { createRibbonMaterial, RibbonGeometry, Trail } from './ribbon';
+import { createRibbonMaterial, RibbonGeometry, smokeMaterial, Trail } from './ribbon';
 import { f14SweepForMach, JetMesh, NOMINAL_JET_M, NOMINAL_MISSILE_M, smokeDensity } from './jets';
 import { sideColor, type Palette } from './palette';
 import { Tag, LabelPriority, LabelRegistry, layoutLabels, nearestOnBox, type DeclutterLabel, type LabelBounds, type LabelRegistration, type LabelCandidate } from './tags';
@@ -281,7 +281,6 @@ export abstract class TacticalScene implements EntitySource {
   protected observerSide: Side | null = null;
   private frame = 0;
   private labelClock = 0;
-  private lateClock = 0;
   private shadowMat: MeshBasicMaterial;
   private coneGeo: ConeGeometry;
   private coneMats = new Map<Side, ShaderMaterial>();
@@ -535,7 +534,7 @@ export abstract class TacticalScene implements EntitySource {
     shadow.traverse(o => { o.renderOrder = ORDER.shadows; o.frustumCulled = false; });
     mesh.traverse(o => { o.frustumCulled = false; });
     // The attack jets (A-10C, Su-25T) have engines without an afterburner.
-    const flames = AIRCRAFT[a.type]?.role === 'fighter' ? new BurnerFlames(this.stage.shared, this.palette) : null;
+    const flames = AIRCRAFT[a.type]?.role === 'fighter' ? new BurnerFlames(effectsFor(this.stage)) : null;
     if (flames) mesh.add(flames);
     const ribbon = new RibbonGeometry(256, 0.5);
     const trail = new Trail(ribbon, [createRibbonMaterial(this.stage.shared, {
@@ -604,10 +603,11 @@ export abstract class TacticalScene implements EntitySource {
     const col = sideColor(this.palette, m.side);
     const dens = m.display?.smoke ?? smokeDensity(m.type);
     const trail = new Trail(ribbon, [
-      createRibbonMaterial(this.stage.shared, { color: this.palette.smoke, alpha: 0.55 * dens, widthPx: 3, widthWorld: 0.006, grow: 0.0035, growPx: 1.2, fade: 28, smoke: true }),
+      smokeMaterial(this.stage, dens),
       createRibbonMaterial(this.stage.shared, { color: col, alpha: 0.75, widthPx: 1.5 }),
     ]);
-    for (const x of trail.meshes) this.group.add(x);
+    this.stage.effects.add(trail.meshes[0]);
+    this.group.add(trail.meshes[1]);
     const tag = new Tag(this.stage.labels, 'missile', m.side);
     const v: MslVis = {
       id: m.id, type: m.type, side: m.side, data: m, mesh, tag, ribbon, trail,
@@ -676,8 +676,6 @@ export abstract class TacticalScene implements EntitySource {
     const L = this.layers;
     const t = this.time;
     this.lines.reset(); this.symbols.reset(); this.glow.reset(); this.overlaySymbols.reset();
-    const frameDt = Math.max(0, stage.elapsed - this.lateClock);
-    this.lateClock = stage.elapsed;
     const labelTick = stage.elapsed - this.labelClock >= 0.12 || this.labelClock < 0;
     if (labelTick) this.labelClock = stage.elapsed;
 
@@ -703,14 +701,7 @@ export abstract class TacticalScene implements EntitySource {
         j.mesh.setSweep(f14SweepForMach(machAt(spd, j.data.pos.y)));
         j.shadow.setSweep(j.mesh.sweepDeg);
       }
-      if (j.flames) {
-        j.flames.update(!!j.data.burner && j.alive && L.effects, frameDt);
-        // A small jet far away: a point of light at the tail, so a lit burner reads at tactical ranges too.
-        if (j.flames.lit > 0 && j.px < 60) for (const n of j.flames.nozzles) {
-          _v.set(n.x, n.y, n.z + n.r * 2).multiplyScalar(s).applyQuaternion(j.quat).add(j.pos);
-          this.glow.put(_v.x, _v.y, _v.z, Shape.glow, 9, _c.copy(P.caution).lerp(P.warning, 0.3), 0.8 * j.flames.lit);
-        }
-      }
+      j.flames?.update(!!j.data.burner && j.alive && L.effects, t);
       const col = sideColor(P, j.side);
       // Faint phosphor halo so boosted (distant) jets pop against the surface.
       if (j.alive && j.px <= this.opts.minJetPx * 1.3) this.glow.put(j.pos.x, j.pos.y, j.pos.z, Shape.glow, j.px * 1.5, col, 0.22);
@@ -750,7 +741,7 @@ export abstract class TacticalScene implements EntitySource {
       const m = v.data;
       const vis = v.alive && !v.hidden;
       v.mesh.visible = vis;
-      v.trail.meshes[0].visible = L.smoke && !v.hidden;
+      v.trail.meshes[0].visible = L.smoke && !v.hidden && v.ribbon.count > 1 && t - m.launchedAt < 22 + (m.display ? 30 : MISSILES[v.type].burnS);
       v.trail.meshes[1].visible = L.trails && !v.hidden;
       v.tag.visible = L.missileLabels && !v.hidden && (v.alive || t - (v.deadAt ?? t) < 3);
       const col = sideColor(P, v.side);
@@ -770,14 +761,7 @@ export abstract class TacticalScene implements EntitySource {
           this.symbols.put(v.pos.x, v.pos.y, v.pos.z, Shape.dot, 5, col, 0.9);
           this.glow.put(v.pos.x, v.pos.y, v.pos.z, Shape.glow, 9, P.missile, 0.55);
         }
-        if (v.burning && L.effects) {
-          // Motor plume at the tail.
-          _v.set(0, 0, len * 0.55 * s).applyQuaternion(v.mesh.quaternion).add(v.pos);
-          const fl = 0.85 + 0.15 * Math.sin(stage.elapsed * 40 + v.pos.x * 50);
-          _c.copy(P.caution).lerp(P.missile, 0.45);
-          this.glow.put(_v.x, _v.y, _v.z, Shape.glow, 9 * fl, _c, 0.95, len * 1.4 * s);
-          this.glow.put(_v.x, _v.y, _v.z, Shape.glow, 20 * fl, P.caution, 0.35, len * 3 * s);
-        }
+        if (v.burning && L.effects) effectsFor(stage).exhaust(v.mesh,len,t);
         // Guidance relations.
         const shooter = this.jets.get(m.shooterId);
         const target = m.targetId ? this.jets.get(m.targetId) : undefined;
