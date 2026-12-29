@@ -18,6 +18,10 @@ vi.mock('./assets', async () => {
   const { Group } = await import('three');
   return { AssetVisual: class extends Group {
     content: Group | null = null;
+    setFar(on: boolean) {
+      const far = this.content?.getObjectByName('far');
+      if (far) far.visible = on;
+    }
     private entry: typeof assets[number];
     constructor(id: string, opts: { onReady?(v: Group): void }) {
       super();
@@ -118,6 +122,14 @@ describe('tanker exterior files on the sim geometry', () => {
 });
 
 describe('TankerMesh with its exterior file', () => {
+  it('keeps the live rig in place of the fixed distant copy for moving tankers', () => {
+    for (const id of ['kc135', 'kc135mprs', 'kc130'] as const) {
+      const m = arrive(id);
+      expect(m.getObjectByName('far')?.visible, id).toBe(false);
+      m.dispose();
+    }
+  });
+
   it('flies the stand-in while the file loads, swaps once, and keeps it when the file never comes or does not fit', () => {
     const ready = vi.fn(), m = mesh('kc135', ready);
     const standIn = m.getObjectByName('flightOps:tankerStandIn')!, codeBoom = m.getObjectByName('flightOps:boom')!;
