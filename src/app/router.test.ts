@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { JdamSession } from '../pages/jdam/model';
 import { Router } from './router';
 import { ROUTES } from './routes';
 import { AppStore } from './store';
@@ -93,6 +94,38 @@ describe('router deep links and remounts', () => {
     app.setAircraft('f14b');
     await Promise.resolve();
     expect(mounted).toHaveLength(4);
+  });
+  it.each(['strike?ac=su25t', 'tgp?ac=a10c', 'cas?ac=su25t', 'cas?ac=a10c', 'merge?ac=f16c',
+    'harm?ac=fa18c', 'atflir?ac=fa18c', 'jdam?ac=fa18c'])('keeps the active %s page on a units change', async path => {
+    location.hash = '#/' + path;
+    await router.resolve();
+    await Promise.resolve();
+    expect(mounted).toHaveLength(1);
+    app.setUnits(app.units === 'metric' ? 'imperial' : 'metric');
+    await Promise.resolve();
+    expect(unmount).not.toHaveBeenCalled();
+    expect(mounted).toHaveLength(1);
+    router.graphicsChanged();
+    expect(unmount).toHaveBeenCalledTimes(1);
+  });
+  it('keeps a JDAM pass, completed step and designation across the units switch', async () => {
+    let run: JdamSession;
+    vi.mocked(ROUTES.find(r => r.path === 'jdam')!.load).mockResolvedValue({ default: () => ({
+      mount: () => { run = new JdamSession('troubleshoot'); }, unmount,
+    }) });
+    location.hash = '#/jdam?ac=fa18c&lesson=troubleshoot';
+    await router.resolve();
+    await Promise.resolve();
+    run!.designation = 'assigned';
+    run!.startRun();
+    run!.step(1);
+    const remaining = run!.timer;
+    app.setUnits('metric');
+    await Promise.resolve();
+    expect(run!.phase).toBe('approach');
+    expect(run!.timer).toBe(remaining);
+    expect(run!.designation).toBe('assigned');
+    expect(run!.done).toEqual([true, false, false]);
   });
   it('does not remount an unchanged route with reordered query keys', async () => {
     location.hash = '#/radar?lab=free&ex=free';

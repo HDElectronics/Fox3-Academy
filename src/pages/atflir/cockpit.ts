@@ -39,7 +39,7 @@ export function createLaserCockpit(get: () => LaserDeliverySession | null, senso
     screenBezel({ label: 'RIGHT DDI · FLIR', content: flir, aspect: '1', id: 'atflir-flir' }).el,
     h('div', { class: 'ui-strip-block atflir-ufc-block' }, h('div', { class: 'ui-placard' }, 'UFC'), ufc.el, hint),
   ];
-  return { blocks, podHost, reset() { entry = new LaserCodeEntry(); }, dispose() { ufc.dispose(); storesDdi.dispose(); hud.dispose(); }, update() {
+  return { blocks, podHost, get entryError() { return entry.error ? entry.message : null; }, reset() { entry = new LaserCodeEntry(); }, dispose() { ufc.dispose(); storesDdi.dispose(); hud.dispose(); }, update() {
     const d = get(); ufc.draw(entry.view()); setText(hint, entry.message);
     code.disabled = !d; ufcButton.setDisabled(!d); trig.setDisabled(!d); trig.setLit(d?.trig ?? false);
     storesDdi.draw(lgbStoresView(d));

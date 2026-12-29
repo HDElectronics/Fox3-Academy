@@ -3,7 +3,7 @@ import { ROUTES, routeFor } from '../../app/routes';
 import { jetAllowed, pickerJets } from '../../app/roleGate';
 import { LESSON_LINKS } from '../../app/navigation';
 import { A10cHotas, type HotasHost } from '../cas/a10cHotas';
-import { LESSONS, TGP_LESSON_ORDER, progressKey, debriefLines, type TgpSnap } from './lessons';
+import { controlHint, maverickHint, LESSONS, TGP_LESSON_ORDER, progressKey, debriefLines, type TgpSnap } from './lessons';
 import { BUDDY_CODE, buildTgpScenario, type TgpLessonId } from './scenario';
 import { TgpSession } from './session';
 import { flyScript, scriptStages, type Pilot } from './script';
@@ -99,6 +99,23 @@ describe('tgp lesson step machines', () => {
   it('Maverick: a profile without an A-G master mode does not pass the master step', () => {
     expect(pass('mav', blank({ selected: 'agm65d' }))).toEqual(['profile']);
     expect(pass('mav', blank({ selected: 'agm65d', master: 'CCIP' }))).toEqual(['profile', 'master']);
+  });
+
+  it('recovers from a short Coolie Right before asking for pod control', () => {
+    const { hotas, session, pilot } = setup('soi');
+    hotas.tap('coolieR'); hotas.tap('coolieR', true); pilot.run(.1);
+    expect(controlHint('tgp', session.snapshot)?.[0]).toMatch(/Tap K.*hold K/);
+    hotas.tap('coolieR'); pilot.run(.1);
+    expect(session.done.has('tgp')).toBe(true);
+  });
+  it('explains the HUD change needed after setting the SPI', () => {
+    const { hotas, session, pilot } = setup('lgb');
+    flyScript('lgb', pilot, 'spi');
+    hotas.tap('dmsR'); pilot.run(.1);
+    expect(session.current()).toBe('gbu');
+    expect(controlHint('gbu', session.snapshot)?.[0]).toMatch(/U for HUD SOI/);
+    hotas.tap('coolieU'); hotas.tap('dmsR'); pilot.run(.1);
+    expect(session.done.has('gbu')).toBe(true);
   });
 
   it('Laser and LSS: the LSS steps wait for the friendly code', () => {
@@ -216,6 +233,18 @@ describe('trainer rearm after misses', () => {
     expect(session.complete, `log: ${LOG.slice(-8).join(' | ')}`).toBe(true);
     session.dispose();
   }, 60000);
+
+  it('stops asking the pilot to watch once both shots at the same vehicle resolve', () => {
+    const { sc, session, pilot, hotas } = setup('mav');
+    flyScript('mav', pilot, 'fire');
+    sc.world.mavPointAt(sc.me.id, sc.world.groundUnits.get(sc.column[0]!)!.pos);
+    hotas.tap('tmsF'); pilot.run(.2); hotas.pressRelease(); pilot.run(.1);
+    expect(session.current()).toBe('kills');
+    expect(session.pendingMavericks).toBe(2);
+    expect(maverickHint(session.snapshot, session.pendingMavericks)).toMatch(/in flight/);
+    pilot.run(90, () => session.pendingMavericks === 0);
+    expect(maverickHint(session.snapshot, session.pendingMavericks)).toMatch(/1 of 2.*Choose another/);
+  });
 
   it('Mavericks: no rearm while one is left or still flying; all four used without two kills rearms them', () => {
     const { sc, session, pilot } = setup('mav');

@@ -193,7 +193,7 @@ export const LESSONS: Record<HarmLessonId, HarmLesson> = {
       },
       {
         id: 'class', text: 'Press CLASS (pushbutton 11), then H2.',
-        why: 'H1 is older hostile systems (the SA-8 is one), H2 newer ones (the SA-15). The filter hides everything else (guide p371, p420).',
+        why: 'In this drill H1 includes the SA-8 and H2 the SA-15. A mission’s data cartridge (DTC) can change these classes.',
         check: s => s.cls === 'H2' && s.page === 'HARM', hint: { ddi: 11 },
       },
       {

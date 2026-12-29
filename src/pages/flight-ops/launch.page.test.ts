@@ -102,18 +102,36 @@ describe('flight-ops launch page logic (#27)', () => {
         if (i % 30 === 0) captions.add(launchCaption(s, d, 'imperial').text);
       }
       expect(sco.total).toBe(100);
-      expect(launchCard(sco)).toMatchObject({ title: 'Good launch', tone: 'ok' });
+      expect(launchCard(sco, s.phase)).toMatchObject({ title: 'Good launch', tone: 'ok' });
       expect(launchCurrent(order, launchStepsDone(s, sco.gates))).toBeNull();
       expect(captions.size).toBeGreaterThan(3);
     });
   }
 
+  it('reports a crash after an otherwise good catapult shot and retains the sequence grade', () => {
+    const d = FLIGHT_OPS.fa18c;
+    const s = createFlightOpsState('fa18c', 'catapult', d, { station: 1 });
+    const ev = new LaunchEvaluator(d);
+    for (let i = 0; i < 60 * 60 && s.launch?.stage !== 'free'; i++) {
+      const cmd = demoPilot(s, d);
+      for (const a of cmd.actions) applyAction(s, a, d);
+      stepFlightOps(s, cmd, FLIGHT_OPS_DT, d);
+      ev.update(s);
+    }
+    s.phase = 'crashed';
+    ev.update(s);
+    const sc = ev.score(s);
+    expect(sc).toMatchObject({ outcome: 'good', total: 0 });
+    expect(sc.gates).toContainEqual(expect.objectContaining({ id: 'sequence', ok: true }));
+    expect(launchCard(sc, s.phase)).toMatchObject({ title: 'Crashed', tone: 'warning' });
+  });
+
   it('names the bad outcomes', () => {
     const base: LaunchScore = { gates: [], outcome: 'cold cat', errors: [], total: 0, verdict: null };
-    expect(launchCard(base)).toMatchObject({ title: 'Cold cat', tone: 'warning' });
-    expect(launchCard({ ...base, outcome: 'short run' }).title).toBe('Short run');
-    expect(launchCard({ ...base, outcome: 'sequence error' }).tone).toBe('caution');
-    expect(launchCard({ ...base, outcome: null }).title).toBe('No launch');
+    expect(launchCard(base, 'air')).toMatchObject({ title: 'Cold cat', tone: 'warning' });
+    expect(launchCard({ ...base, outcome: 'short run' }, 'air').title).toBe('Short run');
+    expect(launchCard({ ...base, outcome: 'sequence error' }, 'air').tone).toBe('caution');
+    expect(launchCard({ ...base, outcome: null }, 'air').title).toBe('No launch');
   });
 });
 

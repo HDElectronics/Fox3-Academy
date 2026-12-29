@@ -13,6 +13,8 @@ displays and the lesson steps, which a phone screen cannot show together.
    turquoise for Flankers and Fulcrums, grey for Western jets. Change it later with **Change jet** beside the jet's
    name or in the **Jet** menu (top right); the whole app takes that jet's colour. A link that names a jet skips this.
 2. Set units with the button next to it (km and m, or nm and ft). Russian jets start metric.
+   In Pattern & landing, Merge and the air-to-ground lessons you can switch units during a run.
+   Cockpit instruments keep their aircraft units.
 3. Open **Learn** and follow the lesson path. A card with several lessons lists them by name; click one to open
    it directly. The big button says what is next: **Start** before your first
    lesson, **Continue** after it, **Fly a sortie** once every lesson is done. Each lesson remembers when you
@@ -163,8 +165,9 @@ All ten fighters. Watch the demo fly the overhead pattern (initial, break, downw
 groove) or fly it yourself from the initial, downwind or final: arrows for the stick, Num+ / Num- for the throttle,
 G gear, F flaps, B speed brake (the M-2000C has no flap selector; the F-16C flaps follow the gear). The HUD, AoA
 indexer and a top-down trace guide you; the 3D gate rings sit where you actually passed each gate, green or red.
-The debrief grades each gate, the glide path, lineup, on-speed time and the touchdown zone. A score of 70 or more
-in Fly mode completes it.
+The debrief grades each gate, the glide path, lineup, on-speed time and the touchdown zone. To complete Pattern,
+choose Fly, start at Initial, reach every gate and score 70 or more. Downwind, Final and Return to base are
+scored practice. Choose **Fly from Initial** in the debrief to fly the full pattern.
 
 **Return to base** (Su-27, J-11A, Su-33, MiG-29S, F-15C): start 40 km out and navigate home. On the Russian jets
 press 1 to cycle МРШ, ВЗВ, ПОС: ВЗВ steers you to the glide-slope intercept point, then ПОС comes up and the tower
@@ -406,8 +409,8 @@ mark, friendlies, egress), **Ready to copy remarks** (weapon, threats, final att
 **IP Inbound**. Inside 10 nm the JTAC puts white smoke down ("mark is on the deck"); **Contact the Mark** starts
 the talk-on from the smoke to the target. Turn onto the attack heading, call **In** and wait for **cleared hot**
 before you release; call **Off** after the attack for BDA and a re-attack or departure.
-Five lessons: **9-line** (type each line on the kneeboard card, then Check the card; IP, elevation, grid, mark and
-friendlies must be right), **Talk-on** (find the smoke, follow the talk-on and lock a tank with the Shkval; the
+Five lessons: **9-line** (type each line on the kneeboard card, check it after the nine lines and send the radio readback;
+IP, elevation, grid, mark and friendlies must be right), **Talk-on** (find the smoke, follow the talk-on and lock a tank with the Shkval; the
 smoke is a reference, not the target), **Cleared hot** (scored: release only when cleared, inside the briefed
 attack headings), **Danger close** (friendlies inside 500 m: any friendly hit fails) and **Sortie** (check-in at
 the holding point to egress, with the SA-15 and the ZSU-23-4). The Su-25T has no laser spot tracker, so a JTAC

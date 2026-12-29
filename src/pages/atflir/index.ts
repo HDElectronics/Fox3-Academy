@@ -65,7 +65,7 @@ const page: PageFactory = () => {
         isDone: key => ctx.app.getProgress(progressKey(key)) === true,
       });
       clean.add(() => picker.destroy());
-      clean.add(ctx.app.subscribe((_, what) => { if (what === 'progress') picker.refresh(); }));
+      clean.add(ctx.app.subscribe((_, what) => { if (what === 'progress') picker.refresh(); else if (what === 'units') update(); }));
       const next = button({ label: nextId ? `Next: ${SHORT[nextId]}` : 'View progress', onClick: () => ctx.navigate(nextId ? lessonLink(nextId).slice(2) : 'progress') });
       const act = (fn: () => void) => { fn(); update(); };
       const look = button({ label: 'Night vision look', lamp: true, onClick: () => act(() => { nightVision = !nightVision; }) });
@@ -102,11 +102,12 @@ const page: PageFactory = () => {
       clean.on(window, 'blur', releaseInputs);
       clean.on(document, 'visibilitychange', () => { if (document.hidden) releaseInputs(); });
       let slewFrame = 0, previous = performance.now();
+      const onTarget = () => session.target === 'assigned' && session.designation !== null && (session.mode === 'SCENE' || session.tracked === 'assigned');
       const advanceSlew = (now: number) => {
         const dt = document.hidden ? 0 : Math.min(.05, (now - previous) / 1000);
         const [dx, dy] = input.step(dt, session.fov); previous = now;
         if (dx || dy) session.slew(dx, dy);
-        if (delivery && !preview) delivery.step(dt, { onTarget: session.target === 'assigned' && session.designation !== null && (session.mode === 'SCENE' || session.tracked === 'assigned') });
+        if (delivery && !preview) delivery.step(dt, { onTarget: onTarget() });
         if (dx || dy || delivery) update(true);
         slewFrame = requestAnimationFrame(advanceSlew);
       };
@@ -156,7 +157,7 @@ const page: PageFactory = () => {
         deliveryPanel?.update(); cockpit.update();
         pod?.setDelivery(delivery); range?.setDelivery(delivery);
         range?.setFollowBomb(followBomb); cameraButton.setLabel(followBomb ? 'Camera: follow bomb' : 'Camera: range');
-        setText(message, delivery ? `${delivery.message} ${session.message}` : session.message);
+        setText(message, cockpit.entryError ?? (delivery ? `${delivery.feedback(onTarget())} ${session.message}` : session.message));
         setText(status, `TDC ${session.focused ? 'FLIR' : 'NOT ASSIGNED'} · ${FOVS[session.fov]} · ${session.mode === 'AUTO' && !session.tracked ? 'INR AUTO' : session.mode}`);
         steps.forEach((step, i) => { step.dataset.done = String(done[i]); step.setAttribute('aria-label', `${done[i] ? 'Complete' : 'Pending'}: ${lesson.steps[i]}`); });
         setText(result, complete ? preview ? 'Preview — progress not saved.' : id === 'troubleshoot' ? 'Case complete. Choose the next case above; all three finish this lesson.' : 'Exercise complete. Progress saved.' : ctx.app.getProgress(progressKey(id)) === true ? 'Previously completed. This attempt starts fresh.' : 'Complete all three checks to save this lesson.');

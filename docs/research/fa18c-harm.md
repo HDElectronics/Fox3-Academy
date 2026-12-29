@@ -94,6 +94,11 @@ hands off. 6. With the emitter boxed and H-OFF shown, weapon release.
   (radars locked to you) (p370-371). SCAN (17) lists the classes being detected, with arrows for ones outside the
   field of view (p372).
 
+- Mission setup: ED [2.9.28.26283, 2026-07-22](https://www.digitalcombatsimulator.com/en/news/changelog/release/2.9.28.26283/)
+  added radar assignment to TOO threat classes in the Data Transfer Cartridge (DTC). The table below is the
+  lesson setup. The default filter is separate: ED [2.9.29.27278, 2026-08-26](https://www.digitalcombatsimulator.com/en/news/changelog/release/2.9.29.27278/)
+  changed the Hornet DTC HARM TOO default from PRI to ALL. Both changelogs checked 2026-12-29.
+
 ### PB: Pre-Briefed (p373-375)
 
 1. Master Arm ARM, A/G. 2. Select HARM. 3. Box PB (3). 4. UFC (14). 5. On the UFC select option 4 (TGT), type the

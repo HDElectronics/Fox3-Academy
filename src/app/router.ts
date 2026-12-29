@@ -31,8 +31,8 @@ export class Router {
     });
   }
 
-  /** New graphics level chosen: pictures and models load with the page, so mount it again, except a flight in progress (`liveUnits`). */
-  graphicsChanged(): void { if (!this.current?.route.liveUnits) void this.resolve(true); }
+  /** New graphics level chosen: pictures and models load with the page, so mount it again, except in Flight Ops. */
+  graphicsChanged(): void { if (this.current?.route.path !== 'flight-ops') void this.resolve(true); }
 
   navigate(path: string, opts: NavigateOptions = {}) {
     const target = '#/' + path.replace(/^#?\/?/, '');

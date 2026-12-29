@@ -186,8 +186,19 @@
 .fo-lab .ui-lab__strip > .ui-bezel.fo-aargauge { flex: 0 1 150px; min-width: 120px; }
 .fo-noaar { margin: 0; font-size: var(--fs-s); color: var(--panel-muted); }
 
-/* ---- phones ---- */
+/* Keep playback controls and the current cue directly below the view on tablets. */
+.fo-playback { display: none; }
 @media (max-width: 900px) {
+  .fo-playback {
+    order: 1; display: flex; flex-wrap: wrap; align-items: end; gap: var(--gap-2); padding: var(--gap-2);
+    background: var(--panel); border: 1px solid var(--panel-line); border-radius: var(--r-1);
+  }
+  .fo-playback .ui-field:has(> #fo-mode) { flex: 1 1 12rem; max-width: 20rem; }
+  .fo-playback #fo-go { flex: 1 1 13rem; width: auto; }
+  .fo-playback #fo-coach { flex: 1 0 100%; }
+  .fo-playback #fo-go:disabled,
+  .fo-playback:has(#fo-go:enabled) :is(#fo-pause, #fo-restart) { display: none; }
+  .fo-playback button { min-height: 2.75rem; }
   .fo-lab .ui-lab__view { aspect-ratio: 16 / 10; max-height: 44vh; min-height: 200px; }
   .fo-lab .ui-lab__strip > .ui-bezel.fo-hud { flex: 1 1 100%; }
   .fo-lab .ui-lab__strip > .ui-bezel.fo-idx { flex: 0 1 128px; }   /* room for "AoA" beside the GEAR DN placard */

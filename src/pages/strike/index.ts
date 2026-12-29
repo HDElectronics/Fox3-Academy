@@ -21,6 +21,7 @@ import { D2R, R2D } from '../../sim/math';
 import { LASER_LIMIT_S, shkvalAimPoint } from '../../sim/shkval';
 import { ccrpSolution, predictImpact } from '../../sim/agWeapons';
 import { samRingM } from '../../sim/sam';
+import { fmtRange } from '../../app/format';
 import { Stage, WorldView, CameraRig, ForwardView, isWebGLAvailable, FramePriority } from '../../render';
 import { AttackScene, ImpactTrail, ShkvalTv, chaseAttackJet } from '../../render/attack';
 import {
@@ -30,7 +31,7 @@ import {
 import { readTheme } from '../../ui/theme';
 import {
   LESSONS, LESSON_ORDER, MISS_TEXT, STRIKE_CAVEATS, strikeWeaponsResolved, progressKey, scoreBombs, scoreCcip, scoreSead, scoreThreat, scoreVikhr,
-  type Debrief, type LessonId, type ShotRecord, type StrikeSnap,
+  bombPass, nextTankHint, passSteps, type Debrief, type LessonId, type ShotRecord, type StrikeSnap,
 } from './lessons';
 import { createSu25tCockpit } from './cockpit';
 import { BUNKER_AT, START, TANKS_AT, TRUCKS_AT, buildScenario, centreOf, type Scenario } from './scenario';
@@ -88,9 +89,9 @@ const factory: PageFactory = (): Page => {
     let uiClock = 0;
     const sa11 = params.get('sa11') === '1';
     // Bombs lesson: CCRP pass then CCIP dive. SEAD / SAM threat: Kh-58 square, exposure, SAM cues.
-    let ccrpReleases = 0, ccrpPassesMissed = 0, ccrpMissM: number | null = null, ccipMissM: number | null = null, ccipBombs = 0;
+    let ccrpPassesMissed = 0, ccrpMissM: number | null = null, ccipMissM: number | null = null;
     let bombPhase: 'ccrp' | 'ccip' = 'ccrp', phaseAt: number | null = null;
-    let ccrpBombs = new Set<EntityId>();
+    const bombs = { ccrp: new Set<EntityId>(), ccip: new Set<EntityId>() };
     let armFired = 0, armLaunchRangeM: number | null = null, ringS = 0, samLaunches = 0, hitsTaken = 0;
     // Sortie: brief, flying, done; loadout; terrain-following height; the tracker and the debrief.
     let sortieState: 'brief' | 'flying' | 'done' = 'brief';
@@ -109,7 +110,7 @@ const factory: PageFactory = (): Page => {
       log: (text, opts) => log.push(text, opts),
       canFire: () => !ended,
       nose: d => nose(d),
-      onRelease: out => { salvos++; if (lesson === 'bombs' && out.some(x => x.type === 'fab250')) ccipBombs++; },
+      onRelease: () => { salvos++; },
       onLockFail: reason => {
         const aim = shkvalAimPoint(sc.world, me);
         if (/size/i.test(reason) && aim && Math.hypot(aim.x - BUNKER_AT.x, aim.z - BUNKER_AT.z) < 90) bunkerSizeFail = true;
@@ -203,7 +204,7 @@ const factory: PageFactory = (): Page => {
     me = sc.me;
     const world = () => sc.world;
     if (stage) {
-      view = new WorldView(stage, sc.world, { units: 'metric', layers: { dropLines: false, shadows: false } });
+      view = new WorldView(stage, sc.world, { units: ctx.app.units, layers: { dropLines: false, shadows: false } });
       scene = new AttackScene(stage, sc.world, view, { field: sc.field, shooterId: me.id });
       trail = new ImpactTrail(stage);
       bag.add(() => trail?.dispose());
@@ -262,8 +263,8 @@ const factory: PageFactory = (): Page => {
       evCursor = 0;
       bunkerSizeFail = false; laserRunS = 0; lasedLongEnough = false; laserS = 0;
       shots = new Map(); salvos = 0; bestMissM = null; done = new Set(); ended = false; endAt = null; dived = false; closestM = Infinity;
-      ccrpReleases = 0; ccrpPassesMissed = 0; ccrpMissM = null; ccipMissM = null; ccipBombs = 0; bombPhase = 'ccrp'; phaseAt = null;
-      ccrpBombs = new Set(); armFired = 0; armLaunchRangeM = null; ringS = 0; samLaunches = 0; hitsTaken = 0;
+      ccrpPassesMissed = 0; ccrpMissM = null; ccipMissM = null; bombPhase = 'ccrp'; phaseAt = null;
+      bombs.ccrp.clear(); bombs.ccip.clear(); armFired = 0; armLaunchRangeM = null; ringS = 0; samLaunches = 0; hitsTaken = 0;
       rwrBezel.el.hidden = !sc.sams.length;
       sortieState = 'brief'; aglSet = AGL_DEFAULT; scripted = false;
       const isSortie = lesson === 'sortie';
@@ -278,6 +279,7 @@ const factory: PageFactory = (): Page => {
       const fresh = checklist({ steps: def.steps.map(s => ({ id: s.id, text: s.text, keys: s.keys })) });
       stepsHost.replaceChildren(fresh.el);
       steps = fresh;
+      restartBtn.setLabel('Restart');
       picker.set(lesson);
       endBtn.el.hidden = !def.scored;
       log.clear();
@@ -391,7 +393,7 @@ const factory: PageFactory = (): Page => {
       const left = Math.max(0, SORTIE_TIME_S - w.t);
       navBox.replaceChildren(
         h('div', { class: 'strk-nav__row' }, h('span', { class: 'strk-nav__k' }, tracker.phase === 'ingress' ? 'Ingress' : tracker.phase === 'attack' ? 'Attack' : 'Egress'),
-          h('span', null, `${sp.name} ${String(Math.round(c.brgDeg) % 360).padStart(3, '0')}° ${(c.rangeM / 1000).toFixed(1)} km`)),
+          h('span', null, `${sp.name} ${String(Math.round(c.brgDeg) % 360).padStart(3, '0')}° ${fmtRange(c.rangeM, ctx.app.units, 1)}`)),
         h('div', { class: 'strk-nav__row' }, h('span', { class: 'strk-nav__k' }, 'Steer'), h('span', { class: Math.abs(c.turnDeg) < 2 ? 'is-ok' : undefined }, turn)),
         h('div', { class: 'strk-nav__row' }, h('span', { class: 'strk-nav__k' }, 'РВ'), h('span', { class: agl < 30 ? 'is-warn' : undefined }, `${Math.round(agl)} m (set ${aglSet})`)),
         h('div', { class: 'strk-nav__row' }, h('span', { class: 'strk-nav__k' }, 'Time'), h('span', null, `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} left`)),
@@ -410,7 +412,7 @@ const factory: PageFactory = (): Page => {
         locked, aimToTanksM: aim ? Math.hypot(aim.x - tc.x, aim.z - tc.z) : null,
         aimToBunkerM: aim ? Math.hypot(aim.x - BUNKER_AT.x, aim.z - BUNKER_AT.z) : null,
         bunkerSizeFail, laserOn: sh.laserOn, laserRunS, lasedLongEnough, shots: shots.size + (lesson === 'ccip' ? salvos : 0), hits,
-        ccrpActive: ccrpSolution(w, me).active, ccrpHeld: ag.ccrpHeld, ccrpReleases, ccipBombs,
+        ccrpActive: ccrpSolution(w, me).active, ccrpHeld: ag.ccrpHeld, ccrpReleases: bombs.ccrp.size, ccipBombs: bombs.ccip.size,
         armDetecting: ag.arm.detecting, emittersInZone: armMarks().filter(m => m.code).length, emitterLocked: !!ag.arm.emitterId,
         pr: w.canAgLaunch(me.id).pr, armFired,
         samsKilled: sc.sams.filter(id => !w.samSites.get(id)?.alive).length,
@@ -474,7 +476,14 @@ const factory: PageFactory = (): Page => {
         log.push('Repositioned for another CCRP leg', { t: w.t });
         return;
       }
+      const missed = new Set(passSteps('bombs', 'ccrp').filter(step => !done.has(step.id)).map(step => step.id));
       bombPhase = 'ccip';
+      if (missed.size) {
+        steps = checklist({ done: [...done], steps: LESSONS.bombs.steps.map(step => missed.has(step.id)
+          ? { id: step.id, text: `Missed on CCRP: ${step.text}` } : step) });
+        stepsHost.replaceChildren(steps.el);
+        restartBtn.setLabel('Retry from CCRP');
+      }
       if (me.ag!.shkval.laserOn) w.laser(me.id, false);
       if (me.ag!.shkval.on) w.shkvalPower(me.id, false);
       const c = centreOf(w, sc.trucks) ?? { x: TRUCKS_AT.x, y: sc.groundM, z: TRUCKS_AT.z };
@@ -493,8 +502,8 @@ const factory: PageFactory = (): Page => {
         if (bombPhase === 'ccrp') {
           const sol = ccrpSolution(w, me);
           const flying = [...w.agWeapons.values()].some(x => x.alive);
-          if (ccrpReleases > 0 && !flying) { phaseAt ??= w.t + 2; if (w.t >= phaseAt) { phaseAt = null; bombLeg('ccip'); } }
-          else if (ccrpReleases === 0 && (sol.passed || me.pos.z < TANKS_AT.z - 1500)) {
+          if (bombs.ccrp.size > 0 && !flying) { phaseAt ??= w.t + 2; if (w.t >= phaseAt) { phaseAt = null; bombLeg('ccip'); } }
+          else if (bombs.ccrp.size === 0 && (sol.passed || me.pos.z < TANKS_AT.z - 1500)) {
             ccrpPassesMissed++;
             log.push('Release point passed without a release', { t: w.t, tone: 'caution' });
             bombLeg('ccrp');
@@ -548,7 +557,11 @@ const factory: PageFactory = (): Page => {
           case 'ag-launch':
             if (e.shooterId !== me.id) break;
             shots.set(e.weaponId, { weapon: e.weapon, rangeM: e.range, result: 'flying', killed: false });
-            if (e.ccrp) { ccrpReleases++; ccrpBombs.add(e.weaponId); log.push('CCRP: bomb released automatically', { t: e.t, tone: 'ok' }); }
+            if (lesson === 'bombs' && e.weapon === 'fab250') {
+              const pass = bombPass(bombPhase, !!e.ccrp);
+              if (pass) bombs[pass].add(e.weaponId);
+              if (pass === 'ccrp') log.push('CCRP: bomb released automatically', { t: e.t, tone: 'ok' });
+            }
             if (e.weapon === 'kh58') { armFired++; armLaunchRangeM ??= e.range; }
             log.push(`${AG_WEAPONS[e.weapon].hudLabel} away${e.range ? ` at ${(e.range / 1000).toFixed(1)} km` : ''}`, { t: e.t });
             break;
@@ -563,10 +576,11 @@ const factory: PageFactory = (): Page => {
             const s = shots.get(e.weaponId);
             const hit = e.killed.length > 0 || e.targetId != null;
             if (s && s.result === 'flying') { s.result = hit ? 'hit' : 'miss'; s.reason = hit ? 'hit' : 'ground'; s.killed = e.killed.length > 0; }
-            if (lesson === 'bombs' && e.weapon === 'fab250') {
-              const d = ccrpBombs.has(e.weaponId) ? missTo(sc.tanks, e.pos) : missTo(sc.trucks, e.pos);
+            const automatic = bombs.ccrp.has(e.weaponId);
+            if (automatic || bombs.ccip.has(e.weaponId)) {
+              const d = automatic ? missTo(sc.tanks, e.pos) : missTo(sc.trucks, e.pos);
               if (d != null) {
-                if (ccrpBombs.has(e.weaponId)) ccrpMissM = ccrpMissM == null ? d : Math.min(ccrpMissM, d);
+                if (automatic) ccrpMissM = ccrpMissM == null ? d : Math.min(ccrpMissM, d);
                 else ccipMissM = ccipMissM == null ? d : Math.min(ccipMissM, d);
                 log.push(`Bomb impact ${Math.round(d)} m from the nearest target`, { t: e.t, tone: d <= 25 ? 'ok' : 'caution' });
               }
@@ -602,10 +616,10 @@ const factory: PageFactory = (): Page => {
       const def = LESSONS[lesson];
       const s = snap();
       let changed = false;
-      for (const st of def.steps) {
+      for (const st of passSteps(lesson, bombPhase)) {
         if (done.has(st.id)) continue;
         if (st.check(s)) { done.add(st.id); steps.setDone(st.id); changed = true; continue; }
-        break;
+        if (lesson !== 'bombs') break;
       }
       if (changed && !def.scored && done.size === def.steps.length && !ended) {
         ended = true;
@@ -630,7 +644,7 @@ const factory: PageFactory = (): Page => {
       const d: Debrief = lesson === 'vikhr'
         ? scoreVikhr({ shots: [...shots.values()].filter(s => s.weapon === 'vikhr'), tanks: sc.tanks.length, tanksKilled: dead(sc.tanks), laserS })
         : lesson === 'bombs'
-          ? scoreBombs({ ccrpAuto: ccrpReleases > 0, ccrpMissM, ccrpPassesMissed, ccipMissM, kills: dead(sc.tanks) + dead(sc.trucks) })
+          ? scoreBombs({ ccrpAuto: bombs.ccrp.size > 0, ccrpMissM, ccrpPassesMissed, ccipMissM, kills: dead(sc.tanks) + dead(sc.trucks) })
           : lesson === 'sead'
             ? scoreSead({
               killed: samsKilled > 0, fired: armFired, launchRangeM: armLaunchRangeM, ringM: samRingM('sa15'),
@@ -678,7 +692,7 @@ const factory: PageFactory = (): Page => {
       const def = LESSONS[lesson];
       const check = w.canAgLaunch(me.id);
       const aim = shkvalAimPoint(w, me);
-      ro.set('rng', sh.laserOn && aim ? `${(me.pos.distanceTo(aim) / 1000).toFixed(1)} km` : sh.on ? 'laser off' : '—');
+      ro.set('rng', sh.laserOn && aim ? fmtRange(me.pos.distanceTo(aim), ctx.app.units, 1) : sh.on ? 'laser off' : '—');
       // Short enough for one line in a narrow strip column: the limit, or "cooling" while it cools.
       ro.set('laser', `${Math.round(sh.laserUsedS)} s ${sh.laserCoolS > 0 ? 'cooling' : `/ ${LASER_LIMIT_S / 60} min`}`);
       ro.setTone('laser', sh.laserCoolS > 0 ? 'warning' : sh.laserOn ? 'caution' : null);
@@ -692,7 +706,7 @@ const factory: PageFactory = (): Page => {
         : `${live(list)} of ${list.length} ${list === sc.trucks ? 'trucks' : 'tanks'}`);
       ro.set('sam', samTxt || '—');
       ck.updateLamps();
-      const cur = def.steps.find(s => !done.has(s.id));
+      const cur = passSteps(lesson, bombPhase).find(s => !done.has(s.id));
       steps.setCurrent(cur?.id ?? null);
       let tone: Tone | undefined;
       // Once the lesson has ended the trigger is dead (canFire): no launch check or release cue applies any more.
@@ -702,8 +716,15 @@ const factory: PageFactory = (): Page => {
       let why = !ended && check.reason && ag.master !== 'nav' && sel ? check.reason : def.goal;
       if (!ended && check.pr) { tone = 'ok'; why = 'ПР: launch authorised.'; }
       const flying = [...w.agWeapons.values()].some(x => x.alive && x.guided && x.shooterId === me.id && x.type === 'vikhr');
+      if (!ended && lesson === 'vikhr' && cur?.id === 'next') text = nextTankHint(!!sh.lockedUnitId);
       if (flying) { text = 'Vikhr in flight: hold the lock and the laser until impact.'; tone = 'caution'; why = 'Beam-riding: the missile follows the Shkval line of sight to the end.'; }
       const ccrp = ccrpSolution(w, me);
+      if (!ended && lesson === 'bombs' && bombPhase === 'ccip' && cur) {
+        if (sh.on) text = 'Switch the Shkval off (O) for the CCIP pass on the trucks.';
+        if (passSteps('bombs', 'ccrp').some(step => !done.has(step.id))) {
+          why = 'CCRP checks missed. Finish the truck pass or retry from CCRP.';
+        }
+      }
       if (!ended && ccrp.active && lesson === 'bombs' && bombPhase === 'ccrp') {
         why = ag.ccrpHeld
           ? `Release held. ${ccrp.inCircle ? 'Keel in the circle' : `Steer ${ccrp.errDeg! > 0 ? 'right' : 'left'} into the circle`}; ${ccrp.ttrS! > 10 ? 'the arrow starts 10 s before release' : `release in ${Math.max(0, Math.ceil(ccrp.ttrS!))} s`}.`
@@ -725,6 +746,12 @@ const factory: PageFactory = (): Page => {
       }
       if (force || text) coach.set(text, why, tone);
     }
+
+    bag.add(ctx.app.subscribe((app, what) => {
+      if (what !== 'units') return;
+      view?.setUnits(app.units);
+      updateUi(true);
+    }));
 
     // ------------------------------------------------------------------ start, pre-rolls
     restart();

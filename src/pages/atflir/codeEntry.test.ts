@@ -14,6 +14,11 @@ describe('laser UFC entry', () => {
   });
   it('rejects incomplete or unsupported exercise codes without changing settings', () => {
     const u = new LaserCodeEntry(); u.open('CODE'); u.key('OPT1'); u.key('1'); expect(u.key('ENT')).toBeNull();
+    expect(u.error).toBe(true);
+    expect(u.message).toContain('CLR');
+    expect(u.view().scratch).toBe('1');
     u.key('CLR'); expect(u.digits).toBe('');
+    expect(u.error).toBe(false);
+    expect(u.message).not.toContain('CLR');
   });
 });

@@ -17,7 +17,7 @@
  * screenshots, never saved as progress), ?cam=chase|target|tv (A-10C II also cdu: the CDU and AAP over the 3D view),
  * ?touch=1.
  */
-import { fmtRange, type Units } from '../../app/format';
+import { fmtRange } from '../../app/format';
 import '../strike/style.css';
 import './style.css';
 import type { Page, PageContext, PageFactory } from '../../app/page';
@@ -90,7 +90,6 @@ const factory: PageFactory = (): Page => {
     const params = ctx.params;
     const jet: CasJet = ctx.app.jet === 'a10c' ? 'a10c' : 'su25t';
     // The Su-25T cockpit is metric; the A-10C II follows the app's unit choice (nm and ft by default).
-    const units: Units = jet === 'su25t' ? 'metric' : ctx.app.units;
     const LESSONS = lessonsFor(jet);
     const ORDER = lessonOrder(jet);
     const shots: readonly Shot[] = jet === 'a10c' ? [...SHOTS.filter(s => s === 'radio' || s === 'card'), ...A10_SHOTS] : SHOTS;
@@ -112,6 +111,7 @@ const factory: PageFactory = (): Page => {
     let impacts: Partial<Record<ImpactClass, number>> = {};
     /** Impact classes already counted per release: a gun burst or a salvo counts each class once. */
     let impactSeen = new Set<string>();
+    let lastRejection: string | undefined;
     let cardPassed = false, cardCorrect = 0;
     let uiClock = 0;
     let showMarkers = false;
@@ -133,12 +133,14 @@ const factory: PageFactory = (): Page => {
       bag, world: () => sc.world, me: () => me,
       log: (text, opts) => log.push(text, opts),
       canFire: () => !ended,
+      onReleaseRejected: reason => { lastRejection = reason; },
     }) : null;
     const a10 = jet === 'a10c' ? createA10cCockpit({
       bag, world: () => sc.world, me: () => me, jtac: () => jtac, steerpoint: () => sc.ip, cdu: cduInit,
       targets: () => sc.targets, friendlies: () => [{ id: sc.jtac, label: 'JTAC' }],
       log: (text, opts) => log.push(text, opts),
       canFire: () => !ended,
+      onReleaseRejected: reason => { lastRejection = reason; },
     }) : null;
     const ck: PageCockpit = su ? {
       strip: [su.tvBezel.el, su.hudBezel.el, su.rwrBezel.el, su.touchPad], big: su.tvBezel.el,
@@ -174,7 +176,10 @@ const factory: PageFactory = (): Page => {
     });
     const codeRow = ro.row('code');
     if (codeRow) codeRow.hidden = !!su;   // the Su-25T stores have no laser code
-    const card = kneeboard(bag, { onInput: () => checkSteps() });
+    const card = kneeboard(bag, { onInput: () => {
+      cardPassed = false;
+      done.delete('card'); steps.setDone('card', false);
+    } });
     const gradeBtn = button({ label: 'Check the card', size: 's', id: 'cas-grade', onClick: () => gradeCard() });
     const cardHost = h('div', { class: 'cas-card' }, card.el, h('div', { class: 'strk-row' }, gradeBtn.el));
 
@@ -250,7 +255,7 @@ const factory: PageFactory = (): Page => {
     let trail: ImpactTrail | null = null, hudCam: ForwardView | null = null;
 
     if (stage) {
-      view = new WorldView(stage, sc.world, { units, layers: { dropLines: false, shadows: false } });
+      view = new WorldView(stage, sc.world, { units: ctx.app.units, layers: { dropLines: false, shadows: false } });
       scene = new AttackScene(stage, sc.world, view, { field: sc.field, shooterId: me.id, layers: { markers: showMarkers } });
       trail = new ImpactTrail(stage);
       bag.add(() => trail?.dispose());
@@ -339,6 +344,7 @@ const factory: PageFactory = (): Page => {
       scene?.setGeometry({ ip: sc.ip, target: sc.target, attackHeadingDeg: [sc.attackHdgDeg[0], sc.attackHdgDeg[1]] });
       scene?.setLayer('markers', showMarkers);
       evCursor = 0; done = new Set(); ended = false; endAt = null; scripted = false; impacts = {}; impactSeen = new Set();
+      lastRejection = undefined;
       cardPassed = false; cardCorrect = 0;
       ck.resetInputs();
       ck.rwr.hidden = !sc.sams.length;
@@ -387,6 +393,7 @@ const factory: PageFactory = (): Page => {
     }
 
     function gradeCard(): void {
+      if (!jtac.briefReceived || ended) return;
       const g = card.grade(nl);
       cardPassed = g.passed; cardCorrect = g.correct.length;
       log.push(`Card: ${g.correct.length} of 9 lines right${g.passed ? '' : '; a key line is wrong'}`, { t: sc.world.t, tone: g.passed ? 'ok' : 'caution' });
@@ -477,11 +484,11 @@ const factory: PageFactory = (): Page => {
     function finish(): void {
       if (result) return;
       ended = true;
-      if (lesson === 'nine-line' && !cardCorrect) { const g = card.grade(nl); cardCorrect = g.correct.length; cardPassed = g.passed; }
+      if (lesson === 'nine-line' && jtac.briefReceived) { const g = card.grade(nl); cardCorrect = g.correct.length; cardPassed = g.passed; }
       const d = scoreCas({
         lesson, targets: sc.targets.length, targetsKilled: sc.targets.length - alive(sc.targets), impacts,
-        releases: jtac.releases.size, violations: jtac.violations.map(v => v.why), aborts: jtac.calls.filter(c => c.tone === 'warning').length,
-        shotDown: !me.alive, ...(lesson === 'nine-line' ? { card: { correct: cardCorrect, passed: cardPassed } } : {}),
+        releases: jtac.releases.size, lastRejection, violations: jtac.violations.map(v => v.why), aborts: jtac.calls.filter(c => c.tone === 'warning').length,
+        shotDown: !me.alive, ...(lesson === 'nine-line' ? { card: { correct: cardCorrect, passed: cardPassed, brief: jtac.briefReceived, readback: jtac.readbackSent } } : {}),
       });
       if (d.passed && !scripted) ctx.app.setProgress(progressKey(lesson, jet), true);
       showDebrief(d, scripted);
@@ -507,6 +514,7 @@ const factory: PageFactory = (): Page => {
 
     // ------------------------------------------------------------------ UI
     function updateNav(): void {
+      const units = ctx.app.units;
       const s = jtac.state;
       const before = s === 'idle' || s === 'checked-in' || s === 'nine-line' || s === 'remarks-ready' || s === 'remarks' || s === 'readback' || s === 'data' || s === 'await-ip';
       // Lessons that start inside the IP (talk-on, danger close) steer to the target, never back to the IP.
@@ -527,7 +535,7 @@ const factory: PageFactory = (): Page => {
       const def = LESSONS[lesson];
       const err = headingErrorDeg(hdgDeg(), sc.attackHdgDeg);
       ro.set('jtac', jtac.state.replace('-', ' '));
-      ro.set('rng', fmtRange(distM(me.pos, sc.target), units, 1));
+      ro.set('rng', fmtRange(distM(me.pos, sc.target), ctx.app.units, 1));
       ro.set('win', `${String(sc.attackHdgDeg[0]).padStart(3, '0')}–${String(sc.attackHdgDeg[1]).padStart(3, '0')}`);
       ro.set('hdg', String(Math.round(hdgDeg()) % 360).padStart(3, '0'));
       ro.setTone('hdg', err === 0 ? 'ok' : null);
@@ -553,10 +561,20 @@ const factory: PageFactory = (): Page => {
       else if (jtac.busy) { why = 'The JTAC is talking: listen, then answer from the radio menu.'; }
       else if (jtac.state === 'lasing') { why = 'The JTAC is lasing: find the spot with the LSS, then call Spot.'; }
       else if (jtac.state === 'data' && jtac.tasking?.state === 'new') { why = 'The digital 9-line is on the MSG page: WILCO (OSB 19) or CNTCO (OSB 7).'; }
-      if (!ended && lesson === 'nine-line' && !done.has('card') && after9()) { text = 'Type each line on the kneeboard card, then Check the card.'; }
+      gradeBtn.setDisabled(!jtac.briefReceived || ended);
+      gradeBtn.setLabel(jtac.briefReceived ? 'Check the card' : 'Wait for the 9-line');
+      if (!ended && cur?.id === 'card' && jtac.briefReceived) { text = 'Type each line on the kneeboard card, then Check the card.'; }
+      if (!ended && menu.isOpen() && cur?.keys?.startsWith('\\')) {
+        text = jtac.busy ? 'Listen to the JTAC.' : jtac.radioHint(menu.path()) ?? text;
+      }
       if (force || text) coach.set(text, why, tone);
     }
-    const after9 = () => !['idle', 'checked-in'].includes(jtac.state);
+
+    bag.add(ctx.app.subscribe((app, what) => {
+      if (what !== 'units') return;
+      view?.setUnits(app.units);
+      updateUi(true);
+    }));
 
     // ------------------------------------------------------------------ start, pre-rolls
     restart();

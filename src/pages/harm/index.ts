@@ -12,6 +12,8 @@
  */
 import './cockpit.css';
 import './style.css';
+import { fmtAlt, fmtSpeed } from '../../app/format';
+import { M_PER_FT, MPS_PER_KT } from '../../sim/units';
 import type { Page, PageContext, PageFactory } from '../../app/page';
 import { Stage, isWebGLAvailable } from '../../render';
 import {
@@ -46,6 +48,7 @@ type Cam = 'chase' | 'harm' | 'site' | 'top';
 const SHOT_LESSON: Record<Shot, HarmLessonId> = {
   radars: 'radars', homing: 'homing', sp: 'sp', too: 'too', 'too-hoff': 'too', 'pb-explain': 'pb', 'sp-explain': 'sp', 'too-explain': 'too', 'cage-explain': 'too', appendix: 'pb', 'pb-ufc': 'pb', 'pb-cue': 'pb', pullback: 'pullback', live: 'live', troubleshoot: 'troubleshoot',
 };
+
 const NM = 1852;
 const R2D = 180 / Math.PI;
 
@@ -219,10 +222,17 @@ const factory: PageFactory = (): Page => {
     const filmPanel = consolePanel({ title: 'Watch a shot', id: 'harm-film', children: [h('div', { class: 'harm-film__btns' }, filmButtons.map(b => b.el)), filmText] });
 
     // Missions panel.
+    const missionSetup = h('p', { class: 'harm-small' });
+    function updateMissionSetup() {
+      const u = ctx.app.units;
+      missionSetup.textContent = `Two single-player missions for the F/A-18C over the Caucasus: ${fmtAlt(25000 * M_PER_FT, u)}, ${fmtSpeed(450 * MPS_PER_KT, u)}, 4 × AGM-88C, 2 × AIM-9X, centreline tank. Copy them into Saved Games\\DCS\\Missions.`;
+    }
+    updateMissionSetup();
+    bag.add(ctx.app.subscribe((_, what) => { if (what === 'units') updateMissionSetup(); }));
     const missionsPanel = consolePanel({
       title: 'Fly it in DCS', id: 'harm-missions',
       children: [
-        h('p', { class: 'harm-small' }, 'Two single-player missions for the F/A-18C over the Caucasus: 25000 ft, 450 kt, 4 × AGM-88C, 2 × AIM-9X, centreline tank. Copy them into Saved Games\\DCS\\Missions.'),
+        missionSetup,
         h('ul', { class: 'harm-missions' }, MISSIONS.map(m => h('li', null,
           h('a', { href: `./missions/${m.file}`, download: m.file, class: 'harm-missions__file' }, m.title),
           h('span', { class: 'harm-small' }, m.text)))),
@@ -234,9 +244,9 @@ const factory: PageFactory = (): Page => {
       title: 'Kneeboard: emitter codes and classes', id: 'harm-kneeboard',
       content: h('div', null,
         h('table', { class: 'harm-table' },
-          h('thead', null, h('tr', null, ['System', 'Radar', 'RWR', 'Class', 'PB code'].map(t => h('th', null, t)))),
+          h('thead', null, h('tr', null, ['System', 'Radar', 'RWR', 'Drill class', 'PB code'].map(t => h('th', null, t)))),
           h('tbody', null, ALIC_TABLE.map(r => h('tr', null, h('td', null, r.system), h('td', null, r.radar), h('td', { class: 'harm-mono' }, r.rwr), h('td', { class: 'harm-mono' }, r.cls ?? '—'), h('td', { class: 'harm-mono' }, String(r.alic)))))),
-        h('p', { class: 'harm-small' }, 'From the ED F/A-18C guide appendix (p420). Classes: ', (Object.keys(CLASS_MEANING) as HarmClass[]).map(k => `${k} ${CLASS_MEANING[k]}`).join(' · '), '.')),
+        h('p', { class: 'harm-small' }, 'Lesson setup from the ED F/A-18C guide (p420). The mission DTC can assign other classes: ', (Object.keys(CLASS_MEANING) as HarmClass[]).map(k => `${k} ${CLASS_MEANING[k]}`).join(' · '), '.')),
     });
     const keysBox = disclosure({
       title: 'Keys', id: 'harm-keys',
@@ -316,7 +326,7 @@ const factory: PageFactory = (): Page => {
       'E': () => { if (sim.dropChaff()) log.push('Chaff', { t: sim.t }); },
       'ArrowLeft': turn(-1), 'ArrowRight': turn(1),
       'ArrowDown': pitch(1), 'ArrowUp': pitch(-1),
-    }));
+    }, window, { enabled: () => doc === null }));
 
     // ------------------------------------------------------------------ helpers
     function act(r: ActionResult, what: string): void {
@@ -348,10 +358,11 @@ const factory: PageFactory = (): Page => {
       docHost.scrollTop = 0;
       hotas.hidden = hsi.hidden = camSeg.el.hidden = true;
       anim?.play();
+      updateUi(true);
       log.push(anim ? 'Animated guide: the drill is paused until you close it.' : 'Code appendix (ED guide pp420-422). The drill is paused.', { t: sim.t });
     }
 
-    function closeDoc(): void {
+    function closeDoc(refresh = true): void {
       if (!doc) return;
       doc = null;
       anim?.stop();
@@ -359,6 +370,7 @@ const factory: PageFactory = (): Page => {
       lab.el.classList.remove('harm--doc');
       const k = currentLesson().kind;
       hotas.hidden = hsi.hidden = camSeg.el.hidden = k === 'gallery' || k === 'brief';
+      if (refresh) updateUi(true);
     }
 
     function onOsb(n: Osb): void {
@@ -456,7 +468,7 @@ const factory: PageFactory = (): Page => {
       camSeg.el.hidden = def.kind === 'gallery' || def.kind === 'brief';
       hotas.hidden = hsi.hidden = def.kind === 'gallery' || def.kind === 'brief';
       animRow.hidden = currentLesson().kind !== 'drill';
-      if (doc) closeDoc();
+      if (doc) closeDoc(false);
       // Entering the PB lesson starts with the animated explainer (not on 'Again', not in scripted shots).
       const firstDoc: Partial<Record<HarmLessonId, DocKind>> = { sp: 'sp', too: 'too', pb: 'pb', pullback: 'pullback' };
       const auto = firstDoc[lesson];
@@ -546,6 +558,11 @@ const factory: PageFactory = (): Page => {
     }
 
     function updateUi(force: boolean): void {
+      if (doc) {
+        coach.set(doc === 'appendix' ? 'Close the appendix to return.' : 'Select “Close: fly the drill” to use the cockpit.',
+          'The drill is paused. Cockpit keys are inactive.');
+        return;
+      }
       const def = currentLesson();
       const snap = snapshot();
       while (!ended && stepIdx < def.steps.length && def.steps[stepIdx]!.check(snap)) { steps.setDone(def.steps[stepIdx]!.id); stepIdx++; }

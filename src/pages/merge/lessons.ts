@@ -48,6 +48,7 @@ export const CIRCLE_EVAL_S = 30;
 export const HOLD_MIN_M = 300;
 export const HOLD_MAX_M = 1500;
 /** High yo-yo: climb above the bandit's plane and recover behind him for this long (trainer thresholds). */
+export const PASS_SCORE = 50;
 export const YOYO_CLIMB_M = 150;
 export const YOYO_RECOVERY_S = 1;
 
@@ -143,6 +144,10 @@ export function stepPursuitPhase(m: MergeMetrics, kind: Pursuit, dt: number): bo
   return m.phase >= PURSUIT_ORDER.length;
 }
 
+function yoyoChecks(m: MergeMetrics) {
+  return { climb: m.climbM > YOYO_CLIMB_M, pull: m.outOfPlane, recovery: m.recoveredS >= YOYO_RECOVERY_S };
+}
+
 const pct = (x: number) => Math.max(0, Math.min(1, x));
 
 /** Range score for the circle fight: 1 inside 1500 m, 0 at 4000 m and beyond, half inside 200 m (trainer choice). */
@@ -168,7 +173,7 @@ export function scoreLesson(id: LessonId, m: MergeMetrics): number {
         + (m.circleFlown !== null && m.circleFlown === m.circleAdvised ? 10 : 0));
     case 'yoyo': {
       const score = Math.round((m.overshoots === 0 ? 50 : 0) + 35 * pct(m.heldS / 15) + 15 * pct(m.climbM / 300));
-      return m.climbM > YOYO_CLIMB_M && m.outOfPlane && m.recoveredS >= YOYO_RECOVERY_S ? score : Math.min(49, score);
+      return Object.values(yoyoChecks(m)).every(Boolean) ? score : Math.min(PASS_SCORE - 1, score);
     }
     case 'tracking': {
       const economy = m.roundsFired > 0 ? m.roundsInSolution / m.roundsFired : 0;
@@ -280,10 +285,14 @@ export function debrief(id: LessonId, m: MergeMetrics, c: DebriefContext): Debri
     }
     case 'yoyo': {
       const dist = c.dist ?? ((x: number) => `${Math.round(x)} m`);
-      stats.push(['Overshoots', String(m.overshoots)], ['Time behind him in range', s1(m.heldS)], ['Height gained out of plane', dist(m.climbM)]);
-      if (m.overshoots > 0) coaching.push('Too fast inside his turn: before you pass his wing line, roll your lift vector above his plane and pull.');
-      if (m.climbM < 150) coaching.push('Go out of plane: raise the nose above his turn, then roll back down onto him when the closure is gone.');
-      coaching.push('A high yo-yo trades closure and speed for height, then turns the height back into position behind him.');
+      const checks = yoyoChecks(m);
+      stats.push(['Overshoots', String(m.overshoots)], ['Time behind him in range', s1(m.heldS)], ['Height above him', dist(m.climbM)],
+        ['Climb', checks.climb ? 'OK' : 'Missed'], ['Out-of-plane pull', checks.pull ? 'OK' : 'Missed'], ['Recovery', checks.recovery ? 'OK' : 'Missed']);
+      if (!checks.climb) coaching.push(`Climb: gain more than ${dist(YOYO_CLIMB_M)} above him.`);
+      if (!checks.pull) coaching.push('Pull: roll your lift vector above his turn plane and pull as you climb.');
+      if (!checks.recovery) coaching.push(`Recovery: descend behind him for ${YOYO_RECOVERY_S} s, nose within 60° of him, range ${dist(HOLD_MIN_M)} to ${dist(HOLD_MAX_M)}.`);
+      if (m.overshoots > 0) coaching.push('Start the climb before you cross his wing line.');
+      if (!coaching.length) coaching.push('You traded speed for height and came back down behind him.');
       break;
     }
     case 'tracking':
@@ -296,8 +305,8 @@ export function debrief(id: LessonId, m: MergeMetrics, c: DebriefContext): Debri
     case 'defence':
       stats.push(['Hits taken', String(m.hitsTaken)], ['Damage taken', `${Math.round(Math.min(1, m.damageTaken) * 100)} %`],
         ['Time in his solution', s1(m.hisSolutionS)]);
-      if (m.hisSolutionS > 3) coaching.push('Get out of his plane: roll your lift vector off his plane and pull, or unload and change planes.');
-      coaching.push('A predictable turn is a gun solution for him. Change planes when you see his nose come to lead.');
+      if (m.hisSolutionS > 3) coaching.push('Break out of his turn plane. Roll your lift vector away from his and pull.');
+      coaching.push('A predictable turn is a gun solution for him. Change your turn plane when his nose moves ahead of you.');
       break;
     case 'ir': {
       const dist = c.dist ?? ((x: number) => `${Math.round(x)} m`);
