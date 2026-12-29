@@ -3,7 +3,7 @@ import { ROUTES, routeFor } from '../../app/routes';
 import { jetAllowed, pickerJets } from '../../app/roleGate';
 import { LESSON_LINKS } from '../../app/navigation';
 import { A10cHotas, type HotasHost } from '../cas/a10cHotas';
-import { controlHint, LESSONS, TGP_LESSON_ORDER, progressKey, debriefLines, type TgpSnap } from './lessons';
+import { controlHint, maverickHint, LESSONS, TGP_LESSON_ORDER, progressKey, debriefLines, type TgpSnap } from './lessons';
 import { BUDDY_CODE, buildTgpScenario, type TgpLessonId } from './scenario';
 import { TgpSession } from './session';
 import { flyScript, scriptStages, type Pilot } from './script';
@@ -233,6 +233,18 @@ describe('trainer rearm after misses', () => {
     expect(session.complete, `log: ${LOG.slice(-8).join(' | ')}`).toBe(true);
     session.dispose();
   }, 60000);
+
+  it('stops asking the pilot to watch once both shots at the same vehicle resolve', () => {
+    const { sc, session, pilot, hotas } = setup('mav');
+    flyScript('mav', pilot, 'fire');
+    sc.world.mavPointAt(sc.me.id, sc.world.groundUnits.get(sc.column[0]!)!.pos);
+    hotas.tap('tmsF'); pilot.run(.2); hotas.pressRelease(); pilot.run(.1);
+    expect(session.current()).toBe('kills');
+    expect(session.pendingMavericks).toBe(2);
+    expect(maverickHint(session.snapshot, session.pendingMavericks)).toMatch(/in flight/);
+    pilot.run(90, () => session.pendingMavericks === 0);
+    expect(maverickHint(session.snapshot, session.pendingMavericks)).toMatch(/1 of 2.*Choose another/);
+  });
 
   it('Mavericks: no rearm while one is left or still flying; all four used without two kills rearms them', () => {
     const { sc, session, pilot } = setup('mav');

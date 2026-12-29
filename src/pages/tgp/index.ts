@@ -26,7 +26,7 @@ import {
   bindKeys, disclosure, modal, lessonPicker, lessonHref, onlyChanged, type ModalHandle, type Tone,
 } from '../../ui';
 import { createA10cCockpit } from '../cas/a10cCockpit';
-import { controlHint, LESSONS, TGP_CAVEATS, TGP_LESSON_ORDER, debriefLines, progressKey, type TgpLessonId } from './lessons';
+import { controlHint, maverickHint, LESSONS, TGP_CAVEATS, TGP_LESSON_ORDER, debriefLines, progressKey, type TgpLessonId } from './lessons';
 import { BUDDY_CODE, buildTgpScenario, centreOf, type TgpScenario } from './scenario';
 import { TgpSession } from './session';
 import { flyScript, type Pilot } from './script';
@@ -318,6 +318,11 @@ const factory: PageFactory = (): Page => {
       if (guided) { why = t.laserFiring ? 'Laser weapon in flight: keep the spot on the target until impact.' : 'Laser weapon in flight: fire the laser now (Insert) and hold it to impact.'; tone = t.laserFiring ? 'ok' : 'caution'; }
       if (lesson === 'gun' && !ended && me.pos.y - w.groundHeight(me.pos.x, me.pos.z) < 350 && me.vel.y < -5) { text = 'Pull up: Down arrow.'; why = 'Below about 1100 ft and descending.'; tone = 'warning'; }
       if (s.soi === 'mav' && !ag.mav) { why = 'No AGM-65D / H on this loadout: the MAV page has nothing to lock.'; }
+      if (curId === 'kills' && lesson === 'mav') {
+        text = maverickHint(s, session.pendingMavericks);
+        why = session.pendingMavericks ? 'Check Events for the result.' : 'Use the MAV page. The trainer rearms you if you run out.';
+        tone = undefined;
+      }
       const hint = cur && controlHint(cur.id, s);
       if (hint && !guided && tone !== 'warning') { [text, why] = hint; tone = 'caution'; }
       if (force || text) coach.set(text, why, tone);

@@ -86,6 +86,12 @@ export function controlHint(step: string, s: TgpSnap): [string, string] | null {
   return null;
 }
 
+export function maverickHint(s: TgpSnap, pending: number): string {
+  const hits = n(s.kills, 'agm65d', 'agm65h');
+  return pending ? `${hits} of 2 destroyed. Watch for impact: ${pending} in flight.`
+    : `${hits} of 2 destroyed. Choose another vehicle, lock and fire.`;
+}
+
 export const LESSONS: Record<TgpLessonId, LessonDef> = {
   soi: {
     id: 'soi', title: 'SOI and SPI', short: 'SOI & SPI',
@@ -138,7 +144,7 @@ export const LESSONS: Record<TgpLessonId, LessonDef> = {
       { id: 'lock', text: 'Lock the Maverick: tap LCtrl+Up. The corner brackets close into a small box. Lock inside about 7.5 nm.', keys: 'LCtrl+Up', check: s => s.mavLocked || n(s.fired, 'agm65d', 'agm65h') > 0 },
       { id: 'fire', text: 'When the range mark on the right-hand scale is filled (in range), fire: RAlt+Space, or press RELEASE.', keys: 'RAlt+Space', check: s => n(s.fired, 'agm65d', 'agm65h') >= 1 },
       { id: 'second', text: 'Second Maverick: move the box onto another vehicle with ; . , /, lock (tap LCtrl+Up) and fire.', keys: '; . , /, LCtrl+Up, RAlt+Space', check: s => n(s.fired, 'agm65d', 'agm65h') >= 2 },
-      { id: 'kills', text: 'Watch both hit: two vehicles destroyed.', check: s => n(s.kills, 'agm65d', 'agm65h') >= 2 },
+      { id: 'kills', text: 'Destroy two vehicles. A miss does not erase a hit.', check: s => n(s.kills, 'agm65d', 'agm65h') >= 2 },
     ],
   },
   lgb: {
