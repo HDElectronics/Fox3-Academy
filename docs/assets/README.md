@@ -1,83 +1,115 @@
-# Original exterior asset library
+# Building painted exteriors
 
-Fox3 ships 70 original Blender-authored exterior models under the repository's [MIT license](../../LICENSE):
-12 jets, 3 tankers, 17 air-to-air missiles, 21 other stores/SAM missiles, and 17 ground vehicles or structures.
-No third-party meshes, game extractions or image textures are included. Public photographs and drawings
-were visual references only; per-model reference links and variant caveats are in
-[`manifest.json`](../../src/assets/models/manifest.json).
+Fox3 ships 70 original game illustrations: 12 jets, three tankers, 38 weapons and stores, and 17 ground vehicles or structures.
+The editable source is Python, licensed with the repository under [MIT](../../LICENSE). Draw your own exterior. Use public
+three-views and photographs for observation only. Never include a downloaded mesh, texture, badge, photograph or drawing.
+Keep paint lightly worn, use fictional markings (FX for US jets), and leave side colours to the labels and markers.
+The art changes no gameplay data. [A-10/CAS](a10c.md) documents the earlier vertex-colour art.
 
-The models are artist approximations for a game tutorial. Panel lines, markings, small fittings and some
-family variants are simplified. They are not engineering models or a claim of exact DCS model parity.
-R-60 is available in the library for future loadout
-visuals; the current simulation has no R-60 in-flight entity. The Litening pod and APKWS carriage pod are loadout assets; the APKWS in-flight rocket remains procedural.
-Maverick D/H/L share one exterior file. See [A-10/CAS exterior art](a10c.md). This integration does not change gameplay data or weapon behavior.
+## Start one model
 
-## Preferred source and rebuild
-
-Editable, original source is in [`scripts/assets/source`](../../scripts/assets/source). The Blender Python
-generators create editable `.blend` scenes and review GLBs. All twelve jets, the three tankers and all ground units are
-built on `source/aircraft/jetkit.py`: outlines read off public three-views (named per model in the manifest), paint and
-contact shade baked into vertex colours, markings that are generic on purpose, and hinges for gear, flaps, brakes and
-hook. To correct a shape, edit the stations in that model's `create_*.py`, rebuild it, and lay the flat views of the 3D
-models page over the drawing. The A-10C and the stores it carries are described in [A-10/CAS exterior art](a10c.md).
-Missiles (`source/missiles/create_missiles.py`) and bombs, rockets and pods (`source/stores/create_stores.py`) share
-`source/weaponkit.py`: turned bodies with painted bands, fins that thin out to an edge, lattice fins, hangers, covers
-and stencils, all under 1800 triangles and 45 KB. To correct one, edit its stations in metres from the nose and lay the
-side view over the drawing named in the manifest. OpenVSP is
-optional and was not used for these models. Blender 5.2.2 generated the integration exports. Rebuild:
+1. Look up the **file id**, category and existing references in [catalog.json](../../scripts/assets/catalog.json) and
+   [manifest.json](../../src/assets/models/manifest.json). Check its consumers and tests before editing. Maverick D/H/L use
+   `agm65`, and `apkws` is a carriage pod. Preserve the old pivots and named parts. For an existing model no catalogue or
+   registry change is needed. For a new file add the catalogue row, register its id in `assetRegistry.ts` and update coverage.
+2. In [painted/](../../scripts/assets/painted) start `GROUP/name.py` and `GROUP/name_paint.py` beside the example of the
+   right kind. Use a literal `IDS = ['yourid']` in the shape script only; a family can share a pair if the shape **and** paint
+   distinguish its variants. Do not list an id twice. Record references and approximations in `painted/notes/yourid.json`
+   (`references: [{url, use}]`, `caveats: [string]`). List only what you actually used. The manifest comes from the script.
+3. Draw in **metres**, **x right, y aft from the nose, z up**. Use the same origin for both passes. Pick stations off the public
+   views at the major silhouette breaks. Compare side/top/front at equal scale; aim for about 2% of overall size or closer.
+   Check span including tip stores, tail height and ground contact separately. Review both ends and the underside.
+4. Generate in Blender 5.2 and paint in normal Python 3 (NumPy, SciPy, Pillow, OpenCV, DejaVu Sans Condensed). On the shared
+   build host `blender` already runs under `heavy`; `RUN=heavy` wraps only the Python painter. Never wrap the whole command
+   again. On an ordinary workstation omit `RUN=heavy` and use `BLENDER=/path/to/blender` if necessary. One model at a time.
 
 ```sh
-python3 scripts/assets/rebuild_models.py --blender /path/to/blender --work /tmp/fox3-models
-# Rebuild one asset while retaining the other manifest entries:
-python3 scripts/assets/rebuild_models.py --blender /path/to/blender --work /tmp/fox3-models --only r77
-npm run check
+# Example ids: f16c, tank, aim120c. Shape writes .work/art/ID/mesh.npz, reused for every paint pass.
+RUN=heavy python3 scripts/assets/build_painted.py --work .work/art --only f16c --step shape
+RUN=heavy python3 scripts/assets/build_painted.py --work .work/art --only f16c --step paint --size 1536 --out .work/check
+# Final pass into src/assets/models (omit --step to do both)
+RUN=heavy python3 scripts/assets/build_painted.py --work .work/art --only f16c --step paint
+python3 scripts/assets/build_painted.py --manifest
 ```
 
-`--out` can target a separate comparison directory. Review renders and `.blend` files remain in the work
-folder; only optimized GLBs and their manifest belong in the application bundle. The R-77 single-asset
-rebuild was exercised end to end. Export bytes can differ with Blender/exporter versions.
+The two scripts receive `ID WORK/ID` after Blender's `--`, then `ID WORK/ID OUT SIZE` for paint. `build_painted.py`
+adds `kit/` to Python's path; Blender scripts add `Path(__file__).resolve().parents[2] / 'kit'` themselves. `rebuild_models.py`
+uses painted recipes with notes in preference to old `source/` recipes. Keep old source for unmigrated files. Rebuild the
+manifest **after** final exports; a coordinator can run it once after collecting several branches. Leave review files out of Git.
 
-`prepare_models.py` reduces dense surfaces, merges static meshes by material, shades smoothly only across gentle
-bends, refuses a paint without a colour, and packs vertices as small integers (`pack_glb.py`,
-`KHR_mesh_quantization`). It keeps the F-14 wing pivots and every hinge that carries `fox3_drive`. Assets contain only geometry and material colors, use metres, nose −Z, up +Y and right +X;
-ground assets have their base at Y=0. The runtime fits aircraft/missile lengths and ground footprints to the
-existing display contracts. The manifest records review-source and optimized-output SHA-256 hashes;
-its `source_caveats` retain the original review notes, including checks since completed during integration.
-All production entries use the same nine fields: `id`, `category`, `name`, `source_sha256`, `sha256`,
-`bytes`, `references`, `source_caveats`, and `authorship`. Detailed authoring metadata stays with review sources.
+## Build the shape
 
-## Runtime and limits
+[shapes.py](../../scripts/assets/kit/shapes.py) provides `Model(id, length)` and named parts. `body` lofts mirrored half
+sections from dorsal to ventral centre; every row needs the same knot count. `tube` takes `(aft,radius)` rings; `rod` joins
+arbitrary points. `foil` stations are `(span, leading y, trailing y, base z, half thickness)`; upright fins swap span and
+base. `grid` builds custom surfaces. Use `outside='axis'` on aft-running tubes, `'centre'` on closed shapes or a callable
+returning the **outward** direction. Cap open ends. Slightly overlap adjacent solids. Front faces only are drawn; inspect
+from both sides. Keep bevels below half the plate thickness. End with `m.finish(work, texels=..., ao=..., far=...)`.
 
-`AssetVisual` loads bundled URLs on demand, shares geometry while referenced, clones tintable materials per
-instance, and releases resources on final disposal. Loading or failure leaves a procedural fallback visible.
-Tactical side colors, shadows and wreck materials also apply when an asset arrives after a state change.
+- **Aircraft:** follow [f16c.py](../../scripts/assets/painted/jets/f16c.py). Use [flying.py](../../scripts/assets/kit/flying.py)
+  `canopy` (aft, width **radius**, arch height, sill z), `cockpit` positioned by helmet centre, `pylon` and `nozzle`.
+  Supply each nozzle's returned `(x,y,z,r)` to `save_model(nozzles=...)`. `mat='hot'` is the glowing opening, `glass` the
+  transparent shell. Recess the body under the pilot. `running.gear` includes wheels, braces and a four-corner door.
+  Gear is authored **down**, every other surface closed. `m.pivot(name, drive, at, axis, travel)` takes an author-frame axis
+  and **radians**; travel has glTF sign after swapping up and aft. Set `m.on = name` before adding its parts and reset it
+  afterwards. Use `on=parentName` on the pivot for carried flaps. Drives are `gear`, `flaps`, `speedbrake`, `hook`; preserve
+  `wing.swing.port/starboard` on the F-14 and `stays=True` on the A-10 main legs. Cut the moving part out of the wing with
+  `foil(cut=(u0,u1))`. Align tyres to `-groundClearanceM - lift` in the drawing. Pass `length`, `span`, `lift` from the
+  existing model contract; check `JET_DIMENSIONS`, `jets.ts`, `jetAssetRig.test.ts` and tanker tests, as applicable.
+- **Vehicles:** follow [tank.py](../../scripts/assets/painted/ground/tank.py). `running.tracks` takes **one** belt's signed x,
+  road wheel stations, radius, width, and raised front/rear `(aft, up, radius)` triples. For trucks call `running.wheel` for
+  each tyre. Repeated identical parts can share a chart: reset `m.share, m.slot = 'link', 0` for each copy and clear
+  `m.share` afterwards. Shared charts repeat paint and contact shade too. Use `ground=True` in **both** passes. Put HARM
+  antennas under the existing named `turn` pivots so the visible head follows its beam. The app chars the paint on wrecks.
+- **Stores:** follow [amraam.py](../../scripts/assets/painted/weapons/amraam.py). Use short adjacent `tube` charts for sharp
+  lettering. `flying.fins` takes `(radius, fore, aft)` rows and a thickness; angles start at +x and go toward +z. Use the
+  game's overall dimensions and keep the centreline straight. Preserve any named exterior details the tests check.
 
-The exterior stays on screen in every configuration. The F-14 wings follow the existing visual sweep schedule and
-carry their flaps. Every jet moves its own gear, flaps, brakes and hook; for a file without hinges simple procedural
-parts are added to it. Close to the camera a jet shows its own paint, far away its side colour; the dark Su-25T also
-gives off a share of its side colour while it is small, so it does not vanish against a forest. Detailed gear-door sequencing and LOD chains remain future work.
-Ground units, SAM sites, A-G stores and tactical missiles use the same loader; gun rounds remain tracers.
+`finish` packs the UV charts, bakes contact shade with and without lowered gear, and makes a decimated, single-draw `far`
+copy. Detail consumes charts as well as triangles. Use `cull=False` for mostly open surfaces or many small parts. Lower
+`around`, `seg`, and span subdivisions first when over budget. Leave enough margin for mipmaps; `.002` at 3072 or `.004`
+at 1024 is a starting point. Folds and very narrow charts can bleed; check the small copy as well as the full paint.
 
-The ten vehicles of the HARM lessons' SAM batteries come from `source/ground/create_ground.py` (SA-10, SA-11 and SA-15
-launchers) and `source/ground/create_sam_vehicles.py` (the other seven). Turrets, launchers and antennas made inside
-`Vehicle.turns(name, at)` sit on an empty with the drive `turn`: a full turn about the vertical. `src/pages/harm/models.ts`
-finds it by name and turns it together with the code-drawn stand-in and the beam.
+## Paint and export
 
-The default build embeds all GLBs in its standalone HTML. The web build emits separate hashed assets and
-fetches only models needed by the current scene. The complete geometry library is about 6.8 MB before
-base64 encoding or transfer compression. Prefer the web build for normal hosting.
+1. Start `c = Canvas(work, int(size))` from [paint.py](../../scripts/assets/kit/paint.py). `x,y,z = c.P.T` and
+   `nx,ny,nz = c.N.T` describe covered texels in the **drawing** frame. `c.on('Wing', 'Tail')` matches name prefixes;
+   `c.on(mat='metal')` selects a material tag. Set `c.col` (sRGB floats, use `hexc`), `c.rough`, `c.metal`, `c.h` (relief
+   in metres) and `c.ao` (baked contact shade). `stains.materials(c)` colours the shared parts; call after base colours.
+2. Use `frame` for circumferential seams, `seg` for panel lines and rivet rows, `panel` for access doors. Project in
+   `(1,2)` for side and `(0,1)` for plan; mask by normal and side to avoid printing through the model. `markings.stencil`,
+   `star_bar` and `c.stamp` project original text or masks. Check direction from **both** sides. Add `stains.weather` once for
+   streaks, wash and chipped fasteners, supplying a soft `edges` mask where bare metal should show through. For vehicles,
+   vary paint by part and add dust near the ground. Avoid white highlights painted into the albedo.
+3. Use float32 fields and `c.field(lambda p: fbm(p, ...))` for noise in slices. Keep the default sizes on a 5 GB machine;
+   avoid whole-image float64 expressions. `height` is a grey picture, **not** a normal map. Write `heights = c.save(stem)`
+   then `save_model(stem+'.glb', c.d, heights, length=...)`. It centres, swaps to glTF axes (+Y up, −Z nose), checks fit,
+   and writes KHR_mesh_quantization directly (16-bit position and UV, 8-bit normals). **Do not run `pack_glb.py` again**:
+   that packer is for old vertex colours and strips UVs. Check the output triangle breakdown and the printed KB.
 
-Automated checks parse all 70 exports, check coverage, finite positions, embedded resources, sensible bounds,
-ground origin, paint colours, shading, and budgets of 18 meshes / 60000 triangles per asset. Each hinged jet is checked
-for the app's length and span, wheels on the ground line and parts that move the right way. Loader tests cover concurrent users,
-late loads, failure, tint isolation and cleanup. Real F-14 geometry is tested in spread and swept states; the A-10's split ailerons and half-stowed wheels are checked too.
-The original 51-model integration had desktop and 390 CSS-pixel browser checks. The A-10/CAS batch has Cycles source/export reviews and a desktop browser gallery check;
-see [A-10/CAS exterior art](a10c.md) for measurements and verification. These checks do not
-establish physical-phone or low-end-GPU frame rates; device QA remains tracked in
-[#6](https://github.com/HDElectronics/Fox3-Academy/issues/6).
+| Category | Full KB, decimal | Near triangles | Far triangles | Default colour/height | Small colour/ORM |
+|---|---:|---:|---:|---:|---:|
+| Aircraft | 2600 | 48000 | 3000 | 3072 | 768 |
+| Ground | 1600 | 34000 | 2400 | 2048 | 512 |
+| Missile, bomb, pod or other store | 240 | 3400 | 400 | 1024 | 256 |
 
-## Hornet JDAM store
+Maximum 18 near meshes; store/missile GLB below 80 KiB. Full KB includes `ID.glb` and `ID-{color,height,orm}.webp`.
+Keep the two extra `small/ID-{color,orm}.webp` files too. Low and offline share this set without relief. The web build
+fetches pictures on demand. Do not duplicate the GLB for Low. Lower `q`, `qh`, `qo` on `Canvas.save` or reduce `--size`
+if needed. Ensure stencils survive compression. The runtime and ownership contract is in [render.md](../api/render.md#exterior-assets-assetregistryts-assetsts).
 
-`src/assets/models/gbu38.glb` is the original GBU-38 exterior used by the Hornet JDAM trainer.
-Its source is `scripts/assets/source/stores/create_stores.py` (`--only gbu38`), like the other bombs. Shared flight/impact rendering
-is in `src/render/attack/deliveryVisual.ts`; page code chooses the lesson state.
+## Check before committing
+
+```sh
+heavy npx tsc --noEmit -p .
+heavy npx vitest run src/render src/app src/pages
+heavy npm run check
+npx vite --port 5402 --host 127.0.0.1
+```
+
+Use your assigned port. Open `/?gfx=high#/models?id=f16c` then `/?gfx=low#/models?id=f16c`, check `&view=side|top|front`,
+`&shade=clay|wire` and `&compare=...`. Inspect small and close views in the relevant lessons too: hangar, flight-ops with
+gear, a missile in flight, a vehicle in CAS and in the pod view. Check burnt state and replay reset. Look for floating
+fittings, mirrored words, lost outlines or colours, shimmer, browser errors and failed WebP requests. Tests load the GLBs
+and check dimensions, budgets, pivots and file presence; they cannot check the drawing or judge the paint. Stage only the
+reviewed final six files, scripts and note per model, plus the generated manifest when coordinating the collection.
