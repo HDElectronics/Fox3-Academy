@@ -42,7 +42,7 @@ m.pivot(m.on,'speedbrake',(0,7.7,1.7),(1,0,0),-.88)
 for k,d in enumerate([0,-.047]):
     rows = [[(a*w,y,z-dz*a*a+d) for a in (-1,-.72,-.4,0,.4,.72,1)] for y,w,z,dz in
             [(7.65,.36,1.74,.16),(8.6,.5,1.65,.18),(9.9,.535,1.50,.15),(10.24,.39,1.443,.075)]]
-    m.grid('Brake' if not k else 'Brake lining',rows,False,'skin' if not k else 'door',outside=lambda p:(0,0,1-2*k))
+    m.grid('Brake' if not k else 'Brake lining',rows,False,'skin' if not k else 'door',outside=lambda p,k=k:(0,0,1-2*k))
 m.on = None
 m.body('Sting',[ellipse(*a) for a in [(16.3,.11,.24,.55),(17.65,.35,-.17,.62),
        (18.86,.415,-.28,.54),(length-1.27,.32,-.23,.41),(length-.38,.149,-.10,.20),
