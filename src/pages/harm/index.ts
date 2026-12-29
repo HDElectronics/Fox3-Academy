@@ -244,9 +244,9 @@ const factory: PageFactory = (): Page => {
       title: 'Kneeboard: emitter codes and classes', id: 'harm-kneeboard',
       content: h('div', null,
         h('table', { class: 'harm-table' },
-          h('thead', null, h('tr', null, ['System', 'Radar', 'RWR', 'Class', 'PB code'].map(t => h('th', null, t)))),
+          h('thead', null, h('tr', null, ['System', 'Radar', 'RWR', 'Drill class', 'PB code'].map(t => h('th', null, t)))),
           h('tbody', null, ALIC_TABLE.map(r => h('tr', null, h('td', null, r.system), h('td', null, r.radar), h('td', { class: 'harm-mono' }, r.rwr), h('td', { class: 'harm-mono' }, r.cls ?? '—'), h('td', { class: 'harm-mono' }, String(r.alic)))))),
-        h('p', { class: 'harm-small' }, 'From the ED F/A-18C guide appendix (p420). Classes: ', (Object.keys(CLASS_MEANING) as HarmClass[]).map(k => `${k} ${CLASS_MEANING[k]}`).join(' · '), '.')),
+        h('p', { class: 'harm-small' }, 'Lesson setup from the ED F/A-18C guide (p420). The mission DTC can assign other classes: ', (Object.keys(CLASS_MEANING) as HarmClass[]).map(k => `${k} ${CLASS_MEANING[k]}`).join(' · '), '.')),
     });
     const keysBox = disclosure({
       title: 'Keys', id: 'harm-keys',
