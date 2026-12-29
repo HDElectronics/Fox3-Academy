@@ -14,6 +14,7 @@ import { MISSILES } from '../data/missiles';
 import { ModelBuilder, S, Slot, SLOT_COUNT, type SlotId } from './modelBuilder';
 import { sideColor, type Palette, type VisualSide } from './palette';
 import { AssetVisual, TINT_FAR, TINT_NEAR, tintForSize } from './assets';
+import { BurnerFlames } from './burner';
 import { bindJetRig, type JetRig, type RigDrive } from './jetRig';
 
 export interface JetModel {
@@ -652,6 +653,7 @@ export class JetMesh extends Group {
   readonly body: Mesh;
   private wings: [Mesh, Mesh] | null = null;
   private readonly asset: AssetVisual;
+  private flames: BurnerFlames | null = null;
   private assetWings: { node: Object3D; base: Quaternion; sign: number }[] = [];
   private rig: JetRig | null = null;
   private tint: Color | null = null;
@@ -718,7 +720,20 @@ export class JetMesh extends Group {
     this.asset.name = 'exterior:' + id;
     this.setTint(side, palette);
     this.add(this.asset);
+    // Both flight ops and tactical views attach their flames directly to the jet.
+    this.addEventListener('childadded', ({ child }) => {
+      if (child instanceof BurnerFlames) this.flames = child;
+    });
+    this.addEventListener('childremoved', ({ child }) => {
+      if (child === this.flames) { this.flames = null; this.setExhaustGlow(0); }
+    });
     this.applyConfig();
+  }
+
+  override updateMatrixWorld(force?: boolean): void {
+    // Sample the visible flame after the lesson's update, including paused and rewound frames.
+    if (this.flames) this.setExhaustGlow(this.flames.lit);
+    super.updateMatrixWorld(force);
   }
 
   get lengthM(): number { return this.model.lengthM; }
@@ -808,7 +823,7 @@ export class JetMesh extends Group {
     this.asset.setTint(this.tint);
   }
 
-  /** Burner owner supplies the same power as its flame, including zero when off. */
+  /** Explicit power for previews; in lessons the attached flame drives it. */
   setExhaustGlow(power: number): void { this.asset.setExhaustGlow(power); }
   setBurn(k: number): boolean { return this.asset.setBurn(k); }
 

@@ -261,7 +261,8 @@ registry (`skinUrls`) finds its pictures next to it, `ID-color.webp`, `ID-height
 the relief picture into surface shape at the scale given by `heightM` and `textureM`. Glass is a separate material.
 The shared daylight sky reflects in glass and bare metal; standard lights, sun shadows and the pod view's
 emissive thermal override still apply. `setBurn(0..1)` chars this instance (including its glass); `setWreck(mat | null)`
-uses that on painted models and borrows the dead material on old ones. `setExhaustGlow(0..1)` follows burner power.
+uses that on painted models and borrows the dead material on old ones. `JetMesh` follows the attached `BurnerFlames.lit`
+automatically; use `setExhaustGlow(0..1)` for pictures without a flame.
 Both burn and glow can be set before loading, also through `JetMesh`. The nozzle rims are in `content.userData.nozzles`.
 Every painted file holds a mesh named `far`. An LOD chooses per camera, including pod zoom, by projected size
 relative to view height. Low switches sooner. `setFar(true | false | null)` forces far, near or automatic;
