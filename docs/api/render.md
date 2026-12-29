@@ -210,15 +210,22 @@ with its host. `onChange` requests a fresh picture when a texture arrives in a p
   `CloudGovernor` halves the steps after three consecutive slow seconds below 40 fps, then falls back to
   the single-pass deck. Low and software renderers start with the single pass (two weather layers with
   sun-facing edges). `setClouds(false)` disables both the deck and its shadow.
-- **Ground.** `polarDisc(radius, inner, rings, segments)` builds the far surface. `patchSurface` shades the
-  disc and the attack height field with one world-aligned mosaic of warped fields, hedgerows, hamlets and
-  woods. The sea has a shallow shelf, surf, wind ripples and sun glint. Land mode keeps lakes away from the
-  airfield. The enlarged HARM gallery has a level site with low hills outside it. The optional grid is in km.
+- **Ground.** `polarDisc(radius, inner, rings, segments)` builds the far surface. The disc and attack height
+  field both use `terrain/landscape.ts` (`patchLandscape` extends `patchSurface`). One world-aligned map
+  covers about 197 km: dry plains, old strips, wooded slopes, bare ridges, river meadows, towns and roads.
+  These are colours only. They don't change elevations, line of sight, target pads or the carrier sea.
+  Both graphics levels filter the map by pixel footprint. By slant range, High blends it in over the local
+  mosaic from 1.1 to 6.5 km, retaining field grain out to 28 km. Low uses a single transition from 1.1
+  to 14 km. Distant cloud shadows soften over land.
+  Land lessons and lower views load the local mosaic; the wide map alone suffices high over the coast.
+  The sea has a shallow shelf, surf, wind ripples and sun glint. Land mode keeps lakes away from the
+  airfield and closes their shores before the edges of elevated tiles. The enlarged HARM gallery has a
+  level site with low hills outside it. The optional grid is in km.
 - **Near the ground.** Below 1200 m in land mode the Environment loads loam (grain and two slope channels).
   Several scales of this texture add grass, bare earth and pebbles where the pixel footprint is small enough.
   `terrain/groundCover.ts` adds deterministic clusters of gravel and grass near true-size vehicles, on the
-  height field when present. Geometry is released as the viewer moves away. Regenerate the three original
-  pictures in `src/assets/ground/` by running `python3 weather.py`, `python3 valley.py` and `python3 soil.py`
+  height field when present. Geometry is released as the viewer moves away. Regenerate the original pictures
+  in `src/assets/ground/` by running `python3 weather.py`, `python3 districts.py`, `python3 valley.py` and `python3 soil.py`
   from `scripts/assets/ground/` (NumPy, SciPy, Pillow, OpenCV).
 
 `EnvironmentOptions`: `surface: 'sea' | 'land'`, `grid = true`, `gridKm = 10`, `clouds: true (default: 2200 m,
@@ -915,7 +922,7 @@ x east / y up / z south. Seeded layered value noise combines broad valleys and f
 - `chunks: readonly TerrainChunk[]` exposes `xM`, `zM`, `widthM`, `depthM`, `mesh`, and
   `level` (0 = finest, 2 = coarsest) for diagnostics. Normals sampled from the common field
   keep shared edges lit consistently; perimeter skirts conceal gaps between different LODs.
-- Shading is procedural (`patchSurface`, kind `'terrain'`), the same land as the Environment's far ground
+- Shading uses `patchLandscape` (kind `'terrain'`), the same land as the Environment's far ground
   so the map edge blends: field patchwork with hedges and crop rows, woods (more likely on slopes and high
   ground), bare soil from about 13° and rock from about 22° of slope. Flattened areas
   (`flattenedAreas`, up to 8) stay open farmland: no woods or scrub around targets. Hill shading draws the

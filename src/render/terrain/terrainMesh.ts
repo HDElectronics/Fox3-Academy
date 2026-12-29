@@ -2,7 +2,8 @@ import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshLambertMateria
 import { graphicsLevel } from '../graphics';
 import { LAND_MIRROR } from '../environment';
 import type { Palette } from '../palette';
-import { createAtmosphereUniforms, MAX_PADS, patchSurface, type AtmosphereUniforms } from '../atmosphere';
+import { createAtmosphereUniforms, MAX_PADS, type AtmosphereUniforms } from '../atmosphere';
+import { patchLandscape } from './landscape';
 import { relief } from './groundCover';
 import { heightAt, normalAt, type HeightField } from './heightmap';
 
@@ -66,7 +67,7 @@ export class TerrainMesh extends Group {
     const pads = [...field.flattenedAreas].sort((a, b) => b.radiusM - a.radiusM).slice(0, MAX_PADS)
       .map(a => new Vector4(a.x / 1000, a.z / 1000, (a.radiusM * 1.05) / 1000, (a.outerRadiusM * 1.3) / 1000));
     while (pads.length < MAX_PADS) pads.push(new Vector4(0, 0, -1, -1));
-    patchSurface(this.material, { kind: 'terrain', atmosphere, detail: opts.detail !== false && graphicsLevel() === 'high', pads: { value: pads }, reliefM: field.maxReliefM });
+    patchLandscape(this.material, { kind: 'terrain', atmosphere, detail: opts.detail !== false && graphicsLevel() === 'high', pads: { value: pads }, reliefM: field.maxReliefM });
     for (let iz = 0; iz < field.segments; iz += size) for (let ix = 0; ix < field.segments; ix += size) {
       const nx = Math.min(size, field.segments - ix), nz = Math.min(size, field.segments - iz);
       // No unused placeholder geometries: build only the initial selected LOD.
