@@ -2,7 +2,7 @@
  * [OWNER: page-harm] Original low-poly art for the HARM page: the SAM vehicles it teaches and the AGM-88C.
  * Artist approximations from public photographs and the sizes in docs/research/fa18c-harm.md (S2); no copied
  * geometry, no internals. Metres, base at y = 0, nose toward −z, up +y. Every vehicle draws its library exterior
- * (AssetVisual, scripts/assets/source/ground); the code shapes here stand in until the file has loaded, or for
+ * (AssetVisual, scripts/assets/painted/ground); the code shapes here stand in until the file has loaded, or for
  * good when it cannot: parts merged per moving piece with ModelBuilder, a handful of meshes each.
  * A turning part has the same name in the file (an empty with the drive 'turn') and in the stand-in; both turn by
  * one angle, and the gallery's beam reads that angle (radarPose).
@@ -73,9 +73,6 @@ export const VEHICLE_ASSET: Readonly<Record<VehicleId, AssetId>> = {
   'sa6-str': 'sa6-str', 'sa6-tel': 'sa6-tel', sa8: 'sa8', 'sa11-sr': 'sa11-sr', 'sa11-telar': 'sa11', 'sa11-cp': 'sa11-cp',
   sa15: 'sa15', 'sa10-sr': 'sa10-sr', 'sa10-tr': 'sa10-tr', 'sa10-ln': 'sa10',
 };
-
-/** Share of the sand colour in every vehicle's paint on this page. */
-const BLEACH = 0.12;
 
 /** Middle of the antenna face on the radar vehicles: height above the ground and distance ahead of the turning axis (m). */
 const RADAR_FACE: Partial<Record<VehicleId, [up: number, ahead: number]>> = {
@@ -426,9 +423,8 @@ export function buildVehicle(id: VehicleId, palette: Palette, opts: { onReady?: 
     fallback.visible = false;
     opts.onReady?.();
   } });
-  // Sun-bleached a little, all ten alike: the olive of the files sinks into the dark green fields at lesson distance.
-  asset.setTint(palette.sand);
-  asset.setTintMix(BLEACH);
+  // The distant silhouette is one fixed mesh. Keep moving heads on their beam even in Low.
+  if (k.spin.length) asset.setFar(false);
   body.add(asset);
   const rig: ModelRig = {
     kind: id, body, fallback, asset, spin: k.spin, mats, alt: std(palette.soot.clone()), geos: k.geos, state: false,
@@ -438,7 +434,7 @@ export function buildVehicle(id: VehicleId, palette: Palette, opts: { onReady?: 
   return group;
 }
 
-/** The empty an exterior file turns a part on (Vehicle.turns in create_ground.py), or null when it has none of that name. */
+/** The empty an exterior file turns a part on, or null when it has none of that name. */
 function turningNode(content: Object3D | null, name: string): Object3D | null {
   let found: Object3D | null = null;
   content?.traverse(o => { if (o.userData.fox3_drive === 'turn' && (o.userData.name ?? o.name) === name) found = o; });

@@ -1,0 +1,16 @@
+{
+  "references": [
+    {
+      "url": "https://www.ausairpower.net/APA-Legacy-SAM-TEL-TL.html",
+      "use": "exterior photographs of the 2P25: hull, rails, missile outline"
+    },
+    {
+      "url": "https://tank-afv.com/coldwar/ussr/2K12-Kub.php",
+      "use": "side profile illustration: proportions read off at the published length"
+    }
+  ],
+  "caveats": [
+    "The three raised shapes and their rails are fitted within the game footprint. Roof details and elevation are approximate.",
+    "Original exterior illustration with invented markings and a simplified distant silhouette."
+  ]
+}

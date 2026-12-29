@@ -19,6 +19,12 @@ vi.mock('../assets', async () => {
       this.entry = { id, visual: this, disposed: false, material: null, resolve: () => {
         if (this.entry.disposed) return;
         this.content = new Group();
+        if (id === 'bunker' || id === 'building') {
+          const roof = new Group();
+          roof.name = 'roof';
+          roof.userData = { fox3_drive: 'collapse', fox3_axis: [0, 0, 1], fox3_travel: -0.71 };
+          this.content.add(roof);
+        }
         this.content.add(new Mesh(new BoxGeometry(4, 4, 20).translate(0, 2, 0), this.entry.material ?? new MeshStandardMaterial()));
         this.bounds = new Box3().setFromObject(this.content);
         this.add(this.content);
@@ -31,6 +37,7 @@ vi.mock('../assets', async () => {
       this.entry.material = mat;
       if (mat) this.content?.traverse(o => { if (o instanceof Mesh) o.material = mat; });
     }
+    setFar = vi.fn();
     setTint(): void {}
     override dispose(): void { this.entry.disposed = true; this.removeFromParent(); }
   } };
@@ -82,6 +89,24 @@ describe('reviewed ground visuals', () => {
     expect(loads[0]!.material).toBeNull();
     loads[0]!.resolve();
     expect(loads).toHaveLength(1);
+    layer.dispose();
+  });
+
+  it.each(['building', 'bunker'] as const)('breaks a late %s roof and restores it on rewind', kind => {
+    const layer = new GroundUnitLayer(palette);
+    const unit = new World(1).spawnGroundUnit({ kind, side: 'red', pos: { x: 0, z: 0 } });
+    unit.alive = false;
+    layer.sync([unit]);
+    const load = loads[0]!;
+    load.resolve();
+    const roof = load.visual.getObjectByName('roof')!;
+    expect(roof.rotation.z).toBeCloseTo(-0.71);
+    for (const alive of [true, false, true]) {
+      unit.alive = alive;
+      layer.sync([unit]);
+      expect(roof.rotation.z).toBeCloseTo(alive ? 0 : -0.71);
+      expect(load.material === null).toBe(alive);
+    }
     layer.dispose();
   });
 
