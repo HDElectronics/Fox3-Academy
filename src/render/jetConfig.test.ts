@@ -29,7 +29,7 @@ describe('jet configuration parts', () => {
     for (const id of AIRCRAFT_ORDER) {
       const j = new JetMesh(id, 'blue', palette);
       expect(j.config).toEqual({ gear: 0, flaps: 0, speedbrake: 0, hook: 0, fold: 0 });
-      expect(j.configParts).toEqual({ gear: true, flaps: id !== 'm2000c', speedbrake: true, hook: ['fa18c', 'f14b', 'su33'].includes(id), fold: id === 'su33' });
+      expect(j.configParts).toEqual({ gear: true, flaps: id !== 'm2000c', speedbrake: true, hook: ['fa18c', 'f14b', 'su33'].includes(id), fold: id === 'su33' || id === 'fa18c' });
       expect(j.groundClearanceM).toBeGreaterThan(1);
       for (const c of j.children) if (c.name.startsWith('part:')) expect(c.visible).toBe(false);
     }

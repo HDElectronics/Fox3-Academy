@@ -59,7 +59,7 @@ export interface JetParts {
 /** Positions 0..1. Zero is clean with wings spread. */
 export interface JetConfig { gear: number; flaps: number; speedbrake: number; hook: number; fold: number }
 
-export function hasWingFold(id: string): boolean { return id === 'su33'; }
+export function hasWingFold(id: string): boolean { return id === 'su33' || id === 'fa18c'; }
 
 /** Real overall lengths / spans (m) used for sizing and camera distances. */
 export const JET_DIMENSIONS: Record<AircraftId, { length: number; span: number }> = {
@@ -178,7 +178,7 @@ function f15c(): BufferGeometry {
   return b.build(19.4);
 }
 
-function fa18c(): BufferGeometry {
+function fa18c(folded = false): BufferGeometry {
   const b = new ModelBuilder();
   b.loft([
     S(0, 0, 0, 0, 0.1), S(0.7, 0.25, 0.25, 0.25, 0.1), S(2.0, 0.45, 0.45, 0.45, 0.08), S(3.5, 0.6, 0.62, 0.55, 0.1),
@@ -189,13 +189,19 @@ function fa18c(): BufferGeometry {
   b.loft([S(7.0, 0.36, 0.38, 0.4, -0.58, 3), S(9.0, 0.45, 0.45, 0.46, -0.52, 3), S(11.2, 0.45, 0.42, 0.42, -0.4, 3)], { x: 0.98, mirror: true, frontCap: Slot.dark, seg: 8 });
   b.cyl(15.4, 17.07, 0.5, 0.45, { x: 0.56, y: 0 });
   // Long LEX running up to the canopy, moderately swept wing with forward-swept trailing edge.
-  b.plate([[0.42, 3.3], [0.7, 5.0], [1.2, 7.0], [1.9, 8.5], [5.72, 10.3], [5.72, 11.6], [1.9, 12.6], [0.42, 12.7]], { t: 0.22, y: 0.1 });
-  b.cyl(9.6, 12.6, 0.09, 0.09, { x: 5.8, y: 0.1 });
+  if (folded) {
+    b.plate([[0.42, 3.3], [0.7, 5.0], [1.2, 7.0], [1.9, 8.5], [4.11, 10.1], [4.11, 12.68], [0.42, 12.7]], { t: 0.18, y: 0.1 });
+    b.plate([[4.11, 10.1], [5.8, 11.04], [5.8, 12.66], [4.11, 12.68]], { t: 0.12, y: 0.1, dihedral: 98 });
+    b.cyl(9.29, 12.8, 0.09, 0.09, { x: 3.87, y: 1.88 });
+  } else {
+    b.plate([[0.42, 3.3], [0.7, 5.0], [1.2, 7.0], [1.9, 8.5], [5.72, 10.3], [5.72, 11.6], [1.9, 12.6], [0.42, 12.7]], { t: 0.22, y: 0.1 });
+    b.cyl(9.6, 12.6, 0.09, 0.09, { x: 5.8, y: 0.1 });
+    navLights(b, 5.72, 11.3, 0.1);
+  }
   b.plate([[1.0, 13.9], [3.35, 15.75], [3.35, 16.45], [1.0, 16.9]], { t: 0.14, y: -0.05 });
   // Twin fins canted out 20°, forward of the stabs.
   b.fin([[10.4, 0], [13.2, 3.05], [14.25, 3.05], [14.9, 0]], { x: 1.05, y: 0.3, cant: 20, t: 0.16 });
   b.canopy(3.6, 7.0, 0.45, 0.56, 0.66);
-  navLights(b, 5.72, 11.3, 0.1);
   return b.build(17.07);
 }
 
@@ -610,6 +616,7 @@ export function getJetModel(id: AircraftId): JetModel {
     case 'a10c': m = { id, geometry: a10c(), lengthM: dim.length, spanM: dim.span }; break;
   }
   if (id === 'su33') m.folded = flanker(id, true);
+  if (id === 'fa18c') m.folded = fa18c(true);
   const spec = PART_SPECS[id];
   if (spec) m.parts = buildParts(spec);
   cache.set(id, m);

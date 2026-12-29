@@ -648,7 +648,9 @@ The Merge Cockpit camera still draws its overlay sight over the main 3D view.
   and `jet.groundClearanceM` (model origin above the wheel contact line with the gear down, metres).
 - `fold`: 0 spread (default), 1 parked. `hasWingFold(id)` / `jet.configParts.fold` indicate support.
   The Su-33 raises its outer wings, their pylons, tip rails and lights, and the outer tailplanes. The canards,
-  inner pylons and fins stay fixed. The geometry is approximate; see [photo references](../../scripts/assets/painted/notes/su33.json).
+  inner pylons and fins stay fixed. The F/A-18C raises the panels outboard of its pylons with the rails and tip
+  stores attached. Approximate deck widths: [Su-33, 7.4 m](../../scripts/assets/painted/notes/su33.json) and
+  [F/A-18C, 8.38 m](../../scripts/assets/painted/notes/fa18c.json); see the linked photo and dimension references.
   The file interpolates hinge rotation, the lightweight `model.folded` silhouette switches at 0.5.
 - `getJetModel(id)` (`model.parts` holds the part list), `JET_DIMENSIONS`, `jetMaterials(palette, side)`,
   `f14SweepForMach(mach)`.

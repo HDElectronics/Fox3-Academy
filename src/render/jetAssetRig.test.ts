@@ -146,7 +146,7 @@ describe.each(Object.keys(JET_DIMENSIONS) as AircraftId[])('bundled %s exterior 
     const rig = bindJetRig(scene)!;
     const spec = getJetModel(id).parts!;
     const expected = new Set(spec.list.map(p => ({ gearLeg: 'gear', gearDoor: 'gear', flaps: 'flaps', brake: 'speedbrake', hook: 'hook' })[p.drive]));
-    if (id === 'su33') expected.add('fold');
+    if (id === 'su33' || id === 'fa18c') expected.add('fold');
     expect(rig.drives).toEqual(expected);
     const nodes: { name: string; drive: string; node: Object3D }[] = [];
     scene.traverse(node => { if (node.userData.fox3_drive) nodes.push({ name: node.name, drive: node.userData.fox3_drive, node }); });

@@ -1,6 +1,6 @@
 """Weathered gull greys, darker non-slip strips and subdued fleet lettering."""
 import sys
-from fa18c import WING, FIN, TAIL, EXITS
+from fa18c import WING, FIN, TAIL, EXITS, FOLD
 from livery import Livery, PLAN, SIDE, INK, hexc, smooth, stencil
 
 key,src,out,size = sys.argv[1:]
@@ -12,7 +12,8 @@ c.hull([1.76,2.47,3.36,4.41,5.58,6.53,7.18,8.26,9.57,10.39,11.31,12.42,13.35,14.
         (6.04,-.18,.66,.252),(9.96,-.17,.54,.25),(11.81,-.23,.66,.22),(14.0,-.12,.84,.28)],
        [(.12,7.71,.18,.6),(.35,9.05,.15,.48),(.67,10.88,.21,.48),(.39,12.98,.18,.34)],1.76,'#90908d')
 c.mix('#494e54',c.on('Fuselage')*(nz>.38)*(y<3.89)*smooth(2.35,2.62,y)*smooth(.37,.33,c.ax))
-chord = c.foil('Wing',WING,[1.63,2.16,2.77,3.32,3.81,4.29,4.82,5.38],
+x0,front,back,height,half = FOLD
+chord = c.foil('Wing',WING,[1.63,2.16,2.77,3.32,3.79,x0,4.82,5.38],
                cut=[1.58,3.79],hatches=[(2.43,.387,.31,.19),(3.57,.526,.244,.153),(4.5,.38,.235,.141)])
 c.foil('Fin ',FIN,[.68,1.07,1.58,2.06,2.42],.703,True,cut=[.68,2.06])
 c.foil('Tailplane',TAIL,[1.27,1.78,2.25,2.77],.82)
@@ -23,7 +24,7 @@ for s in (-1,1):
     for u in (.71,.92,1.24): c.seg(root,PLAN,[(s*u,3.76),(s*u,12.69)],rivets=.033,depth=.76)
     c.mix('#525c65',.82*root*(nz>0)*smooth(.625,.65,c.ax)*smooth(.98,.96,c.ax)*smooth(6.3,6.5,y)*smooth(11.97,11.88,y))
     c.vent(root & (nz>0),PLAN,s*.812,9.1)
-    c.seg(c.on('Wing'),PLAN,[(s*3.81,10),(s*3.81,12.7)],depth=1.56,width=.018,rivets=.045)
+    c.seg(c.on('Wing'),PLAN,[(s*x0,front),(s*x0,back)],depth=1.56,width=.018,rivets=.045)
     c.panel(c.body & (nz<-.38),PLAN,s*.79-.24,10.07,s*.79+.24,11.71,r=.095,depth=1.32)
     c.vent(c.body & (nz<-.37),PLAN,s*.665,12.68)
     c.strip_light(c.on('Fuselage') & (s*nx>.3),2.965,.314)
@@ -47,4 +48,13 @@ c.col[store & (y<9.59)] = hexc('#454847')
 for a,tint in [(9.64,'#96938b'),(10.06,'#c19a49'),(10.97,'#794735'),(11.84,'#464951')]:
     c.col[store & (abs(y-a)<.028)] = hexc(tint)
 c.col[c.on('Aft vane')] = hexc('#b3b5b5')
+# The caps touch during the spread bake; give the revealed faces their own lighter paint.
+ends = c.on('Wing') & (abs(nx)>.99) & (abs(c.ax-x0)<.003)
+c.ao[ends], c.h[ends], c.col[ends] = .89, 0, hexc('#d1d2cc')
+c.seg(ends,SIDE,[(front+.06,height),(back-.06,height)],width=.036,depth=1.18,rivets=.086,offset=.033,size=.009)
+for y0 in (10.47,10.93,11.50,11.93):
+    cap = ends & (abs(y-y0)<.076)
+    c.col[cap] = hexc('#78838c')
+    c.col[cap & (abs(y-y0)<.036)] = hexc('#b3b6b4')
+    c.col[c.on('Fold lug') & (abs(y-y0)<.052)] = hexc('#596066')
 c.export(out+'/'+key,17.1,12.3,EXITS)

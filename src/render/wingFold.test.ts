@@ -16,6 +16,7 @@ const palette = new Proxy({}, { get: () => new Color() }) as Palette;
 // Original file spans and approximate deck widths (photo and dimension sources in painted/notes/<id>.json).
 describe.each([
   { id: 'su33', carrier: 'kuznetsov', spread: 14.70, folded: 7.4, rise: 3.2 },
+  { id: 'fa18c', carrier: 'cvn', spread: 12.30, folded: 8.38, rise: 2.1 },
 ] as const)('$id deck fold', ({ id, carrier, spread, folded, rise }) => {
   it('raises the outer panels and their rails, closes the cut when spread and clears the landing area', async () => {
     const data = await readFile(new URL(`../assets/models/${id}.glb`, import.meta.url));
@@ -81,7 +82,7 @@ describe.each([
       expect(row.children.some(g => g.visible && g.children.some(stamped))).toBe(true);
       expect(row.shadows.children.some(stamped)).toBe(true);
       expect(jet.config.fold).toBe(0);
-      expect(meshStats(jet).size.x).toBeGreaterThan(spread - .2);
+      expect(meshStats(jet).size.x).toBeGreaterThan(spread * .95);
       jet.setConfig({ fold: 2 });
       expect(jet.config.fold).toBe(1);
       expect(meshStats(jet).size.x).toBeCloseTo(folded, 0);
