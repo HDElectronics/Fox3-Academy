@@ -11,7 +11,8 @@ is in `docs/api/data.md` ("Uncertain values"); the research behind every fact is
 - The DCS Lua datamine (sensor tables, launch-zone reference tables) for numbers the manuals do not give.
 - Chuck's Guides, the Hoggit wiki and ED forum threads, dated, for behaviour that changed with patches.
 
-108 sources in total, listed in the app's Cockpit page and in `src/data/sources.ts`.
+See **Reference → Sources** and `src/data/sources.ts` for the research links. Aircraft tags identify topics.
+Unopened links, snippets and search summaries are not verified evidence.
 
 ## Follows DCS closely
 

@@ -4,7 +4,7 @@
  * sources at the end of a group rather than inserting in the middle.
  *
  * SOURCE_TOPICS maps a topic (an AircraftId, MissileId, RwrId, or a mechanic such as 'notch') to the
- * source ids that back it. Use sourcesFor(topic) to get the Source objects.
+ * related research links, including summaries. Use sourcesFor(topic) to get the Source objects.
  */
 import type { AircraftId, MissileId, RwrId, Source } from './types';
 
@@ -228,7 +228,7 @@ const T: Record<SourceTopic, SourceKey[]> = {
   datalink: ['edViperGuide', 'fAim120Datalink', 'cl2_8_7', 'fPitbull2014'],
   kinematics: ['edF15cManual', 'edSu27Manual', 'luaJas39Aim120', 'luaLegacyFields', 'luaExtractor', 'fawArh1', 'fawArh2'],
   ai: ['cl2_7_1', 'cl2_7_14', 'cl2_9_13', 'cl2_9_20', 'cl2_9_27a', 'fawAiGroup', 'fawAiThoughts', 'hoggitMissileAttack'],
-  tactics: ['bvrStrategyGuide', 'hoggitBrevity', 'edViperGuide', 'edHornetGuide', 'userFilesBvr'],
+  tactics: ['bvrStrategyGuide', 'hoggitBrevity', 'edViperGuide', 'edHornetGuide'],
   'binds-fc3': ['bindsFc3Mods', 'bindsF16aDemo', 'joyproF15c', 'edSu27Fc3Manual', 'edF15cManual'],
   sam: ['airgoonsAirDefences', 'simtutsDefending', 'fThreatRingChart', 'edHornetGuide'],
   'fc3-tws': ['edSu27Fc3Manual', 'edMig29Manual', 'edSu33Manual', 'edF15cManual', 'edFc3Changelog', 'fTwsMulti', 'fCyclingTws'],
@@ -245,7 +245,7 @@ export const SOURCE_TOPICS: Record<SourceTopic, number[]> = Object.fromEntries(
   (Object.keys(T) as SourceTopic[]).map(t => [t, T[t].map(k => SOURCE_ID[k])]),
 ) as Record<SourceTopic, number[]>;
 
-/** Sources backing a topic, in citation order. Unknown topic → []. */
+/** Research links for a topic, in citation order. Unknown topic → []. */
 export function sourcesFor(topic: SourceTopic): Source[] {
   return (SOURCE_TOPICS[topic] ?? []).map(id => SOURCES[id - 1]);
 }
