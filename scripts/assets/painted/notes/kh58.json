@@ -1,0 +1,15 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Kh-58U_anti-radiation_missile_in_Park_Patriot_01.jpg",
+      "use": "side view: outline; outside view only, no image or mesh included"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Missile_Kh-58U_2008_G1.JPG",
+      "use": "paint and side ridge; outside view only, no image or mesh included"
+    }
+  ],
+  "caveats": [
+    "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
+  ]
+}
