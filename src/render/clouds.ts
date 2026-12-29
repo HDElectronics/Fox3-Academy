@@ -69,16 +69,26 @@ void main() {
   float px = max(t0, 1.0) * 0.0011;
   float lod = max(0.0, log2(px / ${(CLOUD_MAP_KM / MAP_PX).toFixed(5)}) + 0.35 * log2(1.0 / max(abs(rd.y), 0.03)));
   float fine = 1.0 - smoothstep(12.0, 40.0, t0);
-  float span = t1 - t0, hit = -1.0, clear = t0;
+  // Rays that only just miss a cloud still see its thin edge: how near they came decides how much.
+  float soft = 0.05 + 0.13 * fine, span = t1 - t0, hit = -1.0, clear = t0, least = 9.0, nearest = t0, cover = 1.0;
   for (int i = 0; i < CLOUD_STEPS; i++) {
     // Short steps first: they are the ones close to the eye.
     float k = (float(i) + 0.5) / float(CLOUD_STEPS), t = t0 + span * k * (0.35 + 0.65 * k);
     vec3 p = ro + rd * t;
-    float d = (p.y - lo) / uCloudThick - wCloudTop(p.xz, lod, fine);
+    float up = wCloudTop(p.xz, lod, fine), d = (p.y - lo) / uCloudThick - up;
     if (d < 0.0) { hit = t; break; }
+    if (up > 0.02 && d < least) { least = d; nearest = t; }
     clear = t;
   }
-  if (hit < 0.0) discard;
+  if (hit < 0.0) {
+    float w = span / float(CLOUD_STEPS);
+    for (int i = 0; i < 4; i++) {
+      w *= 0.5;
+      for (int k = -1; k <= 1; k += 2) { float t = clamp(nearest + float(k) * w, t0, t1); vec3 p = ro + rd * t; float up = wCloudTop(p.xz, lod, fine), d = (p.y - lo) / uCloudThick - up; if (up > 0.02 && d < least) { least = d; nearest = t; } }
+    }
+    if (least > soft) discard;
+    cover = 1.0 - max(least, 0.0) / soft; cover *= cover; hit = clear = nearest;
+  }
   for (int i = 0; i < 6; i++) {
     float m = 0.5 * (clear + hit);
     vec3 p = ro + rd * m;
@@ -101,7 +111,7 @@ void main() {
   // Undersides are in shade, thin edges let the light through.
   if (under) lit = mix(0.72, 0.14, smoothstep(0.03, 0.6, top));
   vec3 col = mix(uCloudDark, uCloudLit, clamp(lit * 1.3, 0.0, 1.0));
-  float a = smoothstep(0.0, under ? 0.14 : 0.26, top) * fade * smoothstep(0.15, 1.2, hit);
+  float a = smoothstep(0.0, under ? 0.14 : 0.20, top) * cover * fade * smoothstep(0.15, 1.2, hit);
   if (a < 0.02) discard;
   col = atmoApply(col, cameraPosition, pos);
   gl_FragColor = vec4(col, a);

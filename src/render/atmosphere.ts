@@ -7,7 +7,7 @@
  * WebGL2 (it must compile under SwiftShader); identifiers carry a `w` / `atmo` prefix so they never collide with
  * three.js chunks. Scene units are kilometres (1 unit = 1 km).
  */
-import { Color, DataTexture, LinearFilter, RedFormat, RepeatWrapping, Vector3, Vector4, type MeshStandardMaterial, type Texture } from 'three';
+import { Color, DataTexture, LinearFilter, RedFormat, RepeatWrapping, Vector3, Vector4, type MeshLambertMaterial, type MeshStandardMaterial, type Texture } from 'three';
 import type { Palette } from './palette';
 
 type U<T> = { value: T };
@@ -300,7 +300,7 @@ const WORLD_POS = /* glsl */ `{
  * detail, cloud shadows, the km grid (ground) and the shared aerial perspective. Lighting stays three.js
  * (sun, hemisphere, environment map), so the far ground and the terrain mesh are lit exactly alike.
  */
-export function patchSurface(material: MeshStandardMaterial, o: SurfacePatch): void {
+export function patchSurface(material: MeshStandardMaterial | MeshLambertMaterial, o: SurfacePatch): void {
   const terrain = o.kind === 'terrain';
   const detail = o.detail !== false;
   material.defines = { ...material.defines, [terrain ? 'W_TERRAIN' : 'W_GROUND']: '', ...(detail ? { W_DETAIL: '' } : {}) };
@@ -410,14 +410,24 @@ if (wBump.x != 0.0 || wBump.y != 0.0) normal = normalize(normal + (viewMatrix * 
   float wShade = wCloudShade(vWorldPos);
   reflectedLight.directDiffuse *= wShade;
   reflectedLight.directSpecular *= wShade;
+  // Models need light from all round in their shade; open land with as much of it would look milky.
+  reflectedLight.indirectDiffuse *= 0.62; reflectedLight.indirectSpecular *= mix(1.0, 0.7, wWater);
 }`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+#ifndef STANDARD
+// The plain material of the Low setting has no mirror picture: sky light on land, a simple sky mirror on water.
+{
+  vec3 wV = normalize(vWorldPos - cameraPosition);
+  gl_FragColor.rgb += diffuseColor.rgb * uSkyMid * 0.42;
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, atmoSky(vec3(wV.x, max(0.02, -wV.y), wV.z)), wWater * (0.03 + 0.97 * pow(1.0 - clamp(-wV.y, 0.0, 1.0), 5.0)) * 0.8);
+}
+#endif
 #ifdef W_GROUND
 gl_FragColor.rgb = mix(gl_FragColor.rgb, uGridColor, (wGridLine(wP, uGridKm) * 0.45 + wGridLine(wP, uGridKm * 5.0) * 0.55) * uGridAlpha);
 #endif
 gl_FragColor.rgb = atmoApply(gl_FragColor.rgb, cameraPosition, vWorldPos);`);
   };
-  material.customProgramCacheKey = () => `world-surface-v4:${o.kind}:${detail ? 1 : 0}`;
+  material.customProgramCacheKey = () => `world-surface-v4:${o.kind}:${detail ? 1 : 0}:${material.type}`;
 }
 
 /**

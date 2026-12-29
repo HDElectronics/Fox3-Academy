@@ -8,7 +8,7 @@
  * Shading lives in atmosphere.ts and is shared with the attack terrain. All values are drawing choices.
  */
 import {
-  BackSide, BufferGeometry, Color, DirectionalLight, DoubleSide, Float32BufferAttribute, HemisphereLight, Mesh,
+  BackSide, BufferGeometry, Color, DirectionalLight, DoubleSide, Float32BufferAttribute, HemisphereLight, Mesh, MeshLambertMaterial,
   MeshStandardMaterial, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Vector3, type Object3D, type WebGLRenderer, type WebGLRenderTarget,
 } from 'three';
 import type { Stage } from './stage';
@@ -92,6 +92,7 @@ varying vec3 vDir;
 void main() {
   vDir = position;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  gl_Position.z = gl_Position.w; // on the far plane: every solid thing hides it
 }`;
 
 const skyFrag = fastNoise(/* glsl */ `
@@ -136,7 +137,8 @@ export class Environment {
   /** Shared world-shader uniforms (sky, haze, clouds, land colours); pass to TerrainMesh so it matches. */
   readonly atmosphere: AtmosphereUniforms;
   readonly sky: Mesh<SphereGeometry, ShaderMaterial>;
-  readonly ground: Mesh<BufferGeometry, MeshStandardMaterial>;
+  readonly ground: Mesh<BufferGeometry, MeshStandardMaterial | MeshLambertMaterial>;
+  private readonly groundMats: { high: MeshStandardMaterial; low: MeshLambertMaterial };
   readonly clouds: Mesh<BufferGeometry, ShaderMaterial>;
   readonly sun: DirectionalLight;
   readonly hemi: HemisphereLight;
@@ -165,11 +167,11 @@ export class Environment {
     this.surface = opts.surface ?? 'sea';
     atmo.uLandMode.value = this.surface === 'land' ? 1 : 0;
 
-    // Sky dome (follows the camera; drawn first, no depth).
+    // Sky dome (follows the camera; drawn after the solid world, only where it shows).
     const skyMaterial = (capture: boolean) => new ShaderMaterial({
       uniforms: { ...atmo, uCirrus: { value: opts.cirrus === false ? 0 : 1 }, uSunDisc: { value: 9 }, uEnvGround: { value: new Color() } },
       vertexShader: skyVert, fragmentShader: skyFrag, defines: capture ? { ENV_CAPTURE: '' } : {},
-      side: BackSide, depthWrite: false, depthTest: false,
+      side: BackSide, depthWrite: false, depthTest: true,
     });
     this.sky = new Mesh(new SphereGeometry(1500, 48, 24), skyMaterial(false));
     this.sky.renderOrder = ORDER.sky;
@@ -182,9 +184,9 @@ export class Environment {
       uGridKm: { value: opts.gridKm ?? 10 },
       uGridAlpha: { value: opts.grid === false ? 0 : GRID_ALPHA },
     };
-    const groundMat = takesShadows(new MeshStandardMaterial({ roughness: 0.96, metalness: 0 }));
-    patchSurface(groundMat, { kind: 'ground', atmosphere: atmo, grid: this.grid });
-    this.ground = new Mesh(polarDisc(2000, 0.05, 26, 48), groundMat);
+    this.groundMats = { high: takesShadows(new MeshStandardMaterial({ roughness: 0.96, metalness: 0 })), low: takesShadows(new MeshLambertMaterial()) };
+    for (const m of Object.values(this.groundMats)) patchSurface(m, { kind: 'ground', atmosphere: atmo, grid: this.grid });
+    this.ground = new Mesh(polarDisc(2000, 0.05, 26, 48), this.groundMats.high);
     this.ground.renderOrder = ORDER.ground;
     this.ground.frustumCulled = false;
     stage.scene.add(this.ground);
@@ -261,6 +263,7 @@ export class Environment {
   setLevel(level: GraphicsLevel): void {
     if (level === this.level) return;
     this.level = level; this.litAt = null;
+    this.ground.material = this.groundMats[level];
     const m = this.clouds.material, steps = Math.min(CLOUD_STEPS[this.governor.level], level === 'low' ? CLOUD_STEPS[1] : 99);
     if (m.defines!.CLOUD_STEPS !== steps) { m.defines!.CLOUD_STEPS = steps; m.needsUpdate = true; }
   }
@@ -295,6 +298,8 @@ export class Environment {
       old?.dispose(); scene.environment = this.envMap.texture; scene.environmentIntensity = 1.05;
       // Air light from all round takes the edge off the shade.
       this.hemi.color.setRGB(.86, .92, 1); this.hemi.groundColor.copy(this.stage.palette.fieldB).lerp(_glare, .35); this.hemi.intensity = y < 0.3 ? .75 : .95;
+      // The land lies open to the whole sky already: with the full mirror light on top it would look milky.
+      this.groundMats.high.envMapIntensity = LAND_MIRROR;
     } catch (e) { console.warn('render: mirror picture unavailable', e); }
     disc.value = sun; deep.forEach((c, i) => c.copy(kept[i]!)); hidden.forEach(o => { o.visible = true; });
     [this.sky, this.ground, this.clouds].forEach((o, i) => o.position.copy(places[i]!));
@@ -352,6 +357,7 @@ export class Environment {
   dispose(): void {
     this.off();
     this.stage.canvas.removeEventListener('webglcontextrestored', this.onRestored);
+    this.groundMats.high.dispose(); this.groundMats.low.dispose();
     for (const m of [this.sky, this.ground, this.clouds, this.captureSky]) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); }
     if (this.stage.scene.environment === this.envMap?.texture) this.stage.scene.environment = null;
     this.envMap?.dispose(); this.envMap = null;
@@ -368,6 +374,8 @@ function rendererName(r: WebGLRenderer): string {
   return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
 }
 
+/** Share of the mirror light that far land and water take. */
+export const LAND_MIRROR = 0.45;
 const _air = new Color(.50, .57, .64), _glare = new Color(.8, .8, .75);
 const GRID_ALPHA = 0.16;
 const SUN_INTENSITY = 3.0;

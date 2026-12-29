@@ -1,4 +1,6 @@
-import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, Vector3, Vector4 } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial, MeshStandardMaterial, Vector3, Vector4 } from 'three';
+import { graphicsLevel } from '../graphics';
+import { LAND_MIRROR } from '../environment';
 import type { Palette } from '../palette';
 import { createAtmosphereUniforms, MAX_PADS, patchSurface, type AtmosphereUniforms } from '../atmosphere';
 import { heightAt, normalAt, type HeightField } from './heightmap';
@@ -21,7 +23,7 @@ export interface TerrainChunk {
   readonly zM: number;
   readonly widthM: number;
   readonly depthM: number;
-  readonly mesh: Mesh<BufferGeometry, MeshStandardMaterial>;
+  readonly mesh: Mesh<BufferGeometry, MeshStandardMaterial | MeshLambertMaterial>;
   /** 0 = full grid, 1 = every second node, 2 = every fourth node. */
   readonly level: number;
 }
@@ -36,7 +38,7 @@ export class TerrainMesh extends Group {
   readonly field: HeightField;
   readonly chunks: readonly TerrainChunk[];
   private readonly tiles: Chunk[] = [];
-  private readonly material: MeshStandardMaterial;
+  private readonly material: MeshStandardMaterial | MeshLambertMaterial;
   private readonly distances: readonly [number, number];
   private readonly skirtDepth: number;
   private disposed = false;
@@ -56,7 +58,7 @@ export class TerrainMesh extends Group {
     this.skirtDepth = Math.max(1, high - low + 1);
     // Albedo is procedural (atmosphere.ts): fields, woods and scrub by slope and height, rock on steep ground,
     // cleared ground on flattened pads, fine detail for the pod, the Stage's haze. Visual only: heights untouched.
-    this.material = new MeshStandardMaterial({ roughness: 0.97, metalness: 0 });
+    this.material = graphicsLevel() === 'high' ? new MeshStandardMaterial({ roughness: 0.97, metalness: 0, envMapIntensity: LAND_MIRROR }) : new MeshLambertMaterial();
     const atmosphere = opts.atmosphere ?? createAtmosphereUniforms(palette, new Vector3(0.49, 0.64, 0.59).normalize(), { value: 0 });
     const pads = [...field.flattenedAreas].sort((a, b) => b.radiusM - a.radiusM).slice(0, MAX_PADS)
       .map(a => new Vector4(a.x / 1000, a.z / 1000, (a.radiusM * 1.05) / 1000, (a.outerRadiusM * 1.3) / 1000));

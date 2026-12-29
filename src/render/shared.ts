@@ -67,7 +67,8 @@ export const FRAG_END = /* glsl */ `
 
 /** Render-order bands so transparent layers stack predictably. */
 export const ORDER = {
-  sky: -1000,
+  /** Last of the solid world, before anything clear. */
+  sky: 1000,
   ground: -900,
   clouds: -10,
   shadows: 1,
