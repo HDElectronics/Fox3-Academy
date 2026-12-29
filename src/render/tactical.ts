@@ -580,7 +580,7 @@ export abstract class TacticalScene implements EntitySource {
         j.contact = wreckContact(a.pos,a.vel,j.diedAt,land,effectsFor(this.stage).groundHeight);
         if (this.liveTrails && j.contact?.t0 !== j.diedAt) this.addExplosion(a.pos,j.diedAt,true,a.vel);
         j.fadeMat = new MeshStandardMaterial({ color: this.palette.soot.clone(), roughness: 0.9, transparent: true, opacity: 1, flatShading: true, side: DoubleSide });
-        j.mesh.setMaterial(j.fadeMat);
+        j.mesh.setWreck(j.fadeMat);
         j.tag.setDead(true);
       }
       // Visual fall after the kill: keep the last velocity, add gravity, fade out.

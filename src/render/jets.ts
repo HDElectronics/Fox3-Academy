@@ -814,6 +814,7 @@ export class JetMesh extends Group {
     const mats = jetMaterials(palette, side);
     this.proceduralMaterials(mats);
     this.asset.setMaterial(null);
+    this.asset.setWreck(null);
     this.setTint(side, palette);
   }
 
@@ -826,6 +827,8 @@ export class JetMesh extends Group {
   /** Explicit power for previews; in lessons the attached flame drives it. */
   setExhaustGlow(power: number): void { this.asset.setExhaustGlow(power); }
   setBurn(k: number): boolean { return this.asset.setBurn(k); }
+  /** Shot down: a painted exterior chars and keeps its texture, anything older takes the given material. `null` never restores: use setSide. */
+  setWreck(m: Material): void { this.proceduralMaterials(m); this.asset.setWreck(m); }
 
   /** Tell the jet how long it is on screen (px): a small jet wears its side colour, a large one its own paint. */
   setScreenSize(px: number): void {

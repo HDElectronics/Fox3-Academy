@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Box3, BoxGeometry, Color, Group, Material, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PropertyBinding, Vector3 } from 'three';
 import { JetMesh, jetMaterials } from './jets';
 import { BurnerFlames } from './burner';
-import { createSharedUniforms } from './shared';
+import type { Effects } from './effects';
 import type { Palette } from './palette';
 
 vi.mock('./assets', async () => {
@@ -25,6 +25,7 @@ vi.mock('./assets', async () => {
     setExhaustGlow(power: number) { this.glow = power; }
     setFar() {} setTintMix() { /* covered in assets.test.ts */ }
     setMaterial(material: Material | null) { this.material = material; }
+    setWreck() {}
     override dispose() { this.disposed = true; this.clear(); }
   } };
 });
@@ -45,7 +46,7 @@ describe('aircraft asset adoption', () => {
   it('lights the nozzle with the attached flame and clears it on rewind or removal', async () => {
     const j = jet('f16c'), a = exterior(j), content = new Group();
     content.userData.nozzles = [{ x: 0, y: 0, z: 10, r: .5 }];
-    const flame = new BurnerFlames(createSharedUniforms(), palette);
+    const flame = new BurnerFlames({ plume() {} } as unknown as Effects);
     j.add(flame);
     await a.finish(content);
     flame.update(true, .05); j.updateMatrixWorld();

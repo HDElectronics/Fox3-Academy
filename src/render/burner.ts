@@ -83,5 +83,8 @@ export class BurnerFlames extends Group {
       this.visible = true;
     }
   }
+  /** 1 while a flame is drawn: the jet's nozzle glows with it. */
+  get lit(): number { return this.visible ? 1 : 0; }
+
   override dispose(): void { this.removeFromParent(); }
 }
