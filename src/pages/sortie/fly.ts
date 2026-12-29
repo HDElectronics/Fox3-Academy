@@ -73,7 +73,7 @@ const THROTTLE_DELAY_MS = 250;
  */
 const STEP_FN: Partial<Record<FighterId, string>> = {
   fa18c: 'Undesignate: step the L&S down the tracks, or swap L&S and DT2',
-  f16c: 'TMS Right, short press: step the bug to the next track',
+  f16c: 'TMS Right, short press: step the bug to the next System Track',
   jf17: 'S2 Left: swap HPT and SPT',
   f14b: 'NEXT LAUNCH (RIO): the next target in the firing order becomes priority 1',
 };
@@ -331,7 +331,7 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
       consolePanel({
         title: 'Radar and weapons', children: [
           fireBtn.el, fireWhy,
-          modes.length > 1 ? modeSeg.el : callout({ kind: 'dcs', body: `The ${spec.short} has no TWS: you search in ${spec.radar.modeLabels.rws ?? 'RWS'} and lock (${spec.radar.modeLabels.stt ?? 'STT'}) to shoot.` }),
+          modes.length > 1 ? modeSeg.el : callout({ kind: 'dcs', body: `The ${spec.short} has no multi-target TWS: you search in ${spec.radar.modeLabels.rws ?? 'RWS'} and lock (${spec.radar.modeLabels.stt ?? 'STT'}) to shoot.` }),
           h('div', { class: 'sortie-row' }, desBtn.el, unlockBtn.el, wpnBtn.el, iffBtn?.el ?? null),
         ],
       }).el,
@@ -486,7 +486,7 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
     rec.action('mode', modeName(m));
   }
   function toggleMode(): void {
-    if (!spec.radar.tws) { say(`The ${spec.short} has no TWS: lock (${modeName('stt')}) to shoot`, 'caution'); return; }
+    if (!spec.radar.tws) { say(`The ${spec.short} has no multi-target TWS: lock (${modeName('stt')}) to shoot`, 'caution'); return; }
     const next = me.radar.mode === 'tws' ? 'rws' : 'tws';
     setMode(next);
   }

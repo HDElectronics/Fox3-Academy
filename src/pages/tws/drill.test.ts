@@ -136,7 +136,7 @@ describe('tws lesson', () => {
 
   it('refuses TWS on the M-2000C in plain words', () => {
     const L = new TwsLesson('m2000c');
-    expect(L.setMode('tws')).toMatch(/No TWS/);
+    expect(L.setMode('tws')).toMatch(/No multi-target TWS.*omits single-target PSID/);
     expect(L.me.radar.mode).toBe('rws');
   });
 

@@ -158,8 +158,8 @@ const APG68: RadarSpec = {
     autoSttAtRmaxFraction: null,
     howTo:
       'Hold TMS Right for 1 s to enter TWS. Wait a few frames for search targets to become tracks. A short TMS ' +
-      'Right upgrades every track to a System Track and bugs the closest; TMS Up on a track upgrades it or bugs ' +
-      'it. With a bug (or cursor target) the scan becomes ±25° 3-bar around it. Fire, then a short TMS Right steps ' +
+      'Right upgrades every track to a System Track and bugs the closest; TMS Up upgrades a Track Target. Press again on the System Track ' +
+      'to bug it. With a bug (or cursor target) the scan becomes ±25° 3-bar around it. Fire, then a short TMS Right steps ' +
       'the bug to the next System Track for the next shot: up to six AIM-120s at six targets. TMS Up on the bug ' +
       'goes STT and loses the other tracks; TMS Aft rejects or downgrades. Tracks drop after 13 s without data.',
   },
@@ -509,7 +509,7 @@ export const AIRCRAFT: JetTable = {
       'Sabre jammer and a Serval RWR with a launch detector (D2M)',
     ],
     limits: [
-      'No TWS: one target at a time',
+      'No multi-target TWS. This trainer omits single-target PSID.',
       'Only two Super 530D',
       'Hold PSIC to impact; the 530D battery lasts ~45 s',
       'Razbam module, frozen since April 2025',

@@ -518,7 +518,7 @@ function mountTws(ctx: PageContext, bag: ReturnType<typeof cleanup>): void {
     o.push({ value: 'rws', label: short(lbl.rws) || 'RWS', sub: sub('rws', lbl.rws) });
     const mb = binds.acts.mode;
     if (r.tws) o.push({ value: 'tws', label: short(lbl.tws) || 'TWS', sub: sub('tws', lbl.tws), keys: mb?.keys ?? undefined, title: mb ? `${mb.name}${mb.holdS && !/hold/i.test(mb.name) ? ` (hold ${mb.holdS} s)` : ''}` : undefined });
-    else o.push({ value: 'tws', label: 'TWS', sub: 'none', disabled: true, title: `No TWS in the ${spec.short}: PSID tracks one target for awareness and cannot guide the Super 530D` });
+    else o.push({ value: 'tws', label: 'TWS', sub: 'none', disabled: true, title: `No multi-target TWS in the ${spec.short}. This trainer omits single-target PSID.` });
     const mk = binds.acts.mode?.keys;
     if (ac === 'mig29s') o.push({ value: 'snp2', label: 'СНП2', sub: 'TWS ×2', title: `Two R-77s at two targets within 8°${mk ? ` (${mk} twice from ОБЗ)` : ''}` });
     o.push({ value: 'stt', label: short(lbl.stt) || 'STT', sub: sub('stt', lbl.stt), keys: binds.acts.stt?.keys ?? undefined });

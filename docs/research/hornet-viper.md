@@ -368,3 +368,7 @@ ED Viper guide [2], 2026-08-16, pp. 694–696: look for the boxed track just out
 HANDOFF has Floating, Off and Latched modes ([ED 2.9.28.26283, 2026-07-22](https://www.digitalcombatsimulator.com/en/news/changelog/release/2.9.28.26283/)).
 The trainer shows Floating. UNKNOWN is a filter; the trainer uses a fixed list. The DCS Viper DTC can
 assign types to SEARCH or UNKNOWN ([ED 2.9.21.16362, 2025-10-22](https://www.digitalcombatsimulator.com/en/news/changelog/release/2.9.21.16362/)).
+
+ED Viper [2], 2026-08-16, pp. 414–416: TMS Forward (Up) upgrades a Track Target to a System
+Track, then bugs a System Track. Right steps among System Tracks. A Cursor Target can also
+narrow the scan to A2/3B. The trainer folds the upgrade into designation.

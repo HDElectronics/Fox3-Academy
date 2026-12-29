@@ -123,9 +123,9 @@ export function stepsFor(ac: FighterId, b: JetBinds): LessonStep[] {
     case 'f16c':
       return [
         { id: 'tws', text: 'TMS Right held 1 s: TWS', ...k('mode'), done: L => L.flags.tws },
-        { id: 'bug', text: 'TMS Up on a firm track: bug it. The radar then tightens its own scan around him (±25°, 3 bars: you cannot set those yourself)', ...k('designate'), auto: true, done: L => L.flags.des1 },
+        { id: 'bug', text: 'Here one TMS Up bugs a firm track (simplified). In DCS, press once to upgrade a Track Target to a System Track, then again to bug it.', ...k('designate'), auto: true, done: L => L.flags.des1 },
         { id: 'fire', text: 'Fire at the bug', ...k('fire'), done: L => twsShots(L).length >= 1 },
-        { id: 'step', text: 'Short TMS Right: the bug steps to the next track. Fire again', ...k('cycle'), done: L => twsTargets(L) >= 2 },
+        { id: 'step', text: 'Short TMS Right: step the bug to the next System Track. Fire again', ...k('cycle'), done: L => twsTargets(L) >= 2 },
         { id: 'support', text: 'Keep the tracks in the scan until A counts out', done: L => twsActiveTargets(L) >= 2 },
       ];
     case 'f14b':
@@ -139,8 +139,8 @@ export function stepsFor(ac: FighterId, b: JetBinds): LessonStep[] {
     case 'jf17':
       return [
         { id: 'tws', text: 'TWS: the INTC default; S2 Left cycles RWS / TWS / VS', ...k('mode'), done: L => L.flags.tws },
-        { id: 'hpt', text: 'TDC press on a track: HPT. A bug, not a lock', ...k('designate'), done: L => L.flags.des1 },
-        { id: 'spt', text: 'TDC press on a second track: SPT', ...k('designate'), done: L => L.flags.des2 },
+        { id: 'hpt', text: 'Press the TDC on a track to mark the High Priority Target (HPT). This is a bug, not a lock.', ...k('designate'), done: L => L.flags.des1 },
+        { id: 'spt', text: 'Press the TDC on another track for the Secondary Priority Target (SPT)', ...k('designate'), done: L => L.flags.des2 },
         { id: 'fire', text: 'Fire the SD-10 at the HPT on SHOOT', ...k('fire'), done: L => twsShots(L).length >= 1 },
         { id: 'swap', text: 'S2 Left swaps HPT and SPT. Fire again', ...k('cycle'), done: L => twsTargets(L) >= 2 },
         { id: 'support', text: 'Keep both tracks until TOA reaches 0', done: L => twsActiveTargets(L) >= 2 },
@@ -197,7 +197,7 @@ export function introFor(ac: FighterId): JetIntro {
   if (ac === 'mig29s') simplified.push('СНП2 uses the shared radar and launch rules. What the two targets\' RWRs show in СНП2 is not documented; here they hear search until pitbull. The bandits fly a tighter wall so a pair fits in the 8° strobe.');
   if (ac === 'j11a' || ac === 'mig29s') simplified.push('A launch warning for an R-77 fired from STT is not verified in DCS; here the target hears a lock until the seeker goes active.');
   if (ac === 'f14b') simplified.push('Jester\'s menu is replaced by the mode buttons, and the 3 s from trigger to missile away is not modelled. This run carries six Phoenix. A PD-STT Phoenix stays semi-active to impact; TWS uses datalink then active, while close shots launch active.');
-  if (ac === 'f16c') simplified.push('System Tracks, SAM and DTT are folded into TWS bugging and STT.');
+  if (ac === 'f16c') simplified.push('System Tracks, SAM and DTT are folded into TWS bugging and STT. In DCS, a Cursor Target can also narrow the scan to A2/3B. Check for the bug circle.');
   if (ac === 'fa18c') simplified.push('RAID, EXP and LTWS are not modelled.');
   if (ac === 'm2000c') simplified.push('PSID (single-target track-while-scan) is not modelled.');
   const yellow = highlightNote(ac);
@@ -326,7 +326,7 @@ export function coachFor(L: TwsLesson, b: JetBinds): Coach {
     const m = L.missileOn(id), since = L.notchedAt.get(id);
     const guided = !!m && m.guidance !== 'active' && MISSILES[m.type].seeker !== 'ir';
     if (since !== undefined && (guided || st.stt.targetId === id || w.t - since < 12)) {
-      return { text: `${bd.callsign} is beaming you: inside your ${spec.radar.notchKts} kt notch your radar loses him${m ? `, and ${L.label(m.id)} loses its guidance` : ''}.`, why: 'Zero closing speed looks like the ground to a Doppler radar. His RWR still hears you: the notch hides him from your radar, not you from him.', tone: 'caution' };
+      return { text: `${bd.callsign} is beaming you: inside your ${spec.radar.notchKts} kt notch your radar loses him${m ? `, and ${L.label(m.id)} loses its guidance` : ''}.`, why: 'He’s crossing your view. In this simplified exercise you can still be closing when the track drops. His RWR can still show your search.', tone: 'caution' };
     }
   }
 
@@ -383,7 +383,7 @@ export function coachFor(L: TwsLesson, b: JetBinds): Coach {
   const n = L.contacts().length;
   if (!spec.radar.tws) {
     return n
-      ? { text: `RECH: ${n} contact${n > 1 ? 's' : ''}. No TWS in the ${spec.short}: to shoot, lock one (${key('designate')}). He hears that lock until impact.`, why: `Lock late, close to the zone (${nm(mainMissile(L.ac))} Rmax), to keep his warning short.`, tone: null }
+      ? { text: `RECH: ${n} contact${n > 1 ? 's' : ''}. No multi-target TWS. This trainer omits single-target PSID. To shoot, lock one (${key('designate')}). He hears that lock until impact.`, why: `Lock late, close to the zone (${nm(mainMissile(L.ac))} Rmax), to keep his warning short.`, tone: null }
       : { text: `Searching. ${detectLine(L)}`, why: 'Bricks appear where the beam found him.', tone: 'dim' };
   }
   const brick = spec.display === 'ru-hud' ? 'mark' : 'brick';

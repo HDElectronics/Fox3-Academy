@@ -487,7 +487,7 @@ export class TwsLesson {
     const w = this.world, me = this.me, st = me.radar, spec = this.spec;
     if (m === 'stt') return this.lockPrimary();
     if (m === 'tws' || m === 'snp2') {
-      if (!spec.radar.tws || !spec.radar.modes.includes('tws')) return `No TWS in the ${spec.short}: ${spec.id === 'm2000c' ? 'PSID tracks one target and cannot guide the 530D' : 'search in RWS and lock one target'}.`;
+      if (!spec.radar.tws || !spec.radar.modes.includes('tws')) return `No multi-target TWS in the ${spec.short}: ${spec.id === 'm2000c' ? 'this trainer omits single-target PSID' : 'search in RWS and lock one target'}.`;
       if (m === 'snp2' && this.ac !== 'mig29s') return 'СНП2 exists only in the MiG-29S.';
       if (st.mode !== 'tws') w.setRadarMode(me.id, 'tws');
       if (m === 'snp2') {

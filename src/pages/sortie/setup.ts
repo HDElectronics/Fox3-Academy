@@ -323,7 +323,7 @@ export function briefFacts(ac: FighterId, s: SortieSetup, units: Units, jamKey: 
   const mine = me.loadout.map(l => MISSILES[l.missile]);
   const hasFox3 = mine.some(m => m.seeker === 'arh');
   if (!hasFox3) yourJet.push(`No Fox 3 on the ${me.short}: your ${mine.find(m => m.seeker === 'sarh')?.name ?? 'radar missile'} needs your lock all the way to impact, and he sees lock and launch the whole time.`);
-  if (!me.radar.tws) yourJet.push(`No TWS on the ${me.short}: you lock (${me.radar.modeLabels.stt ?? 'STT'}) to shoot, and he hears the lock.`);
+  if (!me.radar.tws) yourJet.push(`No multi-target TWS on the ${me.short}: you lock (${me.radar.modeLabels.stt ?? 'STT'}) to shoot, and he hears the lock.`);
   else if (me.radar.tws.autoSttAtRmaxFraction) yourJet.push(`${me.radar.modeLabels.tws ?? 'TWS'} tracks one target silently; the radar locks by itself at ${Math.round(me.radar.tws.autoSttAtRmaxFraction * 100)} % of Rmax and the shot leaves from STT.`);
   else if (me.radar.tws.launchFromTws && hasFox3) yourJet.push(`Your Fox 3 leaves from TWS with no warning to him until pitbull; ${multiShot(ac)}`);
   yourJet.push(`Crank to about ${Math.min(50, me.radar.gimbalAzDeg - 10)}° while you guide: the radar gimbal is ±${me.radar.gimbalAzDeg}°.`);
