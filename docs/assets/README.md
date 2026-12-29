@@ -37,6 +37,25 @@ adds `kit/` to Python's path; Blender scripts add `Path(__file__).resolve().pare
 uses painted recipes with notes in preference to old `source/` recipes. Keep old source for unmigrated files. Rebuild the
 manifest **after** final exports; a coordinator can run it once after collecting several branches. Leave review files out of Git.
 
+## Check the outline before painting
+
+```sh
+heavy python3 scripts/assets/check_views.py .work/art/f16c .work/views/f16c
+# After preparing independent black-and-white reference masks:
+heavy python3 scripts/assets/check_views.py .work/art/f16c .work/views/f16c --refs .work/refs/f16c
+```
+
+The first command projects `mesh.npz` onto three grids, one square per 2% of fixed length. Nose left in side view,
+nose up in plan, aircraft right on the viewer's left in front view. Add `--gear` for gear and hook down. The output
+`*-mask.png` files give the required canvas sizes. For a measured check, draw independent **white silhouettes on black**
+from a public three-view, **not** from the model masks. Save them as `side.png`, `top.png`, `front.png` in the references
+directory. Use 1000 pixels per nose-to-tail length in all directions; don't stretch the views to fit. Align the nose,
+centreline and baseline and match the gear, tip stores, antennas and other projecting parts. Keep references local.
+
+The second command marks outer edges blue (model) and orange (reference), with red wherever the nearest opposite edge
+is over one square away. It prints the worst gap in either direction and exits nonzero above 2%. Open all three grids:
+alignment errors and thin fittings can dominate. The preview alone cannot establish a match to a drawing.
+
 ## Build the shape
 
 [shapes.py](../../scripts/assets/kit/shapes.py) provides `Model(id, length)` and named parts. `body` lofts mirrored half
