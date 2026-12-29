@@ -102,6 +102,7 @@ const factory: PageFactory = (): Page => {
       return true;
     };
     const coach = coachBox({ id: 'tgp-coach' });
+    coach.el.tabIndex = -1;
     let steps = checklist({ steps: LESSONS[lesson].steps.map(s => ({ id: s.id, text: s.text, keys: s.keys })) });
     const stepsHost = h('div', null, steps.el);
     const restartBtn = button({ label: 'Restart', size: 's', onClick: () => restart() });
@@ -117,10 +118,16 @@ const factory: PageFactory = (): Page => {
         const code = Number(input.value.trim());
         const ok = validLaserCode(code) && sc.world.tgpCode(me.id, which, code).ok;
         status.textContent = ok ? '' : 'INPUT ERROR';
-        if (ok) { log.push(`${which === 'laser' ? 'L' : 'LSS'} code ${code}`, { t: sc.world.t }); input.value = ''; }
+        if (!ok) { input.focus(); input.select(); return; }
+        log.push(`${which === 'laser' ? 'L' : 'LSS'} code ${code}`, { t: sc.world.t });
+        input.value = '';
         updateUi(true);
+        coach.el.focus({ preventScroll: true });
+        coach.el.scrollIntoView({ block: 'center' });
       };
-      bag.on(input, 'keydown', (e: Event) => { if ((e as KeyboardEvent).key === 'Enter') enter(); });
+      bag.on<KeyboardEvent>(input, 'keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); enter(); }
+      });
       const btn = button({ label: 'Enter', size: 's', onClick: enter });
       return { el: h('div', { class: 'tgp-code' }, h('label', { class: 'tgp-code__label', for: input.id }, label), input, btn.el, status), input, status };
     };
