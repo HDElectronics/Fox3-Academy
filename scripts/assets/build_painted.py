@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Builds the painted exteriors: shape in Blender, paint in Python, files into src/assets/models.
+  python3 scripts/assets/build_painted.py --work DIR --only f16c [tank ...] [--size 2048] [--preview] [--step shape|paint] [--out DIR]
+  python3 scripts/assets/build_painted.py --manifest        rewrites src/assets/models/manifest.json from the files and painted/notes/ID.json
+
+painted/GROUP/NAME.py starts with IDS = [...] and runs as  blender -b --python NAME.py -- ID WORK/ID [preview]
+painted/GROUP/NAME_paint.py runs as                        python3 NAME_paint.py ID WORK/ID OUT SIZE
+Needs numpy, scipy, Pillow and OpenCV for the paint. BLENDER names the program (default: blender).
+RUN prefixes every heavy command, e.g. a job limiter."""
+import argparse, hashlib, json, os, re, shlex, subprocess, sys
+from pathlib import Path
+here = Path(__file__).resolve().parent; root = here.parents[1]; models = root / 'src/assets/models'
+BUDGET = {'aircraft': 2300, 'ground': 1500, 'missile': 230, 'store': 230}      # KB of one model, all full-size files together
+SIZE = {'aircraft': 4096, 'ground': 2048, 'missile': 1024, 'store': 1024}
+
+def generators():
+    out = {}
+    for f in sorted((here / 'painted').glob('*/*.py')):
+        m = re.search(r'^IDS = (\[.*?\])', f.read_text(), re.M | re.S)
+        if m and not f.stem.endswith('_paint'):
+            for i in json.loads(m.group(1).replace("'", '"')): assert i not in out, f'{i} is made twice'; out[i] = f
+    return out
+
+def manifest():
+    old = {r['id']: r for r in json.loads((models / 'manifest.json').read_text())}; rows = []; made = generators()
+    for c in json.loads((here / 'catalog.json').read_text()):
+        i = c['id']; f = models / f'{i}.glb'; note = here / f'painted/notes/{i}.json'
+        if i not in made or not note.exists(): rows.append(old[i]); continue
+        n = json.loads(note.read_text()); files = [f] + [models / f'{i}-{k}.webp' for k in ('color', 'height', 'orm')]
+        rows.append({'id': i, 'category': c['category'], 'name': c['name'], 'source_sha256': hashlib.sha256(made[i].read_bytes()).hexdigest(), 'sha256': hashlib.sha256(f.read_bytes()).hexdigest(), 'bytes': sum(q.stat().st_size for q in files), 'references': n['references'], 'source_caveats': n['caveats'],
+                     'authorship': 'Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license.'})
+    (models / 'manifest.json').write_text(json.dumps(rows, indent=2) + '\n'); print(len(rows), 'rows')
+
+p = argparse.ArgumentParser(); p.add_argument('--work', type=Path); p.add_argument('--only', nargs='*'); p.add_argument('--size', type=int); p.add_argument('--preview', action='store_true'); p.add_argument('--step', choices=['shape', 'paint']); p.add_argument('--out', type=Path, default=models); p.add_argument('--manifest', action='store_true'); a = p.parse_args()
+if a.manifest: manifest(); sys.exit()
+made = generators(); kinds = {c['id']: c['category'] for c in json.loads((here / 'catalog.json').read_text())}; run = shlex.split(os.environ.get('RUN', '')); env = {**os.environ, 'PYTHONPATH': str(here / 'kit')}
+for i in a.only or made:
+    assert i in made, f'No generator lists {i}. Known: {sorted(made)}'
+    f, work = made[i], a.work.resolve() / i; work.mkdir(parents=True, exist_ok=True); size = a.size or SIZE[kinds[i]]
+    if a.step != 'paint': subprocess.run([*run, os.environ.get('BLENDER', 'blender'), '-b', '--python-exit-code', '1', '--python', str(f), '--', i, str(work), *(['preview'] if a.preview else [])], check=True, env=env)
+    if a.step != 'shape':
+        a.out.mkdir(parents=True, exist_ok=True); subprocess.run([*run, sys.executable, str(f.with_name(f.stem + '_paint.py')), i, str(work), str(a.out.resolve()), str(size)], check=True, env=env)
+        kb = sum((a.out / n).stat().st_size for n in (f'{i}.glb', f'{i}-color.webp', f'{i}-height.webp', f'{i}-orm.webp')) / 1024; print(i, f'{kb:.0f} KB of {BUDGET[kinds[i]]}', '' if kb <= BUDGET[kinds[i]] else 'OVER BUDGET', flush=True)
