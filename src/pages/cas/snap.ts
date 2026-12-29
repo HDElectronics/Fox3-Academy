@@ -72,7 +72,7 @@ export function casSnap(o: SnapInput): CasSnap {
   const alive = sc.targets.filter(id => sc.world.groundUnits.get(id)?.alive).length;
   const tk = jtac.tasking;
   return {
-    jet: sc.jet, jtac: jtac.state, menuOpen: o.menuOpen, cardPassed: o.cardPassed, shkvalOn: sh.on,
+    jet: sc.jet, jtac: jtac.state, readbackSent: jtac.readbackSent, menuOpen: o.menuOpen, cardPassed: o.cardPassed, shkvalOn: sh.on,
     lockedTarget: locked && a.kind === 'target', lockedOther: locked && a.kind === 'other',
     onAttackHeading: headingErrorDeg(hdg, sc.attackHdgDeg) === 0,
     releases: rel.length, clearedReleases: rel.filter(r => r.cleared).length, violations: jtac.violations.length,

@@ -66,7 +66,11 @@ describe('JTAC flow', () => {
   it('drops white smoke inside 10 nm and talks on from the mark', () => {
     const { sc, j, run, wait, act } = setup('talk-on');
     j.state = 'await-ip';
+    expect(j.radioHint([])).toBe('F4 JTACs...');
+    expect(j.radioHint(['JTACs...'])).toBe('F1 Axeman 1-1');
+    expect(j.radioHint(['JTACs...', j.callsign])).toBe('F1 IP Inbound');
     act('ip-inbound'); wait('mark-down');
+    expect(j.radioHint(['JTACs...', j.callsign])).toBe('F1 Contact the Mark');
     const m = sc.world.marks.get(j.markId!)!;
     expect(m.type).toBe('smoke');
     expect(m.colour).toBe('white');

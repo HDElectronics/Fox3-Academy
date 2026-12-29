@@ -166,6 +166,17 @@ export class JtacController {
     return walk(buildCommsMenu(this.callsign, ms, this.nineLine.mark));
   }
 
+  /** Follow the primary call through the same menu tree the pilot sees. */
+  radioHint(path: readonly string[]): string | null {
+    const root = this.menu();
+    const branch = root.find(n => n.children);
+    const station = branch?.children?.find(n => n.label === this.callsign);
+    const call = station?.children?.find(n => n.fkey === 1);
+    if (!call || call.disabled || call.action === 'repeat-brief') return null;
+    const row = [branch, station, call][path.length];
+    return row ? `F${row.fkey} ${row.label}` : null;
+  }
+
   /** A radio-menu action from the pilot. Returns false when the item is not valid in this state. */
   act(a: JtacAction): boolean {
     const nl = this.nineLine;

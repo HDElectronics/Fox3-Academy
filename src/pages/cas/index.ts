@@ -456,7 +456,7 @@ const factory: PageFactory = (): Page => {
       const s = snap();
       for (const st of def.steps) {
         if (done.has(st.id)) continue;
-        if (st.check(s) && (st.id !== 'readback' || jtac.readbackSent)) { done.add(st.id); steps.setDone(st.id); continue; }
+        if (st.check(s)) { done.add(st.id); steps.setDone(st.id); continue; }
         break;
       }
       if (!def.scored && done.size === def.steps.length && !ended) {
@@ -560,6 +560,9 @@ const factory: PageFactory = (): Page => {
       gradeBtn.setDisabled(!jtac.briefReceived || ended);
       gradeBtn.setLabel(jtac.briefReceived ? 'Check the card' : 'Wait for the 9-line');
       if (!ended && cur?.id === 'card' && jtac.briefReceived) { text = 'Type each line on the kneeboard card, then Check the card.'; }
+      if (!ended && menu.isOpen() && cur?.keys?.startsWith('\\')) {
+        text = jtac.busy ? 'Listen to the JTAC.' : jtac.radioHint(menu.path()) ?? text;
+      }
       if (force || text) coach.set(text, why, tone);
     }
 

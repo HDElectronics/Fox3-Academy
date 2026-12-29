@@ -48,6 +48,7 @@ export interface CasSnap {
   jtac: JtacState;
   /** Radio menu open (DCS: backslash). */
   menuOpen: boolean;
+  readbackSent: boolean;
   /** Kneeboard: key lines graded correct, and whether the card passed. */
   cardPassed: boolean;
   shkvalOn: boolean;
@@ -92,6 +93,7 @@ export interface LessonDef {
   scored: boolean;
 }
 
+const radioKeys = '\\, F4, F1, F1';
 const after = (s: JtacState, ...states: JtacState[]) => states.includes(s);
 
 export const LESSONS: Record<CasLessonId, LessonDef> = {
@@ -100,43 +102,43 @@ export const LESSONS: Record<CasLessonId, LessonDef> = {
     goal: 'Check in with the JTAC, copy the 9-line and the remarks on the kneeboard card, and read back.',
     steps: [
       { id: 'menu', text: 'Open the radio menu: F4 JTACs, then pick the JTAC.', keys: '\\, F4', check: s => s.menuOpen || s.jtac !== 'idle' },
-      { id: 'checkin', text: 'Check in. The game sends your position, weapons and playtime for you.', keys: 'F1', check: s => s.jtac !== 'idle' },
-      { id: 'copy', text: 'When the JTAC asks, select Ready to copy and write each line on the card.', keys: 'F1', check: s => after(s.jtac, 'nine-line', 'remarks-ready', 'remarks', 'readback', 'data', 'await-ip', 'inbound', 'lasing', 'mark-down', 'talk-on', 'cleared', 'aborted', 'off', 'complete') },
-      { id: 'remarks', text: 'Ready to copy remarks: weapon, threats, final attack heading.', keys: 'F1', check: s => after(s.jtac, 'remarks', 'readback', 'data', 'await-ip', 'inbound', 'lasing', 'mark-down', 'talk-on', 'cleared', 'aborted', 'off', 'complete') },
+      { id: 'checkin', text: 'Check in. The game sends your position, weapons and playtime for you.', keys: radioKeys, check: s => s.jtac !== 'idle' },
+      { id: 'copy', text: 'When the JTAC asks, select Ready to copy and write each line on the card.', keys: radioKeys, check: s => after(s.jtac, 'nine-line', 'remarks-ready', 'remarks', 'readback', 'data', 'await-ip', 'inbound', 'lasing', 'mark-down', 'talk-on', 'cleared', 'aborted', 'off', 'complete') },
+      { id: 'remarks', text: 'Ready to copy remarks: weapon, threats, final attack heading.', keys: radioKeys, check: s => after(s.jtac, 'remarks', 'readback', 'data', 'await-ip', 'inbound', 'lasing', 'mark-down', 'talk-on', 'cleared', 'aborted', 'off', 'complete') },
       { id: 'card', text: 'Card complete: IP, elevation, grid, mark and friendlies must be right.', check: s => s.cardPassed },
-      { id: 'readback', text: 'Read back the grid, elevation and attack heading.', keys: 'F1', check: s => after(s.jtac, 'data', 'await-ip', 'inbound', 'lasing', 'mark-down', 'talk-on', 'cleared', 'aborted', 'off', 'complete') },
+      { id: 'readback', text: 'Read back the grid, elevation and attack heading.', keys: radioKeys, check: s => s.readbackSent },
     ],
   },
   'talk-on': {
     id: 'talk-on', title: 'Talk-on from the mark', short: 'Talk-on', scored: false,
     goal: 'Call IP inbound, find the white smoke, follow the talk-on from the mark and lock the target with the Shkval.',
     steps: [
-      { id: 'ip', text: 'Radio menu: IP Inbound. The JTAC answers continue.', keys: '\\, F1', check: s => !after(s.jtac, 'await-ip') },
+      { id: 'ip', text: 'Radio menu: IP Inbound. The JTAC answers continue.', keys: radioKeys, check: s => !after(s.jtac, 'await-ip') },
       { id: 'mark', text: 'Inside 10 nm the JTAC puts white smoke down: "mark is on the deck".', check: s => after(s.jtac, 'mark-down', 'talk-on', 'cleared', 'aborted', 'off', 'complete') },
-      { id: 'contact', text: 'Find the smoke, then Contact the Mark. Listen to the talk-on: direction and distance from the smoke.', keys: '\\, F1', check: s => after(s.jtac, 'talk-on', 'cleared', 'aborted', 'off', 'complete') },
+      { id: 'contact', text: 'Find the smoke, then Contact the Mark. Listen to the talk-on: direction and distance from the smoke.', keys: radioKeys, check: s => after(s.jtac, 'talk-on', 'cleared', 'aborted', 'off', 'complete') },
       { id: 'lock', text: 'Shkval on, slew from the smoke along the talk-on, lock a tank: АС. The smoke is a reference, not the target.', keys: '7, O, Enter', check: s => s.lockedTarget },
-      { id: 'in', text: 'On the attack heading, call In and wait for cleared hot.', keys: '\\, F1', check: s => after(s.jtac, 'cleared', 'off', 'complete') },
+      { id: 'in', text: 'On the attack heading, call In and wait for cleared hot.', keys: radioKeys, check: s => after(s.jtac, 'cleared', 'off', 'complete') },
     ],
   },
   geometry: {
     id: 'geometry', title: 'Attack heading and clearance', short: 'Cleared hot', scored: true,
     goal: 'Run in from the IP inside the briefed attack headings, call In, release only after cleared hot, then call Off.',
     steps: [
-      { id: 'ip', text: 'Radio menu: IP Inbound.', keys: '\\, F1', check: s => !after(s.jtac, 'await-ip', 'idle') },
-      { id: 'contact', text: 'Contact the Mark when the smoke is down, then find the target.', keys: '\\, F1', check: s => after(s.jtac, 'talk-on', 'cleared', 'aborted', 'off', 'complete') },
+      { id: 'ip', text: 'Radio menu: IP Inbound.', keys: radioKeys, check: s => !after(s.jtac, 'await-ip', 'idle') },
+      { id: 'contact', text: 'Contact the Mark when the smoke is down, then find the target.', keys: radioKeys, check: s => after(s.jtac, 'talk-on', 'cleared', 'aborted', 'off', 'complete') },
       { id: 'heading', text: 'Turn onto the final attack heading window from the remarks.', keys: 'Left / Right', check: s => s.onAttackHeading },
-      { id: 'in', text: 'Call In. Cleared hot is the only clearance: IP inbound and In are not.', keys: '\\, F1', check: s => after(s.jtac, 'cleared', 'off', 'complete') },
+      { id: 'in', text: 'Call In. Cleared hot is the only clearance: IP inbound and In are not.', keys: radioKeys, check: s => after(s.jtac, 'cleared', 'off', 'complete') },
       { id: 'release', text: 'Release on the target.', keys: 'Space', check: s => s.clearedReleases > 0 },
-      { id: 'off', text: 'Call Off after the attack. The JTAC gives BDA and clears a re-attack or departure.', keys: '\\, F1', check: s => s.attacks > 0 },
+      { id: 'off', text: 'Call Off after the attack. The JTAC gives BDA and clears a re-attack or departure.', keys: radioKeys, check: s => s.attacks > 0 },
     ],
   },
   'danger-close': {
     id: 'danger-close', title: 'Friendlies close', short: 'Danger close', scored: true,
     goal: 'Friendlies are inside 500 m of the target. Keep to the attack heading, use the guided Vikhr and hit only the target.',
     steps: [
-      { id: 'ip', text: 'Radio menu: IP Inbound. Note the friendly line on the smoke side.', keys: '\\, F1', check: s => !after(s.jtac, 'await-ip', 'idle') },
+      { id: 'ip', text: 'Radio menu: IP Inbound. Note the friendly line on the smoke side.', keys: radioKeys, check: s => !after(s.jtac, 'await-ip', 'idle') },
       { id: 'lock', text: 'Lock a briefed tank, not a friendly: check the talk-on before you lock.', keys: 'O, Enter', check: s => s.lockedTarget },
-      { id: 'in', text: 'Call In on the attack heading and wait for cleared hot.', keys: '\\, F1', check: s => after(s.jtac, 'cleared', 'off', 'complete') },
+      { id: 'in', text: 'Call In on the attack heading and wait for cleared hot.', keys: radioKeys, check: s => after(s.jtac, 'cleared', 'off', 'complete') },
       { id: 'kill', text: 'Vikhr on the target, lock and laser to impact.', keys: 'Space', check: s => s.targetsKilled > 0 },
     ],
   },
@@ -144,8 +146,8 @@ export const LESSONS: Record<CasLessonId, LessonDef> = {
     id: 'sortie', title: 'CAS sortie', short: 'Sortie', scored: true,
     goal: 'Check in at the holding point, copy the 9-line, attack under JTAC control, avoid the threats and egress.',
     steps: [
-      { id: 'checkin', text: 'Check in and copy the 9-line.', keys: '\\, F4, F1', check: s => after(s.jtac, 'await-ip', 'inbound', 'lasing', 'mark-down', 'talk-on', 'cleared', 'aborted', 'off', 'complete') },
-      { id: 'ip', text: 'Fly to the IP and call IP Inbound.', keys: '\\, F1', check: s => !after(s.jtac, 'idle', 'checked-in', 'nine-line', 'remarks-ready', 'remarks', 'readback', 'data', 'await-ip') },
+      { id: 'checkin', text: 'Check in and copy the 9-line.', keys: radioKeys, check: s => after(s.jtac, 'await-ip', 'inbound', 'lasing', 'mark-down', 'talk-on', 'cleared', 'aborted', 'off', 'complete') },
+      { id: 'ip', text: 'Fly to the IP and call IP Inbound.', keys: radioKeys, check: s => !after(s.jtac, 'idle', 'checked-in', 'nine-line', 'remarks-ready', 'remarks', 'readback', 'data', 'await-ip') },
       { id: 'attack', text: 'Contact the mark, lock, In, cleared hot, attack, Off.', keys: '\\, Space', check: s => s.attacks > 0 },
       { id: 'kill', text: 'Destroy the target group, re-attacking as cleared.', check: s => s.targetsKilled >= s.targets },
     ],
@@ -154,22 +156,22 @@ export const LESSONS: Record<CasLessonId, LessonDef> = {
     id: 'jtac-laser', title: 'JTAC laser hand-off', short: 'JTAC laser', scored: true,
     goal: 'The JTAC points his laser at the target for you. Ask for it on the radio, find his spot with your pod, tell him you see it, and drop a laser weapon on it when he clears you.',
     steps: [
-      { id: 'ip', text: 'Open the radio (\\) and call IP Inbound (F1). The JTAC answers "Continue".', keys: '\\, F1', check: s => !after(s.jtac, 'await-ip', 'idle') },
-      { id: 'laser-on', text: 'Radio: Laser On. The JTAC starts lasing the target on code 1688 ("Lasing, code 1688").', keys: '\\, F1', check: s => s.jtacLasing || after(s.jtac, 'lasing', 'talk-on', 'cleared', 'aborted', 'off', 'complete') },
+      { id: 'ip', text: 'Call IP Inbound on the radio. The JTAC answers "Continue".', keys: radioKeys, check: s => !after(s.jtac, 'await-ip', 'idle') },
+      { id: 'laser-on', text: 'Radio: Laser On. The JTAC starts lasing the target on code 1688 ("Lasing, code 1688").', keys: radioKeys, check: s => s.jtacLasing || after(s.jtac, 'lasing', 'talk-on', 'cleared', 'aborted', 'off', 'complete') },
       { id: 'slave', text: 'Make the pod screen the SOI (hold K, or press TGP), then point it at the target area: hold V (Slave to SPI).', keys: 'K (hold 1 s), V (hold 1 s)', check: s => s.milestones.has('slave') },
       { id: 'lss', text: 'Search for the JTAC\'s laser spot: press "LSS · OSB 6" in Controls (or tap C). The pod screen reads LSRCH, then DETECT, then LTRACK with a box on the spot.', keys: 'LSS · OSB 6 button, C', check: s => s.milestones.has('lss-track') },
-      { id: 'spot', text: 'Radio: Spot, to tell the JTAC you see his laser. (Shift moves his laser to the next vehicle; Terminate stops it.)', keys: '\\, F1', check: s => after(s.jtac, 'talk-on', 'cleared', 'aborted', 'off', 'complete') },
+      { id: 'spot', text: 'Radio: Spot, to tell the JTAC you see his laser. (Shift moves his laser to the next vehicle; Terminate stops it.)', keys: radioKeys, check: s => after(s.jtac, 'talk-on', 'cleared', 'aborted', 'off', 'complete') },
       { id: 'spi', text: 'Make the spot your SPI: hold LCtrl+Up (TMS Forward Long) with the pod as SOI.', keys: 'LCtrl+Up (hold 1 s)', check: s => s.milestones.has('spi-tgp') },
-      { id: 'in', text: 'Turn onto the attack heading (shown in CAS on the right), then radio: In. Wait for "Cleared hot".', keys: '\\, F1', check: s => after(s.jtac, 'cleared', 'off', 'complete') },
+      { id: 'in', text: 'Turn onto the attack heading (shown in CAS on the right), then radio: In. Wait for "Cleared hot".', keys: radioKeys, check: s => after(s.jtac, 'cleared', 'off', 'complete') },
       { id: 'release', text: 'Choose the AGM-65L or GBU-12 (PageDown, or Profile) and release: RAlt+Space, or press RELEASE. It follows the JTAC\'s laser.', keys: 'PageDown, RAlt+Space', check: s => s.clearedReleases > 0 },
-      { id: 'off', text: 'After the hit, radio: Off. The JTAC reports the damage (BDA).', keys: '\\, F1', check: s => s.attacks > 0 },
+      { id: 'off', text: 'After the hit, radio: Off. The JTAC reports the damage (BDA).', keys: radioKeys, check: s => s.attacks > 0 },
     ],
   },
   digital: {
     id: 'digital', title: 'Digital 9-line', short: 'Datalink', scored: true,
     goal: 'The JTAC sends the target to your map by datalink (a red triangle) instead of marking it. Accept it, turn the triangle into your SPI, find the tank with your pod and hit it on your own laser.',
     steps: [
-      { id: 'readback', text: 'Radio: read the 9-line back. The JTAC says "Standby for data": the 9-line is coming by datalink.', keys: '\\, F1', check: s => !after(s.jtac, 'readback', 'idle') },
+      { id: 'readback', text: 'Radio: read the 9-line back. The JTAC says "Standby for data": the 9-line is coming by datalink.', keys: radioKeys, check: s => s.readbackSent },
       { id: 'wilco', text: 'NEW TASKING appears, a red triangle marks the target on the map (TAD) and the lines show on the MSG page. Accept: press WILCO · OSB 19 in Controls.', keys: 'WILCO · OSB 19 button', check: s => s.tasking === 'wilco' },
       { id: 'hook', text: 'Make the map the SOI (hold H, or press TAD). Move the map cursor onto the red triangle with ; . , / and select it: tap LCtrl+Up.', keys: 'H (hold 1 s), ; . , /, LCtrl+Up', check: s => s.milestones.has('hook-tasking') },
       { id: 'spi', text: 'Make the triangle the SPI: hold LCtrl+Up. The SPI mark moves onto it.', keys: 'LCtrl+Up (hold 1 s)', check: s => s.milestones.has('spi-tasking') },
@@ -178,7 +180,7 @@ export const LESSONS: Record<CasLessonId, LessonDef> = {
       { id: 'spi-tgp', text: 'Make the tank the SPI: hold LCtrl+Up.', keys: 'LCtrl+Up (hold 1 s)', check: s => s.milestones.has('spi-tgp') },
       { id: 'release', text: 'You are cleared to engage. Make the HUD the SOI (U), choose GBU-12 or APKWS (PageDown), set CCRP (M) and hold release on the attack heading (RAlt+Space). A GBU-12 drops when the cue reaches the reticle; APKWS fires on the press.', keys: 'U, PageDown, M, RAlt+Space (hold)', check: s => s.clearedReleases > 0 },
       { id: 'lase', text: 'Fire the laser and keep it on until impact: hold Insert, or press Laser. (For APKWS, start lasing before you fire.)', keys: 'Insert (hold)', check: s => s.milestones.has('laser-release') || s.targetsKilled > 0 },
-      { id: 'complete', text: 'Radio: Attack Complete. The JTAC reports the damage.', keys: '\\, F1', check: s => s.attacks > 0 },
+      { id: 'complete', text: 'Radio: Attack Complete. The JTAC reports the damage.', keys: radioKeys, check: s => s.attacks > 0 },
     ],
   },
   'cdu-grid': {
@@ -212,7 +214,7 @@ const A10C_OVERRIDES: Partial<Record<CasLessonId, Partial<LessonDef>>> = {
   geometry: {
     steps: [
       LESSONS.geometry.steps[0]!,
-      { id: 'contact', text: 'When the smoke is down, radio: Contact the Mark. Then lock a tank with the pod (LCtrl+Up) and make it the SPI (hold LCtrl+Up).', keys: '\\, F1, LCtrl+Up', check: s => after(s.jtac, 'talk-on', 'cleared', 'aborted', 'off', 'complete') },
+      { id: 'contact', text: 'When the smoke is down, radio: Contact the Mark. Then lock a tank with the pod (LCtrl+Up) and make it the SPI (hold LCtrl+Up).', keys: radioKeys + ', LCtrl+Up', check: s => after(s.jtac, 'talk-on', 'cleared', 'aborted', 'off', 'complete') },
       LESSONS.geometry.steps[2]!, LESSONS.geometry.steps[3]!,
       { id: 'release', text: 'Release on the target (RAlt+Space) and keep your laser on it until impact (hold Insert).', keys: 'RAlt+Space, Insert (hold)', check: s => s.clearedReleases > 0 },
       LESSONS.geometry.steps[5]!,
@@ -230,9 +232,10 @@ const A10C_OVERRIDES: Partial<Record<CasLessonId, Partial<LessonDef>>> = {
   sortie: {
     goal: 'Check in at the holding point, take the 9-line and the datalink, work the JTAC laser, avoid the threats and egress.',
     steps: [
-      { id: 'checkin', text: 'Check in on the radio, copy and read back the 9-line, then accept the datalink tasking (WILCO).', keys: '\\, F4, F1, WILCO button', check: s => after(s.jtac, 'await-ip', 'inbound', 'lasing', 'mark-down', 'talk-on', 'cleared', 'aborted', 'off', 'complete') },
+      { id: 'checkin', text: 'Check in, copy the 9-line and read it back.', keys: radioKeys, check: s => s.readbackSent },
+      LESSONS.digital.steps[1]!,
       LESSONS.sortie.steps[1]!,
-      { id: 'spot', text: 'Radio: Laser On. Find the JTAC\'s spot with the LSS button, then radio: Spot.', keys: '\\, F1, LSS · OSB 6 button', check: s => after(s.jtac, 'talk-on', 'cleared', 'aborted', 'off', 'complete') },
+      { id: 'spot', text: 'Radio: Laser On. Find the JTAC\'s spot with the LSS button, then radio: Spot.', keys: radioKeys + ', LSS · OSB 6 button', check: s => after(s.jtac, 'talk-on', 'cleared', 'aborted', 'off', 'complete') },
       { id: 'attack', text: 'Make the spot the SPI (hold LCtrl+Up), radio In, wait for cleared hot, release, then radio Off.', keys: '\\, LCtrl+Up (hold 1 s), RAlt+Space', check: s => s.attacks > 0 },
       LESSONS.sortie.steps[3]!,
     ],
