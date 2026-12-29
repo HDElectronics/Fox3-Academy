@@ -48,7 +48,7 @@ const page: PageFactory = () => {
     const picker=lessonPicker({id:'jdam-lesson-picker',topic:'JDAM',value:id,href:lessonLink,
       items:JDAM_ORDER.map(key=>({id:key,label:JDAM_LESSONS[key].title})),isDone:key=>ctx.app.getProgress(jdamKey(key))===true});
     clean.add(()=>picker.destroy());
-    clean.add(ctx.app.subscribe((_,what)=>{if(what==='progress')picker.refresh();}));
+    clean.add(ctx.app.subscribe((_,what)=>{if(what==='progress')picker.refresh();else if(what==='units')update();}));
     const nextButton=button({label:next?`Next: ${JDAM_LESSONS[next].title}`:'View progress',onClick:()=>ctx.navigate(next?lessonLink(next).slice(2):'progress')});
     const hudCanvas=h('canvas',{class:'harm-hud-canvas','aria-label':'JDAM HUD: manual release and range status'});
     const hud=new HornetHud(hudCanvas);clean.add(()=>hud.dispose());

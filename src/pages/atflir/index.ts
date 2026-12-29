@@ -65,7 +65,7 @@ const page: PageFactory = () => {
         isDone: key => ctx.app.getProgress(progressKey(key)) === true,
       });
       clean.add(() => picker.destroy());
-      clean.add(ctx.app.subscribe((_, what) => { if (what === 'progress') picker.refresh(); }));
+      clean.add(ctx.app.subscribe((_, what) => { if (what === 'progress') picker.refresh(); else if (what === 'units') update(); }));
       const next = button({ label: nextId ? `Next: ${SHORT[nextId]}` : 'View progress', onClick: () => ctx.navigate(nextId ? lessonLink(nextId).slice(2) : 'progress') });
       const act = (fn: () => void) => { fn(); update(); };
       const look = button({ label: 'Night vision look', lamp: true, onClick: () => act(() => { nightVision = !nightVision; }) });

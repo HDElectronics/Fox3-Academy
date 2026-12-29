@@ -13,6 +13,8 @@ displays and the lesson steps, which a phone screen cannot show together.
    turquoise for Flankers and Fulcrums, grey for Western jets. Change it later with **Change jet** beside the jet's
    name or in the **Jet** menu (top right); the whole app takes that jet's colour. A link that names a jet skips this.
 2. Set units with the button next to it (km and m, or nm and ft). Russian jets start metric.
+   In Pattern & landing, Merge and the air-to-ground lessons you can switch units during a run.
+   Cockpit instruments keep their aircraft units.
 3. Open **Learn** and follow the lesson path. A card with several lessons lists them by name; click one to open
    it directly. The big button says what is next: **Start** before your first
    lesson, **Continue** after it, **Fly a sortie** once every lesson is done. Each lesson remembers when you

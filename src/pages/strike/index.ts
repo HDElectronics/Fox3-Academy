@@ -21,6 +21,7 @@ import { D2R, R2D } from '../../sim/math';
 import { LASER_LIMIT_S, shkvalAimPoint } from '../../sim/shkval';
 import { ccrpSolution, predictImpact } from '../../sim/agWeapons';
 import { samRingM } from '../../sim/sam';
+import { fmtRange } from '../../app/format';
 import { Stage, WorldView, CameraRig, ForwardView, isWebGLAvailable, FramePriority } from '../../render';
 import { AttackScene, ImpactTrail, ShkvalTv, chaseAttackJet } from '../../render/attack';
 import {
@@ -203,7 +204,7 @@ const factory: PageFactory = (): Page => {
     me = sc.me;
     const world = () => sc.world;
     if (stage) {
-      view = new WorldView(stage, sc.world, { units: 'metric', layers: { dropLines: false, shadows: false } });
+      view = new WorldView(stage, sc.world, { units: ctx.app.units, layers: { dropLines: false, shadows: false } });
       scene = new AttackScene(stage, sc.world, view, { field: sc.field, shooterId: me.id });
       trail = new ImpactTrail(stage);
       bag.add(() => trail?.dispose());
@@ -391,7 +392,7 @@ const factory: PageFactory = (): Page => {
       const left = Math.max(0, SORTIE_TIME_S - w.t);
       navBox.replaceChildren(
         h('div', { class: 'strk-nav__row' }, h('span', { class: 'strk-nav__k' }, tracker.phase === 'ingress' ? 'Ingress' : tracker.phase === 'attack' ? 'Attack' : 'Egress'),
-          h('span', null, `${sp.name} ${String(Math.round(c.brgDeg) % 360).padStart(3, '0')}° ${(c.rangeM / 1000).toFixed(1)} km`)),
+          h('span', null, `${sp.name} ${String(Math.round(c.brgDeg) % 360).padStart(3, '0')}° ${fmtRange(c.rangeM, ctx.app.units, 1)}`)),
         h('div', { class: 'strk-nav__row' }, h('span', { class: 'strk-nav__k' }, 'Steer'), h('span', { class: Math.abs(c.turnDeg) < 2 ? 'is-ok' : undefined }, turn)),
         h('div', { class: 'strk-nav__row' }, h('span', { class: 'strk-nav__k' }, 'РВ'), h('span', { class: agl < 30 ? 'is-warn' : undefined }, `${Math.round(agl)} m (set ${aglSet})`)),
         h('div', { class: 'strk-nav__row' }, h('span', { class: 'strk-nav__k' }, 'Time'), h('span', null, `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} left`)),
@@ -678,7 +679,7 @@ const factory: PageFactory = (): Page => {
       const def = LESSONS[lesson];
       const check = w.canAgLaunch(me.id);
       const aim = shkvalAimPoint(w, me);
-      ro.set('rng', sh.laserOn && aim ? `${(me.pos.distanceTo(aim) / 1000).toFixed(1)} km` : sh.on ? 'laser off' : '—');
+      ro.set('rng', sh.laserOn && aim ? fmtRange(me.pos.distanceTo(aim), ctx.app.units, 1) : sh.on ? 'laser off' : '—');
       // Short enough for one line in a narrow strip column: the limit, or "cooling" while it cools.
       ro.set('laser', `${Math.round(sh.laserUsedS)} s ${sh.laserCoolS > 0 ? 'cooling' : `/ ${LASER_LIMIT_S / 60} min`}`);
       ro.setTone('laser', sh.laserCoolS > 0 ? 'warning' : sh.laserOn ? 'caution' : null);
@@ -725,6 +726,12 @@ const factory: PageFactory = (): Page => {
       }
       if (force || text) coach.set(text, why, tone);
     }
+
+    bag.add(ctx.app.subscribe((app, what) => {
+      if (what !== 'units') return;
+      view?.setUnits(app.units);
+      updateUi(true);
+    }));
 
     // ------------------------------------------------------------------ start, pre-rolls
     restart();

@@ -95,10 +95,10 @@ const factory: PageFactory = (): Page => {
     }
     const ac = ctx.app.aircraft;
     const spec = ctx.app.spec;
-    const units: Units = ctx.app.units;
+    let units: Units = ctx.app.units;
     const gun = gunSpecFor(ac);
     const cornerMps = spec.perf.cornerKts * MPS_PER_KT;
-    const cornerTxt = fmtSpeed(cornerMps, units);
+    let cornerTxt = fmtSpeed(cornerMps, units);
     const dist = (m: number): string => units === 'metric' ? `${Math.round(m / 10) * 10} m` : `${Math.round(m / M_PER_FT / 50) * 50} ft`;
     const free = ctx.params.get('lab') === 'free';
 
@@ -441,13 +441,17 @@ const factory: PageFactory = (): Page => {
       refreshStatic();
     }
 
-    function finished(): void {
-      const d = debrief(lesson, run.metrics, {
+    function resultCard(): Debrief {
+      return debrief(lesson, run.metrics, {
         corner: cornerTxt, minSpeed: Number.isFinite(run.metrics.minKts) ? fmtSpeed(run.metrics.minKts * MPS_PER_KT, units) : '-',
         dist, me: spec.short, bandit: AIRCRAFT[run.bandit.type].short,
         skill: isAiMode(banditMode) ? BANDIT_LABEL[banditMode].replace('Fighting AI: ', '') : undefined,
         irMissile: irName ?? undefined, uncageKey: jetAcm?.ir.uncage.value === 'key' ? UNCAGE_KEY : null, fc3,
       });
+    }
+
+    function finished(): void {
+      const d = resultCard();
       last = d;
       if (!run.autopilot) {
         const key = `merge:${lesson}:${ac}`;
@@ -610,6 +614,20 @@ const factory: PageFactory = (): Page => {
     }
 
     // ------------------------------------------------------------------ frame
+    bag.add(ctx.app.subscribe((app, what) => {
+      if (what !== 'units') return;
+      units = app.units;
+      cornerTxt = fmtSpeed(cornerMps, units);
+      if (run.acm) run.acm.units = units;
+      view?.setUnits(units);
+      goalEl.textContent = goalText(lesson, cornerTxt);
+      refreshLive();
+      if (last) {
+        last = resultCard();
+        if (result) showResult(last);
+      }
+    }));
+
     function drawSight(): void {
       const me = run.me, b = run.bandit.alive ? run.bandit : null;
       const acm = run.acm;

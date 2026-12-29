@@ -46,6 +46,9 @@ type Cam = 'chase' | 'harm' | 'site' | 'top';
 const SHOT_LESSON: Record<Shot, HarmLessonId> = {
   radars: 'radars', homing: 'homing', sp: 'sp', too: 'too', 'too-hoff': 'too', 'pb-explain': 'pb', 'sp-explain': 'sp', 'too-explain': 'too', 'cage-explain': 'too', appendix: 'pb', 'pb-ufc': 'pb', 'pb-cue': 'pb', pullback: 'pullback', live: 'live', troubleshoot: 'troubleshoot',
 };
+import { fmtAlt, fmtSpeed } from '../../app/format';
+import { M_PER_FT, MPS_PER_KT } from '../../sim/units';
+
 const NM = 1852;
 const R2D = 180 / Math.PI;
 
@@ -219,10 +222,17 @@ const factory: PageFactory = (): Page => {
     const filmPanel = consolePanel({ title: 'Watch a shot', id: 'harm-film', children: [h('div', { class: 'harm-film__btns' }, filmButtons.map(b => b.el)), filmText] });
 
     // Missions panel.
+    const missionSetup = h('p', { class: 'harm-small' });
+    function updateMissionSetup() {
+      const u = ctx.app.units;
+      missionSetup.textContent = `Two single-player missions for the F/A-18C over the Caucasus: ${fmtAlt(25000 * M_PER_FT, u)}, ${fmtSpeed(450 * MPS_PER_KT, u)}, 4 × AGM-88C, 2 × AIM-9X, centreline tank. Copy them into Saved Games\\DCS\\Missions.`;
+    }
+    updateMissionSetup();
+    bag.add(ctx.app.subscribe((_, what) => { if (what === 'units') updateMissionSetup(); }));
     const missionsPanel = consolePanel({
       title: 'Fly it in DCS', id: 'harm-missions',
       children: [
-        h('p', { class: 'harm-small' }, 'Two single-player missions for the F/A-18C over the Caucasus: 25000 ft, 450 kt, 4 × AGM-88C, 2 × AIM-9X, centreline tank. Copy them into Saved Games\\DCS\\Missions.'),
+        missionSetup,
         h('ul', { class: 'harm-missions' }, MISSIONS.map(m => h('li', null,
           h('a', { href: `./missions/${m.file}`, download: m.file, class: 'harm-missions__file' }, m.title),
           h('span', { class: 'harm-small' }, m.text)))),

@@ -319,6 +319,12 @@ const factory: PageFactory = (): Page => {
       if (force || text) coach.set(text, why, tone);
     }
 
+    bag.add(ctx.app.subscribe((app, what) => {
+      if (what !== 'units') return;
+      view?.setUnits(app.units);
+      updateUi(true);
+    }));
+
     // ------------------------------------------------------------------ start, pre-rolls
     restart();
     if (shotParam) preroll(shotParam);

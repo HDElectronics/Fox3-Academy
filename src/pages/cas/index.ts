@@ -17,7 +17,7 @@
  * screenshots, never saved as progress), ?cam=chase|target|tv (A-10C II also cdu: the CDU and AAP over the 3D view),
  * ?touch=1.
  */
-import { fmtRange, type Units } from '../../app/format';
+import { fmtRange } from '../../app/format';
 import '../strike/style.css';
 import './style.css';
 import type { Page, PageContext, PageFactory } from '../../app/page';
@@ -90,7 +90,6 @@ const factory: PageFactory = (): Page => {
     const params = ctx.params;
     const jet: CasJet = ctx.app.jet === 'a10c' ? 'a10c' : 'su25t';
     // The Su-25T cockpit is metric; the A-10C II follows the app's unit choice (nm and ft by default).
-    const units: Units = jet === 'su25t' ? 'metric' : ctx.app.units;
     const LESSONS = lessonsFor(jet);
     const ORDER = lessonOrder(jet);
     const shots: readonly Shot[] = jet === 'a10c' ? [...SHOTS.filter(s => s === 'radio' || s === 'card'), ...A10_SHOTS] : SHOTS;
@@ -250,7 +249,7 @@ const factory: PageFactory = (): Page => {
     let trail: ImpactTrail | null = null, hudCam: ForwardView | null = null;
 
     if (stage) {
-      view = new WorldView(stage, sc.world, { units, layers: { dropLines: false, shadows: false } });
+      view = new WorldView(stage, sc.world, { units: ctx.app.units, layers: { dropLines: false, shadows: false } });
       scene = new AttackScene(stage, sc.world, view, { field: sc.field, shooterId: me.id, layers: { markers: showMarkers } });
       trail = new ImpactTrail(stage);
       bag.add(() => trail?.dispose());
@@ -507,6 +506,7 @@ const factory: PageFactory = (): Page => {
 
     // ------------------------------------------------------------------ UI
     function updateNav(): void {
+      const units = ctx.app.units;
       const s = jtac.state;
       const before = s === 'idle' || s === 'checked-in' || s === 'nine-line' || s === 'remarks-ready' || s === 'remarks' || s === 'readback' || s === 'data' || s === 'await-ip';
       // Lessons that start inside the IP (talk-on, danger close) steer to the target, never back to the IP.
@@ -527,7 +527,7 @@ const factory: PageFactory = (): Page => {
       const def = LESSONS[lesson];
       const err = headingErrorDeg(hdgDeg(), sc.attackHdgDeg);
       ro.set('jtac', jtac.state.replace('-', ' '));
-      ro.set('rng', fmtRange(distM(me.pos, sc.target), units, 1));
+      ro.set('rng', fmtRange(distM(me.pos, sc.target), ctx.app.units, 1));
       ro.set('win', `${String(sc.attackHdgDeg[0]).padStart(3, '0')}–${String(sc.attackHdgDeg[1]).padStart(3, '0')}`);
       ro.set('hdg', String(Math.round(hdgDeg()) % 360).padStart(3, '0'));
       ro.setTone('hdg', err === 0 ? 'ok' : null);
@@ -557,6 +557,12 @@ const factory: PageFactory = (): Page => {
       if (force || text) coach.set(text, why, tone);
     }
     const after9 = () => !['idle', 'checked-in'].includes(jtac.state);
+
+    bag.add(ctx.app.subscribe((app, what) => {
+      if (what !== 'units') return;
+      view?.setUnits(app.units);
+      updateUi(true);
+    }));
 
     // ------------------------------------------------------------------ start, pre-rolls
     restart();
