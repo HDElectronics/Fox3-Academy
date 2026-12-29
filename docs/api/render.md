@@ -242,6 +242,13 @@ See [asset library](../assets/README.md) for provenance, source, budgets and con
 `AssetId` covers current aircraft, missiles, non-gun A-G stores, ground units, SAM sites and SAM missiles,
 plus the loadout-only R-60 and Litening pod (`tgp`). Maverick `agm65d/h/l` resolve to the single `agm65` file through `assetFileId`. `assetUrl(id)` resolves a bundled URL; no external service is required.
 
+Development and audits read ordinary GLBs. Production `assetUrl` values are for `AssetVisual`, not direct input to
+`GLTFLoader`. Vite stores each painted model separately: for each vertex or triangle it groups the low and high
+bytes of integer differences into columns and gzips the result. `unpackModel(response)` uses `DecompressionStream`
+and restores the exact GLB before `parseAsync`. The web build serves hashed `.mesh` files as opaque bytes; no
+server compression, WASM or extra CSP permissions are needed. Only a requested exterior is unpacked, once per
+live cache entry. The fleet test compares each round trip against the original bytes.
+
 `new AssetVisual(id, { onReady?, onFail? })` extends `Group`. `ready`, `content` and intrinsic metre `bounds`
 become available after loading. Each consumer owns its fallback and fitting transform. `setTint(Color | null)`
 retains glass/dark detail; `setTintMix(0..1)` sets how much of that colour the paint takes (default `TINT_FAR`

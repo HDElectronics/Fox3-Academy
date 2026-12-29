@@ -5,7 +5,7 @@
 import { Box3, Color, Group, LOD, Material, Mesh, Texture, Vector3 } from 'three';
 import type { BufferGeometry } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { assetUrl, skinUrls, type AssetId } from './assetRegistry';
+import { assetUrl, skinUrls, unpackModel, type AssetId } from './assetRegistry';
 import { graphicsLevel } from './graphics';
 import { glassMaterial, loadSkinMaps, paintedMaterial, type PaintedMaterial, type SkinInfo, type SkinMaps } from './skin';
 export type { AssetId } from './assetRegistry';
@@ -64,7 +64,9 @@ function acquire(id: AssetId, url: string): Entry {
   cache.set(key, entry);
   const current = entry;
   // The deferred call also turns synchronous loader errors into a failed optional visual.
-  current.load = Promise.resolve().then(() => loader.loadAsync(url)).then(async gltf => {
+  current.load = Promise.resolve().then(() => import.meta.env.PROD
+    ? fetch(url).then(unpackModel).then(data => loader.parseAsync(data, ''))
+    : loader.loadAsync(url)).then(async gltf => {
     const info = gltf.scene.userData as { painted?: number } & SkinInfo, urls = info.painted ? skinUrls(id, level) : undefined;
     if (info.painted) {
       try {
