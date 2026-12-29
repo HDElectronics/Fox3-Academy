@@ -37,18 +37,18 @@ void main() {
     alpha*=sq(1.-r2);
   } else {
     vec3 normal=vec3(xy,h)*mat3(viewMatrix);
-    vec3 uv=normal*.24+vec3(seed,seed*.61,seed*.38);
+    vec3 uv=normal*.34+vec3(seed,seed*.61,seed*.38);
     vec3 n=noise3d(uv)-.5;
     float detail=n.r+.61*n.g;
     #ifndef FAST
       detail+=.34*(noise3d(uv*3.1+n*.18).r-.5);
     #endif
-    float light=sat(.26+.62*dot(normal,sun)+.7*n.g);
+    float light=sat(.36+.62*dot(normal,sun)+1.29*n.g+.72*n.b);
     vec3 base=kind<.5 ? vec3(.122,.114,.11) : kind<1.5 ? vec3(.63,.48,.29) : vec3(.91,.95,1.);
     c=base*(dayDirect*light+dayAmbient*(kind<.5?.21:.71));
-    float f=max(0.,heat*(.61+detail*1.6+.36*h));
-    c+=vec3(12.,2.3,.24)*vec3(f*f,f*f*f,f*f*f*f);
-    alpha*=sat((1.-r2)*1.33-.43+.88*detail)*h;
+    float f=max(0.,heat*(.54+detail*2.06+.33*h));
+    c+=vec3(12.,3.38,.39)*vec3(f*f,f*f*f,f*f*f*f);
+    alpha*=sat((1.-r2)*2.24-.68+1.52*detail)*h;
   }
   gl_FragColor=vec4(c,1.)*(alpha*cut);
 }`;
@@ -71,6 +71,10 @@ export class Cloud extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
     });
     this.visible = this.frustumCulled = false;
     this.scale.setScalar(direct ? 1 : UNIT_PER_M);
+  }
+  setLow(low: boolean): void {
+    this.material.defines = low ? { FAST: 1 } : {};
+    this.material.needsUpdate = true;
   }
   begin(): void { this.used = 0; }
   put(kind: Kind, x: number, y: number, z: number, radius: number, alpha: number, heat: number, seed: number,

@@ -44,13 +44,13 @@ export function volumeSlot(field: ReturnType<typeof acquireField>) {
     const air = b.kind === 'air' || b.kind === 'miss', fire = b.kind === 'fire';
     const h = fire ? Math.min(9, age + 1.6) : age;
     const r = 9 + 26*(1-Math.exp(-4.8*h)) + 2*h;
-    const skirt = air ? 0 : h < 6 ? 6 + 61*(1-Math.exp(-1.39*h)) : 0;
+    const skirt = air || fire ? 0 : h < 6 ? 6 + 61*(1-Math.exp(-1.39*h)) : 0;
     const rays = h < 3.2 && !fire ? 6 + 83*h/(1+1.47*h) : 0;
     const w = Math.max(r, skirt, rays);
     u.lo.value.set(Math.min(-w,2.8*h-r), air ? -Math.max(r,rays) : -1, -w-1.75*h-(air ? 12 : 0));
     u.hi.value.set(Math.max(w,2.8*h+r), Math.max(rays,2+h*(8.7-.162*h)+r), w);
     u.air.value = air; u.hit.value = h; u.clock.value = age;
-    u.column.value = fire ? smooth(age,0,.95) : 0;
+    u.column.value = fire ? smooth(age,.1,.95) : 0;
     u.cap.value = fire ? .46*smooth(age, 5, 8) : 1;
     u.fade.value = opacity*fadeAt(b, age); u.steps.value = steps;
     u.offset.value.set(b.seed, b.seed*.7, b.seed*1.83);
@@ -67,14 +67,14 @@ export function billows(c: Cloud, b: Burst, age: number, opacity: number, metres
   const a = opacity*fadeAt(b,age);
   const r = (4+15*(1-Math.exp(-age*4.8))+age)*scale;
   if (kind === 'fire') {
-    const n = low ? 10 : 21;
+    const n = low ? 12 : 21;
     for (let i = n-1; i >= 0; i--) {
-      const f = (i+age*2)%n/n, h = 78*f;
+      const f = (i/n+age*.117)%1, h = 78*f;
       const k = Math.min(1, (age*10-h+3)/4, (1-f)*5);
       c.put(Kind.Soot, x+(.28*h+Math.sin(8*f+seed*5))*scale, y+(h+2)*scale, z-.18*h*scale,
-        (4+h*.3)*scale, a*k*.84, Math.max(0,1.6-h*.15), seed+f);
+        (4+h*.29)*scale, a*k*.84, Math.max(0,1.31-h*.14), seed+f*2.6);
     }
-    c.put(Kind.Soot,x,y+3*scale,z,4*scale,a*.84,1.14+.21*Math.sin(age*9),seed+age*.2);
+    c.put(Kind.Soot,x,y+3*scale,z,4*scale,a*.84,.96+.21*Math.sin(age*9),seed+age*.2);
     return;
   }
   const ground = kind !== 'air' && kind !== 'miss';
@@ -87,14 +87,22 @@ export function billows(c: Cloud, b: Burst, age: number, opacity: number, metres
       a*.6*Math.exp(-age*.54),0,seed+i+age*.1,0,h*.96,0);
     if (water) c.put(Kind.Spray,x+d*Math.cos(th),y+r*.09,z+d*Math.sin(th),r*.54,a*.7,0,seed+i+age*.17);
   }
-  const heat = water ? 0 : dust ? Math.max(0,1-age*4) : Math.max(0,1.68-age*1.68);
+  const heat = water ? 0 : dust ? Math.max(0,1-age*4) : Math.max(0,1.56-age*1.35);
+  if (!water && !dust && age<2 && metresPerPx<scale*.72) {
+    // Tapered streaks for the lower-cost representation, one instance each.
+    for (let i=0; i<8; i++) {
+      const th = i*2.4+seed*6, d = (34+random(seed,i)*15)*scale*age/(1+age);
+      const dx = Math.sin(th)*d, dy = (ground ? .25+.6*random(seed,i) : Math.sin(th*7)*.65)*d, dz = Math.cos(th)*d;
+      c.put(Kind.Soot,x+dx,y+dy,z+dz,scale*2.3,a*.87*(1-age*.5),heat,seed+i,dx*.63,dy*.63,dz*.63);
+    }
+  }
   const n = low ? 6 : 12;
   for (let i=0; i<n; i++) {
-    const th = seed*6+i*2.4, d = r*.6*random(seed,4+i);
+    const th = seed*6+i*2.4, d = r*(.25+.49*random(seed,4+i));
     const height = water ? (1-smooth(age,.3,3))*age*11 : age*(8.7-.162*age);
     c.put(water ? Kind.Spray : dust ? Kind.Dust : Kind.Soot, x+Math.cos(th)*d+scale*age*2.8,
       y+scale*(height+2)+r*(random(seed,28+i)-(ground ? .2 : .5)),z+Math.sin(th)*d-scale*age*1.75,
-      r*(.6+.5*random(seed,i)),a*.8,heat*(.52+.65*random(seed,47+i)),seed+i+.085*age);
+      r*(.6+.5*random(seed,i)),a*.8,heat*(.29+.98*random(seed,47+i)),seed+i+.085*age);
   }
 }
 

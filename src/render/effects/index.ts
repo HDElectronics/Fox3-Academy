@@ -1,5 +1,5 @@
 import { Group, MathUtils, Vector3, type Object3D } from 'three';
-import { graphicsLevel } from '../graphics';
+import { graphicsLevel, onGraphicsLevel } from '../graphics';
 import type { Stage } from '../stage';
 import { UNIT_PER_M } from '../units';
 import { SurfaceMarks } from './surface';
@@ -27,7 +27,7 @@ export function effectsFor(stage: Stage): Effects {
 export class Effects {
   groundHeight = (_x: number, _z: number): number => 0;
   private readonly root = new Group();
-  private readonly low = graphicsLevel() === 'low';
+  private low = graphicsLevel() === 'low';
   private readonly field;
   private readonly slots: ReturnType<typeof volumeSlot>[] = [];
   private readonly plumes: ReturnType<typeof plumeSlot>[] = [];
@@ -36,6 +36,7 @@ export class Effects {
   readonly cloud: Cloud;
   private readonly marks: SurfaceMarks;
   private readonly off;
+  private readonly offQuality;
   constructor(private stage: Stage) {
     this.field = acquireField(stage);
     this.cloud = new Cloud(this.field, this.low, this.low ? 512 : 2048);
@@ -43,6 +44,13 @@ export class Effects {
     this.root.add(this.cloud,this.marks);
     stage.effects.add(this.root);
     this.off = stage.onFrame(() => this.commit(), { priority: 350, always: true });
+    // A flight in progress survives an Auto step down without a remount.
+    this.offQuality = onGraphicsLevel(level => {
+      this.low = level === 'low';
+      this.cloud.setLow(this.low);
+      for (const slot of this.plumes) slot.dispose();
+      this.plumes.length = this.lit = 0;
+    });
     stage.track(this);
   }
   get uniforms() { return this.field.uniforms; }
@@ -99,14 +107,14 @@ export class Effects {
         this.slots[used++].draw(b,age,mix,px>100 ? 84 : 48);
       }
       if (mix < 1) billows(this.cloud,b,age,1-mix,mpp,this.low);
-      if (!this.low && px > 12) shards(this.cloud,b,age,px);
+      if (px > 12) shards(this.cloud,b,age,this.low ? Math.min(px,26) : px);
     }
     this.marks.commit();
     this.cloud.end(); this.cloud.begin();
     this.pending.length = 0;
   }
   dispose(): void {
-    this.off(); this.root.removeFromParent();
+    this.offQuality(); this.off(); this.root.removeFromParent();
     for (const slot of this.slots) slot.dispose();
     for (const slot of this.plumes) slot.dispose();
     this.marks.dispose();

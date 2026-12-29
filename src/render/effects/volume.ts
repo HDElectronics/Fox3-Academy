@@ -61,7 +61,7 @@ vec3 pyro(vec3 p,bool detail){
  vec3 pos=q/(size+3.);
  float dist=length(pos*vec3(.91,1.08,.89));
  float soot=0.,fire=0.,dust=0.;
- if(dist<1.87){
+ if(cap>0. && dist<1.87){
    // An expanding, rolling cap. The coarse eddies advect smaller structures.
    vec3 uv=offset+pos*.27+vec3(.43,-.025*clock,.56);
    vec3 swirl=noise3d(uv)-.5;
@@ -87,18 +87,18 @@ vec3 pyro(vec3 p,bool detail){
  float r=2.12+.218*y+1.38*sin(.366*y-2.19*clock);
  vec2 axis=vec2(.28,-.181)*max(0.,y-3.)+vec2(1.4*sin(.37*y-.58*clock),1.2*cos(.48*y-.59*clock));
  float d=length(p.xz-axis);
- if(column>0. && y<center.y+size*.6 && d<r*2.45+2.){
+ if(column>0. && y<center.y+size*.95 && d<r*2.45+2.){
    vec3 rise=vec3(0.,clock*6.6,0.);
    vec3 w=noise3d((p-rise+offset)*.048)-.5;
    vec3 k=noise3d((p-rise+offset)*.097+w*.194)-.5;
    float shape=d/max(2.53,r)+w.r*1.38+k.g*.94;
    vec3 detailNoise=noise3d((p-rise+offset)*vec3(.38,.184,.38)+.25*k)-.5;
    if(detail)shape+=.47*detailNoise.r;
-   float fill=column*sat((1.08-shape)*2.42)*smoothstep(-.6,1.7,p.y)*(1.-smoothstep(center.y,center.y+size*.6,y));
+   float fill=column*sat((1.08-shape)*2.42)*smoothstep(-.6,1.7,p.y)*(1.-smoothstep(center.y-size*.32,center.y+size*.95,y+size*.5*w.r));
    float flame=max(0.,1.35-.124*y-.61*shape+1.09*k.r+.86*w.g+.78*detailNoise.b);
    soot+=fill*(1.-.51*sat(flame));fire+=fill*flame;
  }
- if(column==0. && h<6. && y<14.){
+ if(cap==1. && h<6. && y<14.){
    float ring=51.*(1.-exp(-h*1.39));
    vec3 dustPos=vec3(p.x-ring*.089,y*1.87,p.z);
    vec3 w=noise3d(dustPos*.022-vec3(.017,.073,0.)*h)-.5;
@@ -129,7 +129,7 @@ void main() {
  for(int i=0;i<steps;i++) {
    vec3 p=eye+ray*t;
    vec3 field=pyro(p,true);
-   if(hit<3.2 && column==0.) field.xy+=streamers(p,hit);
+   if(hit<3.2 && cap==1.) field.xy+=streamers(p,hit);
    float dens=field.x+field.z;
    if(dens>.001){
      float dust=field.z/dens;
