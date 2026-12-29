@@ -334,7 +334,7 @@ const factory: PageFactory = (): Page => {
         header: {
           title: free ? 'Missile practice' : 'Missile lab',
           meta: `${spec.short} · launch zones`,
-          lede: free ? 'Set up a shot. Fly it in 3D. Compare the outcome.' : 'Five questions about range. Fly the shots and see the answer.',
+          lede: free ? 'Set up a shot. Fly it in 3D. Compare the outcome.' : 'Before each of the five comparisons, predict the outcome. Check your prediction in the replay.',
         },
         viewport: view3d,
         strip: [pMach.bz.el, pAlt.bz.el, pRange.bz.el, pEnergy.bz.el],
@@ -658,7 +658,7 @@ const factory: PageFactory = (): Page => {
           if (PRESET_IDS.every(flownKey)) {
             complete = true;
             ctx.app.setProgress(doneKey, true);
-            toast(`Missile lesson done for the ${spec.short}. Progress saved.`, { tone: 'ok', within: lab.view });
+            toast(`Five comparisons flown in the ${spec.short}. Progress saved.`, { tone: 'ok', within: lab.view });
           }
         }
         syncLesson();
@@ -945,7 +945,7 @@ const factory: PageFactory = (): Page => {
           h('ul', { class: 'ml-loftlist' }, loftList.map(([ids, text]) => h('li', {
             class: ids.includes(setup.missile) ? 'is-cur' : ids.some(x => spec.missiles.includes(x)) ? 'is-own' : '',
           }, text))),
-          h('p', { class: 'ml-small' }, `High and fast: climbing about 20,000 ft roughly doubles max range (ED FC3 manual). From behind a target, range drops to a third or a half of head-on. ${m.name}: ${guidanceRuleFor(setup.missile, ac)}`),
+          h('p', { class: 'ml-small' }, `Compare High or low to see how altitude and speed change the range. Use Hot or cold to check the effect of target aspect. ${m.name}: ${guidanceRuleFor(setup.missile, ac)}`),
         ]);
       }
 

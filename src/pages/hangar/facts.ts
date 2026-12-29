@@ -265,7 +265,7 @@ export function weaponFacts(spec: AircraftSpec, units: Units): WeaponFacts[] {
 /** Legend for the HI / LO range rows, in the user's units. */
 export const refLegend = (units: Units): string =>
   (units === 'metric' ? 'HI = both jets at 10 km, LO = both at 1 km, shooter and target at 900 km/h.'
-    : 'HI = both jets at 33,000 ft, LO = both at 3,300 ft, shooter and target at about 485 kt (900 km/h).') +
+    : 'HI = both jets at 33000 ft, LO = both at 3300 ft, shooter and target at about 485 kt (900 km/h).') +
   ' HOT = target coming at you, COLD = target running away. These are ED\'s launch-table values that drive the FC3 and AI ' +
   'launch zones; the DLZ in your cockpit moves with the real altitude, speed and aspect.';
 
