@@ -26,6 +26,6 @@ def star_bar(px=512, dark=(70, 76, 82), light=(150, 156, 160)):
 def sorted_box(a, b, c, d): return (min(a, c), min(b, d), max(a, c), max(b, d))
 
 
-def stencil(c, mask, axes, centre, words, height, colour, width=None, **options):
-    im, ratio = text(words, px=96, spacing=5)
+def stencil(c, mask, axes, centre, words, height, colour, width=None, font_path=None, **options):
+    im, ratio = text(words, px=96, spacing=5, name=font_path)
     c.stamp(mask, axes, centre, (width or ratio*height, height), im, colour, **options)
