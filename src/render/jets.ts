@@ -639,6 +639,8 @@ export function jetMaterials(p: Palette, side: VisualSide): Material[] {
  * Dark camouflage swallows the side colour of a small far jet, which would then vanish against a forest. Such a jet
  * gives off this share of its side colour while it is small on screen, and none once it is large enough to show its paint.
  */
+/** Below this length on screen (px) a painted jet with everything stowed is drawn as its light one-piece copy. */
+const FAR_PX = 110;
 const FAR_LIFT: Partial<Record<AircraftId, number>> = { su25t: 0.45 };
 
 /** A jet instance with an asynchronously loaded exterior and a procedural fallback.
@@ -809,6 +811,8 @@ export class JetMesh extends Group {
 
   /** Tell the jet how long it is on screen (px): a small jet wears its side colour, a large one its own paint. */
   setScreenSize(px: number): void {
+    const { gear, flaps, speedbrake, hook } = this.cfg;
+    this.asset.setFar(px < FAR_PX && gear + flaps + speedbrake + hook === 0 && !(this.hasSwingWing && this.sweep > 24));
     const mix = tintForSize(px);
     this.asset.setTintMix(mix);
     const lift = this.tint ? (FAR_LIFT[this.aircraft] ?? 0) * (mix - TINT_NEAR) / (TINT_FAR - TINT_NEAR) : 0;

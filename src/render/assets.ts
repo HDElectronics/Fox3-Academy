@@ -5,13 +5,17 @@
 import { Box3, Color, Group, Material, Mesh, Texture } from 'three';
 import type { BufferGeometry } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { assetUrl, type AssetId } from './assetRegistry';
+import { assetUrl, skinUrls, type AssetId } from './assetRegistry';
+import { graphicsLevel } from './graphics';
+import { glassMaterials, loadSkinMaps, paintedMaterial, type PaintedMaterial, type SkinInfo, type SkinMaps } from './skin';
 export type { AssetId } from './assetRegistry';
 
 interface Entry {
   users: number;
   scene: Group | null;
   bounds: Box3 | null;
+  /** Pictures of a painted exterior; null for a file whose paint is in its vertices. */
+  skin: SkinMaps | null;
   settled: boolean;
   load: Promise<Group | null>;
 }
@@ -47,25 +51,32 @@ function release(id: AssetId, entry: Entry): void {
   if (entry.users !== 0 || !entry.settled) return;
   if (cache.get(id) === entry) cache.delete(id);
   if (entry.scene) disposeTemplate(entry.scene);
-  entry.scene = null;
+  entry.skin?.dispose();
+  entry.scene = null; entry.skin = null;
 }
 
 function acquire(id: AssetId, url: string): Entry {
   let entry = cache.get(id);
   if (entry) { entry.users++; return entry; }
-  entry = { users: 1, scene: null, bounds: null, settled: false, load: Promise.resolve(null) };
+  entry = { users: 1, scene: null, bounds: null, skin: null, settled: false, load: Promise.resolve(null) };
   cache.set(id, entry);
   const current = entry;
   // The deferred call also turns synchronous loader errors into a failed optional visual.
-  current.load = Promise.resolve().then(() => loader.loadAsync(url)).then(gltf => {
+  current.load = Promise.resolve().then(() => loader.loadAsync(url)).then(async gltf => {
+    const info = gltf.scene.userData as { painted?: number } & SkinInfo, level = graphicsLevel(), urls = info.painted ? skinUrls(id, level) : undefined;
+    if (urls) current.skin = await loadSkinMaps(urls, info, level);
     current.settled = true;
     if (current.users === 0) {
       if (cache.get(id) === current) cache.delete(id);
       disposeTemplate(gltf.scene);
+      current.skin?.dispose(); current.skin = null;
       return null;
     }
     current.scene = gltf.scene;
+    const far = gltf.scene.getObjectByName('far');
+    far?.removeFromParent();
     current.bounds = new Box3().setFromObject(gltf.scene);
+    if (far) { far.visible = false; gltf.scene.add(far); }
     return gltf.scene;
   }).catch(() => {
     current.settled = true;
@@ -118,6 +129,9 @@ export class AssetVisual extends Group {
   private overrideMaterial: Material | null = null;
   private ownMaterials = new Map<Material, Material>();
   private bindings: { mesh: Mesh; material: Material | Material[] }[] = [];
+  /** Painted exteriors only: this instance's skin and exhaust materials, the one-piece far copy and what it replaces. */
+  private painted: { skin: PaintedMaterial; inside: PaintedMaterial; glass: Material[]; far: Mesh | null; near: Group } | null = null;
+  private far = false;
 
   constructor(readonly assetId: AssetId, options: AssetVisualOptions = {}) {
     super();
@@ -136,7 +150,8 @@ export class AssetVisual extends Group {
       // A null template while this instance is still alive means the load failed.
       if (!template) { fail(); return; }
       const scene = template.clone(true);
-      scene.traverse(node => {
+      if (this.entry?.skin) this.paint(scene, this.entry.skin);
+      else scene.traverse(node => {
         if (!(node instanceof Mesh)) return;
         const cloneMaterial = (original: Material): Material => {
           let copy = this.ownMaterials.get(original);
@@ -157,6 +172,39 @@ export class AssetVisual extends Group {
       // Callback failures must not become unhandled loader rejections.
       try { options.onReady?.(this); } catch (error) { console.warn('Asset visual ready callback failed', error); }
     });
+  }
+
+  /** A painted exterior: skin, exhaust inside and two-layer glass from shared pictures, materials of this instance. */
+  private paint(scene: Group, maps: SkinMaps): void {
+    const skin = paintedMaterial(maps), inside = paintedMaterial(maps, true), glass = glassMaterials(), mirrors: [Mesh, Mesh][] = [];
+    inside.userData.burn = skin.userData.burn;
+    scene.traverse(node => {
+      if (!(node instanceof Mesh)) return;
+      const role = (node.material as Material).name;
+      node.material = role === 'canopy glass' ? glass[0] : role === 'nozzle inside' ? inside : skin;
+      node.castShadow = node.receiveShadow = role !== 'canopy glass';
+      if (role === 'canopy glass') { node.renderOrder = 2; const m = new Mesh(node.geometry, glass[1]); m.name = node.name + ' mirror'; m.renderOrder = 3; mirrors.push([node, m]); this.bindings.push({ mesh: m, material: glass[1] }); }
+      this.bindings.push({ mesh: node, material: node.material });
+    });
+    for (const [node, m] of mirrors) node.add(m);
+    const far = (scene.getObjectByName('far') as Mesh | undefined) ?? null;
+    const near = new Group();
+    near.name = 'near';
+    near.add(...scene.children.filter(c => c !== far));
+    scene.add(near);
+    this.painted = { skin, inside, glass, far, near };
+  }
+
+  /** True for a painted exterior: it keeps its own colours at every size. */
+  get isPainted(): boolean { return this.painted !== null; }
+  /** Char a painted exterior, 0 (whole) to 1 (burnt out). False when this file cannot (its owner then uses setMaterial). */
+  setBurn(k: number): boolean { if (!this.painted) return false; this.painted.skin.userData.burn.value = Math.min(1, Math.max(0, k)); return true; }
+  /** Glow inside the exhaust, 0 (cold) to 1 (full burner). */
+  setExhaustGlow(k: number): void { if (this.painted) this.painted.inside.emissiveIntensity = .12 + 3.2 * Math.min(1, Math.max(0, k)); }
+  /** Draw the light one-piece copy instead of every part: for a model small on screen whose moving parts are all stowed. */
+  setFar(on: boolean): void {
+    if (!this.painted?.far || on === this.far) return;
+    this.far = on; this.painted.far.visible = on; this.painted.near.visible = !on;
   }
 
   get ready(): boolean { return this.loaded !== null; }
@@ -208,6 +256,8 @@ export class AssetVisual extends Group {
     this.bindings.length = 0;
     for (const material of this.ownMaterials.values()) material.dispose();
     this.ownMaterials.clear();
+    if (this.painted) for (const m of [this.painted.skin, this.painted.inside, ...this.painted.glass]) m.dispose();
+    this.painted = null;
     this.overrideMaterial = null;
     this.tint = null;
     if (this.entry) release(this.assetId, this.entry);

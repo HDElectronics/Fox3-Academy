@@ -19,7 +19,7 @@ vi.mock('./assets', async () => {
       this.content = content; this.add(content); this.ready = true; this.opts.onReady?.();
     }
     setTint(tint: Color | null) { this.tint = tint; }
-    setTintMix() { /* covered in assets.test.ts */ }
+    setFar() {} setTintMix() { /* covered in assets.test.ts */ }
     setMaterial(material: Material | null) { this.material = material; }
     override dispose() { this.disposed = true; this.clear(); }
   } };

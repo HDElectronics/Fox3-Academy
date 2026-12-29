@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { Box3, Mesh, Raycaster, Vector3, type MeshStandardMaterial, type Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -54,12 +54,14 @@ describe('production exterior files', () => {
     const { scene } = await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), '');
     if (record.category === 'aircraft') expect(misShaded(scene)).toBeLessThan(0.08);
     let meshes = 0, triangles = 0;
+    const painted = !!scene.userData.painted, limit = painted ? { aircraft: 48000, ground: 34000, missile: 3400, store: 3400 }[record.category]! : record.category === 'missile' || record.category === 'store' ? 1800 : 60000;
+    if (painted) for (const k of ['-color.webp', '-height.webp', '-orm.webp']) expect((await stat(new URL(`../assets/models/${record.id}${k}`, import.meta.url))).size).toBeGreaterThan(500);
     const box = new Box3().setFromObject(scene, true), size = box.getSize(new Vector3());
     expect(size.toArray().every(x => Number.isFinite(x) && x > 0)).toBe(true);
     expect(Math.max(...size.toArray())).toBeLessThan(60);
     if (record.category === 'ground') expect(box.min.y).toBeCloseTo(0, 3);
     scene.traverse(o => {
-      if (!(o instanceof Mesh)) return;
+      if (!(o instanceof Mesh) || o.name === 'far') return;
       meshes++;
       const positions = o.geometry.getAttribute('position');
       expect(Array.from(positions.array).every(Number.isFinite)).toBe(true);
@@ -69,9 +71,9 @@ describe('production exterior files', () => {
       o.geometry.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose());
     });
     expect(meshes).toBeLessThanOrEqual(18);
-    expect(triangles).toBeLessThan(60000);
+    expect(triangles).toBeLessThanOrEqual(limit);
     // Missiles and stores are drawn many at a time and mostly small.
-    if (record.category === 'missile' || record.category === 'store') { expect(triangles).toBeLessThanOrEqual(1800); expect(data.byteLength).toBeLessThan(45 * 1024); }
+    if (record.category === 'missile' || record.category === 'store') expect(data.byteLength).toBeLessThan((painted ? 80 : 45) * 1024);
   });
 
   // The world views stretch a missile to MISSILES' length: a file of another length would come out fat or thin.

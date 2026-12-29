@@ -17,6 +17,19 @@ const urls = new Map(Object.entries(files).map(([path, url]) => [
   path.slice(path.lastIndexOf('/') + 1, -4), url,
 ]));
 
+/**
+ * Painted exteriors: pictures beside the file (scripts/assets/kit/paint.py). The offline single-file build carries only the
+ * small set; the web build and the dev server fetch what a scene needs.
+ */
+const name = (path: string) => path.slice(path.lastIndexOf('/') + 1, -5);
+const small = new Map(Object.entries(import.meta.glob<string>('../assets/models/small/*.webp', { eager: true, query: '?url', import: 'default' })).map(([p, url]) => [name(p), url]));
+const full: Map<string, string> = import.meta.env.MODE === 'web' || import.meta.env.DEV
+  ? new Map(Object.entries(import.meta.glob<string>('../assets/models/*.webp', { eager: true, query: '?url', import: 'default' })).map(([p, url]) => [name(p), url])) : new Map();
+export function skinUrls(id: AssetId, level: 'high' | 'low'): { color: string; height?: string; orm: string } | undefined {
+  const f = assetFileId(id), set = level === 'high' && full.has(f + '-color') ? full : small, color = set.get(f + '-color'), orm = set.get(f + '-orm');
+  return color && orm ? { color, orm, height: set.get(f + '-height') } : undefined;
+}
+
 /** An absent asset deliberately leaves its consumer's procedural fallback in place. */
 /** Maverick D/H/L share one simplified exterior file. */
 export function assetFileId(id: AssetId): AssetId {

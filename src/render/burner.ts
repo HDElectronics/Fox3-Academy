@@ -30,6 +30,15 @@ const _p = new Vector3(), _m = new Matrix4(), _box = new Box3(), _size = new Vec
 export function findNozzles(jet: Object3D): Nozzle[] {
   jet.updateWorldMatrix(true, true);
   const inv = new Matrix4().copy(jet.matrixWorld).invert();
+  // A painted exterior names its nozzles (metres of its own file).
+  let named: Nozzle[] | null = null;
+  jet.traverse(o => {
+    const list = (o.userData as { nozzles?: Nozzle[] }).nozzles;
+    if (named || !list?.length) return;
+    _m.multiplyMatrices(inv, o.matrixWorld); const k = _m.getMaxScaleOnAxis();
+    named = list.map(n => { _p.set(n.x, n.y, n.z).applyMatrix4(_m); return { x: _p.x, y: _p.y, z: _p.z, r: n.r * k }; });
+  });
+  if (named) return named;
   const pts: Vector3[] = [];
   jet.traverse(o => {
     const mesh = o as Mesh;
