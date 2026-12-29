@@ -113,9 +113,15 @@ describe('CAS scoring', () => {
   });
   it('caps a release without clearance at one star with coaching', () => {
     const d = scoreCas({ ...base, violations: ['no-clearance'] });
+    expect(d.title).toBe('Clearance problem');
     expect(d.stars).toBe(1);
     expect(d.passed).toBe(false);
     expect(d.coaching.join(' ')).toMatch(/without cleared hot/);
+  });
+  it('distinguishes a rejected press from a cleared miss', () => {
+    const miss = { ...base, targetsKilled: 0, releases: 1, impacts: {} };
+    expect(scoreCas(miss)).toMatchObject({ title: 'No target destroyed', coaching: [expect.stringMatching(/landed/)] });
+    expect(scoreCas({ ...miss, releases: 0, lastRejection: 'No lock' })).toMatchObject({ title: 'No release', coaching: ['No lock'] });
   });
   it('fails any fratricide at zero stars', () => {
     expect(scoreCas({ ...base, impacts: { 'on-target': 2, fratricide: 1 } }).stars).toBe(0);

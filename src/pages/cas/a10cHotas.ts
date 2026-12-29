@@ -72,6 +72,7 @@ export interface HotasHost {
   log(text: string, tone?: 'ok' | 'caution'): void;
   /** False ignores weapon release (the lesson has ended). */
   canFire(): boolean;
+  onReleaseRejected?(reason: string): void;
   /** Each new markpoint (TMS Right, CDU MK, weapon release Z): the CDU shows it. */
   marked?(m: Markpoint): void;
   /** DMS Forward (+1) / Aft (-1) with the HUD as SOI: next / previous steerpoint in the STEER PT database (the CDU). */
@@ -461,11 +462,17 @@ export class A10cHotas {
     return this.releaseWeapon();
   }
 
+  private rejectRelease(reason: string): false {
+    this.host.onReleaseRejected?.(reason);
+    this.host.log(reason, 'caution');
+    return false;
+  }
+
   /** Weapon release let go: a CCRP release that has not dropped yet is cancelled. */
   letGoRelease(): void {
     if (!this.holding) return;
     this.holding = false;
-    this.host.log('Release let go before the cue: no bomb', 'caution');
+    this.rejectRelease('Release let go before the cue: no bomb');
   }
 
   /**
@@ -488,8 +495,8 @@ export class A10cHotas {
   /** A held release drops at time to release 0 with the steering in tolerance; a passed release point ends it. */
   private stepHold(): void {
     const s = this.solution();
-    if (!s) { this.holding = false; this.host.log('No release solution', 'caution'); return; }
-    if (s.passed) { this.holding = false; this.host.log('Release point passed: go around', 'caution'); return; }
+    if (!s) { this.holding = false; this.rejectRelease('No release solution'); return; }
+    if (s.passed) { this.holding = false; this.rejectRelease('Release point passed: go around'); return; }
     if (s.ttrS > 0 || !s.inCircle) return;
     this.holding = false;
     this.releaseWeapon();
@@ -499,9 +506,9 @@ export class A10cHotas {
   releaseWeapon(): boolean {
     if (!this.host.canFire()) return false;
     const w = this.host.world(), ac = this.host.me();
-    if (this.master === 'NAV') { this.host.log('NAV master mode: press M for CCIP or CCRP', 'caution'); return false; }
+    if (this.master === 'NAV') { return this.rejectRelease('NAV master mode: press M for CCIP or CCRP'); }
     const out = w.agLaunch(ac.id);
-    if (!Array.isArray(out)) { this.host.log(out.reason || 'No release', 'caution'); return false; }
+    if (!Array.isArray(out)) { return this.rejectRelease(out.reason || 'No release'); }
     // Each store release makes mark Z at the jet, replacing the last one (M p.563; the position is inferred). Not the gun.
     if (out.length > 0 && this.master !== 'GUNS') this.markAt({ x: ac.pos.x, z: ac.pos.z }, true);
     return out.length > 0;

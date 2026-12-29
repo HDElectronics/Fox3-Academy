@@ -56,6 +56,7 @@ export interface A10cCockpitHost {
   friendlies(): { id: EntityId; label: string }[];
   log(text: string, opts?: { t?: number; tone?: 'ok' | 'caution' | 'warning' }): void;
   canFire(): boolean;
+  onReleaseRejected?(reason: string): void;
   /** Leave out the MSG page buttons (WILCO / CNTCO) on pages without a datalink tasking. */
   noMsg?: boolean;
   /**
@@ -111,7 +112,7 @@ export function createA10cCockpit(host: A10cCockpitHost): A10cCockpit {
   };
   const hotasHost: HotasHost = {
     world, me, jtac: host.jtac, steerpoint, targets: host.targets, friendlies: host.friendlies,
-    log, canFire: host.canFire,
+    log, canFire: host.canFire, onReleaseRejected: host.onReleaseRejected,
     marked: m => cdu?.onMark(m),
     // Long presses use the wall clock: the page caps the sim dt, so at a low frame rate sim time runs slow.
     now: () => performance.now() / 1000,

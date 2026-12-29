@@ -255,6 +255,7 @@ export interface CasSummary {
   targetsKilled: number;
   impacts: Partial<Record<ImpactClass, number>>;
   releases: number;
+  lastRejection?: string;
   violations: Violation[];
   aborts: number;
   shotDown: boolean;
@@ -296,7 +297,12 @@ export function scoreCas(s: CasSummary): Debrief {
   let stars: Debrief['stars'] = frat || s.shotDown ? 0 : killRatio >= 1 ? 3 : killRatio > 0 ? 2 : 1;
   if (s.violations.length && stars > 1) stars = 1;
   if (stars === 3 && n('danger-close')) stars = 2;
-  return { stars, title: ['Mission failed', 'Clearance problem', 'Good attack', 'Clean CAS'][stars]!, lines, coaching, passed: stars >= 2 };
+  const shortfall = s.violations.length ? 'Clearance problem' : s.releases ? 'No target destroyed' : 'No release';
+  if (stars === 1 && !s.violations.length) {
+    coaching.push(s.releases ? 'No violation recorded. Check where the release landed.'
+      : s.lastRejection ?? 'No weapon left the aircraft. Check the selected store and release cue.');
+  }
+  return { stars, title: ['Mission failed', shortfall, 'Good attack', 'Clean CAS'][stars]!, lines, coaching, passed: stars >= 2 };
 }
 
 /** Progress key (AGENTS.md: '<route>:<lesson>:<aircraft>'). */

@@ -111,6 +111,7 @@ const factory: PageFactory = (): Page => {
     let impacts: Partial<Record<ImpactClass, number>> = {};
     /** Impact classes already counted per release: a gun burst or a salvo counts each class once. */
     let impactSeen = new Set<string>();
+    let lastRejection: string | undefined;
     let cardPassed = false, cardCorrect = 0;
     let uiClock = 0;
     let showMarkers = false;
@@ -132,12 +133,14 @@ const factory: PageFactory = (): Page => {
       bag, world: () => sc.world, me: () => me,
       log: (text, opts) => log.push(text, opts),
       canFire: () => !ended,
+      onReleaseRejected: reason => { lastRejection = reason; },
     }) : null;
     const a10 = jet === 'a10c' ? createA10cCockpit({
       bag, world: () => sc.world, me: () => me, jtac: () => jtac, steerpoint: () => sc.ip, cdu: cduInit,
       targets: () => sc.targets, friendlies: () => [{ id: sc.jtac, label: 'JTAC' }],
       log: (text, opts) => log.push(text, opts),
       canFire: () => !ended,
+      onReleaseRejected: reason => { lastRejection = reason; },
     }) : null;
     const ck: PageCockpit = su ? {
       strip: [su.tvBezel.el, su.hudBezel.el, su.rwrBezel.el, su.touchPad], big: su.tvBezel.el,
@@ -341,6 +344,7 @@ const factory: PageFactory = (): Page => {
       scene?.setGeometry({ ip: sc.ip, target: sc.target, attackHeadingDeg: [sc.attackHdgDeg[0], sc.attackHdgDeg[1]] });
       scene?.setLayer('markers', showMarkers);
       evCursor = 0; done = new Set(); ended = false; endAt = null; scripted = false; impacts = {}; impactSeen = new Set();
+      lastRejection = undefined;
       cardPassed = false; cardCorrect = 0;
       ck.resetInputs();
       ck.rwr.hidden = !sc.sams.length;
@@ -483,7 +487,7 @@ const factory: PageFactory = (): Page => {
       if (lesson === 'nine-line' && jtac.briefReceived) { const g = card.grade(nl); cardCorrect = g.correct.length; cardPassed = g.passed; }
       const d = scoreCas({
         lesson, targets: sc.targets.length, targetsKilled: sc.targets.length - alive(sc.targets), impacts,
-        releases: jtac.releases.size, violations: jtac.violations.map(v => v.why), aborts: jtac.calls.filter(c => c.tone === 'warning').length,
+        releases: jtac.releases.size, lastRejection, violations: jtac.violations.map(v => v.why), aborts: jtac.calls.filter(c => c.tone === 'warning').length,
         shotDown: !me.alive, ...(lesson === 'nine-line' ? { card: { correct: cardCorrect, passed: cardPassed, brief: jtac.briefReceived, readback: jtac.readbackSent } } : {}),
       });
       if (d.passed && !scripted) ctx.app.setProgress(progressKey(lesson, jet), true);

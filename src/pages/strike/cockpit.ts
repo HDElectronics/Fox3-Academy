@@ -56,6 +56,7 @@ export interface CockpitHost {
   log(text: string, opts?: { t?: number; tone?: Tone }): void;
   /** False ignores the release key (the lesson has ended). */
   canFire(): boolean;
+  onReleaseRejected?(reason: string): void;
   /**
    * Up / Down arrows, DCS style: Up pushes the nose down (-1), Down pulls it up (+1), release is 0. Return true
    * when the page handles it itself (e.g. the terrain-following height in the sortie); otherwise the cockpit flies
@@ -297,7 +298,7 @@ export function createSu25tCockpit(host: CockpitHost): Su25tCockpit {
       return;
     }
     const out = w.agLaunch(ac.id);
-    if (!Array.isArray(out)) { log(out.reason || 'No release', { tone: 'caution' }); return; }
+    if (!Array.isArray(out)) { host.onReleaseRejected?.(out.reason || 'No release'); log(out.reason || 'No release', { tone: 'caution' }); return; }
     host.onRelease?.(out);
   }
   function fireUp(): void {
