@@ -34,10 +34,15 @@ export class LaserDeliverySession {
       this.bombCode = '1688'; this.armed = true; this.masterArm = true;
       if (troubleCase === 'code') this.laserCode = '1687';
       if (troubleCase === 'laser') this.armed = false;
-      this.message = troubleCase === 'code' ? 'Check the bomb CODE against the pod LTDC.'
-        : troubleCase === 'track' ? 'The pod is off the assigned truck. Recover the target before release.'
-          : 'The LTD/R is SAFE. Restore laser emission before the final trainer window.';
+      this.message = '';
     }
+  }
+  feedback(onTarget: boolean): string {
+    if (this.lesson !== 'troubleshoot' || this.phase !== 'idle') return this.message;
+    if (this.troubleCase === 'track' && !onTarget) return 'Recover the assigned truck before release.';
+    if (this.troubleCase === 'laser' && !this.armed) return 'The LTD/R is SAFE. Restore laser emission.';
+    if (this.troubleCase === 'code' && this.laserCode !== this.bombCode) return 'Check the bomb CODE against the pod LTDC.';
+    return this.message || 'Check the setup and start the training pass.';
   }
   get complete(): boolean { return this.done.every(Boolean); }
   get cue(): 'REL' | 'LASER' | 'TTI' | null {
@@ -101,7 +106,7 @@ export class LaserDeliverySession {
           this.phase = 'idle'; this.timer = 0;
           this.message = !this.masterArm ? 'No release: Master Arm is SAFE. Correct and start another run.'
             : this.bombCode === 'XXXX' ? 'No release: set the training bomb CODE.'
-              : !pod.onTarget ? 'No release: recover the assigned target for this exercise.'
+              : !pod.onTarget ? 'No release: the pod was off target at REL zero.'
                 : 'Release cue passed without consent. Hold Weapon Release through REL zero.';
         }
       } else if (this.timer <= EPSILON && this.phase === 'flight') {

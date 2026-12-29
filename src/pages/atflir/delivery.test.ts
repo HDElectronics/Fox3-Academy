@@ -34,6 +34,14 @@ describe('laser delivery workflow', () => {
     const s = ready(); s.step(17, target); s.armed = false; s.step(2.9, target);
     s.armed = true; s.step(.1, target); expect(s.phase).toBe('miss');
   });
+  it('removes the lost-track prompt on recovery and restores it if the track drops', () => {
+    const d = new LaserDeliverySession('troubleshoot', 'track');
+    expect(d.feedback(false)).toContain('Recover');
+    expect(d.feedback(true)).not.toContain('Recover');
+    expect(d.feedback(false)).toContain('Recover');
+    d.startRun();
+    expect(d.feedback(true)).toContain('REL');
+  });
   it('allows early reacquisition but fails a late loss of track', () => {
     const s = ready(); s.step(15, target); s.step(1, { onTarget: false }); s.step(4, target);
     expect(s.phase).toBe('hit');
