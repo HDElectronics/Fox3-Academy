@@ -1,3 +1,4 @@
+import { sound } from '../../ui/sound/mixer';
 import { RangeSound } from './sound';
 /** F/A-18C ATFLIR foundations. Page-local synthetic pod and simplified laser delivery exercises. */
 import type { PageFactory } from '../../app/page';
@@ -68,10 +69,10 @@ const page: PageFactory = () => {
       clean.add(() => picker.destroy());
       clean.add(ctx.app.subscribe((_, what) => { if (what === 'progress') picker.refresh(); else if (what === 'units') update(); }));
       const next = button({ label: nextId ? `Next: ${SHORT[nextId]}` : 'View progress', onClick: () => ctx.navigate(nextId ? lessonLink(nextId).slice(2) : 'progress') });
-      const act = (fn: () => void) => { fn(); update(); };
+      const act = (fn: () => void) => { sound.switchClick(); fn(); update(); };
       const look = button({ label: 'Night vision look', lamp: true, onClick: () => act(() => { nightVision = !nightVision; }) });
       const cameraButton = button({ label: 'Camera: follow bomb', size: 's', onClick: () => act(() => { followBomb = !followBomb; }) });
-      const cockpit = createLaserCockpit(() => delivery, () => session, () => update());
+      const cockpit = createLaserCockpit(() => delivery, () => session, () => { sound.switchClick(); update(); });
       clean.add(() => cockpit.dispose());
       const scs = button({ label: 'SCS Right', keys: 'RAlt+/', onClick: () => act(() => session.scs()) });
       const un = button({ label: 'Undesignate', keys: 'S', onClick: () => act(() => session.undesignate()) });
@@ -80,7 +81,7 @@ const page: PageFactory = () => {
       const fov = button({ label: 'FOV', keys: 'I', onClick: () => act(() => session.cycleFov()) });
       const sensor = button({ label: 'IR / TV', onClick: () => act(() => { session.ir = !session.ir; }) });
       const polarity = button({ label: 'WHT / BLK', onClick: () => act(() => { session.whiteHot = !session.whiteHot; }) });
-      const deliveryPanel = delivery ? deliveryControls(() => delivery!, () => update(), clean) : null;
+      const deliveryPanel = delivery ? deliveryControls(() => delivery!, () => { sound.switchClick(); update(); }, clean) : null;
       const input = new SlewInput();
       const tap = (x: number, y: number) => act(() => session.slew(x * SLEW_TAP[session.fov]!, y * SLEW_TAP[session.fov]!));
       const hold = (source: string, x: number, y: number) => { if (input.press(source, x, y)) tap(x, y); };
@@ -162,7 +163,11 @@ const page: PageFactory = () => {
         range?.setFollowBomb(followBomb); cameraButton.setLabel(followBomb ? 'Camera: follow bomb' : 'Camera: range');
         setText(message, cockpit.entryError ?? (delivery ? `${delivery.feedback(onTarget())} ${session.message}` : session.message));
         setText(status, `TDC ${session.focused ? 'FLIR' : 'NOT ASSIGNED'} · ${FOVS[session.fov]} · ${session.mode === 'AUTO' && !session.tracked ? 'INR AUTO' : session.mode}`);
-        steps.forEach((step, i) => { step.dataset.done = String(done[i]); step.setAttribute('aria-label', `${done[i] ? 'Complete' : 'Pending'}: ${lesson.steps[i]}`); });
+        steps.forEach((step, i) => {
+          if (done[i] && step.dataset.done === 'false' && !preview) sound.done();
+          step.dataset.done = String(done[i]);
+          step.setAttribute('aria-label', `${done[i] ? 'Complete' : 'Pending'}: ${lesson.steps[i]}`);
+        });
         setText(result, complete ? preview ? 'Preview — progress not saved.' : id === 'troubleshoot' ? 'Case complete. Choose the next case above; all three finish this lesson.' : 'Exercise complete. Progress saved.' : ctx.app.getProgress(progressKey(id)) === true ? 'Previously completed. This attempt starts fresh.' : 'Complete all three checks to save this lesson.');
         next.el.hidden = !complete || (id === 'troubleshoot' && ctx.app.getProgress(progressKey(id)) !== true);
         dep.setLit(session.depressed); dep.el.setAttribute('aria-pressed', String(session.depressed));

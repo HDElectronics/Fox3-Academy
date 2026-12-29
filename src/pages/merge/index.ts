@@ -13,6 +13,7 @@
  * ?acm=<mode id> (preselect a close-combat mode, e.g. helmet, bst, acm20, m2k-vert), ?wpn=ir (IR missile selected),
  * ?cam=chase|bandit|top|cockpit, ?lock=off (sight without a radar lock), ?touch=1 (show the touch pad on any pointer), ?lab=free (opens the free fight).
  */
+import { sound } from '../../ui/sound/mixer';
 import { FlightSound } from '../../ui/sound/flight';
 import './style.css';
 import type { Page, PageFactory, PageContext } from '../../app/page';
@@ -465,6 +466,7 @@ const factory: PageFactory = (): Page => {
       const d = resultCard();
       last = d;
       if (!run.autopilot) {
+        if (d.score >= PASS_SCORE) sound.done();
         const key = `merge:${lesson}:${ac}`;
         const prev = Number(ctx.app.getProgress(key) ?? 0) || 0;
         ctx.app.setProgress(key, Math.max(prev, d.score, 1));

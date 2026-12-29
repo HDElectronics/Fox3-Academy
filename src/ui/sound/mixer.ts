@@ -73,6 +73,8 @@ export class Mixer {
   private speed = 1;
   private hidden = false;
   private lastFast = -Infinity;
+  private lastDone = -Infinity;
+  private lastSwitch = -Infinity;
   private seed = 8251;
   listener?: Listener;
 
@@ -131,6 +133,19 @@ export class Mixer {
     if (speed <= 0 || (speed >= 2 && this.speed < 2)) this.reset();
     this.speed = speed;
     this.mix();
+  }
+
+  /** Several objectives can latch in a single tick. Give them one quiet acknowledgement. */
+  done() {
+    if (!this.audible || this.graph!.ctx.currentTime - this.lastDone < .55) return;
+    this.lastDone = this.graph!.ctx.currentTime;
+    this.play('done', { gain: .52 });
+  }
+
+  switchClick() {
+    if (!this.audible || this.graph!.ctx.currentTime - this.lastSwitch < .07) return;
+    this.lastSwitch = this.graph!.ctx.currentTime;
+    this.play('switch', { gain: .54 });
   }
 
   play(key: Effect, options: PlayOptions = {}) {
@@ -246,6 +261,7 @@ export class Mixer {
     this.reset();
     this.graph?.abort.abort();
     void this.graph?.ctx.close();
+    this.lastDone = this.lastSwitch = -Infinity;
     this.graph = undefined;
     this.listener = undefined;
     this.tones.clear(); this.buffers.clear(); this.speed = 1; this.hidden = false;

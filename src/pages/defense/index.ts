@@ -548,6 +548,7 @@ const both = (k: string) => throttleSafe(k, jetKeyMap(ac));   // Shift / Ctrl he
     // ------------------------------------------------------------------ end of a run
     function finished(d: Debrief): void {
       if (d.passed && setup.drill !== 'free' && !scripted) {
+        sound.done();
         const key = `defense:${ac}:${setup.drill}`;
         const prev = Number(ctx.app.getProgress(key) ?? 0) || 0;
         ctx.app.setProgress(key, Math.max(prev, d.score, 1));

@@ -10,6 +10,7 @@
  * scripted pre-rolls, never saved as progress until the pilot picks or restarts an exercise)
  * ?view=explain (reading section only).
  */
+import { sound } from '../../ui/sound/mixer';
 import { FlightSound } from '../../ui/sound/flight';
 import './style.css';
 import { mobileAction } from '../../ui/mobileAction';
@@ -565,6 +566,7 @@ const factory: PageFactory = (): Page => {
     // ---- datalink exercise ---------------------------------------------------------------------------------
     /** Radar on / off (FC3 datalink: the AWACS picture starts once the radar is on). */
     function toggleRadar(): void {
+      sound.switchClick();
       if (!me) return;
       setMode(me.radar.mode === 'off' ? 'rws' : 'off');
       updateUi(true);
@@ -616,6 +618,7 @@ const factory: PageFactory = (): Page => {
     }
 
     function setMode(m: RadarModeId): void {
+      sound.switchClick();
       if (!me) return;
       const before = readScan();
       world.setRadarMode(PLAYER, m);
@@ -631,7 +634,7 @@ const factory: PageFactory = (): Page => {
     function setElevation(deg: number): void { applyScan({ elCenter: deg * D2R }); }
 
     /** One press of a radar control (scanKeys.ts: the page, its keys and the tests share it). */
-    function press(step: ScanStep): void { if (me) applyScan(step(me.radar)); }
+    function press(step: ScanStep): void { sound.switchClick(); if (me) applyScan(step(me.radar)); }
 
     function setMode2(): void {
       if (!r.tws || !r.modes.includes('tws')) return;

@@ -273,7 +273,7 @@ const both = (k: string) => throttleSafe(k, jetKeyMap(ac));   // Shift / Ctrl he
     const d = samDebrief(m);
     const key = `defense:${sam}:${ac}`;
     const prev = Number(ctx.app.getProgress(key) ?? 0);
-    if (d.passed && !scripted) ctx.app.setProgress(key, Math.max(prev, d.score, 1));
+    if (d.passed && !scripted) { sound.done(); ctx.app.setProgress(key, Math.max(prev, d.score, 1)); }
     refresh();
     showResult(m);
   }

@@ -6,6 +6,7 @@
  * drill with the demo pilot (screenshots; a demo-flown checklist is never saved, a reset hands the drill back);
  * &pause=1 starts paused; &cam=top|chase picks the camera.
  */
+import { sound } from '../../ui/sound/mixer';
 import { FlightSound } from '../../ui/sound/flight';
 import './style.css';
 import type { Page, PageContext, PageFactory } from '../../app/page';
@@ -189,7 +190,7 @@ function mountTws(ctx: PageContext, bag: ReturnType<typeof cleanup>): void {
 
   const modeSeg = segmented<PageMode>({
     id: 'tws-mode', label: 'Radar mode', value: L.mode, fill: true, options: modeOptions(),
-    onChange: v => { flash(L.setMode(v)); syncControls(true); },
+    onChange: v => { sound.switchClick(); flash(L.setMode(v)); syncControls(true); },
   });
   const scanRow = h('div', { class: 'tws-scanrow' });
   let azSeg: ReturnType<typeof segmented<number>> | null = null;

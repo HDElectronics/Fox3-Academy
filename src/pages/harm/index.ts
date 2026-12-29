@@ -333,6 +333,7 @@ const factory: PageFactory = (): Page => {
 
     // ------------------------------------------------------------------ helpers
     function act(r: ActionResult, what: string): void {
+      if (!what.startsWith('Weapon release')) sound.switchClick();
       log.push(h('span', null, h('b', null, `${what}: `), r.text), { t: sim.t, ...(r.tone ? { tone: r.tone } : r.ok ? {} : { tone: 'caution' as Tone }) });
       updateUi(true);
     }

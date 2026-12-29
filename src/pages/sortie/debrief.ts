@@ -66,6 +66,7 @@ export function mountDebrief(host: HTMLElement, o: DebriefOptions): { dispose():
   // A fight the scripted pilot flew (screenshot states) never counts as yours.
   if (result.outcome === 'win' && !outcome.scripted) {
     if (typeof prevBest !== 'number' || sc.score > prevBest) { ctx.app.setProgress(bestKey, sc.score); newBest = true; }
+    sound.done();
     ctx.app.setProgress(`sortie:${ac}:done`, true);
   }
   const kills = eng.enemyIds.filter(id => !world.get(id)?.alive).length;

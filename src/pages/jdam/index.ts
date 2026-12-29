@@ -1,3 +1,4 @@
+import { sound } from '../../ui/sound/mixer';
 import { RangeSound } from '../atflir/sound';
 /** Hornet JDAM TOO: cockpit workflow and explicitly scripted delivery, not weapon engineering. */
 import type { PageFactory } from '../../app/page';
@@ -25,7 +26,7 @@ const page: PageFactory = () => {
     const sensor = new AtflirSession('track'); sensor.focused = true; sensor.fov = 2;
     const worldHost = h('div', { class: 'atflir-pod-host' }), podHost = h('div', { class: 'atflir-ddi-pod' });
     let world: PodView | null = null, pod: PodView | null = null;
-    const act = (fn:()=>void) => { fn(); update(); };
+    const act = (fn:()=>void) => { sound.switchClick(); fn(); update(); };
     let fuzeMenu = false;
     const master = button({label:'MASTER ARM SAFE',lamp:true,onClick:()=>act(()=>{session.masterArm=!session.masterArm;})});
     const ag = button({label:'A/G',lamp:true,onClick:()=>act(()=>{session.ag=!session.ag;})});
@@ -115,7 +116,11 @@ const page: PageFactory = () => {
       setText(status,`${station} · ${rangeCue} · ${target?'TGT '+(target==='assigned'?'WP2':'WP3'):'NO TGT'} · NO LASER REQUIRED`);
       const pending = session.done.indexOf(false);
       setText(currentStep, pending < 0 ? 'Lesson complete.' : `Step ${pending + 1} · ${lesson.steps[pending]}`);
-      steps.forEach((el,i)=>{el.dataset.done=String(session.done[i]);el.setAttribute('aria-label',`${session.done[i]?'Complete':'Pending'}: ${lesson.steps[i]}`);});
+      steps.forEach((el, i) => {
+        if (session.done[i] && el.dataset.done === 'false' && !preview) sound.done();
+        el.dataset.done = String(session.done[i]);
+        el.setAttribute('aria-label', `${session.done[i]?'Complete':'Pending'}: ${lesson.steps[i]}`);
+      });
       setText(result,session.complete?(preview?'Preview — progress not saved.':'Lesson complete. Progress saved.'):'Complete all three checks.');nextButton.el.hidden=!session.complete;
       for(const view of [world,pod])view?.setStoreDelivery(session);world?.setFollowBomb(follow);world?.update(sensor,false,true,preview,continuous);pod?.update(sensor,true,false,preview,continuous);}
     let frame=0,prev=performance.now();const tick=(now:number)=>{const dt=document.hidden?0:Math.min(.1,(now-prev)/1000);prev=now;if(!preview)session.step(dt);update(true);frame=requestAnimationFrame(tick);};frame=requestAnimationFrame(tick);clean.add(()=>cancelAnimationFrame(frame));

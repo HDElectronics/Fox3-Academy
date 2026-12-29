@@ -5,6 +5,7 @@
  * with a one or two line debrief. Runs end after three misses; best score and "done" (10 in a run)
  * are saved per jet.
  */
+import { sound } from '../../ui/sound/mixer';
 import {
   h, setText, cleanup, consolePanel, screenBezel, segmented, button, coachBox, callout, toggle, readouts, kbd, toast,
   bindKeys, cx, disclosure, type Child,
@@ -286,6 +287,7 @@ export function mountQuiz(host: ModeHost): ModeController {
     const best = Number(app.getProgress(bestKey) ?? 0) || 0;
     if (!scripted && run.score > best) app.setProgress(bestKey, run.score);
     if (!scripted && run.score >= DONE_AT && app.getProgress(doneKey) !== true) {
+      sound.done();
       app.setProgress(doneKey, true);
       toast(`${spec.short} RWR lesson done: ${DONE_AT} right in one run.`, { tone: 'ok' });
     }

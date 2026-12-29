@@ -143,6 +143,7 @@ export class FlightSound {
     if (finished) { this.finish(); return; }
     if (aaa && this.due(aaa, w.t, .8)) sound.play('gun-aaa', { at: locate(aaa) });
     const throttle = me.cmd.bfm?.throttle;
+    if (me.cmd.bfm) sound.play('buffet', { at: me.pos, gain: me.alive && me.cmd.bfm.speedbrake ? .7 : 0 });
     if (me.alive) this.engine.update(me.type, me.pos, me.vel.length(), me.burner, cockpit,
       throttle === 'idle' ? .16 : throttle === 'mil' ? .8 : throttle === 'ab' ? 1 : clamp(.55 + (me.cmd.speed - me.vel.length()) / 100));
     else this.engine.stop();
@@ -181,5 +182,5 @@ export class FlightSound {
     } else this.engine.stop();
   }
 
-  finish() { this.engine.stop(); fire(); }
+  finish() { this.engine.stop(); sound.play('buffet', { gain: 0 }); fire(); }
 }

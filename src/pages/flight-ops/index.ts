@@ -1352,7 +1352,7 @@ const factory: PageFactory = (): Page => {
     // ---------------------------------------------------------------- keys and actions
     const flying = () => started && !paused && !finished && mode === 'fly';
     const hold = (k: keyof typeof held) => ({ down: () => { held[k] = true; }, up: () => { held[k] = false; } });
-    function act(fn: () => void): () => void { return () => { if (flying()) { fn(); refresh(true); } }; }
+    function act(fn: () => void): () => void { return () => { if (flying()) { sound.switchClick(); fn(); refresh(true); } }; }
     function cycleFlaps(): void {
       if (s.flapIndex < d.flapLabels.length - 1) applyAction(s, 'flapsDown', d);
       else while (s.flapIndex > 0) { const before = s.flapIndex; applyAction(s, 'flapsUp', d); if (s.flapIndex === before) break; }

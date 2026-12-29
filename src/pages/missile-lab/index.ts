@@ -657,6 +657,7 @@ const factory: PageFactory = (): Page => {
         flown = true;
         runPreset(lesson, false);
         if (!scripted && !flownKey(lesson)) {
+          sound.done();
           ctx.app.setProgress(presetKey(ac, lesson), true);
           if (PRESET_IDS.every(flownKey)) {
             complete = true;
@@ -973,7 +974,7 @@ const factory: PageFactory = (): Page => {
         const cur = current();
         if (p && cur && t >= cur.rec.last - 0.05) t = 0;
         playing = p && !!cur;
-        if (!playing) sound.time(0);
+        sound.time(playing ? speed : 0);
         playBtn.setLabel(playing ? 'Pause' : 'Play');
         playBtn.setLit(playing);
       }
