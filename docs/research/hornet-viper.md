@@ -329,7 +329,7 @@ Primary sources: the ED F/A-18C Early Access Guide ("Updated 24 March 2024") and
 ## Uncertain / conflicting
 
 - **Player-jet detection ranges:** the DCS radar models for these modules are compiled and unpublished. The datamine values (APG-73 76 km/41 nm, APG-68 68.4 km/37 nm head-on) belong to the AI/FC3 sensor DB and a reference RCS. Candidate trainer values: Hornet and Viper detect a fighter-size head-on target at roughly 35–45 nm (65–85 km) at altitude. Confidence **low**.
-- **Hornet ALR-67 ring order:** ED's 2024 guide and Heatblur's F-14 ALR-67 documentation both put the **critical band outermost**. Chuck's guide (Dec 2025) says the inner band is critical. Using ED is recommended; confidence **med**.
+- **Hornet ALR-67 ring order:** ED's 2024 guide and Heatblur's F-14 ALR-67 documentation both put the **critical band outermost**. Chuck's guide (25 Apr 2025) says the inner band is critical. Using ED is recommended; confidence **med**.
 - **Hornet airborne RWR modifier:** the shape is only in ED graphics. Community sources say a "hat"/chevron above the code (some describe a "gull"). Chuck's list also mentions a house = ground, a lower bar = naval, and a lower arc = emitter locking you. Confidence **low–med**.
 - **Hornet AIM-120 radar defaults:** 80° (HOTAS section) vs 140° + 4 s aging (AIM-120 section) of the same ED guide.
 - **Hornet TWS capacity:** ED says 10 trackfiles; one third-party guide snippet says 12. Use 10.
@@ -350,7 +350,7 @@ Primary sources: the ED F/A-18C Early Access Guide ("Updated 24 March 2024") and
 
 1. Eagle Dynamics, *DCS F/A-18C Hornet Early Access Guide* (EN), "Updated 24 March 2024", pp. 71–75 (HOTAS), 157–185 (A/A radar), 209–212 (HAFU), 288–297 (AIM-120), 407–422 (EW/ALR-67/appendix). https://www.digitalcombatsimulator.com/upload/iblock/ea9/lxf69u2uk1fhqq7ndb55z9egzabe8hdg/DCS%20FA-18C%20Early%20Access%20Guide%20EN.pdf (landing page: https://www.digitalcombatsimulator.com/en/downloads/documentation/dcs-hornet_early_access_guide_en/)
 2. Eagle Dynamics, *DCS F-16C Viper Early Access Guide* (EN), "Updated 16 August 2026" (FCR chapter revised 21 Mar 2026; A/A weapons revised 12 Aug 2026), pp. 83–85 (HOTAS), 374–431 (FCR), 590–607 (AIM-120), 693–708 (RWR/CMDS), 749–755 (appendices). https://www.digitalcombatsimulator.com/upload/iblock/e78/33zl8132hi71d3tv0194vvkzpzl3mrr6/DCS%20F-16C%20Early%20Access%20Guide%20EN.pdf (landing page: https://www.digitalcombatsimulator.com/en/downloads/documentation/dcs-viper_early_access_manual_en/)
-3. Chuck's Guides, *DCS F/A-18C Hornet Guide* (PDF dated Dec 2025), Part 9 (VS mode), Part 10 (AIM-7/AIM-120 symbology), Part 11 (RWR). https://assets.chucksguides.com/pdf/DCS%20FA-18C%20Hornet%20Guide.pdf
+3. Chuck's Guides, *DCS F/A-18C Hornet Guide* (PDF cover: 25 Apr 2025, accessed 2026-12-29), Part 9 (VS mode), Part 10 (AIM-7/AIM-120 symbology), Part 11 (RWR). https://assets.chucksguides.com/pdf/DCS%20FA-18C%20Hornet%20Guide.pdf
 4. DCS Lua datamine, AN/APG-73 sensor DB. https://raw.githubusercontent.com/Quaggles/dcs-lua-datamine/master/_G/db/Sensors/Sensor/ANAPG-73.lua
 5. DCS Lua datamine, AN/APG-68 sensor DB. https://raw.githubusercontent.com/Quaggles/dcs-lua-datamine/master/_G/db/Sensors/Sensor/ANAPG-68.lua
 6. DCS Lua datamine, AIM-120C and AIM-120B weapon definitions. https://raw.githubusercontent.com/Quaggles/dcs-lua-datamine/master/_G/weapons_table/weapons/missiles/AIM_120C.lua and https://raw.githubusercontent.com/Quaggles/dcs-lua-datamine/master/_G/weapons_table/weapons/missiles/AIM_120.lua

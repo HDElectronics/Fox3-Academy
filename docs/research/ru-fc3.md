@@ -199,7 +199,7 @@ Where this file says "manual", it means the Eagle Dynamics (ED) FC3-era manuals:
    - In elevation by entering the expected range (**RCtrl+=/−**) and the height difference (**RShift+; or .**). For example, you at 5 km with a target 80 km out at 10 km: enter 80 and +5.
 5. Wait one or two frames of 5 s each for the dot-rows to appear.
 6. **Option A (ОБЗ)**: put the cursor on the contact and press **Enter**. The radar goes to АТК ДВБ (STT) and the target's RWR shows a lock.
-   **Option B (СНП)**: press **RAlt+I** (ППС or ЗПС only), then slew the cursor onto the contact until it snaps to it. The radar auto-locks to STT at 0.85 Rmax, or earlier with Enter (Su-27 manual).
+   **Option B (СНП)**: press **RAlt+I** (ППС or ЗПС only), then slew the cursor onto the contact until it snaps to it. The radar auto-locks to STT at 0.85 Rmax. Earlier Enter is a trainer option; current DCS behavior is not verified.
 7. Watch the range caret. Shoot at or under **Rtr** for a good kill chance, or at Rmax to force the target defensive. When **ПР** appears, **hold Space for at least 1 s**.
 8. Support the missile by keeping the STT. The radar switches to CW illumination, which the target sees as a launch. After launch the lock symbol flashes at 2 Hz.
    - If lock breaks, relock quickly and the missile continues.
@@ -241,7 +241,7 @@ Follow steps 1–7 above with `77` selected; launch is from STT. Keep the lock u
 
 ## Uncertain / conflicting
 
-- **Early TWS lock above 85 %**: the Su-27 manual says Enter forces an earlier lock. The MiG-29 and Su-33 procedure text says a lock above 85 % "will not take place". Which is true in 2026 builds is not verified. Best guess: Enter forces STT; confidence low.
+- **Early TWS lock above 85 %**: the Su-27 manual allows early Enter on p. 60 but rules it out on p. 128, as do the MiG-29 and Su-33 procedures. Current DCS behavior is not verified.
 - **What 0.85 means**: the manual's "85 % of computed max launch range" auto-lock and the datamine `lock_on_distance_coeff = 0.85` (N-001) may be different mechanisms. The trainer should present the manual behaviour.
 - **Detection-table reference RCS**: N-019 lists `RCS = 3`, while N-001 lists none (possibly the same or 5 m²). Whether the FC3 player radars read these AI sensor tables directly is not confirmed; confidence med.
 - **Exact HUD strings for the close-combat modes**: the manuals name the modes "VS", "ОПТ – СТРОБ", "ШЛЕМ" and "Фи0". Candidate HUD labels are `ВЕРТ`, `ОПТ`, `ШЛЕМ`, `Ф0` or `ФИ0`, possibly with `БВБ`. Confidence low; verify from an in-game screenshot.

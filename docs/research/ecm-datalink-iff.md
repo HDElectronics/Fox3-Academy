@@ -201,7 +201,7 @@ Label **"simplified"** in the UI:
 - A single burn-through range for all jets (for example 20 nm / 37 km). DCS values cluster between 13 and 29 nm.
 - HOJ missile flight as pure pursuit with reduced kill chance for every missile (stated only for the F-15C and Su-27).
 - Russian FC3 datalink and ECM behaviour applied to the Su-33, J-11A and MiG-29S.
-- Viper and JF-17 datalink colours (from Chuck's, not the ED text).
+- JF-17 datalink colours (from Chuck's). Viper PPLI colours are documented in ED [2], p. 468; do not extend them to target reports.
 
 Label **"not verified"**:
 - Hornet IFF key sequence (SCS depress then SCS toward the radar DDI) and the Hornet dugout-lock HOJ procedure.
