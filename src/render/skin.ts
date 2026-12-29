@@ -86,6 +86,30 @@ const RELIEF = /* glsl */ `
 
 export interface PaintedMaterial extends MeshStandardMaterial { userData: { burn: { value: number } } & Record<string, unknown> }
 
+// Low and offline colour: a square base with a strip of 3x marking tiles below.
+// The lossless alpha in the top left is a page table, never opacity. See paint.py:small_color.
+const MARKINGS = /* glsl */ `
+  vec2 atlas = vec2(textureSize(map, 0));
+  vec2 pixel = vMapUv * atlas.x;
+  vec2 dx = dFdx(pixel), dy = dFdy(pixel);
+  float footprint = max(dot(dx, dx), dot(dy, dy));
+  vec3 paint = texture2D(map, pixel / atlas).rgb;
+  if (footprint < 4.) {
+    vec2 block = floor(clamp(pixel, vec2(0.), vec2(atlas.x - .001)) / 8.);
+    float page = round(texelFetch(map, ivec2(block), 0).a * 255.);
+    if (page > 0. && page < 255.) {
+      float cols = floor(atlas.x / 32.);
+      vec2 tile = vec2(mod(page - 1., cols), floor((page - 1.) / cols));
+      vec2 at = vec2(0., atlas.x + 8.) + 32. * tile + 4. + 3. * (pixel - block * 8.);
+      // Use the original continuous gradients across page boundaries, with a slight
+      // bias towards the finer mip to keep thin strokes dark at normal viewing distance.
+      vec3 detail = textureGrad(map, at / atlas, 2.3 * dx / atlas, 2.3 * dy / atlas).rgb;
+      paint = mix(detail, paint, smoothstep(.8, 4., footprint));
+    }
+  }
+  diffuseColor.rgb *= paint;
+`;
+
 /** Keep three's lights, shadow, fog, instancing and emissive channel (also used by the pod renderer).
  * A single ORM fetch feeds the three surface properties. Burn is shared only within this instance. */
 export function paintedMaterial(maps: SkinMaps, burn: { value: number }, inside = false): PaintedMaterial {
@@ -94,6 +118,8 @@ export function paintedMaterial(maps: SkinMaps, burn: { value: number }, inside 
   m.userData.burn = burn;
   if (inside) { m.emissive = new Color(1, .29, .055); m.emissiveIntensity = 0; }
   const relief = maps.height, size = relief ? (relief.image as { width: number }).width : 1;
+  const color = maps.color.image as { width: number; height: number };
+  const tiled = color.height > color.width;
   const span = maps.info.heightM[1] - maps.info.heightM[0];
   if (relief) m.defines = { ...m.defines, SKIN_RELIEF: '' };
   m.onBeforeCompile = sh => {
@@ -110,7 +136,7 @@ export function paintedMaterial(maps: SkinMaps, burn: { value: number }, inside 
         uniform sampler2D uSurface, uRelief;
         uniform vec2 uReliefPx;
         uniform float uReliefK;`)
-      .replace('#include <map_fragment>', `#include <map_fragment>
+      .replace('#include <map_fragment>', `${tiled ? MARKINGS : '#include <map_fragment>'}
         vec3 surface = texture2D(uSurface, vMapUv).rgb;
         float contact = surface.r * surface.r;
         // Ash catches on high spots; recesses and streaks of grease blacken first.
@@ -136,7 +162,7 @@ export function paintedMaterial(maps: SkinMaps, burn: { value: number }, inside 
           + totalEmissiveRadiance * (1. - soot);
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => `exterior:${relief ? 'relief' : 'flat'}`;
+  m.customProgramCacheKey = () => `exterior:${relief ? 'relief' : tiled ? 'tiled' : 'flat'}`;
   return m;
 }
 

@@ -258,6 +258,16 @@ fails to load, never after disposal and never in Node; consumers that only keep 
 registry (`skinUrls`) finds its pictures next to it, `ID-color.webp`, `ID-height.webp` (grey relief) and `ID-orm.webp`
 (shade, roughness, metal), and `small/` holds the set for Low and for the offline file. `paintedMaterial()` turns
 the relief picture into surface shape at the scale given by `heightM` and `textureM`. Glass is a separate material.
+
+**Low markings.** `paintedMaterial()` recognizes the rectangular colour WebP by its height, including when High is
+selected offline. Its top square covers the whole model. An 8-texel guard row separates it from a strip of 32 × 32
+tiles. Each tile holds an 8 × 8 block of the base at three times the resolution, with four texels of neighbouring
+paint on each edge. The top-left alpha texels index the tiles in row order (one per block, starting at 1; 255 means
+base only). Preserve the lossless alpha and decode without premultiplication. The shader uses the original UV
+gradients for filtering, fades to the base with distance and skips the lookup past two base texels per pixel.
+The square High colour map and the ORM map use the original UVs. No extra request, material pass or texture to dispose.
+See [rebuilding Low paint](../assets/README.md#rebuild-low-paint).
+
 The shared daylight sky reflects in glass and bare metal; standard lights, sun shadows and the pod view's
 emissive thermal override still apply. `setBurn(0..1)` chars this instance (including its glass); `setWreck(mat | null)`
 uses that on painted models and borrows the dead material on old ones. `JetMesh` follows the attached `BurnerFlames.lit`
