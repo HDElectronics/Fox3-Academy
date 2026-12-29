@@ -34,7 +34,7 @@ import { reasonText } from './coach';
 import { datalinkLine, dlFrom, flightHint, type HintState } from './hints';
 import { ThreatWatch, beamHeading, type Direction } from './threat';
 import {
-  CM_KEYS, MOVE_KEYS, iffKey, jammerKey, throttleSafe, trainerKeys, type ActionId, type JetKey, type JetKeyMap, type Move,
+  CM_KEYS, MOVE_KEYS, clickNote, iffKey, jammerKey, throttleSafe, trainerKeys, type ActionId, type JetKey, type JetKeyMap, type Move,
 } from './keys';
 import { ScriptedPilot } from './autopilot';
 import { HoldAction } from './input';
@@ -178,14 +178,13 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
   // Weapons.
   const fireBtn = button({
     id: 'sortie-fire', label: 'Fire', variant: 'cap', lamp: true, block: true, keys: K.launch?.keys ?? undefined,
-    title: K.launch?.keys ? `${K.launch.dcsName}${K.launch.holdS ? `: hold ${K.launch.holdS} s` : ''}` : `${K.launch?.dcsName ?? 'Launch'}: no default key in DCS`,
+    title: K.launch?.keys ? `${K.launch.dcsName}${K.launch.holdS ? `: hold ${K.launch.holdS} s` : ''}` : clickNote(K.launch),
     onClick: () => fire(),
   });
   const fireWhy = h('p', { class: 'sortie-why', 'aria-live': 'polite' }, '');
   const wpnBtn = button({ label: 'Weapon', size: 's', keys: K.weaponCycle?.keys ?? undefined, title: K.weaponCycle?.dcsName, onClick: () => cycleWeapon() });
-  const noKey = (k?: JetKey) => (k ? `${k.dcsName}: no default key in DCS` : 'No default key in DCS');
-  const chaffBtn = button({ label: 'Chaff', size: 's', keys: K.chaff?.keys ?? CM_KEYS.chaff, title: K.chaff?.keys ? K.chaff.dcsName : `${noKey(K.chaff ?? K.decoys)}; ${CM_KEYS.chaff} is a trainer key`, onClick: () => dispense('chaff') });
-  const flareBtn = button({ label: 'Flare', size: 's', keys: K.flare?.keys ?? CM_KEYS.flare, title: K.flare?.keys ? K.flare.dcsName : `${noKey(K.flare ?? K.decoys)}; ${CM_KEYS.flare} is a trainer key`, onClick: () => dispense('flare') });
+  const chaffBtn = button({ label: 'Chaff', size: 's', keys: K.chaff?.keys ?? CM_KEYS.chaff, title: K.chaff?.keys ? K.chaff.dcsName : `${clickNote(K.chaff ?? K.decoys)}; ${CM_KEYS.chaff} is a trainer key`, onClick: () => dispense('chaff') });
+  const flareBtn = button({ label: 'Flare', size: 's', keys: K.flare?.keys ?? CM_KEYS.flare, title: K.flare?.keys ? K.flare.dcsName : `${clickNote(K.flare ?? K.decoys)}; ${CM_KEYS.flare} is a trainer key`, onClick: () => dispense('flare') });
   // Jets whose only countermeasure key is a program (M-2000C decoy program: chaff and flare together).
   const decoyBtn = !K.chaff && K.decoys?.keys ? button({ label: 'Program', size: 's', keys: K.decoys.keys, title: `${K.decoys.dcsName}: chaff and flare together`, onClick: () => dispense('both') }) : null;
   // Own jammer (data/ecm.ts OWN_JAMMER): its DCS key, or a button only when that key is taken by the jet's map.
@@ -994,9 +993,8 @@ function buildKeyHelp(ac: FighterId, map: JetKeyMap): HTMLElement {
   const K = map.keys;
   const row = (label: string, k: JetKey | undefined, extra?: string) => {
     if (!k) return null;
-    const shared = k.sharedKeys;
     const note = k.keys ? (map.module === 'full' ? k.dcsName : undefined)
-      : shared ? `${k.dcsName} · in DCS: ${shared}; click it here` : `no default key · ${k.dcsName}`;
+      : clickNote(k);
     return keyHint({ label: label + (extra ?? ''), keys: k.keys ?? 'click', note });
   };
   const holdTxt = K.launch?.holdS ? ` (hold ${K.launch.holdS} s)` : '';
@@ -1008,8 +1006,8 @@ function buildKeyHelp(ac: FighterId, map: JetKeyMap): HTMLElement {
     row(K.unlock?.stepsInTws ? 'Undesignate / step' : 'Unlock', K.unlock),
     K.cursorUp?.keys ? keyHint({ label: 'Cursor', keys: [K.cursorUp, K.cursorLeft, K.cursorDown, K.cursorRight].map(x => x?.keys ?? '').join(' ') }) : row('Cursor', K.cursorUp),
     row('Cursor to centre', K.cursorCenter),
-    K.rangeIn ? keyHint({ label: 'Range scale', keys: K.rangeIn.keys && K.rangeOut?.keys ? `${K.rangeIn.keys} / ${K.rangeOut.keys}` : 'click', note: K.rangeIn.keys ? undefined : `no default key · ${K.rangeIn.dcsName}` }) : null,
-    K.elevUp ? keyHint({ label: 'Antenna up / down', keys: K.elevUp.keys && K.elevDown?.keys ? `${K.elevUp.keys} / ${K.elevDown.keys}` : 'click', note: K.elevUp.keys ? undefined : `no default key · ${K.elevUp.dcsName}` }) : null,
+    K.rangeIn ? keyHint({ label: 'Range scale', keys: K.rangeIn.keys && K.rangeOut?.keys ? `${K.rangeIn.keys} / ${K.rangeOut.keys}` : 'click', note: K.rangeIn.keys ? undefined : clickNote(K.rangeIn) }) : null,
+    K.elevUp ? keyHint({ label: 'Antenna up / down', keys: K.elevUp.keys && K.elevDown?.keys ? `${K.elevUp.keys} / ${K.elevDown.keys}` : 'click', note: K.elevUp.keys ? undefined : clickNote(K.elevUp) }) : null,
     row('Radar on / off', K.radarPower),
     placard('Weapons'),
     row('Launch', K.launch, holdTxt),
@@ -1030,7 +1028,7 @@ function buildKeyHelp(ac: FighterId, map: JetKeyMap): HTMLElement {
     keyHint({ label: 'Pause', keys: tk.pause }),
     tk.chase ? keyHint({ label: 'Chase / map / weapon view', keys: [tk.chase, tk.map, tk.weaponView].filter(Boolean).join(' / '), note: 'DCS view keys' }) : null,
     h('p', { class: 'sortie-note' }, spec.module === 'full'
-      ? `The ${spec.short} is a full-fidelity module: the names are its HOTAS functions, the keys their keyboard defaults. Functions with no default key are buttons here.`
+      ? `The ${spec.short} is a full-fidelity module: the names are its HOTAS functions, the keys their keyboard defaults. Click the button where no shortcut is shown.`
       : `FC3 keyboard defaults for the ${spec.short}.`),
   );
   const det = h('details', { class: 'sortie-keys' },
@@ -1054,7 +1052,7 @@ function iffHint(ac: FighterId, map: JetKeyMap): HTMLElement | null {
   const spec = IFF[ac];
   if (spec.mode === 'auto') return keyHint({ label: 'IFF', keys: 'automatic', note: 'the radar interrogates every contact' });
   const k = iffKey(map);
-  if (!k.key) return keyHint({ label: 'IFF interrogate', keys: 'click', note: k.collidesWith ? `${spec.key} is ${k.collidesWith} here` : spec.note ?? 'no default key in DCS' });
+  if (!k.key) return keyHint({ label: 'IFF interrogate', keys: 'click', note: k.collidesWith ? `${spec.key} is ${k.collidesWith} here` : spec.note ?? clickNote() });
   const note = [spec.trainerKey ? 'trainer key' : '', spec.verified ? '' : 'not verified', spec.trainerKey ? spec.note ?? '' : ''].filter(Boolean).join(' · ');
   return keyHint({ label: 'IFF interrogate', keys: k.key, note: note || undefined });
 }

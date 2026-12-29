@@ -3,7 +3,7 @@ import { FIGHTER_ORDER } from '../../data/aircraft';
 import { parseKeyList } from '../../ui/keys';
 import { OWN_JAMMER } from '../../data/ecm';
 import { PROCEDURES } from '../../data/procedures';
-import { CM_KEYS, MOVE_KEYS, iffKey, jammerKey, jetKeyMap, throttleSafe, trainerKeys, usedChords } from './keys';
+import { CM_KEYS, MOVE_KEYS, clickNote, iffKey, jammerKey, jetKeyMap, throttleSafe, trainerKeys, usedChords } from './keys';
 
 describe('own jammer key', () => {
   test('every fighter: the DCS jammer key never collides; F/A-18C (E = chaff) and J-11A (no jammer) get none', () => {
@@ -92,7 +92,7 @@ describe('jetKeyMap', () => {
     expect(k.decoys?.keys).toBeNull();
   });
 
-  test('Mirage and Tomcat say plainly what has no default key', () => {
+  test('distinguish missing trainer shortcuts from shared DCS keys', () => {
     const m2k = jetKeyMap('m2000c').keys;
     expect(m2k.designate?.keys).toBeNull();
     expect(m2k.launch?.keys).toBe('Space');
@@ -100,6 +100,9 @@ describe('jetKeyMap', () => {
     expect(m2k.decoys?.keys).toBe('Delete');
     const f14 = jetKeyMap('f14b').keys;
     expect(f14.launch?.keys).toBeNull();
+    expect(clickNote(f14.launch)).toContain(f14.launch!.dcsName);
+    expect(clickNote(f14.launch)).toMatch(/not verified.*Controls/);
+    expect(clickNote(jetKeyMap('fa18c').keys.modeToggle)).toMatch(/in DCS: Enter.*click/);
     expect(f14.designate?.dcsName).toMatch(/Jester/);
   });
 
