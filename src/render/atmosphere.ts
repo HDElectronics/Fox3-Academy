@@ -35,6 +35,7 @@ export interface AtmosphereUniforms {
   /** Lattice values of the noise, one texel each (noiseTexture): fields, woods and cirrus read it instead of computing it. */
   uNoise: U<Texture>;
   /** Six metres of close ground seen from above (assets/ground), and how much of it to use: 0 until loaded, and always on Low. */
+  uValley: U<Texture | null>; uFields: U<number>;
   uSoilMap: U<Texture | null>; uSoilRelief: U<Texture | null>; uSoilOn: U<number>;
   /** Scene units per metre: 0.001, except in a scene built larger (the HARM vehicle gallery). */
   uMetre: U<number>;
@@ -53,7 +54,7 @@ export function createAtmosphereUniforms(p: Palette, sunDir: Vector3, clock: U<n
     uZenith: c(p.zenith), uSkyMid: c(p.skyMid), uHorizon: c(p.horizon), uAirHaze: c(p.airHaze),
     uHazeKm: { value: hazeKm },
     uCloudAlt: { value: 2.2 }, uCloudCover: { value: 0 }, uCloudShadow: { value: 0.42 },
-    uClock: clock, uVolume: { value: null }, uCloudMap: { value: null }, uNoise: { value: noiseTexture() }, uSoilMap: { value: null }, uSoilRelief: { value: null }, uSoilOn: { value: 0 }, uMetre: { value: 0.001 },
+    uClock: clock, uVolume: { value: null }, uCloudMap: { value: null }, uNoise: { value: noiseTexture() }, uValley: { value: null }, uFields: { value: 0 }, uSoilMap: { value: null }, uSoilRelief: { value: null }, uSoilOn: { value: 0 }, uMetre: { value: 0.001 },
     uLandMode: { value: 0 },
     uFieldA: c(p.fieldA), uFieldB: c(p.fieldB), uFieldC: c(p.fieldC), uFieldD: c(p.fieldD),
     uForest: c(p.forest), uScrub: c(p.scrub), uSoil: c(p.soil), uRock: c(p.rock), uSand: c(p.sand),
@@ -201,52 +202,24 @@ vec3 wOcean(vec2 p, float c, float px, out vec2 slope) {
   float surf = 1. - smoothstep(.00015, .00083, abs(c));
   return mix(water, vec3(.48, .63, .65), surf * (.35 + .65 * gust));
 }
-vec3 wFieldTone(float h) { return h < 0.3 ? uFieldA : (h < 0.58 ? uFieldB : (h < 0.8 ? uFieldC : uFieldD)); }
-/**
- * Farmland patchwork with hedges, woods and dry scrub. slopeDeg and hN (0..1 height in the relief) let the
- * terrain push woods and scrub onto slopes and high ground; openG (0..1) keeps a target area open farmland.
- * The flat far ground passes zeros.
- */
+/** World-aligned mosaic on both sides of the terrain boundary. The long warp breaks up distant repeats. */
+uniform sampler2D uValley;
+uniform float uFields;
 vec3 wLand(vec2 p, float px, float slopeDeg, float hN, float openG) {
-  float region = wFbm3(p * 0.045 + 5.0);
-  float woods = wFbm5(p * 0.3 + 2.0) + (region - 0.5) * 0.6 + slopeDeg * 0.006 + hN * 0.04 - openG * 0.5;
-  float fw = max(px * 0.8, 0.006);
-  if (px < 0.05) woods += (wNoise(p * 7.0) - 0.5) * 0.05;
-  float forest = smoothstep(0.64 - fw, 0.64 + fw, woods);
-  vec3 avg = (uFieldA + uFieldB + uFieldC + uFieldD) * 0.25;
-  // Seen from far, the patchwork averages out: keep its km-scale light and dark blocks.
-  vec3 lOpen = mix(avg, mix(uFieldA, uFieldC, wNoise(p * 0.35 + 4.0)), 0.45) * (0.8 + 0.4 * wFbm3(p * 0.7));
-  if (forest < 0.999) {
-    float lFar = smoothstep(0.1, 0.42, px);
-    if (lFar < 0.999) {
-      // Field patchwork: a rotated, gently warped grid; about half the cells split in two.
-      vec2 wp = p + (vec2(wNoise(p * 0.5), wNoise(p * 0.5 + 9.3)) - 0.5) * 0.25;
-      vec2 q = mat2(0.93, 0.37, -0.37, 0.93) * wp;
-      vec2 cs = vec2(0.64, 0.42);
-      vec2 g = q / cs;
-      vec2 id = floor(g), f = fract(g);
-      if (wHash(id + 0.71) > 0.45) { float s = step(0.5, f.x); id = id * 2.0 + vec2(s, 0.0); f.x = fract(f.x * 2.0); cs.x *= 0.5; }
-      float h = wHash(id);
-      vec3 field = wFieldTone(h) * (0.86 + 0.28 * wHash(id + 3.7));
-      // Uneven growth inside each field, rows when close, hedges and tracks along the edges.
-      if (px < 0.04) field *= 0.9 + 0.2 * mix(wFbm3(p * 14.0 + h * 40.0), 0.5, smoothstep(0.01, 0.04, px));
-      float fine = 1.0 - smoothstep(0.003, 0.01, px);
-      if (fine > 0.0) field *= 1.0 - (0.5 + 0.5 * sin((h > 0.5 ? f.x * cs.x : f.y * cs.y) * 520.0)) * 0.08 * fine;
-      vec2 e2 = min(f, 1.0 - f) * cs;
-      float hedge = (1.0 - smoothstep(0.005, 0.005 + px * 1.2, min(e2.x, e2.y))) * (1.0 - smoothstep(0.02, 0.07, px));
-      field = mix(field, uForest, hedge * 0.6);
-      lOpen = mix(field, lOpen, lFar);
-    }
-    float dry = smoothstep(0.6, 0.78, region + hN * 0.12 + slopeDeg * 0.006) * (1.0 - openG);
-    if (dry > 0.0) lOpen = mix(lOpen, mix(uScrub, uFieldC, 0.4 * wNoise(p * 2.3)) * (0.9 + 0.2 * wNoise(p * 9.0)), dry * 0.55);
+  vec2 offset = vec2(tNoise(p * .041), tNoise(p * .041 + 31.)) - .5;
+  vec2 uv = mat2(.86, .51, -.51, .86) * (p + 3.2 * offset) / 20.4 + vec2(.44, .46);
+  vec3 field = texture2D(uValley, uv).rgb;
+  vec3 crop = mix(uFieldB, field * field, uFields) * (1. + offset.x * .24);
+  float thicket = smoothstep(4., 18., slopeDeg + 3. * hN + offset.y * 8.);
+  float pad = openG * (1. - smoothstep(.18, .55, field.r));
+  crop = mix(crop, uForest, thicket * .72);
+  crop = mix(crop, mix(uFieldC, uFieldB, .48), pad * .84);
+  if (px < .015) {
+    float crown = tNoise(p * 96.) * .62 + tNoise(p * 210.) * .38;
+    float strength = mix(.11, .87, (1. - smoothstep(.18, .32, field.r)) * (1. - openG));
+    crop *= 1. + strength * (crown - .5) * (1. - smoothstep(.002, .015, px));
   }
-  if (forest <= 0.001) return lOpen;
-  // Woods: stands of lighter and darker trees, then crowns when the eye is close enough.
-  float stands = wNoise(p * 4.0) * 0.6 + wNoise(p * 11.0) * 0.4;
-  float crowns = 0.5;
-  if (px < 0.01) crowns = mix(wNoise(p * 60.0) * 0.35 + wNoise(p * 190.0) * 0.65, 0.5, smoothstep(0.002, 0.01, px));
-  vec3 trees = uForest * (0.8 + 0.36 * stands) * (0.6 + 0.8 * crowns);
-  return mix(lOpen, trees, forest);
+  return crop;
 }`;
 
 /** Grid lines (spacing in km), anti-aliased, fading out where they would crowd. */
@@ -433,7 +406,7 @@ if (wBump.x != 0.0 || wBump.y != 0.0) normal = normalize(normal + (viewMatrix * 
   reflectedLight.directDiffuse *= wShade;
   reflectedLight.directSpecular *= wShade;
   // Models need light from all round in their shade; open land with as much of it would look milky.
-  reflectedLight.indirectDiffuse *= 0.62; reflectedLight.indirectSpecular *= mix(1.0, 0.7, wWater);
+  reflectedLight.indirectDiffuse *= 0.78; reflectedLight.indirectSpecular *= mix(1.0, 0.7, wWater);
 }`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
 #ifndef STANDARD

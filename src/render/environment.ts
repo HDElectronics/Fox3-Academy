@@ -19,6 +19,7 @@ import { takesShadows } from './castShadow';
 import { createAtmosphereUniforms, patchSurface, W_ATMOS, type AtmosphereUniforms } from './atmosphere';
 import { noiseVolume } from './noiseTexture';
 import { loadPicture } from './skin';
+import valley from '../assets/ground/valley.webp?url';
 import soilColor from '../assets/ground/soil-color.webp?url';
 import soilRelief from '../assets/ground/soil-height.webp?url';
 import { bakeCloudMap, CLOUD_STEPS, CloudPicture, cloudFrag, CloudGovernor, cloudVert, startCloudLevel, type CloudLevel } from './clouds';
@@ -181,6 +182,13 @@ export class Environment {
     this.ground.frustumCulled = false;
     stage.scene.add(this.ground);
 
+    void loadPicture(valley, { anisotropy: 4, flip: true }).then(t => {
+      if (this.gone) { t.dispose(); return; }
+      t.wrapS = t.wrapT = RepeatWrapping;
+      atmo.uValley.value = t; atmo.uFields.value = 1;
+      this.onChange?.();
+    }, e => console.warn('render: fields unavailable', e));
+
     // Cumulus deck.
     this.governor = new CloudGovernor(settledClouds ?? startCloudLevel(rendererName(stage.renderer)));
     this.cloudPicture = new CloudPicture(atmo);
@@ -337,6 +345,7 @@ export class Environment {
   }
 
   dispose(): void {
+    this.atmosphere.uValley.value?.dispose();
     this.cloudPicture.dispose(); this.atmosphere.uVolume.value?.dispose();
     this.gone = true; this.atmosphere.uSoilMap.value?.dispose(); this.atmosphere.uSoilRelief.value?.dispose();
     this.off();
