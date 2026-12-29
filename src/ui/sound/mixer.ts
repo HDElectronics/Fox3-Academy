@@ -130,7 +130,8 @@ export class Mixer {
 
   time(speed: number) {
     if (speed === this.speed) return;
-    if (speed <= 0 || (speed >= 2 && this.speed < 2)) this.reset();
+    if (speed <= 0) this.reset();
+    else if (speed >= 2 && this.speed < 2) this.reset('scene');
     this.speed = speed;
     this.mix();
   }
@@ -251,9 +252,13 @@ export class Mixer {
     if (this.speaking === v) { this.speaking = undefined; this.next(); }
   }
 
-  reset() {
+  /** A new scene can begin on the same click as a lesson completion. Keep that acknowledgement. */
+  reset(scope: 'all' | 'scene' = 'all') {
     this.clearRadio();
-    for (const v of this.active) this.stop(v);
+    for (const v of this.active) {
+      if (scope === 'scene' && (v.key === 'done' || v.key === 'switch')) continue;
+      this.stop(v);
+    }
     this.lastFast = -Infinity;
   }
 

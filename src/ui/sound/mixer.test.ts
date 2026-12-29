@@ -68,6 +68,13 @@ describe('lesson sound', () => {
     mixer.time(0); mixer.play('flare'); mixer.time(2); mixer.play('wind'); mixer.play('gun'); mixer.play('gun');
     await Promise.resolve(); expect(started()).toEqual(['gun']);
   });
+  it('keeps one completion cue through replay startup but stops it on pause', async () => {
+    const { mixer, ctx, started } = setup();
+    mixer.play('wind'); mixer.done(); mixer.done();
+    mixer.time(4); mixer.reset('scene'); await Promise.resolve();
+    expect(started()).toEqual(['done']);
+    mixer.time(0); expect(ctx.sources[0].stopped).toBe(true);
+  });
   it('serializes calls, skips stale words and lets an abort replace the queue', async () => {
     const { mixer, started, ctx, graph } = setup();
     let valid = true;

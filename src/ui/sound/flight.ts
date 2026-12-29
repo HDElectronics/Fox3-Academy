@@ -69,7 +69,7 @@ export class FlightSound {
   private time = -1;
 
   private begin(source: object) {
-    sound.reset(); this.source = source; this.last = undefined; this.frame = this.cursor = 0;
+    sound.reset('scene'); this.source = source; this.last = undefined; this.frame = this.cursor = 0;
     this.stamp.clear(); this.ended.clear(); this.engine = new Engine();
   }
   private due(id: string, t: number, gap: number) {

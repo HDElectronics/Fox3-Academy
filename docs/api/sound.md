@@ -15,6 +15,7 @@ cleanup cancels loads, clears delayed sounds, loops and calls, and closes the co
   interrupt flag. Empty keys play the radio click. Recorded speech includes its own clicks.
 - `sound.time(0)` silences a pause or scrub; 2× and above admits sparse one-shots only. Visibility is handled
   by the router. `reset()` cancels outstanding sounds between exercises without discarding decoded buffers.
+  `reset('scene')` keeps the short switch and completion cues when the same action starts a replay.
 
 Vite imports URLs only. The web build serves separate MP3s; the single HTML uses data URLs. Both fetch and
 decode only the first time a sound is needed. The simulator has no audio dependency.
