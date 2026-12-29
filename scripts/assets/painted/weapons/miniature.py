@@ -38,7 +38,9 @@ def miniature(canvas, plan):
                     tiny.normals.append((flip*cos(a),0,flip*sin(a)))
                     tiny.uv.append(tiny.swatch(name))
     open_front = bool(plan.get('open'))
-    sides = min(14,(400-len(tiny.positions)//3)//(2*len(ys)))
+    # Leave room for the turret or the perforated plate on the two carriage pods.
+    reserve = 90 if plan.get('ball') else 152 if open_front else 0
+    sides = min(14,(400-reserve-len(tiny.positions)//3)//(2*len(ys)))
     assert sides>=8, 'too many details in far silhouette'
     angles = np.linspace(0,tau,sides+1)
     normal = np.stack([np.sin(angles),np.zeros_like(angles),-np.cos(angles)],1)
@@ -70,7 +72,17 @@ def miniature(canvas, plan):
                 tiny.positions.append(points[k][i])
                 tiny.normals.append(normal[i]+[0,slope,0])
                 tiny.uv.append(coords[k][i])
+    if open_front:
+        # Copy the perforated plate, with a shadow-coloured backing behind the holes.
+        mask = names[parts]=='Plate'
+        tiny.positions.extend(pos[mask])
+        tiny.normals.extend([(0,-1,0)]*mask.sum())
+        tiny.uv.extend(uv[mask])
+    if plan.get('ball'):
+        tiny.solid('Ball',[[ (r*cos(a),y,r*sin(a)) for a in angles[:-1]]
+                           for y,r in [(.014,.107),(.065,.157),(.148,.197),(.222,.198)]])
     for y,axis in [(ys[0],-1),(ys[-1],1)]:
+        if axis==-1 and plan.get('ball'): continue
         if axis==-1 and open_front: y=plan['open']
         ring = station(y)
         for i in range(sides):
