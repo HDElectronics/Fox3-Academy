@@ -5,6 +5,8 @@
 import { Color, Vector2, type Object3D, type Texture } from 'three';
 
 export interface SharedUniforms {
+  /** Skin's screen colour for a narrow edge around bright cues. */
+  uOutline: { value: Color };
   /** Viewport size in CSS pixels. */
   uViewport: { value: Vector2 };
   /** Device pixel ratio actually used by the renderer. */
@@ -36,8 +38,9 @@ export const LAYER = { world: 0, symbology: 1 } as const;
 /** Put an object and everything now under it on the symbology layer. */
 export function asSymbology<T extends Object3D>(o: T): T { o.traverse(c => c.layers.set(LAYER.symbology)); return o; }
 
-export function createSharedUniforms(): SharedUniforms {
+export function createSharedUniforms(screen = new Color(0)): SharedUniforms {
   return {
+    uOutline: { value: screen },
     uViewport: { value: new Vector2(1, 1) },
     uDpr: { value: 1 },
     uPxScale: { value: 0.001 },

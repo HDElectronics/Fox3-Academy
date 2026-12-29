@@ -61,6 +61,9 @@ void main() {
   vec2 dir = len > 1e-4 ? d / len : vec2(1.0, 0.0);
   vec2 n = vec2(-dir.y, dir.x);
   float w = max(iStyle.x, 0.5) + 0.5; // +0.5 px for the AA fringe
+  #ifdef OUTLINE
+    w += 2.0;
+  #endif
   vec4 c = position.x < 0.5 ? ca : cb;
   vec2 off = n * position.y * w * 0.5 + dir * (position.x * 2.0 - 1.0) * 0.5;
   c.xy += off / half_ * c.w;
@@ -70,13 +73,17 @@ void main() {
   vW = c.w;
   vCol = mix(iColA, iColB, position.x);
   vStyle = iStyle;
-  vSide = position.y * w * 0.5;
+  // Like dash distance, interpolate width in screen space on receding rails.
+  vSide = position.y * w * 0.5 * c.w;
   ${VERT_END}
 }`;
 
 const frag = /* glsl */ `
 ${FRAG_PRELUDE}
 uniform float uClock;
+#ifdef OUTLINE
+uniform vec3 uOutline;
+#endif
 varying vec4 vCol;
 varying float vAlongW;
 varying float vW;
@@ -92,9 +99,17 @@ void main() {
     a *= 1.0 - smoothstep(fill - edge, fill, ph);
   }
   float halfW = max(vStyle.x, 0.5) * 0.5;
-  a *= clamp(halfW + 0.5 - abs(vSide), 0.0, 1.0);
+  float side = abs(vSide / vW);
+  float core = clamp(halfW + 0.5 - side, 0.0, 1.0);
+  vec3 ink = vCol.rgb;
+  #ifdef OUTLINE
+    float rim = .58 * clamp(halfW + 1.4 - side, 0.0, 1.0) * (1. - core);
+    ink = mix(uOutline, ink, core / max(.001, core + rim));
+    core += rim;
+  #endif
+  a *= core;
   if (a < 0.003) discard;
-  gl_FragColor = vec4(vCol.rgb, a);
+  gl_FragColor = vec4(ink, a);
   ${FRAG_END}
 }`;
 
@@ -115,7 +130,8 @@ export class LineBatch extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
 
   constructor(shared: SharedUniforms, opts: LineBatchOptions = {}) {
     const mat = new ShaderMaterial({
-      uniforms: { uViewport: shared.uViewport, uClock: shared.uClock },
+      uniforms: { uViewport: shared.uViewport, uClock: shared.uClock, uOutline: shared.uOutline },
+      defines: opts.additive || opts.world ? {} : { OUTLINE: 1 },
       vertexShader: vert, fragmentShader: frag,
       transparent: true, depthWrite: false, depthTest: opts.depthTest ?? true,
       blending: opts.additive ? AdditiveBlending : NormalBlending,

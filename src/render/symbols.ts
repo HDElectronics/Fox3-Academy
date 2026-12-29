@@ -53,13 +53,22 @@ varying vec4 vColor;
 varying float vShape;
 varying float vSize;
 varying float vSeed;
+#ifdef OUTLINE
+uniform vec3 uOutline;
+float rim = 0.;
+#endif
 float puffHash(vec2 p) { vec3 h = fract(vec3(p.xyx) * 0.1031); h += dot(h, h.yzx + 33.33); return fract((h.x + h.y) * h.z); }
 float puffNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(puffHash(i), puffHash(i + vec2(1.0, 0.0)), f.x), mix(puffHash(i + vec2(0.0, 1.0)), puffHash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
-float stroke(float d, float halfW, float px) { return 1.0 - smoothstep(halfW - px * 0.5, halfW + px * 0.5, abs(d)); }
+float stroke(float d, float halfW, float px) {
+  #ifdef OUTLINE
+    rim = max(rim, 1. - smoothstep(halfW + px * .25, halfW + px * 1.25, abs(d)));
+  #endif
+  return 1.0 - smoothstep(halfW - px * 0.5, halfW + px * 0.5, abs(d));
+}
 void main() {
   vec2 p = gl_PointCoord * 2.0 - 1.0;
   p.y = -p.y;
@@ -108,9 +117,19 @@ void main() {
     float d = max(q.x * 0.866 + q.y * 0.5, -q.y) - 0.5 + px;
     a = stroke(d, lw, px);
   }
+  vec3 ink = vColor.rgb * shade;
+  #ifdef OUTLINE
+    // Keep the open parts of brackets, crosses and dashed rings clear.
+    if (shape == 8) rim *= step(.45, max(abs(p.x), abs(p.y))) * step(.45, min(abs(p.x), abs(p.y)));
+    if (shape == 6) rim *= 1. - smoothstep(.9, 1., max(abs(p.x), abs(p.y)));
+    if (shape == 9 && a == 0.) rim = 0.;
+    rim *= .76 * (1. - a);
+    ink = mix(uOutline, ink, a / max(.001, a + rim));
+    a += rim;
+  #endif
   a *= vColor.a;
   if (a < 0.004) discard;
-  gl_FragColor = vec4(vColor.rgb * shade, a);
+  gl_FragColor = vec4(ink, a);
   ${FRAG_END}
 }`;
 
@@ -130,7 +149,8 @@ export class SymbolLayer extends Points<BufferGeometry, ShaderMaterial> {
 
   constructor(shared: SharedUniforms, opts: SymbolLayerOptions = {}) {
     const mat = new ShaderMaterial({
-      uniforms: { uPxScale: shared.uPxScale, uDpr: shared.uDpr },
+      uniforms: { uPxScale: shared.uPxScale, uDpr: shared.uDpr, uOutline: shared.uOutline },
+      defines: opts.additive ? {} : { OUTLINE: 1 },
       vertexShader: vert, fragmentShader: frag,
       transparent: true, depthWrite: false, depthTest: opts.depthTest ?? true,
       blending: opts.additive ? AdditiveBlending : NormalBlending,

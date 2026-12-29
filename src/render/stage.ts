@@ -113,7 +113,7 @@ export class Stage {
   /** Root for CSS2DObjects (rendered by the label renderer only; positions in render units). */
   readonly labels = new Scene();
   readonly labelRenderer: CSS2DRenderer | null;
-  readonly shared: SharedUniforms = createSharedUniforms();
+  readonly shared: SharedUniforms;
   readonly theme: Theme;
   readonly palette: Palette;
   readonly env: Environment | null;
@@ -156,6 +156,7 @@ export class Stage {
     this.maxViewAspect = opts.maxViewAspect ?? MAX_VIEW_ASPECT;
     this.theme = readTheme();
     this.palette = paletteFromTheme(this.theme);
+    this.shared = createSharedUniforms(this.palette.screen);
 
     const root = document.createElement('div');
     root.className = 'r3-stage';
