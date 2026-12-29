@@ -4,6 +4,7 @@
  * checklist and the coach read. index.ts draws it; drill.test.ts flies it headless for every jet.
  */
 import { Vector3 } from 'three';
+import { zoneText } from '../../data/zoneMarks';
 import { World } from '../../sim/world';
 import { twsDrill, type TwsDrill } from '../../sim/scenarios';
 import { buildRadarPicture } from '../../sim/picture';
@@ -248,7 +249,8 @@ export class TwsLesson {
 
   /** The launch check, its reasons in the lesson's units. */
   canLaunch(): LaunchCheck {
-    return canLaunch(this.world, this.me, undefined, undefined, this.units);
+    const check = canLaunch(this.world, this.me, undefined, undefined, this.units);
+    return check.ok ? check : { ...check, reason: zoneText(this.ac, check.reason) };
   }
 
   snp2Status(): Snp2Check | null {
@@ -264,6 +266,7 @@ export class TwsLesson {
       pic.launchBlockedReason = c.ok ? '' : c.reason;
       pic.cueLabel = 'ПР';
     }
+    if (pic?.launchBlockedReason) pic.launchBlockedReason = zoneText(this.ac, pic.launchBlockedReason);
     return pic;
   }
 

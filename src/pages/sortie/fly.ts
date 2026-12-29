@@ -4,7 +4,7 @@
  * The World steps inside the frame loop in chunks of at most 0.25 s of sim time; the recorder samples
  * after each chunk. UI text updates at ~8 Hz, coach hints at 2 Hz.
  */
-import { ZONE_MARKS } from '../../data/zoneMarks';
+import { ZONE_MARKS, zoneText } from '../../data/zoneMarks';
 import type { FighterId, MissileId, RadarModeId, RwrId } from '../../data/types';
 import { AIRCRAFT } from '../../data/aircraft';
 import { MISSILES } from '../../data/missiles';
@@ -570,7 +570,7 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
     if (!canAct()) return;
     const r = world.launch(me.id);
     if ('kind' in r) rec.action('launch', r.type, r.targetId);
-    else say(canLaunch(world, me, undefined, undefined, units).reason || r.reason || 'No shot', 'caution');
+    else say(zoneText(ac, canLaunch(world, me, undefined, undefined, units).reason || r.reason || 'No shot'), 'caution');
   }
   function cycleWeapon(): void {
     if (!canAct()) return;
@@ -826,6 +826,7 @@ export function mountFly(host: HTMLElement, o: FlyOptions): { dispose(): void } 
     if (finished) return;
     syncHiddenShots();
     pic = buildRadarPicture(world, me.id, { units });
+    if (pic?.launchBlockedReason) pic.launchBlockedReason = zoneText(ac, pic.launchBlockedReason);
     radar.draw(pic, { ownHeading: me.heading });
     rwr.draw(me.rwr, world.t);
     timeline.draw(pic?.missilesInFlight ?? [], world.t);

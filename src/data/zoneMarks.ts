@@ -13,3 +13,9 @@ export const ZONE_MARKS: Record<FighterId, ZoneMarks> = {
   jf17: { rmax: 'RMAX', rne: 'NEZ', rmin: 'RMIN' },
   m2000c: { rmax: 'Rmax', rne: 'Rne', rmin: 'Rmin' },
 };
+
+/** Use lesson labels in generic launch messages without changing the sim or the cockpit. */
+export function zoneText(ac: FighterId, message: string): string {
+  const marks = ZONE_MARKS[ac];
+  return message.replace(/\bRmax\b/g, marks.rmax).replace(/\bRne\b/g, marks.rne).replace(/\bRmin\b/g, marks.rmin);
+}

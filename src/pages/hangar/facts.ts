@@ -7,6 +7,7 @@ import type { FighterId, AircraftSpec, JetSpec, MissileId, MissileSpec, RadarMod
 import { fmtRange, fmtSpeed, rangeUnit, rangeValue, type Units } from '../../app/format';
 import { MPS_PER_KT } from '../../sim/units';
 import { defaultScan as scanPattern } from '../../sim/scanPattern';
+import { ZONE_MARKS } from '../../data/zoneMarks';
 import { BAR, EAGLE_DESIGNATIONS, RTR, STT } from '../../data/terms';
 import { gunSpecFor } from '../../data/wvr';
 
@@ -336,7 +337,7 @@ export function lessonLine(route: LessonRoute, spec: AircraftSpec, units: Units)
       const m = primaryRadarMissile(spec);
       if (!m) return 'Learn how altitude, speed and target aspect move a launch zone.';
       const hi = fmtRange(m.ref.highHeadOnKm * 1000, units), cold = fmtRange(m.ref.highColdKm * 1000, units);
-      return `${m.name}: ${hi} head-on high, only ${cold} if he runs. Learn why altitude, speed and aspect move Rmax.`;
+      return `${m.name}: ${hi} head-on high, only ${cold} if he runs. Learn why altitude, speed and aspect move ${ZONE_MARKS[spec.id].rmax}.`;
     }
     case 'defense': {
       if (spec.id === 'f15c') return 'Try a notch: turn until the threat is at 3 or 9 o’clock and watch for the track to drop. Compare that with turning away.';

@@ -129,8 +129,9 @@ describe('tws lesson', () => {
     expect(firm).toBeTruthy();
     if (!firm) return;
     L.act(firm.targetId);
-    expect(L.canLaunch().reason).toMatch(/^Out of range: \d+ km, Rmax \d+ km$/);
-    expect(L.fire()).toMatch(/km, Rmax \d+ km$/);
+    expect(L.canLaunch().reason).toMatch(/^Out of range: \d+ km, Rpi \d+ km$/);
+    expect(L.picture()?.launchBlockedReason).toBe(L.canLaunch().reason);
+    expect(L.fire()).toMatch(/km, Rpi \d+ km$/);
     expect(coachFor(L, resolveBinds('f15c')).text).not.toMatch(/\bnm\b/);
   });
 
