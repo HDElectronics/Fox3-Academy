@@ -1,0 +1,12 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:FAB-250-M62.JPG",
+      "use": "side view: outline and paint; outside view only, no image or mesh included"
+    }
+  ],
+  "caveats": [
+    "Drawn as the slim M62; which FAB-250 the DCS stores list means is not verified.",
+    "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
+  ]
+}
