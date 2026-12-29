@@ -65,7 +65,7 @@ const LEGENDS: Record<Exclude<DisplayFormat, 'mfd' | 'ru-hud'>, Legend> & Partia
     label: 'DDI',
     lines: [
       'B-scope: azimuth across, range up. Pushbutton legends round the edge: mode, azimuth, bars, range.',
-      'HAFU trackfiles with their threat rank. The L&S carries a star, DT2 a diamond.',
+      'HAFU track files with their threat rank. The L&S carries a star, DT2 a diamond.',
       'Fly-out pyramid on the steering line: seconds to active, then A.',
       'SHOOT is steady inside RMAX and flashes inside RNE.',
     ],
@@ -121,7 +121,7 @@ export function displayFigure(rc: FighterRefCtx): DisplayFigure {
 
   const note = h('p', { class: 'ref-display__caption' },
     `A still frame from this trainer's sim: four bandits ahead at about ${units === 'metric' ? '45 km' : '24 nm'}, `
-    + (spec.radar.tws ? `your radar in ${spec.radar.modeLabels.tws ?? 'TWS'} with the nearest track designated.` : `your radar in ${spec.radar.modeLabels.rws ?? 'RWS'} (no TWS on the ${spec.short}).`));
+    + (spec.radar.tws ? `your radar in ${spec.radar.modeLabels.tws ?? 'TWS'} with the nearest track designated.` : `your radar in ${spec.radar.modeLabels.rws ?? 'RWS'} (the trainer omits single-target PSID).`));
 
   try {
     radar = new RadarDisplay(canvas, { format: spec.display, units, aircraft: ac });

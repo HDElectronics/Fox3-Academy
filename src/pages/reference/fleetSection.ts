@@ -6,7 +6,7 @@ import { h } from '../../ui/dom';
 import { callout } from '../../ui/panels';
 import { AIRCRAFT, FIGHTER_ORDER, MISSILES, RWRS } from '../../data';
 import type { FighterId } from '../../data/types';
-import { aircraftHaystack, fox3Of, matches, rangeNum, rangeUnit, simultaneousText } from './model';
+import { aircraftHaystack, fox3Of, matches, rangeNum, rangeUnit, simultaneousText, trackCount } from './model';
 import { hl, tag, type FighterRefCtx } from './common';
 
 const rwrShort = (name: string) => name.replace(/\s*".*"/, '').replace(/\s*\(.*\)/, '');
@@ -24,13 +24,12 @@ export function fleetSection(rc: FighterRefCtx): HTMLElement {
       title: selected ? `${s.name}: your selected jet` : `Switch to the ${s.name}`,
       onclick: () => { if (!selected) rc.switchJet(id as FighterId, 'ref-jets'); },
     }, nameEl, h('span', { class: 'ref-jet__name' }, s.name));
-    const tws = s.radar.tws;
     const tr = h('tr', { class: selected ? 'is-hl' : undefined },
       h('td', { class: 'ref-sticky' }, btn, selected ? tag('Flying', 'jet') : null),
       h('td', null, s.module === 'fc3' ? 'FC3' : 'Full', h('span', { class: 'ref-sub' }, s.developer)),
       h('td', { class: 'is-mono' }, s.radar.name),
       h('td', { class: 'is-num' }, rangeNum(s.radar.detectKm.headOn, rc.units)),
-      h('td', { class: 'is-num' }, tws ? String(tws.maxTracks) : h('span', { class: 'ref-none' }, 'No TWS')),
+      h('td', { class: 'is-num' }, trackCount(s)),
       h('td', { class: 'is-num ref-wrap' }, simultaneousText(s)),
       h('td', { class: 'ref-list-cell' }, fox3.length ? fox3.map(n => h('span', null, n)) : h('span', { class: 'ref-none' }, 'None')),
       h('td', null, rwrShort(rwr).split(' ').flatMap((w, i) => [i ? ' ' : '', h('span', { class: 'ref-nowrap' }, w)])),
@@ -66,8 +65,8 @@ export function fleetSection(rc: FighterRefCtx): HTMLElement {
     table,
     callout({
       kind: 'simplified',
-      body: 'Detection is head-on against a fighter-size target (3 to 5 m²): the DCS AI sensor table for most radars, the Heatblur and Chuck\'s guide figures for the F-14 and M-2000C. '
-        + 'ED publishes no cap on the Hornet\'s AIM-120s in flight; the trainer lets you support one per trackfile. '
+      body: 'The Eagle’s 16 tracks are a trainer limit. The trainer omits the Mirage’s single-target PSID. Detection is head-on against a fighter-size target (3 to 5 m²): the DCS AI sensor table for most radars, the Heatblur and Chuck\'s guide figures for the F-14 and M-2000C. '
+        + 'ED publishes no cap on the Hornet\'s AIM-120s in flight; the trainer lets you support one per track file. '
         + 'Chaff and flare loads of the full-fidelity jets are not confirmed by research.',
     }));
 }

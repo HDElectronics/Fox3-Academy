@@ -198,6 +198,7 @@ export function introFor(ac: FighterId): JetIntro {
   if (ac === 'mig29s') simplified.push('СНП2 uses the shared radar and launch rules. What the two targets\' RWRs show in СНП2 is not documented; here they hear search until pitbull. The bandits fly a tighter wall so a pair fits in the 8° strobe.');
   if (ac === 'j11a' || ac === 'mig29s') simplified.push('A launch warning for an R-77 fired from STT is not verified in DCS; here the target hears a lock until the seeker goes active.');
   if (ac === 'f14b') simplified.push('Jester\'s menu is replaced by the mode buttons, and the 3 s from trigger to missile away is not modelled. This run carries six Phoenix. A PD-STT Phoenix stays semi-active to impact; TWS uses datalink then active, while close shots launch active.');
+  if (ac === 'f15c') simplified.push('The 16-track limit here comes from LRS. The DCS TWS limit is not verified.');
   if (ac === 'f16c') simplified.push('System Tracks, SAM and DTT are folded into TWS bugging and STT. In DCS, a Cursor Target can also narrow the scan to A2/3B. Check for the bug circle.');
   if (ac === 'fa18c') simplified.push('RAID, EXP and LTWS are not modelled.');
   if (ac === 'm2000c') simplified.push('PSID (single-target track-while-scan) is not modelled.');

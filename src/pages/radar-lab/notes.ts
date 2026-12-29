@@ -64,7 +64,7 @@ export const JET_NOTES: Record<FighterId, JetNote[]> = {
   m2000c: [
     { title: 'RECH: bars and azimuth', text: 'Azimuth 60, 30 or 15 (read as ± half-widths here) and 1, 2 or 4 bars; 2 bars cover about 5° and 4 bars about 10°. The VTB marks which bar painted a contact and shows V for closing, Λ for opening.' },
     { title: 'PRF: HFR, BFR, ENT', text: 'HFR (high PRF) gives processed contacts you can lock; BFR (low PRF) shows raw video; ENT interleaves them. Not modelled here.' },
-    { title: 'No TWS', text: 'The RDI has no multi-target TWS. PSID tracks one target on a 1-bar scan and cannot guide the Super 530D; it is not modelled here. Every shot is a PSIC lock held to impact.' },
+    { title: 'Single-target PSID', text: 'The RDI has no multi-target TWS. PSID tracks one target on a 1-bar scan and cannot guide the Super 530D; it is not modelled here. Every shot is a PSIC lock held to impact.' },
     { title: 'Antenna', text: 'Radar Antenna UP / DOWN / CENTER has no keyboard default. The TDC shows the beam top and bottom altitude at its range.' },
   ],
 };
