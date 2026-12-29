@@ -38,7 +38,7 @@ function turbulence() {
 let field: Data3DTexture | undefined;
 let refs = 0;
 /** One volume across the views of a page. Release the last GPU handle on unmount. */
-export function acquireField(stage?: Stage) {
+export function acquireField(stage?: Pick<Stage, 'fx' | 'env'>) {
   refs++;
   const uniforms = {
     ...(stage?.fx ?? createEffectUniforms()),

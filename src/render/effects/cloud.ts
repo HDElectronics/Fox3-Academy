@@ -6,6 +6,10 @@ import { UNIT_PER_M } from '../units';
 
 export const enum Kind { Soot, Dust, White, Spark, Metal, Spray }
 const vertexShader = /* glsl */ `
+#ifdef DIRECT
+#include <common>
+#include <logdepthbuf_pars_vertex>
+#endif
 attribute vec4 centre, style, drift;
 varying vec2 xy;
 varying vec4 look;
@@ -19,8 +23,14 @@ void main() {
   vec2 axis=length(v)>.0000001 ? normalize(v) : vec2(1.,0.);
   p.xy+=axis*xy.x*(radius+length(v))+vec2(-axis.y,axis.x)*xy.y*radius;
   gl_Position=projectionMatrix*p;
+  #ifdef DIRECT
+  #include <logdepthbuf_vertex>
+  #endif
 }`;
 const fragmentShader = FIELD + /* glsl */ `
+#ifdef DIRECT
+#include <logdepthbuf_pars_fragment>
+#endif
 varying vec2 xy;
 varying vec4 look;
 varying float depth, radius;
@@ -51,6 +61,9 @@ void main() {
     alpha*=sat((1.-r2)*2.24-.68+1.52*detail)*h;
   }
   gl_FragColor=vec4(c,1.)*(alpha*cut);
+  #ifdef DIRECT
+  #include <logdepthbuf_fragment>
+  #endif
 }`;
 
 /** One bounded draw for distant bursts, drifting smoke and luminous specks. Inputs in metres. */
@@ -62,7 +75,7 @@ export class Cloud extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
     const plane = new PlaneGeometry(), geometry = new InstancedBufferGeometry();
     geometry.index = plane.index;
     geometry.setAttribute('position', plane.attributes.position);
-    const material = new ShaderMaterial({ uniforms: field.uniforms, defines: low ? { FAST: 1 } : {},
+    const material = new ShaderMaterial({ uniforms: field.uniforms, defines: { ...(low && { FAST: 1 }), ...(direct && { DIRECT: 1 }) },
       vertexShader, fragmentShader, transparent: true, depthWrite: false, depthTest: direct, premultipliedAlpha: true });
     super(geometry, material);
     this.limit = capacity;

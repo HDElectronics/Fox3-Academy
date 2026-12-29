@@ -19,7 +19,8 @@ const limits = {
   high: { bursts: 48, flames: 40, volumes: 3, particles: 2048 },
   low: { bursts: 24, flames: 16, volumes: 0, particles: 512 },
 };
-const pools = new WeakMap<Stage, Effects>();
+type EffectHost = Pick<Stage, 'camera' | 'effects' | 'fx' | 'env' | 'pxPerUnit'> & Partial<Pick<Stage, 'onFrame' | 'track'>>;
+const pools = new WeakMap<EffectHost, Effects>();
 
 /** One shared draw budget even if several lesson layers submit events. Submit from the
  * view/late callbacks; commit once after the camera moves, before the pod view. */
@@ -43,14 +44,14 @@ export class Effects {
   private readonly marks: SurfaceMarks;
   private readonly off;
   private readonly offQuality;
-  constructor(private stage: Stage) {
+  constructor(private stage: EffectHost) {
     this.field = acquireField(stage);
     this.cloud = new Cloud(this.field, this.low, limits.high.particles);
     this.cloud.limit = this.budget.particles;
     this.marks = new SurfaceMarks(this.field);
     this.root.add(this.cloud,this.marks);
     stage.effects.add(this.root);
-    this.off = stage.onFrame(() => this.commit(), { priority: 350, always: true });
+    this.off = stage.onFrame?.(() => this.commit(), { priority: 350, always: true });
     // A flight in progress survives an Auto step down without a remount.
     this.offQuality = onGraphicsLevel(level => {
       this.cloud.setLow(level === 'low');
@@ -58,7 +59,7 @@ export class Effects {
       for (const slot of this.plumes) slot.dispose();
       this.plumes.length = this.lit = 0;
     });
-    stage.track(this);
+    stage.track?.(this);
   }
   get uniforms() { return this.field.uniforms; }
   plume(model: Object3D, x: number, y: number, z: number, r: number, length: number, t: number, missile = false, power = 1): void {
@@ -98,7 +99,8 @@ export class Effects {
         vel.x*along,vel.y*along-9.2*fall*step,vel.z*along);
     }
   }
-  private commit(): void {
+  /** Standalone views call this after placing their camera; Stage does so automatically. */
+  commit(): void {
     for (let i=this.lit; i<this.plumes.length; i++) this.plumes[i].mesh.visible = false;
     this.lit = 0;
     for (const slot of this.slots) slot.mesh.visible = false;
@@ -143,7 +145,7 @@ export class Effects {
     this.pending.length = 0;
   }
   dispose(): void {
-    this.offQuality(); this.off(); this.root.removeFromParent();
+    this.offQuality(); this.off?.(); this.root.removeFromParent();
     for (const slot of this.slots) slot.dispose();
     for (const slot of this.plumes) slot.dispose();
     this.marks.dispose();
