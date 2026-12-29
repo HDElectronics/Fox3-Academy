@@ -1,0 +1,17 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:McDonnell_Douglas_F-15_Eagle_3-view.svg",
+      "use": "US Army recognition drawing (public domain): plan, side and front outlines measured as a size reference; no lines or geometry imported. It shows the two-seat canopy; the single-seat canopy is an artist estimate"
+    },
+    {
+      "url": "https://www.af.mil/About-Us/Fact-Sheets/Display/Article/104501/f-15-eagle/",
+      "use": "length, span and height"
+    }
+  ],
+  "caveats": [
+    "Original artist approximation for a game tutorial; outlines follow a public three-view fitted to 19.4 m length and 13.1 m span, not survey measurements.",
+    "Single-seat canopy estimated from the reference views. Shoulder intakes, exposed metal, tip fairings, panel breaks and bay doors are illustrations.",
+    "Two-grey camouflage, FX and digits do not depict a particular aircraft. Gear, flaps and dorsal brake show positions only."
+  ]
+}
