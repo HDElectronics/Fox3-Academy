@@ -244,7 +244,7 @@ export function coach(m: RunMetrics, react: number | null, cueName: string, unit
     if (m.rangeAtUnlock !== null && m.ttiAtUnlock !== null && d.delayS > 0) {
       const when = `When you looked up it was ${fmtRange(m.rangeAtUnlock, units, 1)} out with about ${Math.round(m.ttiAtUnlock)} s to go`;
       out.push(survived
-        ? `${when}, and you got away with it: the dice went your way. From there most runs end in a hit. Defend at the launch or the spike, never later.`
+        ? `${when}. You survived the delayed start. Next time, compare the warning with the start of your turn.`
         : `${when}. That is not enough time to turn 90°, get low and chaff. Defend at the launch or the spike, never later.`);
     }
   }
