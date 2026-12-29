@@ -1,0 +1,21 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:F-14D.jpg",
+      "use": "Five-view line drawing (CC BY 3.0): nose, nacelle, fin and tail outlines measured as a size reference; no lines or geometry imported. The B shares its engines and outer shape"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Grumman_F-14_Tomcat.png",
+      "use": "Recognition drawing (public domain): wing outline spread at 20 degrees"
+    },
+    {
+      "url": "https://www.history.navy.mil/content/history/museums/nnam/explore/collections/aircraft/f/f-14a-tomcat.html",
+      "use": "family identification"
+    }
+  ],
+  "caveats": [
+    "Original artist approximation for a game tutorial; outlines follow public drawings fitted to 19.1 m length and 19.55 m spread span, not survey measurements.",
+    "Representative B exterior using A and D outline references. Seats, panel breaks, grey paint, FX and fleet digits are illustrative.",
+    "Overlapping glove and wing panels approximate the joint during sweep. Gear, hook, flaps and brakes show positions only."
+  ]
+}

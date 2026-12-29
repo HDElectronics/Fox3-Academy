@@ -1,0 +1,25 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:%D0%9F%D1%80%D0%BE%D0%B5%D0%BA%D1%86%D0%B8%D0%B8_F_A_18_hornet.gif",
+      "use": "Three-view line drawing: plan, side and front outlines measured as a size reference; no lines or geometry imported"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:F-18_HARV_3_view.gif",
+      "use": "NASA line drawing (public domain): second check of the outlines and the wheel positions"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:McDonnell_Douglas_F-A-18_Hornet_3-view_line_drawing.png",
+      "use": "NASA line drawing (public domain): fin and wing outlines"
+    },
+    {
+      "url": "https://www.navair.navy.mil/product/FA-18-D-Hornet",
+      "use": "variant identification only"
+    }
+  ],
+  "caveats": [
+    "Original artist approximation for a game tutorial; outlines follow a public three-view fitted to 17.1 m length and 12.3 m span over the wingtip missiles, not survey measurements.",
+    "Wingtip stores are fixed. The extension fences, panels, walkways, cockpit and carrier fittings are representative. FX and fleet digits are invented.",
+    "Gear, launch bar, hook, dorsal brake and trailing edge flaps use simplified visual hinges. The fold seam is fixed."
+  ]
+}
