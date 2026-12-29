@@ -32,6 +32,7 @@ type Part = [geo: BufferGeometry, mat: 'hull' | 'dark' | 'wall' | 'roof', x: num
 export class GroundUnitLayer extends Group {
   private readonly geos: BufferGeometry[] = [];
   private readonly mats: Record<'hull' | 'dark' | 'wall' | 'roof' | 'dead', MeshStandardMaterial>;
+  private readonly linkedSites = new Set<EntityId>();
   private readonly items = new Map<EntityId, GroundVisual>();
   private readonly parts: Record<GroundUnitKind, Part[]>;
 
@@ -81,11 +82,16 @@ export class GroundUnitLayer extends Group {
     return { obj: g, fallback, asset, dead: false };
   }
 
+  /** The pod and overview should see the same target at a linked SAM site. */
+  drawsSite(id: EntityId): boolean { return this.linkedSites.has(id); }
+
   /** Follow the sim: create, move, char and drop unit models. */
   sync(units: Iterable<GroundUnit>): void {
     const seen = new Set<EntityId>();
+    this.linkedSites.clear();
     for (const u of units) {
       seen.add(u.id);
+      if (u.samSiteId) this.linkedSites.add(u.samSiteId);
       let it = this.items.get(u.id);
       if (!it) { it = this.build(u); this.items.set(u.id, it); this.add(it.obj); }
       it.obj.position.set(u.pos.x, u.pos.y, u.pos.z);
@@ -106,6 +112,7 @@ export class GroundUnitLayer extends Group {
   reset(): void {
     for (const it of this.items.values()) { it.asset.dispose(); it.obj.removeFromParent(); }
     this.items.clear();
+    this.linkedSites.clear();
   }
 
   override dispose(): void {

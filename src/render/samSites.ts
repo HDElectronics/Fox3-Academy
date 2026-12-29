@@ -19,7 +19,7 @@ import { Tag, LabelPriority, type DeclutterLabel, type LabelRegistration } from 
 import { boostedScale, UNIT_PER_M } from './units';
 import type { MissileLike } from './tactical';
 import { AssetVisual } from './assets';
-import { fitGroundAsset } from './attack/groundUnits';
+import { fitGroundAsset, GroundUnitLayer } from './attack/groundUnits';
 
 /** The fields the renderer reads from a SAM site (sim SamSite and recorded frames both fit). */
 export interface SamSiteLike {
@@ -198,10 +198,13 @@ export class SamSiteLayer {
 
   draw(c: SamDrawContext): void {
     const cam = this.stage.camera;
+    // Attack scenes also render a true-size ground target at linked sites. Keep the tactical
+    // symbols but avoid drawing a second, pixel-boosted vehicle through the target.
+    const targets = this.stage.scene?.getObjectByName('attack-ground-units');
     for (const v of this.sites.values()) {
       const s = v.data, P = c.palette;
       const show = c.showSide(s.side);
-      v.mesh.visible = show;
+      v.mesh.visible = show && !(targets instanceof GroundUnitLayer && targets.drawsSite(s.id));
       v.tag.visible = show && c.labels;
       if (!show) continue;
       const dead = s.alive === false;

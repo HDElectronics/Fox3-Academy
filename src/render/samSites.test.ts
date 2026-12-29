@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Color, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Vector3, type Box3, type Material } from 'three';
 import { SAMS } from '../data/sams';
+import { GroundUnitLayer } from './attack/groundUnits';
 import { World } from '../sim/world';
 import { samDrill } from '../sim/scenarios';
 import { SamSiteLayer, circlePoints, samMissileLike, samShortName, samTagText, type SamDrawContext, type SamSiteLike } from './samSites';
@@ -95,8 +96,9 @@ describe('SAM site rendering helpers', () => {
 describe('reviewed SAM site visuals', () => {
   it('retains ground placement and boosted size through late loading, wreck state and removal', () => {
     assets.length = 0;
-    const p = Object.fromEntries(['dark', 'friendly', 'hostile', 'soot', 'caution', 'warning'].map(k => [k, new Color()])) as unknown as Palette;
-    const stage = { palette: p, camera: new PerspectiveCamera(), pxPerUnit: () => 100, requestRender: vi.fn() } as unknown as Stage;
+    const p = Object.fromEntries(['dark', 'earth', 'smoke', 'friendly', 'hostile', 'soot', 'caution', 'warning'].map(k => [k, new Color()])) as unknown as Palette;
+    const scene = new Group();
+    const stage = { scene, palette: p, camera: new PerspectiveCamera(), pxPerUnit: () => 100, requestRender: vi.fn() } as unknown as Stage;
     const group = new Group();
     const unregister = vi.fn();
     const layer = new SamSiteLayer(stage, group, () => unregister);
@@ -117,6 +119,17 @@ describe('reviewed SAM site visuals', () => {
       expect(context.symbols.put).toHaveBeenLastCalledWith(1, 0.2005, 3, expect.anything(), 14, side === 'red' ? p.hostile : p.friendly, 0.95);
     }
     expect(mesh.position.toArray()).toEqual([1, 0.2, 3]);
+    const targets = new GroundUnitLayer(p);
+    scene.add(targets);
+    const linked = new World(1).spawnGroundUnit({ kind: 'sam-site', side: s.side, pos: s.pos, samSiteId: s.id });
+    targets.sync([linked]);
+    layer.draw(context);
+    expect(mesh.visible).toBe(false);
+    expect(context.symbols.put).toHaveBeenCalledTimes(3);
+    targets.reset();
+    layer.draw(context);
+    expect(mesh.visible).toBe(true);
+    targets.dispose();
     s.alive = false;
     layer.draw(context);
     expect(mesh.scale.y / mesh.scale.x).toBeCloseTo(0.55);
@@ -131,8 +144,8 @@ describe('reviewed SAM site visuals', () => {
     expect(assets[0]!.disposed).toBe(true);
     expect(group.children).toHaveLength(0);
     expect(unregister).toHaveBeenCalledOnce();
-    layer.sync([s]); layer.clear(); assets[1]!.resolve();
-    expect(assets[1]!.disposed).toBe(true);
+    layer.sync([s]); layer.clear(); assets.at(-1)!.resolve();
+    expect(assets.at(-1)!.disposed).toBe(true);
     expect(group.children).toHaveLength(0);
   });
 });
