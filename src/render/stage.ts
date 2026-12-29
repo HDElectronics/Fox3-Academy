@@ -10,6 +10,7 @@ import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { readTheme, type Theme } from '../ui/theme';
 import { Environment, type EnvironmentOptions } from './environment';
 import { paletteFromTheme, type Palette } from './palette';
+import { daylightToneMapping } from './daylight';
 import { ScreenBuffer } from './screenBuffer';
 import { Picture } from './picture';
 import { SunShadow } from './sunShadow';
@@ -37,8 +38,7 @@ export interface StageOptions {
   /** Device pixel ratio cap. Default 2. */
   maxDpr?: number;
   /**
-   * Default 'neutral' (Khronos PBR Neutral): keeps albedo and side colours true and only rolls off highlights
-   * (sun disc, glint, lit cloud tops). The world (sky, ground, clouds, terrain, models) is tone mapped;
+   * Defaults to the daylight curve in the world and Khronos PBR Neutral for plain views. The world is graded;
    * symbology is not, so it keeps its token colours.
    */
   toneMapping?: 'neutral' | 'aces' | 'agx' | 'none';
@@ -188,8 +188,8 @@ export class Stage {
       this.cleanup.push(onGraphicsLevel(level => { this.picture!.setLevel(level); this.sunShadow?.setLevel(level); this.env?.setLevel(level); this.resize(true); }));
     }
     renderer.outputColorSpace = SRGBColorSpace;
-    const tm = opts.toneMapping ?? 'neutral';
-    renderer.toneMapping = tm === 'aces' ? ACESFilmicToneMapping : tm === 'agx' ? AgXToneMapping : tm === 'none' ? NoToneMapping : NeutralToneMapping;
+    const tm = opts.toneMapping ?? (plain ? 'neutral' : 'daylight');
+    renderer.toneMapping = tm === 'daylight' ? daylightToneMapping() : tm === 'aces' ? ACESFilmicToneMapping : tm === 'agx' ? AgXToneMapping : tm === 'none' ? NoToneMapping : NeutralToneMapping;
     renderer.toneMappingExposure = opts.exposure ?? 1.0;
     renderer.setClearColor(this.palette.horizon, 1);
     this.canvas = renderer.domElement;

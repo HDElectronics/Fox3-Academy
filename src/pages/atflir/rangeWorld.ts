@@ -1,6 +1,8 @@
 /** The shared world (sky, sun, fields, haze, clouds, woods) around the depot in the range view of ATFLIR and JDAM. */
 import type { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { Environment, ENV_INTENSITY } from '../../render/environment';
+import { graphicsLevel } from '../../render/graphics';
+import { daylightToneMapping } from '../../render/daylight';
 import { paletteFromTheme } from '../../render/palette';
 import { createSharedUniforms } from '../../render/shared';
 import { UNIT_PER_M } from '../../render/units';
@@ -34,16 +36,17 @@ export class RangeWorld {
   private readonly far: number;
   private on = true;
 
-  constructor(renderer: WebGLRenderer, private readonly scene: Scene, private readonly camera: PerspectiveCamera, theme: Theme) {
+  constructor(private readonly renderer: WebGLRenderer, private readonly scene: Scene, private readonly camera: PerspectiveCamera, theme: Theme) {
     const palette = paletteFromTheme(theme);
     this.near = camera.near; this.far = camera.far;
     this.env = new Environment({
       palette, shared: this.shared, scene, camera, renderer, canvas: renderer.domElement, isOffscreen: false, onFrame: () => () => {},
     }, { surface: 'land', grid: false, hazeKm: 60, clouds: { altitudeM: 2600, coverage: 0.24, shadow: 0.3 }, sunAzimuthDeg: SUN.azimuth, sunElevationDeg: SUN.elevation });
+    this.env.setLevel(graphicsLevel());
     // The depot's sun shadows, as its own light casts them.
     const sun = this.env.sun, c = sun.shadow.camera;
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.mapSize.setScalar(graphicsLevel() === 'high' ? 2048 : 1024);
     c.left = -0.48; c.right = 0.48; c.top = 0.48; c.bottom = -0.48; c.near = 0.05; c.far = 2;
     sun.shadow.bias = -0.00015; sun.shadow.normalBias = 0.0008;
     this.env.ground.receiveShadow = true;
@@ -65,7 +68,10 @@ export class RangeWorld {
   }
 
   /** Follow the camera and drift the clouds; `dt` seconds. */
-  update(dt: number): void { this.shared.uClock.value += dt; this.env.update(); this.env.refreshLight(this.camera.position); }
+  update(dt: number): void {
+    this.renderer.toneMapping = daylightToneMapping();
+    this.shared.uClock.value += dt; this.env.update(); this.env.refreshLight(this.camera.position);
+  }
 
   dispose(): void {
     this.woods.dispose();

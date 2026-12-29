@@ -82,7 +82,8 @@ export class ForwardView {
   private buf: Uint8Array;
   private img: ImageData;
   private readonly ctx: CanvasRenderingContext2D;
-  private readonly lut = srgbLut();
+  // The HUD target has already been graded and encoded by the renderer.
+  private readonly lut = Uint8ClampedArray.from({ length: 256 }, (_, i) => i);
   private w: number;
   private h: number;
   private readonly area: number;
@@ -95,7 +96,7 @@ export class ForwardView {
     this.h = opts.height ?? 192;
     this.area = this.w * this.h;
     this.every = Math.max(1, opts.every ?? 3);
-    this.view = new SideView(this.w, this.h);
+    this.view = new SideView(this.w, this.h, true);
     this.buf = new Uint8Array(this.w * this.h * 4);
     this.image = document.createElement('canvas');
     this.image.width = this.w; this.image.height = this.h;
