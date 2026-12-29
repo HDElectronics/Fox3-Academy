@@ -11,6 +11,7 @@ assert selected<=set(r['id'] for r in catalog),'Unknown asset ID'
 painted = sorted(i for i in selected if (ROOT/'scripts/assets/painted/notes'/f'{i}.json').exists())
 if painted:
  subprocess.run([sys.executable,str(ROOT/'scripts/assets/build_painted.py'),'--work',str(a.work),'--out',str(a.out),'--only',*painted],env={**os.environ,'BLENDER':a.blender},check=True)
+ subprocess.run([sys.executable,str(ROOT/'scripts/assets/build_painted.py'),'--manifest','--out',str(a.out),'--only',*painted],check=True)
  selected.difference_update(painted)
  if not selected: sys.exit()
 # One generator per line: script under scripts/assets/source, then the ids it writes.

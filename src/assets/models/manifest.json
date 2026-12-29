@@ -61,9 +61,9 @@
     "id": "f16c",
     "category": "aircraft",
     "name": "F-16C Fighting Falcon",
-    "source_sha256": "2f7edaa9143777c1f89fdff2af266363e00ec0de9f812b81af15ab99232b94d4",
-    "sha256": "4c964a79bd92ab3469fd969dc70395ce1b0a1b0de9759a9bfc13585e29d68124",
-    "bytes": 197540,
+    "source_sha256": "518e80e1f26add203a31e819de4b7b1cf605d8494483b2727bfb6837b4b7f114",
+    "sha256": "9a4c5d8f33fb3a5f100fcce82830248412b8e6140c518ccd7068c1f37fc3bcf3",
+    "bytes": 1867468,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:An_air-to-air_right_side_view_of,_from_foreground-_an_F-16C_Fighting_Falcon_aircraft_armed_with_AIM-9_Sidewinder_missiles,_an_F-111A_aircraft,_an_F-15C_Eagle_aircraft_and_an_A-10A_Thunderbolt_II_aircraft_armed_DF-ST-89-04163.jpg",
@@ -75,10 +75,9 @@
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; outlines are read off a public side photo and the published size, fitted to 15.1 m length and 9.96 m span over the wingtip missiles.",
-      "Closed canopy with a plain pilot and seat outline, no cockpit detail. Wingtip Sidewinder shapes are part of the airframe file; no other stores.",
-      "Two-tone grey paint and markings are generic, not a real unit. Panel lines are illustrative; block-specific fittings are not shown.",
-      "Gear, flaps and speedbrakes move on single hinges to show their position; no real linkage or sequence."
+      "Original outside illustration fitted to the repository\u2019s sourced outline and published overall size. Stencils, joint positions and wear are illustrative.",
+      "FX is fictional. Wingtip stores, seated pilot and painted fittings are representative, not a specific airframe.",
+      "Gear and doors, flaperons, stabilators and split brakes use simplified visual hinges."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -466,9 +465,9 @@
     "id": "aim120c",
     "category": "missile",
     "name": "AIM-120C AMRAAM",
-    "source_sha256": "4e123b319283e0d4899aa2a71252d5b8766c908b537b6df774e7dacfc9f3941c",
-    "sha256": "ac93681a2fb20764095411e5225896aa3a066aa037b69d6d130b59f2fe5e6ac3",
-    "bytes": 41360,
+    "source_sha256": "ad691e455f698856e674ab5690cb14f926451f8ebebeca7a0031d37b353098e8",
+    "sha256": "5118dd8b1dd903c9987f3d34fe14f05a220ac1b0a6382b08fe6b4d331e040366",
+    "bytes": 169750,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:AIM-120C5.svg",
@@ -480,8 +479,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Original outside illustration fitted to the repository\u2019s sourced outline and published overall size. Stencils, joint positions and wear are illustrative."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -979,14 +977,13 @@
     "id": "tank",
     "category": "ground",
     "name": "Generic main battle tank",
-    "source_sha256": "42e600939dea5c9705883d45613688805a8cbaf3ff61f6190589c33a1cb293b8",
-    "sha256": "d98769699a39ffb8c75880def662d8034a507083621c005a9ecb8df550071a03",
-    "bytes": 142936,
+    "source_sha256": "510aaecc6bb57aff0b5fe6625aef7d101973ce23d0a47e78efbc49207b674907",
+    "sha256": "efe8aaf4b3299ffffbd4af3795a7fe86c5551334537b15a077723cbbbf627a91",
+    "bytes": 1421506,
     "references": [],
     "source_caveats": [
-      "Explicitly generic game target; not a named real vehicle.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "No moving wheels, tracks, turret or radar; no damage state."
+      "Generic Eastern main battle tank in the T-72/T-80 family. The cast turret, six road wheels, skirts and external fittings are illustrative, not a named variant or a verified three-view match.",
+      "Static game target with invented markings and a separate simplified distant silhouette. Scorching and collapse are visual wreck cues."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
