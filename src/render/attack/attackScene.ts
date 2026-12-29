@@ -144,7 +144,7 @@ export class AttackScene {
 
   constructor(private readonly stage: Stage, world: World, private view: WorldView | null, opts: AttackSceneOptions) {
     this.world = world;
-    effectsFor(stage);
+    effectsFor(stage).groundHeight = (x,z) => this.world.groundHeight(x,z);
     this.shooterId = opts.shooterId ?? null;
     this.layers = { laser: true, fov: true, gimbal: false, markers: true, smoke: true, marks: true, friendlies: true, ...opts.layers };
     world.terrain = terrainHook(opts.field);
@@ -446,6 +446,7 @@ export class AttackScene {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    effectsFor(this.stage).groundHeight = () => 0;
     for (const off of this.offs) off();
     for (const w of this.wMeshes.values()) w.mesh.dispose();
     this.wMeshes.clear();

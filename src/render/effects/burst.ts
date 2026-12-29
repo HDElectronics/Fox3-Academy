@@ -82,15 +82,16 @@ export function billows(c: Cloud, b: Burst, age: number, opacity: number, metres
   const water = kind === 'water';
   if (ground) for (let i=0; i< (low ? 6 : 12); i++) {
     const th = i*2.4+seed, d = scale*(21+21*random(seed,i))*(1-Math.exp(-age*2));
-    const h = water ? d*(.5+random(seed,20+i))*(1-smooth(age,.34,2.6)) : 0;
+    const h = water ? d*(.32+random(seed,20+i)*.72)*(1-smooth(age,.34,2.6)) : 0;
     c.put(water ? Kind.Spray : Kind.Dust,x+d*Math.cos(th),y+r*.14+h,z+d*Math.sin(th),r*.53,
-      a*.6*Math.exp(-age*.54),0,seed+i+age*.1,0,h*.71,0);
+      a*.6*Math.exp(-age*.54),0,seed+i+age*.1,0,h*.96,0);
+    if (water) c.put(Kind.Spray,x+d*Math.cos(th),y+r*.09,z+d*Math.sin(th),r*.54,a*.7,0,seed+i+age*.17);
   }
   const heat = water ? 0 : dust ? Math.max(0,1-age*4) : Math.max(0,1.68-age*1.68);
   const n = low ? 6 : 12;
   for (let i=0; i<n; i++) {
     const th = seed*6+i*2.4, d = r*.6*random(seed,4+i);
-    const height = water ? (1-smooth(age,.3,3))*age*23 : age*(8.7-.162*age);
+    const height = water ? (1-smooth(age,.3,3))*age*11 : age*(8.7-.162*age);
     c.put(water ? Kind.Spray : dust ? Kind.Dust : Kind.Soot, x+Math.cos(th)*d+scale*age*2.8,
       y+scale*(height+2)+r*(random(seed,28+i)-(ground ? .2 : .5)),z+Math.sin(th)*d-scale*age*1.75,
       r*(.6+.5*random(seed,i)),a*.8,heat*(.52+.65*random(seed,47+i)),seed+i+.085*age);

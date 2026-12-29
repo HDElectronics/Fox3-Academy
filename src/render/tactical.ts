@@ -26,7 +26,7 @@ import { sideColor, type Palette } from './palette';
 import { Tag, LabelPriority, LabelRegistry, layoutLabels, nearestOnBox, type DeclutterLabel, type LabelBounds, type LabelRegistration, type LabelCandidate } from './tags';
 import { boostedScale, orientationQuaternion, UNIT_PER_M } from './units';
 import { countermeasure } from './effects/sparks';
-import { alive, burst, effectsFor, wreckAt, type Burst } from './effects';
+import { alive, burst, effectsFor, wreckAt, wreckContact, type Burst } from './effects';
 import { BurnerFlames } from './burner';
 import { MissileVisual } from './missileVisual';
 import type { AssetId } from './assets';
@@ -197,6 +197,7 @@ interface JetVis {
   fade: number;          // 0..1
   hidden: boolean;
   seen: number;          // frame stamp
+  contact: Burst | null;
   fadeMat: MeshStandardMaterial | null;
   flag: string;
 }
@@ -494,7 +495,7 @@ export abstract class TacticalScene implements EntitySource {
     for (const a of aircraft) {
       let j = this.jets.get(a.id);
       if (!j) {
-        if (!a.alive && !this.createDead) continue;
+        if (!a.alive && !this.createDead && (a.diedAt === null || t-a.diedAt > 9)) continue;
         j = this.createJet(a);
       }
       j.seen = f;
@@ -504,7 +505,7 @@ export abstract class TacticalScene implements EntitySource {
     for (const m of missiles) {
       let v = this.missiles.get(m.id);
       if (!v) {
-        if ((!m.alive && !this.createDead) || this.retired.has(m.id)) continue;
+        if ((!m.alive && !this.createDead && (!m.result || t-m.result.t > 4)) || this.retired.has(m.id)) continue;
         v = this.createMissile(m);
       }
       v.seen = f;
@@ -547,7 +548,7 @@ export abstract class TacticalScene implements EntitySource {
     const j: JetVis = {
       id: a.id, type: a.type, side: a.side, data: a, mesh, shadow, flames, tag, ribbon, trail,
       pos: new Vector3(), quat: new Quaternion(), scale: UNIT_PER_M, px: 0,
-      alive: true, diedAt: null, fade: 1, hidden: false, seen: 0, fadeMat: null, flag: '',
+      alive: true, diedAt: null, fade: 1, hidden: false, seen: 0, contact: null, fadeMat: null, flag: '',
     };
     this.jets.set(a.id, j);
     tag.setSelected(this.selected === a.id);
@@ -567,7 +568,7 @@ export abstract class TacticalScene implements EntitySource {
     orientationQuaternion(a.heading, a.pitch, a.roll, j.quat);
     if (a.alive) {
       if (!j.alive) { // revived (replay seek)
-        j.alive = true; j.diedAt = null; j.fade = 1;
+        j.alive = true; j.diedAt = null; j.fade = 1; j.contact = null;
         if (j.fadeMat) { j.mesh.setSide(j.side, this.palette); j.fadeMat.dispose(); j.fadeMat = null; }
         j.tag.setDead(false);
       }
@@ -575,7 +576,9 @@ export abstract class TacticalScene implements EntitySource {
       if (j.alive) {
         j.alive = false;
         j.diedAt = a.diedAt ?? t;
-        if (this.liveTrails) this.addExplosion(a.pos, j.diedAt, true, a.vel);
+        const land = this.stage.env?.atmosphere.uLandMode.value === 1;
+        j.contact = wreckContact(a.pos,a.vel,j.diedAt,land,effectsFor(this.stage).groundHeight);
+        if (this.liveTrails && j.contact?.t0 !== j.diedAt) this.addExplosion(a.pos,j.diedAt,true,a.vel);
         j.fadeMat = new MeshStandardMaterial({ color: this.palette.soot.clone(), roughness: 0.9, transparent: true, opacity: 1, flatShading: true, side: DoubleSide });
         j.mesh.setMaterial(j.fadeMat);
         j.tag.setDead(true);
@@ -585,6 +588,10 @@ export abstract class TacticalScene implements EntitySource {
       wreckAt(j.pos, a.pos, a.vel, tau).multiplyScalar(UNIT_PER_M);
       orientationQuaternion(a.heading + .67*tau, a.pitch - .83*tau, a.roll + 2.6*tau, j.quat);
       j.fade = 1 - Math.min(1, Math.max(0, (tau - 2.5) / 1.5));
+      if (j.contact && t >= j.contact.t0) {
+        j.pos.copy(j.contact).multiplyScalar(UNIT_PER_M);
+        j.fade = 0;
+      }
       if (j.fadeMat) j.fadeMat.opacity = j.fade;
     }
     if (this.liveTrails && a.alive) {
@@ -682,6 +689,10 @@ export abstract class TacticalScene implements EntitySource {
 
     // --- jets
     for (const j of this.jets.values()) {
+      if (L.effects && j.contact && !j.hidden && (L.truth || !this.observerSide || j.side === this.observerSide)) {
+        effectsFor(stage).show(j.contact,t);
+        if (j.contact.kind === 'bomb') effectsFor(stage).show(burst('fire',j.contact,j.contact.t0),t);
+      }
       const vis = this.jetVisible(j);
       j.mesh.visible = vis;
       j.shadow.visible = vis && L.shadows && j.alive;
@@ -822,7 +833,7 @@ export abstract class TacticalScene implements EntitySource {
 
     // --- countermeasures & explosions
     this.drawCountermeasures();
-    if (L.effects) for (const b of this.blasts) effectsFor(stage).show(b,t);
+    if (L.effects && (L.truth || !this.observerSide)) for (const b of this.blasts) effectsFor(stage).show(b,t);
 
     // --- SAM sites (ring, band, vehicle, tag)
     if (this.samLayer.size) {
@@ -908,7 +919,7 @@ export abstract class TacticalScene implements EntitySource {
   protected countermeasures(): Iterable<CountermeasureLike> { return []; }
 
   private drawCountermeasures(): void {
-    if (!this.layers.countermeasures) return;
+    if (!this.layers.countermeasures || (!this.layers.truth && this.observerSide)) return;
     const cloud = effectsFor(this.stage).cloud;
     for (const c of this.countermeasures()) countermeasure(this.stage,cloud,c,this.time);
   }

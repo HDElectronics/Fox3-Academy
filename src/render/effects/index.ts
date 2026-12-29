@@ -11,11 +11,8 @@ import { Cloud, Kind } from './cloud';
 export { alive, burst, type Burst, type Point } from './burst';
 export { Kind } from './cloud';
 
-/** Display-only arc, in metres. The jet, camera and every piece of its smoke use the same path. */
-export function wreckAt(out: Vector3, pos: Point, vel: Point, age: number): Vector3 {
-  const d = .35*Math.log1p(2.7*age);
-  return out.set(pos.x+vel.x*d, Math.max(0,pos.y+vel.y*d-4.6*age*age), pos.z+vel.z*d);
-}
+import { wreckAt } from './wreck';
+export { wreckAt, wreckContact } from './wreck';
 const v = new Vector3();
 const pools = new WeakMap<Stage, Effects>();
 
@@ -28,6 +25,7 @@ export function effectsFor(stage: Stage): Effects {
 }
 
 export class Effects {
+  groundHeight = (_x: number, _z: number): number => 0;
   private readonly root = new Group();
   private readonly low = graphicsLevel() === 'low';
   private readonly field;
@@ -69,9 +67,11 @@ export class Effects {
       const dt = Math.min(1.8,age)*i/n;
       if (dt > age) continue;
       wreckAt(v,pos,vel,age-dt);
-      const heat = Math.max(0,1.52-3.4*dt);
-      const r = (3.7+dt*3.3)*scale;
-      this.cloud.put(Kind.Soot,v.x+dt,v.y+2*dt,v.z,r,fade*(1-i/n)*.82,heat,dt*.55+age*.16,
+      const heat = Math.max(0,1.31-4.7*dt)*(.84+.24*Math.sin(43*dt+age*6));
+      const r = (3.25+dt*4.6+1.1*Math.sin(dt*26+age*9))*scale;
+      const drift = dt*1.6;
+      this.cloud.put(Kind.Soot,v.x+drift*Math.sin(dt*21),v.y+dt*3+drift*Math.cos(dt*11),v.z,r,
+        fade*(1-i/n)*.77,heat,dt*3.5+age*.16,
         vel.x*.012,vel.y*.012,vel.z*.012);
     }
   }
