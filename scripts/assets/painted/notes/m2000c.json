@@ -1,0 +1,17 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Dassault_Mirage_2000C_3-view_line_drawing.gif",
+      "use": "Three-view line drawing: plan, side and front outlines and wheel positions measured as a size reference; no lines or geometry imported"
+    },
+    {
+      "url": "https://www.dassault-aviation.com/fr/defense/soutien-militaire/avions-soutenus/mirage-2000/",
+      "use": "family identification"
+    }
+  ],
+  "caveats": [
+    "Original artist approximation for a game tutorial; outlines follow a public three-view fitted to 14.4 m length and 9.13 m span, not survey measurements.",
+    "The probe, intake cones, pilot, panel breaks and blue-grey camouflage are representative. Plain national roundels only.",
+    "Gear and upper and lower brakes show positions on simplified hinges. No separate flaps."
+  ]
+}

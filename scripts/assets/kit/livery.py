@@ -61,7 +61,8 @@ class Livery(Canvas):
         for a,b,w,h in doors:
             self.panel(face,axes,a-w/2,b-h/2,a+w/2,b+h/2,tone=self.rng.uniform(-.065,.055))
 
-    def foil(self, name, stations, ribs, hinge=.76, vertical=False, hatches=(), cut=None):
+    def foil(self, name, stations, ribs, hinge=.76, vertical=False, hatches=(), cut=None,
+             step_label='NO STEP'):
         mask = self.on(name)
         span,fore,aft,*_ = np.array(stations).T
         q = self.z if vertical else self.ax
@@ -94,7 +95,7 @@ class Livery(Canvas):
             if name=='Wing':
                 for a in ribs[::2]:
                     for k in (.09,.845):
-                        stencil(self,face & (self.nz>0),PLAN,pt(a+.06,k),'NO STEP',.055,INK,alpha=.78,**TOP)
+                        stencil(self,face & (self.nz>0),PLAN,pt(a+.06,k),step_label,.055,INK,alpha=.78,**TOP)
         return u
 
     def vent(self, mask, axes, a, b, count=7, width=.24, pitch=.043, rake=.024):
