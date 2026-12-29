@@ -52,11 +52,18 @@ void main() {
     float detail=n.r+.61*n.g;
     #ifndef FAST
       detail+=.34*(noise3d(uv*3.1+n*.18).r-.5);
+    #elif !defined(DIRECT)
+      detail+=.45*n.b;
     #endif
     float light=sat(.36+.62*dot(normal,sun)+1.29*n.g+.72*n.b);
     vec3 base=kind<.5 ? vec3(.122,.114,.11) : kind<1.5 ? vec3(.63,.48,.29) : vec3(.91,.95,1.);
     c=base*(dayDirect*light+dayAmbient*(kind<.5?.21:.71));
     float f=max(0.,heat*(.54+detail*2.06+.33*h));
+    #if defined(FAST) && !defined(DIRECT)
+      // Low blends into RGBA8 before grading. Roll off the hottest parts
+      // before all three channels clip and the flame turns into a white disc.
+      f/=1.+1.04*f;
+    #endif
     c+=vec3(12.,3.38,.39)*vec3(f*f,f*f*f,f*f*f*f);
     alpha*=sat((1.-r2)*2.24-.68+1.52*detail)*h;
   }
