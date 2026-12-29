@@ -1,0 +1,24 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:C130H.JPG",
+      "use": "side drawing of the C-130H: fuselage, wing, nacelle and fin outline read off by eye; no lines copied"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Lockheed_C-130H_Hercules_Line_Drawing.svg",
+      "use": "plan and front view: wing, tail and engine spacing read off by eye; no lines copied"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:US_Navy_050811-F-6655M-343_Two_U.S._Navy_F-A-18_Hornets_assigned_Strike_Fighter_Squadron_One_Five_One_(VFA-151)_conducts_aerial_refueling_with_a_Marine_Corps_KC-130_over_Oregon_during_exercise_Sentry_Eagle_2005.jpg",
+      "use": "US Navy photo (public domain): the view from below, pods, tanks and paint; look only"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Lockheed_KC-130H_Hercules_na_Cruzex_2024.jpg",
+      "use": "photo: pod and tank shape and place under the wing; look only"
+    }
+  ],
+  "caveats": [
+    "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+    "Four propeller groups use the trainer animation. Pod exits and spinner centres follow the previous model. Gear is closed."
+  ]
+}
