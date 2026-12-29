@@ -194,6 +194,7 @@ const factory: PageFactory = (): Page => {
 
     // ------------------------------------------------------------------ DOM: fly panel
     const coach = coachBox({ id: 'mrg-coach' });
+    const displayCoach = coachBox({ id: 'mrg-display-coach' });
     const thrSeg = segmented<BfmThrottle>({
       id: 'mrg-thr', label: 'Throttle', value: 'mil', fill: true, size: 's',
       options: [{ value: 'idle', label: 'Idle', keys: '1' }, { value: 'mil', label: 'Mil', keys: '2' }, { value: 'ab', label: 'AB', keys: '3' }],
@@ -305,6 +306,8 @@ const factory: PageFactory = (): Page => {
         h('button', { type: 'button', class: 'mrg-pad__btn mrg-pad__thr', onclick: () => cycleThrottle() }, 'Thr')));
     if (ctx.params.get('touch') === '1') pad.classList.add('is-forced');
 
+    const tablet = window.matchMedia('(max-width: 900px)');
+    const actions = h('div', { class: 'mrg-actions' });
     const lab = labLayout({
       id: 'mrg-lab', mobileTabs: true, class: 'mrg-lab',
       header: {
@@ -313,14 +316,21 @@ const factory: PageFactory = (): Page => {
         lede: 'Turn at corner. Choose your pursuit. Win the merge. Track and shoot. Defend.',
       },
       viewport,
-      strip: [hudBezel.el, stripBlock],
+      strip: [hudBezel.el, stripBlock, displayCoach.el],
+      mobileActions: actions,
       console: [lessonPanel.el, flyPanel.el, acmPanel.el, aidsPanel.el, disclosure({ title: 'Events', content: log.el }), disclosure({ title: 'Accuracy notes', content: notes })],
     });
     bag.add(() => lab.destroy());
     viewport.append(overCanvas);
-    lab.overlay('tl', pill);
+    const status = lab.overlay('tl', pill);
     lab.overlay('tr', camSeg.el);
-    lab.overlay('bl', startOverlay.el, pauseBtn.el, retryBtn.el, debriefBtn.el);
+    const controls = lab.overlay('bl', startOverlay.el, pauseBtn.el, retryBtn.el, debriefBtn.el);
+    function placeActions(): void {
+      if (tablet.matches) actions.append(pill, pauseBtn.el);
+      else { status.append(pill); controls.insertBefore(pauseBtn.el, retryBtn.el); }
+    }
+    placeActions();
+    bag.on(tablet, 'change', placeActions);
     lab.overlay('br', pad);
     ctx.root.append(h('div', { class: 'mrg-page' }, lab.el));
 
@@ -470,7 +480,7 @@ const factory: PageFactory = (): Page => {
       const next = LESSON_ORDER[idx + 1];
       const retryFirst = lesson !== 'fight' && d.score < PASS_SCORE;
       result = modal({
-        id: 'mrg-result', title: d.title, tone: d.tone as Tone, within: lab.view, open: true,
+        id: 'mrg-result', title: d.title, tone: d.tone as Tone, within: tablet.matches ? lab.el : lab.view, open: true,
         body: h('div', { class: 'mrg-result' },
           h('p', { class: 'mrg-score' }, `Score ${d.score} / 100`),
           h('dl', { class: 'mrg-stats' }, d.stats.map(([k, v]) => h('div', { class: 'mrg-stat' }, h('dt', null, k), h('dd', null, v)))),
@@ -611,8 +621,10 @@ const factory: PageFactory = (): Page => {
         ro.setTone('ir', t === 'lock' ? 'ok' : null);
       } else ro.set('ir', '-');
       const [t, why, tone] = coachNow();
-      coach.set(t, why, tone);
-      coach.setTitle(LESSONS[lesson].title.toUpperCase());
+      for (const box of [coach, displayCoach]) {
+        box.set(t, why, tone);
+        box.setTitle(LESSONS[lesson].title.toUpperCase());
+      }
     }
 
     // ------------------------------------------------------------------ frame
@@ -626,7 +638,7 @@ const factory: PageFactory = (): Page => {
       refreshLive();
       if (last) {
         last = resultCard();
-        if (result) showResult(last);
+        if (result?.isOpen) showResult(last);
       }
     }));
 
