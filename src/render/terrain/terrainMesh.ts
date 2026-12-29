@@ -3,6 +3,7 @@ import { graphicsLevel } from '../graphics';
 import { LAND_MIRROR } from '../environment';
 import type { Palette } from '../palette';
 import { createAtmosphereUniforms, MAX_PADS, patchSurface, type AtmosphereUniforms } from '../atmosphere';
+import { relief } from './groundCover';
 import { heightAt, normalAt, type HeightField } from './heightmap';
 
 export interface TerrainMeshOptions {
@@ -39,6 +40,7 @@ export class TerrainMesh extends Group {
   readonly chunks: readonly TerrainChunk[];
   private readonly tiles: Chunk[] = [];
   private readonly material: MeshStandardMaterial | MeshLambertMaterial;
+  private readonly atmosphere: AtmosphereUniforms;
   private readonly distances: readonly [number, number];
   private readonly skirtDepth: number;
   private disposed = false;
@@ -60,6 +62,7 @@ export class TerrainMesh extends Group {
     // cleared ground on flattened pads, fine detail for the pod, the Stage's haze. Visual only: heights untouched.
     this.material = graphicsLevel() === 'high' ? new MeshStandardMaterial({ roughness: 0.97, metalness: 0, envMapIntensity: LAND_MIRROR }) : new MeshLambertMaterial();
     const atmosphere = opts.atmosphere ?? createAtmosphereUniforms(palette, new Vector3(0.49, 0.64, 0.59).normalize(), { value: 0 });
+    this.atmosphere = atmosphere; relief.set(atmosphere, field);
     const pads = [...field.flattenedAreas].sort((a, b) => b.radiusM - a.radiusM).slice(0, MAX_PADS)
       .map(a => new Vector4(a.x / 1000, a.z / 1000, (a.radiusM * 1.05) / 1000, (a.outerRadiusM * 1.3) / 1000));
     while (pads.length < MAX_PADS) pads.push(new Vector4(0, 0, -1, -1));
@@ -157,6 +160,7 @@ export class TerrainMesh extends Group {
       c.geometries.clear();
       c.mesh.dispose();
     }
+    if (relief.get(this.atmosphere) === this.field) relief.delete(this.atmosphere);
     this.material.dispose();
     this.clear();
     this.tiles.length = 0;

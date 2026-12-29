@@ -20,8 +20,8 @@ import { createAtmosphereUniforms, patchSurface, W_ATMOS, type AtmosphereUniform
 import { noiseVolume } from './noiseTexture';
 import { loadPicture } from './skin';
 import valley from '../assets/ground/valley.webp?url';
-import soilColor from '../assets/ground/soil-color.webp?url';
-import soilRelief from '../assets/ground/soil-height.webp?url';
+import loam from '../assets/ground/loam.webp?url';
+import { GroundCover, relief } from './terrain/groundCover';
 import { bakeCloudMap, CLOUD_STEPS, CloudPicture, cloudFrag, CloudGovernor, cloudVert, startCloudLevel, type CloudLevel } from './clouds';
 
 export interface EnvironmentOptions {
@@ -177,7 +177,7 @@ export class Environment {
     };
     this.groundMats = { high: takesShadows(new MeshStandardMaterial({ roughness: 0.96, metalness: 0 })), low: takesShadows(new MeshLambertMaterial()) };
     for (const m of Object.values(this.groundMats)) patchSurface(m, { kind: 'ground', atmosphere: atmo, grid: this.grid });
-    this.ground = new Mesh(polarDisc(2000, 0.05, 26, 48), this.groundMats.high);
+    this.ground = new Mesh(atmo.uMetre.value > .002 ? polarDisc(2000, .08, 96, 152) : polarDisc(2000, 0.05, 26, 48), this.groundMats.high);
     this.ground.renderOrder = ORDER.ground;
     this.ground.frustumCulled = false;
     stage.scene.add(this.ground);
@@ -256,21 +256,19 @@ export class Environment {
     if (level === this.level) return;
     this.level = level; this.litAt = null;
     this.ground.material = this.groundMats[level];
-    if (this.soil) this.closeGround();
     const m = this.clouds.material, steps = Math.min(CLOUD_STEPS[this.governor.level], level === 'low' ? 0 : 99);
     if (m.defines!.CLOUD_STEPS !== steps) { m.defines!.CLOUD_STEPS = steps; m.needsUpdate = true; }
   }
 
-  /** Fetch the close-ground pictures once, when a scene on High wants to stand near the ground. */
+  private readonly cover = new GroundCover();
+  /** Fetch grain and relief together, only on approach to the ground. */
   private closeGround(): void {
-    const a = this.atmosphere;
-    if (this.soil) { a.uSoilOn.value = this.level === 'high' && a.uSoilMap.value ? 1 : 0; return; }
-    if (this.level !== 'high' || typeof createImageBitmap === 'undefined') return;
+    if (this.soil || typeof createImageBitmap === 'undefined') return;
     this.soil = true;
-    void Promise.all([loadPicture(soilColor, { srgb: true, anisotropy: 8 }), loadPicture(soilRelief, { grey: true, anisotropy: 4 })]).then(([c, r]) => {
-      if (this.gone) { c.dispose(); r.dispose(); return; }
-      for (const t of [c, r]) t.wrapS = t.wrapT = RepeatWrapping;
-      a.uSoilMap.value = c; a.uSoilRelief.value = r; a.uSoilOn.value = this.level === 'high' ? 1 : 0;
+    void loadPicture(loam, { anisotropy: this.level === 'high' ? 4 : 1, flip: true }).then(t => {
+      if (this.gone) { t.dispose(); return; }
+      t.wrapS = t.wrapT = RepeatWrapping;
+      this.atmosphere.uSoilMap.value = t; this.atmosphere.uSoilOn.value = 1;
       this.onChange?.();
     }, e => console.warn('render: close ground unavailable', e));
   }
@@ -293,7 +291,8 @@ export class Environment {
       m.uniforms.uDeck!.value = this.cloudPicture.render(this.stage.renderer, this.stage.camera, steps);
     }
     const metres = Math.max(0, eye.y / this.atmosphere.uMetre.value);
-    if (metres < 1200 && !this.soil) this.closeGround();
+    if (metres < 1200 && !this.soil && this.surface === 'land') this.closeGround();
+    if (this.surface === 'land') this.cover.update(this.stage.scene, eye, this.atmosphere.uMetre.value, this.level, relief.get(this.atmosphere));
     const y = Math.min(10, metres / 1000);
     if (this.litAt !== null && (Math.abs(y - this.litAt) < 1.5 || this.litWait-- > 0)) return;
     this.litWait = 120; this.litAt = y;
@@ -340,14 +339,14 @@ export class Environment {
   update(): void {
     const cam = this.stage.camera.position;
     this.sky.position.copy(cam);
-    this.ground.position.set(cam.x, 0, cam.z);
+    if (this.atmosphere.uMetre.value <= .002) this.ground.position.set(cam.x, 0, cam.z);
     this.clouds.position.x = cam.x; this.clouds.position.z = cam.z;
   }
 
   dispose(): void {
     this.atmosphere.uValley.value?.dispose();
     this.cloudPicture.dispose(); this.atmosphere.uVolume.value?.dispose();
-    this.gone = true; this.atmosphere.uSoilMap.value?.dispose(); this.atmosphere.uSoilRelief.value?.dispose();
+    this.gone = true; this.atmosphere.uSoilMap.value?.dispose(); this.cover.dispose();
     this.off();
     this.stage.canvas.removeEventListener('webglcontextrestored', this.onRestored);
     this.groundMats.high.dispose(); this.groundMats.low.dispose();

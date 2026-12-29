@@ -34,9 +34,9 @@ export interface AtmosphereUniforms {
   uVolume: U<Texture | null>;
   /** Lattice values of the noise, one texel each (noiseTexture): fields, woods and cirrus read it instead of computing it. */
   uNoise: U<Texture>;
-  /** Six metres of close ground seen from above (assets/ground), and how much of it to use: 0 until loaded, and always on Low. */
+  /** Six metres of close ground seen from above (assets/ground), and how much of it to use: 0 until loaded. */
   uValley: U<Texture | null>; uFields: U<number>;
-  uSoilMap: U<Texture | null>; uSoilRelief: U<Texture | null>; uSoilOn: U<number>;
+  uSoilMap: U<Texture | null>; uSoilOn: U<number>;
   /** Scene units per metre: 0.001, except in a scene built larger (the HARM vehicle gallery). */
   uMetre: U<number>;
   /** 0: sea with a coastline (BVR); 1: land with lakes (airfields, SAM ranges). */
@@ -54,7 +54,7 @@ export function createAtmosphereUniforms(p: Palette, sunDir: Vector3, clock: U<n
     uZenith: c(p.zenith), uSkyMid: c(p.skyMid), uHorizon: c(p.horizon), uAirHaze: c(p.airHaze),
     uHazeKm: { value: hazeKm },
     uCloudAlt: { value: 2.2 }, uCloudCover: { value: 0 }, uCloudShadow: { value: 0.42 },
-    uClock: clock, uVolume: { value: null }, uCloudMap: { value: null }, uNoise: { value: noiseTexture() }, uValley: { value: null }, uFields: { value: 0 }, uSoilMap: { value: null }, uSoilRelief: { value: null }, uSoilOn: { value: 0 }, uMetre: { value: 0.001 },
+    uClock: clock, uVolume: { value: null }, uCloudMap: { value: null }, uNoise: { value: noiseTexture() }, uValley: { value: null }, uFields: { value: 0 }, uSoilMap: { value: null }, uSoilOn: { value: 0 }, uMetre: { value: 0.001 },
     uLandMode: { value: 0 },
     uFieldA: c(p.fieldA), uFieldB: c(p.fieldB), uFieldC: c(p.fieldC), uFieldD: c(p.fieldD),
     uForest: c(p.forest), uScrub: c(p.scrub), uSoil: c(p.soil), uRock: c(p.rock), uSand: c(p.sand),
@@ -235,27 +235,30 @@ float wGridLine(vec2 p, float spacing) {
   return l * clamp(1.0 - max(fw.x, fw.y) * 3.0, 0.0, 1.0);
 }`;
 
-/** Side of the close-ground picture (m) and its mean colour (linear), which it is measured against so fields keep their own tone. */
-const SOIL_M = 6, SOIL_MEAN = '0.151, 0.139, 0.050';
-/**
- * Close ground: grass, bare earth and stones as a change of the colour underneath, two turns of one picture mixed by slow noise so it does
- * not repeat. Fades out where a pixel covers more than a few centimetres. Sets wAlb and wBump.
- */
+/** Three scales of chipped earth. Match the relief to both the camera footprint and the world metre. */
 const W_SOIL = /* glsl */ `
-#ifdef W_CLOSE
-if (uSoilOn > 0.5) {
-  float wClose = 1.0 - smoothstep(0.02, 0.30, wPx / uMetre);
-  if (wClose > 0.0) {
-    vec2 wM = wP / uMetre, wA = wM / ${SOIL_M}.0, wB = mat2(0.80, 0.60, -0.60, 0.80) * wM / ${(SOIL_M * 1.62).toFixed(2)} + 0.37; float wPick = smoothstep(0.42, 0.58, tFbm3(wM * 0.07));
-    vec3 wSoil = mix(texture2D(uSoilMap, wA).rgb, texture2D(uSoilMap, wB).rgb, wPick) / vec3(${SOIL_MEAN}); wSoil = mix(vec3(dot(wSoil, vec3(0.45, 0.45, 0.10))), wSoil, 0.55);
-    wAlb *= mix(vec3(1.0), clamp(wSoil, 0.25, 2.6), wClose * 0.85);
-    vec2 wE = vec2(1.0 / 1024.0, 0.0); vec4 wHt = mix(vec4(texture2D(uSoilRelief, wA - wE.xy).r, texture2D(uSoilRelief, wA + wE.xy).r, texture2D(uSoilRelief, wA - wE.yx).r, texture2D(uSoilRelief, wA + wE.yx).r),
-      vec4(texture2D(uSoilRelief, wB - wE.xy).r, texture2D(uSoilRelief, wB + wE.xy).r, texture2D(uSoilRelief, wB - wE.yx).r, texture2D(uSoilRelief, wB + wE.yx).r), wPick);
-    wBump += vec2(wHt.y - wHt.x, wHt.w - wHt.z) * 2.6 * wClose;
+if (uSoilOn > .5) {
+  float wClose = 1. - smoothstep(.04, .78, wPx / uMetre);
+  if (wClose > .001) {
+    vec2 wM = wP / uMetre;
+    vec2 uv = mat2(.82, .57, -.57, .82) * wM;
+    uv += .43 * vec2(tNoise(uv * .12), tNoise(uv * .12 + .61));
+    vec3 a = texture2D(uSoilMap, uv * .172).rgb;
+    vec3 b = texture2D(uSoilMap, uv * .039).rgb;
+    float patches = tFbm3(uv * .036);
+    float grass = smoothstep(.48, .69, patches * .7 + b.r * .45 + a.r * .24 - .16);
+    vec3 loam = mix(vec3(.27, .177, .094), vec3(.107, .108, .037), grass);
+    vec2 slope = (a.gb - .5) * 1.85 + (b.gb - .5) * .76;
+    #ifdef W_CLOSE
+    vec3 grit = texture2D(uSoilMap, uv * 1.17).rgb;
+    slope += grit.gb - .5;
+    a.r += .55 * (grit.r - .53);
+    #endif
+    float dust = max(.2, a.r * 1.26 + .52 * b.r + .46 * (patches - .5));
+    wAlb = mix(wAlb, loam * dust * dust, wClose);
+    wBump -= slope.yx * wClose;
   }
-}
-#endif
-`;
+}`;
 
 export interface SurfacePatch {
   /** 'ground': the Environment's far ground (sea or land, grid). 'terrain': the attack height-field mesh. */
@@ -306,7 +309,18 @@ varying vec3 vWorldPos;
 varying vec3 vTerrainN;
 varying float vTerrainH;
 #endif
+#ifdef W_GROUND
+uniform float uMetre;
+${W_NOISE_FAST}
+#endif
 ` + shader.vertexShader.replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
+#ifdef W_GROUND
+// The enlarged vehicle gallery has no terrain tiles. Keep its site level, with low hills beyond.
+if (uMetre > .002) {
+  vec2 metres = (modelMatrix * vec4(transformed, 1.)).xz / uMetre;
+  transformed.y = uMetre * smoothstep(140., 2600., length(metres)) * (35. + 380. * tFbm3(metres * .00068));
+}
+#endif
 ${WORLD_POS}
 #ifdef W_TERRAIN
 vTerrainN = normal;
@@ -324,9 +338,7 @@ ${W_NOISE}
 ${W_ATMOS}
 ${W_CLOUD}
 ${W_NOISE_FAST}
-#ifdef W_CLOSE
-uniform sampler2D uSoilMap, uSoilRelief; uniform float uSoilOn;
-#endif
+uniform sampler2D uSoilMap; uniform float uSoilOn;
 ${landFast}
 #ifdef W_GROUND
 ${W_GRID}
@@ -347,13 +359,13 @@ float wWater = 0.0;
 vec2 wBump = vec2(0.0);
 #ifdef W_GROUND
 {
-  float wC = wCoast(wP);
+  float wC = wCoast(wP * (.001 / uMetre));
   float wCw = max(fwidth(wC), 1e-6);
   wWater = 1.0 - smoothstep(-wCw, wCw, wC);
   vec3 wAlb = uSand;
   if (wWater < 0.999) {
     // Land world: keep open farmland around the origin (the airfield) instead of woods.
-    wAlb = wLand(wP, wPx, 0.0, 0.0, uLandMode * exp(-dot(wP, wP) / 12.0));
+    wAlb = wLand(wP * (.001 / uMetre), wPx * (.001 / uMetre), 0., 0., uLandMode * exp(-dot(wP, wP) / 3.));
     wAlb = mix(wAlb, uSand, (1.0 - smoothstep(0.0, 0.002 + 1.5 * wCw, wC)) * 0.6);
     if (wWater < 0.001) { ${W_SOIL} }
   }
