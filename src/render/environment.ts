@@ -9,12 +9,13 @@
  */
 import {
   BackSide, BufferGeometry, Color, DirectionalLight, DoubleSide, Float32BufferAttribute, HemisphereLight, Mesh,
-  MeshStandardMaterial, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Vector3, type WebGLRenderer, type WebGLRenderTarget,
+  MeshStandardMaterial, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Vector3, type Object3D, type WebGLRenderer, type WebGLRenderTarget,
 } from 'three';
 import type { Stage } from './stage';
-import { ORDER } from './shared';
+import { ORDER, type EffectUniforms } from './shared';
+import type { GraphicsLevel } from './graphics';
 import { takesShadows } from './castShadow';
-import { createAtmosphereUniforms, patchSurface, W_ATMOS, W_NOISE, type AtmosphereUniforms } from './atmosphere';
+import { createAtmosphereUniforms, fastNoise, patchSurface, W_ATMOS, W_NOISE_FAST, type AtmosphereUniforms } from './atmosphere';
 import { bakeCloudMap, CLOUD_STEPS, CLOUD_THICK_KM, cloudFrag, CloudGovernor, cloudVert, startCloudLevel, type CloudLevel } from './clouds';
 
 export interface EnvironmentOptions {
@@ -93,8 +94,8 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 
-const skyFrag = /* glsl */ `
-${W_NOISE}
+const skyFrag = fastNoise(/* glsl */ `
+${W_NOISE_FAST}
 ${W_ATMOS}
 uniform float uCirrus;
 uniform float uSunDisc;
@@ -125,7 +126,7 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
-}`;
+}`);
 
 /** What the Environment needs from its view: a Stage, or a page's own renderer and scene (the ATFLIR and JDAM range). */
 export type EnvironmentHost = Pick<Stage, 'palette' | 'shared' | 'scene' | 'camera' | 'renderer' | 'canvas' | 'onFrame' | 'isOffscreen'>;
@@ -147,6 +148,10 @@ export class Environment {
   private cloudMap: WebGLRenderTarget | null = null;
   private readonly governor: CloudGovernor;
   private surface: 'sea' | 'land';
+  private level: GraphicsLevel = 'high';
+  /** Eye height (km) the mirror picture was taken at; null: not from the real place yet. */
+  private litAt: number | null = null;
+  private litWait = 0;
   private off: () => void;
   private stage: EnvironmentHost;
 
@@ -224,6 +229,7 @@ export class Environment {
   }
 
   private readonly onRestored = () => {
+    this.litAt = null;
     // The old generator and map died with the lost context; disposing them would touch dead GL objects.
     this.pmrem = null;
     this.envMap = null;
@@ -244,11 +250,54 @@ export class Environment {
   /** Clouds get simpler on a machine that cannot keep up (clouds.ts). */
   private watchClouds(dt: number): void {
     if (!this.clouds.visible || this.stage.isOffscreen) return;
-    const level = this.governor.frame(dt), steps = CLOUD_STEPS[level], m = this.clouds.material;
+    const level = this.governor.frame(dt), steps = Math.min(CLOUD_STEPS[level], this.level === 'low' ? CLOUD_STEPS[1] : 99), m = this.clouds.material;
     if (m.defines!.CLOUD_STEPS === steps) return;
     settledClouds = level;
     m.defines!.CLOUD_STEPS = steps;
     m.needsUpdate = true;
+  }
+
+  /** Fewer cloud steps and a smaller mirror picture on Low. */
+  setLevel(level: GraphicsLevel): void {
+    if (level === this.level) return;
+    this.level = level; this.litAt = null;
+    const m = this.clouds.material, steps = Math.min(CLOUD_STEPS[this.governor.level], level === 'low' ? CLOUD_STEPS[1] : 99);
+    if (m.defines!.CLOUD_STEPS !== steps) { m.defines!.CLOUD_STEPS = steps; m.needsUpdate = true; }
+  }
+
+  /** Light of this place for smoke (shaders multiply their smoke colour with it). */
+  lightEffects(fx: EffectUniforms): void {
+    fx.uSunRgb.value.copy(this.sun.color).multiplyScalar(SUN_INTENSITY / Math.PI);
+    fx.uSkyRgb.value.setRGB(.30, .43, .66);
+    fx.uGroundRgb.value.copy(this.stage.palette.fieldB).multiplyScalar(this.surface === 'land' ? .9 : .5);
+  }
+
+  /**
+   * Take the mirror picture from the real place: sky, clouds and the ground below at the eye's height, without anything else.
+   * Called before every draw; it only works when the eye has climbed or dropped a good deal, and at most every two seconds.
+   */
+  refreshLight(eye: Vector3): void {
+    const y = Math.max(0.02, eye.y);
+    if (this.litAt !== null && Math.abs(y - this.litAt) < 0.4 + 0.35 * this.litAt) return;
+    if (this.litAt !== null && this.litWait-- > 0) return;
+    this.litWait = 120; this.litAt = y;
+    const scene = this.stage.scene, own = new Set<Object3D>([this.sky, this.ground, this.clouds]), hidden = scene.children.filter(o => o.visible && !own.has(o)), a = this.atmosphere, deep = [a.uZenith.value, a.uSkyMid.value], kept = deep.map(c => c.clone()), disc = this.sky.material.uniforms.uSunDisc!, sun = disc.value as number;
+    hidden.forEach(o => { o.visible = false; });
+    // The sun is a light of its own; the deep zenith would tint every shaded surface navy.
+    disc.value = 0; deep.forEach(c => c.lerp(_air, .66));
+    const at = new Vector3(eye.x, y, eye.z), places = [this.sky, this.ground, this.clouds].map(o => o.position.clone());
+    this.sky.position.copy(at); this.ground.position.set(at.x, 0, at.z); this.clouds.position.x = at.x; this.clouds.position.z = at.z;
+    try {
+      this.pmrem ??= new PMREMGenerator(this.stage.renderer);
+      const old = this.envMap, light = [this.sun.visible, this.hemi.visible]; this.sun.visible = this.hemi.visible = true;
+      this.envMap = this.pmrem.fromScene(scene, 0, 0.0004, 2000, { size: this.level === 'high' ? 256 : 64, position: at });
+      [this.sun.visible, this.hemi.visible] = light as [boolean, boolean];
+      old?.dispose(); scene.environment = this.envMap.texture; scene.environmentIntensity = 1.05;
+      // Air light from all round takes the edge off the shade.
+      this.hemi.color.setRGB(.86, .92, 1); this.hemi.groundColor.copy(this.stage.palette.fieldB).lerp(_glare, .35); this.hemi.intensity = y < 0.3 ? .75 : .95;
+    } catch (e) { console.warn('render: mirror picture unavailable', e); }
+    disc.value = sun; deep.forEach((c, i) => c.copy(kept[i]!)); hidden.forEach(o => { o.visible = true; });
+    [this.sky, this.ground, this.clouds].forEach((o, i) => o.position.copy(places[i]!));
   }
 
   /** Re-capture the sky (and the ground colour below it) into the scene's environment map. */
@@ -275,6 +324,7 @@ export class Environment {
     if (s === this.surface) return;
     this.surface = s;
     this.atmosphere.uLandMode.value = s === 'land' ? 1 : 0;
+    this.litAt = null;
     this.updateEnvMap();
   }
 
@@ -318,6 +368,7 @@ function rendererName(r: WebGLRenderer): string {
   return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
 }
 
+const _air = new Color(.50, .57, .64), _glare = new Color(.8, .8, .75);
 const GRID_ALPHA = 0.16;
 const SUN_INTENSITY = 3.0;
 const HEMI_INTENSITY = 0.35;

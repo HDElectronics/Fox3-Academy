@@ -4,7 +4,7 @@
  * The shader fades by age (uTime − sample time), so trails behave the same live and in replay.
  */
 import { BufferAttribute, BufferGeometry, Color, Mesh, NormalBlending, ShaderMaterial } from 'three';
-import { FRAG_END, FRAG_PRELUDE, ORDER, type SharedUniforms, VERT_END, VERT_PRELUDE } from './shared';
+import { FRAG_END, FRAG_PRELUDE, LAYER, ORDER, type SharedUniforms, VERT_END, VERT_PRELUDE } from './shared';
 
 const vert = /* glsl */ `
 ${VERT_PRELUDE}
@@ -324,6 +324,7 @@ export class Trail {
       const mesh = new Mesh(ribbon.geometry, m);
       mesh.frustumCulled = false;
       mesh.renderOrder = renderOrder;
+      mesh.layers.set(LAYER.symbology);
       this.meshes.push(mesh);
     }
   }

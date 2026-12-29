@@ -14,7 +14,7 @@ import { M_PER_FT, M_PER_NM } from '../sim/math';
 import type { Stage } from './stage';
 import { LineBatch } from './lines';
 import { LabelPriority, Note, type LabelHost } from './tags';
-import { FRAG_END, FRAG_PRELUDE, ORDER, VERT_END, VERT_PRELUDE } from './shared';
+import { asSymbology, FRAG_END, FRAG_PRELUDE, ORDER, VERT_END, VERT_PRELUDE } from './shared';
 import { headingQuaternion, UNIT_PER_M, type XYZ } from './units';
 
 const D2R = Math.PI / 180;
@@ -217,6 +217,7 @@ export class RadarVolume {
     this.beam.frustumCulled = false;
     this.lines = new LineBatch(stage.shared, { capacity: 160, renderOrder: ORDER.volume + 1 });
     this.object.add(this.faces, this.beam, this.lines);
+    asSymbology(this.object);
     stage.scene.add(this.object);
     stage.track(this);
   }

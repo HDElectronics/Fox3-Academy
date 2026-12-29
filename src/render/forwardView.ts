@@ -7,7 +7,8 @@
  * gun HUDs: with bank), the HUD's vertical field of view, and where the boresight sits on the HUD. The boresight is
  * placed with the camera's view offset, so it is exact at any bank and anywhere on the glass.
  */
-import { PerspectiveCamera, Vector3, WebGLRenderTarget, type Object3D, type Quaternion } from 'three';
+import { PerspectiveCamera, Vector3, type Object3D, type Quaternion } from 'three';
+import { SideView } from './picture';
 import type { Stage } from './stage';
 
 export interface ForwardViewOptions {
@@ -77,7 +78,7 @@ export class ForwardView {
   readonly camera: PerspectiveCamera;
   /** Increments on each new picture. */
   version = 0;
-  private readonly rt: WebGLRenderTarget;
+  private readonly view: SideView;
   private buf: Uint8Array;
   private img: ImageData;
   private readonly ctx: CanvasRenderingContext2D;
@@ -94,7 +95,7 @@ export class ForwardView {
     this.h = opts.height ?? 192;
     this.area = this.w * this.h;
     this.every = Math.max(1, opts.every ?? 3);
-    this.rt = new WebGLRenderTarget(this.w, this.h, { depthBuffer: true });
+    this.view = new SideView(this.w, this.h);
     this.buf = new Uint8Array(this.w * this.h * 4);
     this.image = document.createElement('canvas');
     this.image.width = this.w; this.image.height = this.h;
@@ -118,7 +119,7 @@ export class ForwardView {
     const s = pictureSize(this.area, aspect);
     if (s.width === this.w && s.height === this.h) return;
     this.w = s.width; this.h = s.height;
-    this.rt.setSize(this.w, this.h);
+    this.view.setSize(this.w, this.h);
     this.buf = new Uint8Array(this.w * this.h * 4);
     this.image.width = this.w; this.image.height = this.h;
     this.img = this.ctx.createImageData(this.w, this.h);
@@ -151,14 +152,10 @@ export class ForwardView {
     for (const o of hidden) o.visible = false;
     const sky = this.stage.env?.sky;
     if (sky) { this.skyPos.copy(sky.position); sky.position.copy(cam.position); sky.updateMatrixWorld(); }
-    const prev = r.getRenderTarget();
     try {
-      r.setRenderTarget(this.rt);
-      r.clear();
-      r.render(this.stage.scene, cam);
-      r.readRenderTargetPixels(this.rt, 0, 0, this.w, this.h, this.buf);
+      this.view.render(r, this.stage.scene, this.stage.effects, this.stage.fx, cam);
+      r.readRenderTargetPixels(this.view.target, 0, 0, this.w, this.h, this.buf);
     } finally {
-      r.setRenderTarget(prev);
       hidden.forEach((o, i) => { o.visible = was[i]!; });
       if (sky) { sky.position.copy(this.skyPos); sky.updateMatrixWorld(); }
     }
@@ -169,6 +166,6 @@ export class ForwardView {
   }
 
   dispose(): void {
-    this.rt.dispose();
+    this.view.dispose();
   }
 }

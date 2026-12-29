@@ -29,7 +29,7 @@ import { BurnerFlames } from './burner';
 import { MissileVisual } from './missileVisual';
 import type { AssetId } from './assets';
 import { SamSiteLayer, type SamSiteLike } from './samSites';
-import { FRAG_END, FRAG_PRELUDE, ORDER, VERT_END, VERT_PRELUDE } from './shared';
+import { asSymbology, FRAG_END, FRAG_PRELUDE, ORDER, VERT_END, VERT_PRELUDE } from './shared';
 
 // ------------------------------------------------------------------------------------------ types
 
@@ -809,7 +809,7 @@ export abstract class TacticalScene implements EntitySource {
         const look = this.jets.get(m.seekerOn ?? m.targetId ?? '');
         if (look) lenU = Math.min(lenU, Math.max(2, look.pos.distanceTo(v.pos) * 1.25));
         if (!cone) {
-          cone = new Mesh(this.coneGeo, this.coneMaterial(v.side));
+          cone = asSymbology(new Mesh(this.coneGeo, this.coneMaterial(v.side)));
           cone.renderOrder = ORDER.cones;
           cone.frustumCulled = false;
           this.group.add(cone);

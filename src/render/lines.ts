@@ -8,7 +8,7 @@ import {
   AdditiveBlending, BufferAttribute, Color, InstancedBufferAttribute, InstancedBufferGeometry, Mesh,
   NormalBlending, ShaderMaterial,
 } from 'three';
-import { FRAG_END, FRAG_PRELUDE, ORDER, type SharedUniforms, VERT_END, VERT_PRELUDE } from './shared';
+import { FRAG_END, FRAG_PRELUDE, LAYER, ORDER, type SharedUniforms, VERT_END, VERT_PRELUDE } from './shared';
 import type { XYZ } from './units';
 
 export interface LineStyle {
@@ -103,6 +103,8 @@ export interface LineBatchOptions {
   depthTest?: boolean;
   additive?: boolean;
   renderOrder?: number;
+  /** A thing in the world (a refuelling hose), not symbology: drawn with the world's light and haze. */
+  world?: boolean;
 }
 
 export class LineBatch extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
@@ -125,6 +127,7 @@ export class LineBatch extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
     this.frustumCulled = false;
     this.renderOrder = opts.renderOrder ?? ORDER.lines;
     this.geometry.instanceCount = 0;
+    if (!opts.world) this.layers.set(LAYER.symbology);
   }
 
   private static makeGeometry(cap: number): InstancedBufferGeometry {

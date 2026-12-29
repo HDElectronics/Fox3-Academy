@@ -10,7 +10,7 @@ import type { Stage } from './stage';
 import { FramePriority } from './stage';
 import { LineBatch } from './lines';
 import { Shape, SymbolLayer } from './symbols';
-import { FRAG_END, FRAG_PRELUDE, ORDER, VERT_END, VERT_PRELUDE } from './shared';
+import { asSymbology, FRAG_END, FRAG_PRELUDE, ORDER, VERT_END, VERT_PRELUDE } from './shared';
 import { UNIT_PER_M } from './units';
 import type { World } from '../sim/world';
 import type { Aircraft, EntityId, SimEvent } from '../sim/types';
@@ -144,6 +144,7 @@ export class BfmAids {
     }));
     this.disc.renderOrder = ORDER.volume;
     this.disc.visible = false;
+    asSymbology(this.disc);
     stage.scene.add(this.lines, this.overlayLines, this.glow, this.disc);
     this.listen();
     this.offFrame = stage.onFrame(() => this.update(), { priority: FramePriority.late, always: true });

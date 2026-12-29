@@ -4,7 +4,7 @@
  * Size is max(sizePx, worldSize projected), so a symbol can be pixel-sized far away and physical up close.
  */
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, NormalBlending, Points, ShaderMaterial } from 'three';
-import { FRAG_END, FRAG_PRELUDE, ORDER, type SharedUniforms, VERT_END, VERT_PRELUDE } from './shared';
+import { FRAG_END, FRAG_PRELUDE, LAYER, ORDER, type SharedUniforms, VERT_END, VERT_PRELUDE } from './shared';
 
 export const Shape = {
   glow: 0,      // soft gaussian (flashes, flares, plumes)
@@ -142,6 +142,7 @@ export class SymbolLayer extends Points<BufferGeometry, ShaderMaterial> {
     this.frustumCulled = false;
     this.renderOrder = opts.renderOrder ?? ORDER.points;
     this.geometry.setDrawRange(0, 0);
+    this.layers.set(LAYER.symbology);
   }
 
   private static makeGeometry(cap: number): BufferGeometry {

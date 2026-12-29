@@ -4,7 +4,8 @@
  * (`image`), which the IT-23M display draws under its symbology. Cheap enough for phones: 320 × 240 by default,
  * one render every `every` frames. Symbology, the tactical layer (own jet, tags) and clouds are hidden for the pass.
  */
-import { PerspectiveCamera, Vector3, WebGLRenderTarget, type Object3D } from 'three';
+import { PerspectiveCamera, Vector3, type Object3D } from 'three';
+import { SideView } from '../picture';
 import type { Stage } from '../stage';
 import { UNIT_PER_M, type XYZ } from '../units';
 
@@ -49,7 +50,7 @@ export class ShkvalTv {
   readonly camera: PerspectiveCamera;
   /** Increments on each new picture. */
   version = 0;
-  private readonly rt: WebGLRenderTarget;
+  private readonly view: SideView;
   private readonly buf: Uint8Array;
   private readonly img: ImageData;
   private readonly ctx: CanvasRenderingContext2D;
@@ -65,7 +66,7 @@ export class ShkvalTv {
     this.w = opts.width ?? 320;
     this.h = opts.height ?? 240;
     this.every = Math.max(1, opts.every ?? 2);
-    this.rt = new WebGLRenderTarget(this.w, this.h, { depthBuffer: true });
+    this.view = new SideView(this.w, this.h);
     this.buf = new Uint8Array(this.w * this.h * 4);
     this.image = document.createElement('canvas');
     this.image.width = this.w; this.image.height = this.h;
@@ -95,14 +96,10 @@ export class ShkvalTv {
     for (const o of hidden) o.visible = false;
     const sky = this.stage.env?.sky;
     if (sky) { this.skyPos.copy(sky.position); sky.position.copy(cam.position); sky.updateMatrixWorld(); }
-    const prev = r.getRenderTarget();
     try {
-      r.setRenderTarget(this.rt);
-      r.clear();
-      r.render(this.stage.scene, cam);
-      r.readRenderTargetPixels(this.rt, 0, 0, this.w, this.h, this.buf);
+      this.view.render(r, this.stage.scene, this.stage.effects, this.stage.fx, cam);
+      r.readRenderTargetPixels(this.view.target, 0, 0, this.w, this.h, this.buf);
     } finally {
-      r.setRenderTarget(prev);
       hidden.forEach((o, i) => { o.visible = was[i]!; });
       if (sky) { sky.position.copy(this.skyPos); sky.updateMatrixWorld(); }
     }
@@ -113,6 +110,6 @@ export class ShkvalTv {
   }
 
   dispose(): void {
-    this.rt.dispose();
+    this.view.dispose();
   }
 }

@@ -120,6 +120,9 @@ export interface AssetVisualOptions {
   onFail?: (visual: AssetVisual) => void;
 }
 
+/** Every live exterior, for the sun shadow (sunShadow.ts). */
+export const exteriors = new Set<AssetVisual>();
+
 export class AssetVisual extends Group {
   private entry: Entry | null = null;
   private disposed = false;
@@ -166,6 +169,7 @@ export class AssetVisual extends Group {
         node.receiveShadow = true;
       });
       this.loaded = scene;
+      exteriors.add(this);
       this.applyTint();
       this.applyMaterial();
       this.add(scene);
@@ -212,6 +216,9 @@ export class AssetVisual extends Group {
   /** Authored metre bounds, independent of this wrapper's scale, pose or parents. */
   get bounds(): Box3 | null { return this.ready ? this.entry?.bounds?.clone() ?? null : null; }
 
+  /** Radius (scene units) of the ball round the loaded exterior as it is drawn now; 0 while loading. */
+  worldRadius(): number { const b = this.entry?.bounds; return b && this.ready ? 0.5 * b.min.distanceTo(b.max) * this.matrixWorld.getMaxScaleOnAxis() : 0; }
+
   /** Tactical palette tint, or null for the authored exterior colours. */
   setTint(color: Color | null): void {
     if (this.disposed) return;
@@ -251,6 +258,7 @@ export class AssetVisual extends Group {
   override dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    exteriors.delete(this);
     if (this.loaded) this.remove(this.loaded);
     this.loaded = null;
     this.bindings.length = 0;

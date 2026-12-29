@@ -7,7 +7,7 @@
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshBasicMaterial } from 'three';
 import { LineBatch } from '../lines';
 import type { Palette } from '../palette';
-import { ORDER, type SharedUniforms } from '../shared';
+import { asSymbology, ORDER, type SharedUniforms } from '../shared';
 import type { XYZ } from '../units';
 
 export type GateState = 'pending' | 'ok' | 'miss';
@@ -74,6 +74,7 @@ export class ApproachOverlay extends Group {
     this.corridor.frustumCulled = false;
     this.lines = new LineBatch(shared, { capacity: 512 });
     this.trail = new LineBatch(shared, { capacity: 1024, renderOrder: ORDER.trails });
+    asSymbology(this.corridor);
     this.add(this.corridor, this.lines, this.trail);
     this.rebuild();
   }

@@ -43,8 +43,8 @@ export { Tag, Note, LabelPriority } from './tags';
 export type { DeclutterLabel, LabelBounds, LabelHost, LabelRegistration } from './tags';
 export { readPalette, paletteFromTheme, sideColor } from './palette';
 export type { Palette, VisualSide } from './palette';
-export { ORDER, VERT_PRELUDE, VERT_END, FRAG_PRELUDE, FRAG_END, createSharedUniforms } from './shared';
-export type { SharedUniforms } from './shared';
+export { asSymbology, LAYER, ORDER, VERT_PRELUDE, VERT_END, FRAG_PRELUDE, FRAG_END, createSharedUniforms } from './shared';
+export type { EffectUniforms, SharedUniforms } from './shared';
 export {
   M_PER_UNIT, UNIT_PER_M, toUnits, toMetres, mToUnits, unitsToM, orientationQuaternion, headingQuaternion, pxPerUnitAt,
   boostedScale, lerpAngle,

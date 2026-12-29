@@ -8,7 +8,7 @@
  * first site toward the jet, or a top-down overview. Game view only (rule 1): no seeker or radar internals.
  */
 import { Group, Mesh, MeshBasicMaterial, AdditiveBlending, DoubleSide, Quaternion, SphereGeometry, Vector3 } from 'three';
-import {
+import { asSymbology,
   CameraRig, FramePriority, JetMesh, LineBatch, boostedScale, orientationQuaternion, UNIT_PER_M, type EntitySource, type Stage,
 } from '../../render';
 import {
@@ -340,6 +340,7 @@ export class HarmScene implements EntitySource {
       const pulse = new Mesh(this.domeGeo, mat(0.2));
       dome.name = 'emission'; pulse.name = 'emission-pulse';
       dome.visible = pulse.visible = false;
+      asSymbology(dome); asSymbology(pulse);
       this.root.add(group, dome, pulse);
       sv.vehicles[i] = { id: list[i].id, group, pos: new Vector3(), dome, pulse };
     }

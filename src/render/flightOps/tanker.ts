@@ -218,7 +218,7 @@ export class TankerMesh extends Group {
         if (top > p.up + 0.6) this.part(new CylinderGeometry(0.12, 0.12, top - p.up - 0.4, 6).translate(p.right, (top + p.up + 0.4) / 2, p.aft - 2.5), dark);
       }
       // Hose and basket (open ribs with a fabric ring).
-      this.hose = new LineBatch(shared, { capacity: 64 });
+      this.hose = new LineBatch(shared, { capacity: 64, world: true });
       this.hose.name = 'flightOps:hose';
       this.hose.frustumCulled = false;
       this.tube = new HoseTube(HOSE_SEGMENTS);
