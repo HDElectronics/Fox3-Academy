@@ -17,4 +17,8 @@ cleanup cancels loads, clears delayed sounds, loops and calls, and closes the co
   by the router. `reset()` cancels outstanding sounds between exercises without discarding decoded buffers.
 
 Vite imports URLs only. The web build serves separate MP3s; the single HTML uses data URLs. Both fetch and
- decode only the first time a sound is needed. The simulator has no audio dependency.
+decode only the first time a sound is needed. The simulator has no audio dependency.
+
+`radio.ts` maps the exact text from `JtacController.onCall` and `LSO_CALLS`. The pilot and smoke offsets
+outside 120–220 m are click only. New lines default to a click; extend the coverage test with each scenario.
+An abort interrupts speech. Check the current clearance, mark or laser before starting queued parts.

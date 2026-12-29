@@ -17,6 +17,8 @@
  * screenshots, never saved as progress), ?cam=chase|target|tv (A-10C II also cdu: the CDU and AAP over the 3D view),
  * ?touch=1.
  */
+import { recordings } from '../../ui/sound/radio';
+import { sound } from '../../ui/sound/mixer';
 import { fmtRange } from '../../app/format';
 import '../strike/style.css';
 import './style.css';
@@ -320,6 +322,7 @@ const factory: PageFactory = (): Page => {
     // ------------------------------------------------------------------ lesson lifecycle
     function restart(): void {
       result?.destroy(); result = null;
+      sound.reset();
       sc = buildCasScenario(lesson, 11, { jet });
       me = sc.me;
       nl = makeNineLine(sc, markFor(jet, lesson));
@@ -327,6 +330,19 @@ const factory: PageFactory = (): Page => {
         ? { aim, pilot: 'Hawg 1', datalink: true, weapons: a10Weapons() }
         : { aim });
       jtac.onCall(c => {
+        const controller = jtac;
+        const keys = recordings(c.text, c.from) ?? [];
+        const valid = () => {
+          if (controller !== jtac) return false;
+          if (c.tone === 'ok') return controller.state === 'cleared';
+          if (keys.includes('lasing')) return controller.laserId !== null;
+          if (keys.includes('mark-deck')) return controller.state === 'mark-down';
+          if (keys.includes('reattack') || keys.includes('report-ip')) return controller.state === 'await-ip';
+          if (keys.some(k => k.startsWith('mark-'))) return controller.state === 'talk-on' || controller.state === 'mark-down';
+          return true;
+        };
+        // The controller applies the state change just after notifying subtitle listeners.
+        if (!scripted) queueMicrotask(() => sound.radio(keys, valid, c.tone === 'warning'));
         subs.push({ from: c.from === 'jtac' ? jtac.callsign : 'You', text: c.text, t: c.t, tone: c.tone, unverified: !c.verified });
         menu.refresh();
       });
