@@ -1,0 +1,24 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Suchoi_Su-25.svg",
+      "use": "Three-view of the basic Su-25 (CC BY-SA 3.0): wing, engine, tail and front proportions measured as a size reference; no lines or geometry imported"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Su-25T5.jpg",
+      "use": "Side photograph of a parked Su-25T (GFDL 1.2): nose window, back, taller fin and brown-green-blue scheme; not used as a texture"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-25TM_%E2%80%9911_red%E2%80%99_(24267294888).jpg",
+      "use": "Photograph of the sister Su-25TM (CC BY-SA): tail, wingtip pod and camouflage from behind; not used as a texture"
+    },
+    {
+      "url": "https://www.digitalcombatsimulator.com/en/products/world/",
+      "use": "DCS variant identity: the Su-25T attack jet included with DCS World"
+    }
+  ],
+  "caveats": [
+    "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+    "Single cockpit and raised spine, paired wingtip brake leaves and simplified chin glazing. Pylons are empty."
+  ]
+}

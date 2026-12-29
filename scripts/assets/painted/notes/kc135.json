@@ -1,0 +1,24 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Boeing_KC-135A_Stratotanker_3-view_line_drawing.png",
+      "use": "US Air Force drawing (public domain): side, plan and front outline, boom and engine stations; read off by eye, not traced"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Boeing_KC-135_Stratotanker_line_drawing_-_USAF_medium_res.png",
+      "use": "US Air Force drawing (public domain): taller fin with its forward aerial"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:An_air-to-air_rear_view_of_a_KC-135A_Stratotanker_aircraft_with_the_Advanced_Aerial_Refueling_Boom_extended_-_DPLA_-_f5bca1b7b381b0ce182e40e8adda050a.jpeg",
+      "use": "US Air Force photo (public domain): the belly, tail and boom from behind and below; look only"
+    },
+    {
+      "url": "https://www.twz.com/air/kc-135-refueling-pods-have-been-converted-into-flying-communication-nodes",
+      "use": "published US Air Force photos: paint, fan nacelles, MPRS pod shape and place under the wing; look only"
+    }
+  ],
+  "caveats": [
+    "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+    "Stowed boom and sliding tip use the lesson pivots. The MPRS wing pods are hidden for the boom variant. Director markings are paint only."
+  ]
+}

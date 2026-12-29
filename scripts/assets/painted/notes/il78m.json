@@ -1,0 +1,24 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Ilyushin_Il-76.svg",
+      "use": "three-view of the transport it is based on (CC BY-SA 3.0): side, plan and front outline read off by eye; no lines copied"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Ilyushin_Il-78_Midas_two-view_silhouette.png",
+      "use": "silhouette (public domain): place of the three hose pods"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Ilyushin_Il-78M,_Russia_-_Air_Force_AN2094719.jpg",
+      "use": "photo from behind: tail end, nozzles, squared pod ends and the beam of the third pod; look only"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Ilyushin_Il-78M_(36_blue).jpg",
+      "use": "photo: paint, chin glazing, nacelles; look only"
+    }
+  ],
+  "caveats": [
+    "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+    "High wing, T-tail and undercarriage fairings fitted to the existing flight-ops geometry. Only the two wing exits are rigged; the rear pod is static."
+  ]
+}

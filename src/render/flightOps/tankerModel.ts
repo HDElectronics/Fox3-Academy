@@ -1,5 +1,5 @@
 /**
- * The tanker exterior files (scripts/assets/source/aircraft/tankers/) and the nodes they carry: where a hose leaves its
+ * The tanker exterior files (scripts/assets/painted/tankers/) and the nodes they carry: where a hose leaves its
  * pod, the boom with its sliding inner tube, the propellers and the MPRS pods. The sim owns the geometry: a file is
  * moved until its hose exit or boom pivot sits on the sim's point (src/data/tankers.ts), never the other way round.
  * Shows position only; no hose or boom mechanics (AGENTS.md rule 1).
@@ -48,7 +48,7 @@ export function bindTankerModel(content: Object3D, tanker: TankerData): TankerMo
   const offset = new Vector3(point.right, point.up, point.aft).sub(at(mark));
   for (const p of of('pods')) p.node.visible = !!tanker.drogue;
   const props = of('propeller');
-  // A turning disc is almost clear: it must not lay a solid round shadow on the wing and the body.
+  // Avoid strobing shadows on the wing and body when the propellers turn.
   for (const p of props) p.node.traverse(n => { n.castShadow = false; });
   const rest = boom ? { hinge: at(boom.node), turned: boom.node.quaternion.clone(), slide: inner?.node.position.clone() } : null;
   return {

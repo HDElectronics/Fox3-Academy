@@ -116,7 +116,29 @@ describe('bundled A-10 exterior rig', () => {
   });
 });
 
-/** Every jet's file carries its own gear, flaps, brake and hook (scripts/assets/source/aircraft/jetkit.py). */
+describe.each(['su27', 'su33', 'j11a'])('%s dorsal brake', id => {
+  it('shows both the outer skin and lining when raised', async () => {
+    const data = await readFile(new URL(`../assets/models/${id}.glb`, import.meta.url));
+    const { scene } = await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), '');
+    try {
+      bindJetRig(scene)!.apply({ gear: 0, flaps: 0, speedbrake: 1, hook: 0 });
+      const brake = scene.getObjectByName(PropertyBinding.sanitizeNodeName('speedbrake.dorsal'))!;
+      const centre = new Box3().setFromObject(brake, true).getCenter(new Vector3());
+      const normal = new Vector3(0, 1, 0).applyQuaternion(brake.quaternion);
+      for (const side of [-1, 1]) {
+        const ray = new Raycaster(centre.clone().addScaledVector(normal, side), normal.clone().multiplyScalar(-side));
+        expect(ray.intersectObject(brake, true).length).toBeGreaterThan(0);
+      }
+    } finally {
+      scene.traverse(o => {
+        if (!(o instanceof Mesh)) return;
+        o.geometry.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose());
+      });
+    }
+  });
+});
+
+/** Every jet's file carries its own gear, flaps, brake and hook. */
 describe.each(Object.keys(JET_DIMENSIONS) as AircraftId[])('bundled %s exterior rig', id => {
   it('has the app\'s length and span, stands on its wheels, and moves every part the right way', async () => {
     const data = await readFile(new URL(`../assets/models/${id}.glb`, import.meta.url));

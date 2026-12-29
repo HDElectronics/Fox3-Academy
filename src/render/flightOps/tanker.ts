@@ -259,6 +259,8 @@ export class TankerMesh extends Group {
       this.model = visual.content && bindTankerModel(visual.content, this.tanker);
       // A file without the expected nodes would hang the hose in the air: keep the stand-in.
       if (!this.model) { visual.visible = false; return; }
+      // The one-piece distant copy cannot turn the props, deploy a boom or hide the MPRS pods.
+      if (id !== 'il78m') visual.setFar(false);
       visual.position.copy(this.model.offset);
       this.standIn.visible = false;
       if (this.boom) this.boom.visible = false;
