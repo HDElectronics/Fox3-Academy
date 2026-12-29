@@ -2,15 +2,16 @@
  * Optional asynchronous exterior visuals. Geometry and textures are shared while in use;
  * each instance owns its recolorable materials. Consumers own their procedural fallback.
  */
-import { Box3, Color, Group, Material, Mesh, Texture } from 'three';
+import { Box3, Color, Group, LOD, Material, Mesh, Texture, Vector3 } from 'three';
 import type { BufferGeometry } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { assetUrl, skinUrls, type AssetId } from './assetRegistry';
 import { graphicsLevel } from './graphics';
-import { glassMaterials, loadSkinMaps, paintedMaterial, type PaintedMaterial, type SkinInfo, type SkinMaps } from './skin';
+import { glassMaterial, loadSkinMaps, paintedMaterial, type PaintedMaterial, type SkinInfo, type SkinMaps } from './skin';
 export type { AssetId } from './assetRegistry';
 
 interface Entry {
+  key: string;
   users: number;
   scene: Group | null;
   bounds: Box3 | null;
@@ -19,7 +20,7 @@ interface Entry {
   settled: boolean;
   load: Promise<Group | null>;
 }
-const cache = new Map<AssetId, Entry>();
+const cache = new Map<string, Entry>();
 const loader = new GLTFLoader();
 
 function materials(mesh: Mesh): Material[] {
@@ -46,28 +47,37 @@ function disposeTemplate(scene: Group): void {
   for (const texture of textures) texture.dispose();
 }
 
-function release(id: AssetId, entry: Entry): void {
+function release(entry: Entry): void {
   entry.users--;
   if (entry.users !== 0 || !entry.settled) return;
-  if (cache.get(id) === entry) cache.delete(id);
+  if (cache.get(entry.key) === entry) cache.delete(entry.key);
   if (entry.scene) disposeTemplate(entry.scene);
   entry.skin?.dispose();
   entry.scene = null; entry.skin = null;
 }
 
 function acquire(id: AssetId, url: string): Entry {
-  let entry = cache.get(id);
+  const level = graphicsLevel(), key = `${id}:${level}`;
+  let entry = cache.get(key);
   if (entry) { entry.users++; return entry; }
-  entry = { users: 1, scene: null, bounds: null, skin: null, settled: false, load: Promise.resolve(null) };
-  cache.set(id, entry);
+  entry = { key, users: 1, scene: null, bounds: null, skin: null, settled: false, load: Promise.resolve(null) };
+  cache.set(key, entry);
   const current = entry;
   // The deferred call also turns synchronous loader errors into a failed optional visual.
   current.load = Promise.resolve().then(() => loader.loadAsync(url)).then(async gltf => {
-    const info = gltf.scene.userData as { painted?: number } & SkinInfo, level = graphicsLevel(), urls = info.painted ? skinUrls(id, level) : undefined;
-    if (urls) current.skin = await loadSkinMaps(urls, info, level);
+    const info = gltf.scene.userData as { painted?: number } & SkinInfo, urls = info.painted ? skinUrls(id, level) : undefined;
+    if (info.painted) {
+      try {
+        if (!urls) throw new Error('Missing paint');
+        current.skin = await loadSkinMaps(urls, info, level);
+      } catch (error) {
+        disposeTemplate(gltf.scene);
+        throw error;
+      }
+    }
     current.settled = true;
     if (current.users === 0) {
-      if (cache.get(id) === current) cache.delete(id);
+      if (cache.get(key) === current) cache.delete(key);
       disposeTemplate(gltf.scene);
       current.skin?.dispose(); current.skin = null;
       return null;
@@ -81,7 +91,7 @@ function acquire(id: AssetId, url: string): Entry {
   }).catch(() => {
     current.settled = true;
     // A new instance can retry; existing consumers keep their fallback without throwing.
-    if (cache.get(id) === current) cache.delete(id);
+    if (cache.get(key) === current) cache.delete(key);
     return null;
   });
   return current;
@@ -133,8 +143,11 @@ export class AssetVisual extends Group {
   private ownMaterials = new Map<Material, Material>();
   private bindings: { mesh: Mesh; material: Material | Material[] }[] = [];
   /** Painted exteriors only: this instance's skin and exhaust materials, the one-piece far copy and what it replaces. */
-  private painted: { skin: PaintedMaterial; inside: PaintedMaterial; glass: Material[]; far: Mesh | null; near: Group } | null = null;
-  private far = false;
+  private painted: { skin: PaintedMaterial; inside: PaintedMaterial; glass: Material; far: Mesh | null; near: Group } | null = null;
+  private readonly burn = { value: 0 };
+  private glow = 0;
+  private forceFar: boolean | null = null;
+  private wreckMaterial: Material | null = null;
 
   constructor(readonly assetId: AssetId, options: AssetVisualOptions = {}) {
     super();
@@ -178,37 +191,63 @@ export class AssetVisual extends Group {
     });
   }
 
-  /** A painted exterior: skin, exhaust inside and two-layer glass from shared pictures, materials of this instance. */
   private paint(scene: Group, maps: SkinMaps): void {
-    const skin = paintedMaterial(maps), inside = paintedMaterial(maps, true), glass = glassMaterials(), mirrors: [Mesh, Mesh][] = [];
-    inside.userData.burn = skin.userData.burn;
+    const skin = paintedMaterial(maps, this.burn), inside = paintedMaterial(maps, this.burn, true);
+    const glass = glassMaterial(this.burn);
     scene.traverse(node => {
       if (!(node instanceof Mesh)) return;
       const role = (node.material as Material).name;
-      node.material = role === 'canopy glass' ? glass[0] : role === 'nozzle inside' ? inside : skin;
-      node.castShadow = node.receiveShadow = role !== 'canopy glass';
-      if (role === 'canopy glass') { node.renderOrder = 2; const m = new Mesh(node.geometry, glass[1]); m.name = node.name + ' mirror'; m.renderOrder = 3; mirrors.push([node, m]); this.bindings.push({ mesh: m, material: glass[1] }); }
+      node.material = role === 'canopy glass' ? glass : role === 'nozzle inside' ? inside : skin;
+      node.castShadow = node.receiveShadow = node.material !== glass;
       this.bindings.push({ mesh: node, material: node.material });
     });
-    for (const [node, m] of mirrors) node.add(m);
     const far = (scene.getObjectByName('far') as Mesh | undefined) ?? null;
     const near = new Group();
     near.name = 'near';
     near.add(...scene.children.filter(c => c !== far));
-    scene.add(near);
     this.painted = { skin, inside, glass, far, near };
+    this.setExhaustGlow(this.glow);
+    if (!far) { scene.add(near); return; }
+    // Three calls LOD.update for each camera before collecting its meshes. A zoomed pod and
+    // a wide overview may see the same vehicle at radically different sizes in one frame.
+    const lod = new LOD(), at = new Vector3();
+    const threshold = graphicsLevel() === 'low' ? .32 : .115;
+    lod.addLevel(near, 0).addLevel(far, 1);
+    lod.update = camera => {
+      const distance = -at.setFromMatrixPosition(this.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z;
+      const projected = this.worldRadius() * camera.projectionMatrix.elements[5]!;
+      const depth = camera.projectionMatrix.elements[15] === 1 ? 1 : distance;
+      this.showFar(this.forceFar ?? (projected < threshold * depth));
+    };
+    scene.add(lod);
+    this.showFar(this.forceFar ?? false);
   }
 
-  /** True for a painted exterior: it keeps its own colours at every size. */
   get isPainted(): boolean { return this.painted !== null; }
-  /** Char a painted exterior, 0 (whole) to 1 (burnt out). False when this file cannot (its owner then uses setMaterial). */
-  setBurn(k: number): boolean { if (!this.painted) return false; this.painted.skin.userData.burn.value = Math.min(1, Math.max(0, k)); return true; }
-  /** Glow inside the exhaust, 0 (cold) to 1 (full burner). */
-  setExhaustGlow(k: number): void { if (this.painted) this.painted.inside.emissiveIntensity = .12 + 3.2 * Math.min(1, Math.max(0, k)); }
-  /** Draw the light one-piece copy instead of every part: for a model small on screen whose moving parts are all stowed. */
-  setFar(on: boolean): void {
-    if (!this.painted?.far || on === this.far) return;
-    this.far = on; this.painted.far.visible = on; this.painted.near.visible = !on;
+  /** Char this instance, including its glass and exhaust, even if still loading. */
+  setBurn(k: number): boolean {
+    this.burn.value = Math.min(1, Math.max(0, k));
+    return this.isPainted;
+  }
+  /** Keep painted wrecks textured. The borrowed flat material is for older files only. */
+  setWreck(material: Material | null): void {
+    this.wreckMaterial = material;
+    this.setBurn(material ? 1 : 0);
+    this.applyMaterial();
+  }
+  setExhaustGlow(k: number): void {
+    this.glow = Math.min(1, Math.max(0, k));
+    if (this.painted) this.painted.inside.emissiveIntensity = 8 * this.glow;
+  }
+  /** Force one detail level (e.g. moving gear requires near); null returns to camera selection. */
+  setFar(on: boolean | null): void {
+    this.forceFar = on;
+    if (on !== null) this.showFar(on);
+  }
+  private showFar(on: boolean): void {
+    if (!this.painted?.far) return;
+    this.painted.far.visible = on;
+    this.painted.near.visible = !on;
   }
 
   get ready(): boolean { return this.loaded !== null; }
@@ -252,7 +291,8 @@ export class AssetVisual extends Group {
   }
 
   private applyMaterial(): void {
-    for (const binding of this.bindings) binding.mesh.material = this.overrideMaterial ?? binding.material;
+    const override = this.overrideMaterial ?? (this.isPainted ? null : this.wreckMaterial);
+    for (const binding of this.bindings) binding.mesh.material = override ?? binding.material;
   }
 
   /** Idempotent. Never disposes a borrowed override or another instance's shared resources. */
@@ -265,11 +305,12 @@ export class AssetVisual extends Group {
     this.bindings.length = 0;
     for (const material of this.ownMaterials.values()) material.dispose();
     this.ownMaterials.clear();
-    if (this.painted) for (const m of [this.painted.skin, this.painted.inside, ...this.painted.glass]) m.dispose();
+    if (this.painted) for (const m of [this.painted.skin, this.painted.inside, this.painted.glass]) m.dispose();
     this.painted = null;
     this.overrideMaterial = null;
+    this.wreckMaterial = null;
     this.tint = null;
-    if (this.entry) release(this.assetId, this.entry);
+    if (this.entry) release(this.entry);
     this.entry = null;
     super.dispose();
   }

@@ -259,7 +259,13 @@ fails to load, never after disposal and never in Node; consumers that only keep 
 registry (`skinUrls`) finds its pictures next to it, `ID-color.webp`, `ID-height.webp` (grey relief) and `ID-orm.webp`
 (shade, roughness, metal), and `small/` holds the set for Low and for the offline file. `paintedMaterial()` turns
 the relief picture into surface shape at the scale given by `heightM` and `textureM`. Glass is a separate material.
-Every painted file also holds one light mesh named `far` (`setFar(on)`), used when the model is small on screen.
+The shared daylight sky reflects in glass and bare metal; standard lights, sun shadows and the pod view's
+emissive thermal override still apply. `setBurn(0..1)` chars this instance (including its glass); `setWreck(mat | null)`
+uses that on painted models and borrows the dead material on old ones. `setExhaustGlow(0..1)` follows burner power.
+Both burn and glow can be set before loading, also through `JetMesh`. The nozzle rims are in `content.userData.nozzles`.
+Every painted file holds a mesh named `far`. An LOD chooses per camera, including pod zoom, by projected size
+relative to view height. Low switches sooner. `setFar(true | false | null)` forces far, near or automatic;
+JetMesh forces near with deployed parts. Geometry and pictures are shared within a graphics level.
 `setTint` does nothing on a painted model: it wears its own paint at every distance, and sides are shown by markers and tags.
 How they are made: [asset library](../assets/README.md).
 
@@ -279,7 +285,7 @@ new consumer is added without an entry there.
 `setScreenSize(px)` drives that mix (WorldView calls it each frame); Pattern & landing uses side `neutral`.
 A loaded exterior stays on screen in every configuration. `jetRig.ts` (`bindJetRig(content)`) moves the hinges a
 file carries: nodes with `fox3_drive` (`gear`, `flaps`, `speedbrake`, `hook`), `fox3_axis` and `fox3_travel` in
-`userData`, authored by `scripts/assets/source/aircraft/jetkit.py`; stowed gear is hidden, except a leg with
+`userData`, authored by `scripts/assets/kit/shapes.py` for painted files; stowed gear is hidden, except a leg with
 `fox3_stays` (the A-10's main wheels stay half out of their pods). For a drive the file does not carry the simple
 procedural parts are added to the exterior; the whole procedural airframe is only for loading and failure.
 `groundClearanceM` is read off the same drawings

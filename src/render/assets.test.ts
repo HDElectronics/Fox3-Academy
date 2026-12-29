@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BoxGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Texture, Vector3 } from 'three';
+import { BoxGeometry, Color, Group, LOD, Mesh, PerspectiveCamera, MeshBasicMaterial, MeshStandardMaterial, Texture, Vector3 } from 'three';
 
 const mock = vi.hoisted(() => ({ load: vi.fn(), url: vi.fn() }));
 vi.mock('three/addons/loaders/GLTFLoader.js', () => ({
   GLTFLoader: class { loadAsync = mock.load; },
 }));
-vi.mock('./assetRegistry', () => ({ assetUrl: mock.url }));
+vi.mock('./assetRegistry', () => ({ assetUrl: mock.url, skinUrls: () => ({ color: "paint", orm: "surface" }) }));
 import { AssetVisual, TINT_FAR, TINT_NEAR, tintForSize } from './assets';
 
 function deferred<T>() {
@@ -283,5 +283,53 @@ describe('AssetVisual materials and transforms', () => {
     expect(a.bounds!.getSize(new Vector3())).toEqual(new Vector3(4, 2, 8));
     a.dispose();
     expect(a.bounds).toBeNull();
+  });
+});
+
+
+describe('painted instances', () => {
+  it('reselects detail for pod zoom and keeps early burn, glow and overrides local', async () => {
+    const scene = new Group(), geo = new BoxGeometry(1, 1, 4);
+    scene.userData = { painted: 1, heightM: [-.004, .002], textureM: 5 };
+    for (const name of ['skin', 'nozzle inside', 'far']) {
+      const mesh = new Mesh(geo, new MeshStandardMaterial({ name }));
+      mesh.name = name;
+      scene.add(mesh);
+    }
+    const close = vi.fn();
+    vi.stubGlobal('fetch', async () => ({ ok: true, blob: async () => ({}) }));
+    vi.stubGlobal('createImageBitmap', async () => ({ close }));
+    mock.load.mockResolvedValueOnce({ scene });
+    const ready = deferred<void>();
+    const a = visual(), b = visual({ onReady: () => ready.resolve(), onFail: ready.reject.bind(null, new Error('load')) });
+    const flat = new MeshBasicMaterial();
+    a.setWreck(flat);
+    a.setExhaustGlow(1);
+    await ready.promise;
+    const hot = (v: AssetVisual) => (v.content!.getObjectByName('nozzle inside') as Mesh<never, MeshStandardMaterial>).material;
+    expect(hot(a).userData.burn.value).toBe(1);
+    expect(hot(b).userData.burn.value).toBe(0);
+    expect(hot(a).emissiveIntensity).toBeGreaterThan(1);
+    expect(hot(b).emissiveIntensity).toBe(0);
+    a.setMaterial(flat);
+    expect(hot(a)).toBe(flat);
+    a.setMaterial(null);
+    a.setWreck(null);
+    expect(hot(a).userData.burn.value).toBe(0);
+    const camera = new PerspectiveCamera(60, 1, .01, 1000);
+    camera.position.z = 100;
+    camera.updateMatrixWorld();
+    const lod = a.content!.getObjectByProperty('isLOD', true) as LOD;
+    lod.update(camera);
+    expect(lod.getObjectByName('far')!.visible).toBe(true);
+    camera.zoom = 30;
+    camera.updateProjectionMatrix();
+    lod.update(camera);
+    expect(lod.getObjectByName('far')!.visible).toBe(false);
+    a.dispose();
+    expect(close).not.toHaveBeenCalled();
+    b.dispose();
+    expect(close).toHaveBeenCalledTimes(2);
+    flat.dispose();
   });
 });

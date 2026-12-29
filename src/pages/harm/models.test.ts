@@ -28,6 +28,7 @@ vi.mock('../../render/assets', async () => {
       this.add(content);
       this.opts.onReady?.(this);
     }
+    setWreck(m: Material | null): void { this.setMaterial(m); }
     setMaterial(m: Material | null): void { this.override = m; }
     setTint(): void {}
     setTintMix(): void {}

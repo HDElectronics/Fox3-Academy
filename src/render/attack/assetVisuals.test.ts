@@ -26,6 +26,7 @@ vi.mock('../assets', async () => {
       } };
       loads.push(this.entry);
     }
+    setWreck(m: Material | null): void { this.setMaterial(m); }
     setMaterial(mat: Material | null): void {
       this.entry.material = mat;
       if (mat) this.content?.traverse(o => { if (o instanceof Mesh) o.material = mat; });

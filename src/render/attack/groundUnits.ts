@@ -93,7 +93,7 @@ export class GroundUnitLayer extends Group {
       if (!u.alive && !it.dead) {
         it.dead = true;
         it.fallback.traverse(o => { if (o instanceof Mesh) o.material = this.mats.dead; });
-        it.asset.setMaterial(this.mats.dead);
+        it.asset.setWreck(this.mats.dead);
         it.obj.scale.y *= 0.55;
       }
     }

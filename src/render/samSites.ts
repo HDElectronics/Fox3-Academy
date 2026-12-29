@@ -217,7 +217,7 @@ export class SamSiteLayer {
         v.dead = dead; v.tint.copy(col);
         v.mat.color.copy(dead ? P.soot : P.dark);
         if (!dead) v.mat.color.lerp(col, 0.35);
-        v.asset.setMaterial(dead ? v.mat : null);
+        v.asset.setWreck(dead ? v.mat : null);
         if (!dead) v.asset.setTint(col);
       }
       c.symbols.put(x, y + 0.0005, z, Shape.diamond, 14, col, dead ? 0.35 : 0.95);

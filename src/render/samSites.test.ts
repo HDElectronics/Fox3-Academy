@@ -26,6 +26,7 @@ vi.mock('./assets', async () => {
       } }; assets.push(this.entry);
     }
     setTint(): void {}
+    setWreck(m: Material | null): void { this.setMaterial(m); }
     setMaterial(material: Material | null): void { this.entry.material = material; }
     override dispose(): void { this.entry.disposed = true; this.removeFromParent(); }
   } };

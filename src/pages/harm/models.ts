@@ -485,7 +485,7 @@ export function setVehicleWreck(group: Object3D, dead: boolean): void {
   rig.state = dead;
   rig.body.scale.y = dead ? 0.55 : 1;
   rig.fallback.traverse(o => { if (o instanceof Mesh) o.material = dead ? rig.alt : rig.mats; });
-  rig.asset?.setMaterial(dead ? rig.alt : null);
+  rig.asset?.setWreck(dead ? rig.alt : null);
 }
 
 // ------------------------------------------------------------------------------------------ HARM
