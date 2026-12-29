@@ -97,7 +97,7 @@
 .r3-tag[data-tone="warning"] { --tag-color: var(--warning); }
 .r3-tag[data-tone="ok"] { --tag-color: var(--ok, var(--sym)); }
 .r3-tag[data-tone="hi"] { --tag-color: var(--sym-hi); }
-.r3-tag[data-tone="dim"] { --tag-color: var(--sym-dim, var(--missile)); }
+.r3-tag[data-tone="dim"] { --tag-color: color-mix(in srgb, var(--sym) 62%, var(--missile)); } /* quiet, yet readable on sunlit ground */
 .r3-tag[data-kind="track"] { --tag-color: var(--sym); }
 .r3-tag[data-kind="track"][data-primary="true"] { --tag-color: var(--sym-hi); }
 .r3-tag[data-kind="track"] .r3-tag-body {
@@ -153,5 +153,5 @@
 }
 .r3-tag[data-kind="site"] .r3-tag-body {
   font-size: 0.625rem;
-  background: color-mix(in srgb, var(--screen) 45%, transparent);
+  background: color-mix(in srgb, var(--screen) 70%, transparent);
 }
