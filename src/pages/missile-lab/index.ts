@@ -10,6 +10,8 @@
  * never saved), ?cmp=<preset id> (the open comparison),
  * &t=<seconds> (pause the playback there), &cam=side|orbit|missile|top, &man=<manoeuvre>, &aspect=hot|flank|beam|cold.
  */
+import { FlightSound } from '../../ui/sound/flight';
+import { sound } from '../../ui/sound/mixer';
 import './style.css';
 import { mobileAction } from '../../ui/mobileAction';
 import type { Page, PageContext, PageFactory } from '../../app/page';
@@ -32,7 +34,7 @@ import {
 } from './model';
 import { lessonHref, lessonPicker, onlyChanged } from '../../ui/lessonPicker';
 import { presetTakeaway, reasonHeadline, summarize, type ShotSummary } from './lessons';
-import { shotRecording, type ShotRecording } from './frames';
+import { SHOOTER_ID, shotRecording, type ShotRecording } from './frames';
 import { rangeSearch, runChunked, type ChunkRun } from './exact';
 import { DlzChart, EnergyChart, TimePlot, type PlotLine, type PlotMark, type TimePlotData } from './plots';
 import { ShotScene, type CamMode, type SceneShot } from './scene';
@@ -111,6 +113,7 @@ const factory: PageFactory = (): Page => {
       const kept: Kept[] = [];
       let nextId = 1;
       let selected: number | null = null;
+      const flightSound = new FlightSound();
       let playing = false;
       let speed = 4;
       let t = 0;
@@ -970,6 +973,7 @@ const factory: PageFactory = (): Page => {
         const cur = current();
         if (p && cur && t >= cur.rec.last - 0.05) t = 0;
         playing = p && !!cur;
+        if (!playing) sound.time(0);
         playBtn.setLabel(playing ? 'Pause' : 'Play');
         playBtn.setLit(playing);
       }
@@ -1001,7 +1005,9 @@ const factory: PageFactory = (): Page => {
         if (!playing) return;
         const cur = current();
         if (!cur) { setPlaying(false); return; }
+        const from = t;
         t += dt * speed;
+        flightSound.replay(cur.rec.frames, cur.rec.events, SHOOTER_ID, scene?.stage?.camera, from, t, speed);
         if (t >= cur.rec.last) { t = cur.rec.last; setPlaying(false); }
         scene?.setTime(t);
         uiTick(!playing);

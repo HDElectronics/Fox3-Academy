@@ -13,6 +13,7 @@
  * ?acm=<mode id> (preselect a close-combat mode, e.g. helmet, bst, acm20, m2k-vert), ?wpn=ir (IR missile selected),
  * ?cam=chase|bandit|top|cockpit, ?lock=off (sight without a radar lock), ?touch=1 (show the touch pad on any pointer), ?lab=free (opens the free fight).
  */
+import { FlightSound } from '../../ui/sound/flight';
 import './style.css';
 import type { Page, PageFactory, PageContext } from '../../app/page';
 import type { AircraftId } from '../../data/types';
@@ -671,9 +672,11 @@ const factory: PageFactory = (): Page => {
       if (cam === 'cockpit' && stage) { over.setFov(stage.viewFov); over.draw(pic, acmPic); }
     }
 
+    const flightSound = new FlightSound();
     function frame(dt: number): void {
       if (dead) return;
       if (run.phase !== 'setup' && !paused && dt > 0) run.tick(dt);
+      flightSound.live(run.world, run.me, stage?.camera ?? null, paused || run.phase === 'setup' ? 0 : 1, cam === 'cockpit', undefined, run.phase === 'end');
       drawSight();
       uiClock += dt;
       if (uiClock >= 0.1 || dt === 0) { uiClock = 0; refreshLive(); if (run.phase === 'end') refreshStatic(); }

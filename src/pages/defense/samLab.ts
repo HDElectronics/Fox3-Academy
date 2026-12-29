@@ -5,6 +5,8 @@
  * URL params: ?drill=<sam>, ?alt=high|mid|low, ?ridge=0|1, ?shot=lock|launch|notch|result|live (every
  * state but live is scripted and never saved), ?cam=tactical.
  */
+import { FlightSound } from '../../ui/sound/flight';
+import { sound } from '../../ui/sound/mixer';
 import { Vector3 } from 'three';
 import type { PageContext } from '../../app/page';
 import type { SamId } from '../../data/types';
@@ -333,13 +335,17 @@ const both = (k: string) => throttleSafe(k, jetKeyMap(ac));   // Shift / Ctrl he
   }
 
   // ------------------------------------------------------------------ loop and UI
+  const flightSound = new FlightSound();
   function frame(dt: number): void {
     if (isDead()) return;
     if (run.phase === 'run' && !paused && dt > 0) {
       const skip = fastForward && run.metrics.trackT === null;
       if (demo) run.autoDefend(demo);
-      run.tick(dt, dt * (skip ? Math.max(4, timeScale) : timeScale));
-    }
+      const scale = skip ? Math.max(4, timeScale) : timeScale;
+      run.tick(dt, dt * scale);
+      flightSound.live(run.world, run.me, stage?.camera ?? null, scale);
+    } else if (paused || run.phase === 'setup') sound.time(0);
+    if (run.phase === 'end') flightSound.finish();
     padlock(dt);
     rwrDisplay.draw(run.me.alive ? run.me.rwr : [], run.world.t);
     uiClock += dt;

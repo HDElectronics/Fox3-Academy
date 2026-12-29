@@ -10,6 +10,7 @@
  * scripted pre-rolls, never saved as progress until the pilot picks or restarts an exercise)
  * ?view=explain (reading section only).
  */
+import { FlightSound } from '../../ui/sound/flight';
 import './style.css';
 import { mobileAction } from '../../ui/mobileAction';
 import { lessonHref, lessonPicker, onlyChanged } from '../../ui/lessonPicker';
@@ -945,9 +946,11 @@ const factory: PageFactory = (): Page => {
     }
 
     // ---- loop ----------------------------------------------------------------------------------------------
+    const flightSound = new FlightSound();
     const frame = (dt: number): void => {
       if (!alive || !me) return;
       if (dt > 0 && timeScale > 0) world.step(Math.min(dt, 0.1) * timeScale);
+      if (me) flightSound.live(world, me, stage?.camera ?? null, timeScale);
       radarDisp.draw(buildRadarPicture(world, PLAYER, { units }), { ownHeading: me.heading });
       sideClock += dt;
       if (sideClock >= 1 / 30) { sideClock = 0; drawSide(); }

@@ -17,6 +17,7 @@
  * screenshots, never saved as progress), ?cam=chase|target|tv (A-10C II also cdu: the CDU and AAP over the 3D view),
  * ?touch=1.
  */
+import { FlightSound } from '../../ui/sound/flight';
 import { recordings } from '../../ui/sound/radio';
 import { sound } from '../../ui/sound/mixer';
 import { fmtRange } from '../../app/format';
@@ -425,12 +426,14 @@ const factory: PageFactory = (): Page => {
       });
     }
 
+    const flightSound = new FlightSound();
     function tick(dt: number): void {
       const w = sc.world;
-      if (ended && endAt == null) return;
+      if (ended && endAt == null) { flightSound.finish(); return; }
       w.step(dt);
       jtac.step();
       ck.step(dt);
+      flightSound.live(w, me, stage?.camera ?? null, 1, cam === 'tv');
       subs.tick(w.t);
       readEvents();
       checkSteps();

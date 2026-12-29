@@ -10,6 +10,7 @@
  * URL params: ?lesson=soi|pod|laser|mav|lgb|gun, ?shot=soi|pod|lss|mav-page|mav-lock|ccrp|gbu|gun|debrief (scripted
  * pre-rolls for screenshots, never saved as progress), ?cam=chase|target|tv, ?touch=1.
  */
+import { FlightSound } from '../../ui/sound/flight';
 import '../strike/style.css';
 import '../cas/style.css';
 import './style.css';
@@ -249,12 +250,14 @@ const factory: PageFactory = (): Page => {
       updateUi(true);
     }
 
+    const flightSound = new FlightSound();
     function tick(dt: number): void {
       const w = sc.world;
-      if (ended || !session) return;
+      if (ended || !session) { flightSound.finish(); return; }
       w.step(dt);
       const previousSoi = session.snapshot.soi;
       ck.step(dt);
+      flightSound.live(w, me, stage?.camera ?? null, 1, cam === 'tv');
       if (previousSoi !== ho.soi) log.push(`SOI: ${ho.soi.toUpperCase()}`, { t: w.t });
       for (const id of session.update(dt)) steps.setDone(id);
       readEvents();

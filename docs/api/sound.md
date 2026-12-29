@@ -22,3 +22,11 @@ decode only the first time a sound is needed. The simulator has no audio depende
 `radio.ts` maps the exact text from `JtacController.onCall` and `LSO_CALLS`. The pilot and smoke offsets
 outside 120–220 m are click only. New lines default to a click; extend the coverage test with each scenario.
 An abort interrupts speech. Check the current clearance, mark or laser before starting queued parts.
+
+Each flying page owns a `FlightSound` (`flight.ts`). Call `live` after stepping with the World, own jet,
+Stage camera and time scale. The reader follows the bounded event log by identity, groups tracers and salvos,
+and counts a hit and its kill once. Strike passes its existing AAA exposure interval. No view effects are read.
+`finish()` fades the bed but lets the last hit or spoken line finish. A new world clears the previous run.
+`replay` takes recorded frames, events, pilot ID, camera, previous and current time and rate. Only continuous
+1× playback sounds recorded events. On seeks, stop with `sound.time(0)`; a jump skips the intervening events.
+The Strike plan view listens from the recorded pilot. With no event log the map still works.

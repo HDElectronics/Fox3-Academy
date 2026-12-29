@@ -13,6 +13,8 @@
  * (scripted pre-rolls for screenshots, never saved as progress), ?cam=chase|target|tv, ?touch=1 (show the touch pad on a fine pointer),
  * ?sa11=1 (SAM-threat lesson: add the SA-11 behind the SA-15).
  */
+import { FlightSound } from '../../ui/sound/flight';
+import { sound } from '../../ui/sound/mixer';
 import './style.css';
 import type { Page, PageContext, PageFactory } from '../../app/page';
 import { AG_WEAPONS } from '../../data/agWeapons';
@@ -253,6 +255,7 @@ const factory: PageFactory = (): Page => {
     // ------------------------------------------------------------------ lesson lifecycle
     function restart(): void {
       result?.destroy(); result = null;
+      sound.reset();
       tracker?.dispose(); tracker = null; sortieFlight = null;
       sortieDebrief?.dispose(); sortieDebrief = null;
       sc = buildScenario(lesson, 7, { sa11: lesson === 'sortie' ? sortieSa11 : sa11, loadout });
@@ -366,6 +369,7 @@ const factory: PageFactory = (): Page => {
     function sortieFinish(reason: EndReason): void {
       const w = world();
       if (!tracker || !sortieFlight || sortieState !== 'flying') return;
+      flightSound.finish();
       sortieState = 'done'; ended = true; endAt = null;
       sortieFlight.finish(reason);
       const summary = tracker.summary(reason, loadout);
@@ -376,7 +380,7 @@ const factory: PageFactory = (): Page => {
       sortieHost.replaceChildren();
       sortieDebrief?.dispose();
       sortieDebrief = mountSortieDebrief({
-        view: lab.view, panel: sortieHost, frames: w.recording, scene: mapScene(), meId: me.id, summary, score, markers: tracker.markers,
+        view: lab.view, panel: sortieHost, frames: w.recording, events: w.events, scene: mapScene(), meId: me.id, summary, score, markers: tracker.markers,
         onAgain: () => { restart(); startSortie(false); }, onBrief: () => restart(),
       });
       checkSteps();
@@ -424,9 +428,11 @@ const factory: PageFactory = (): Page => {
       };
     }
 
+    const flightSound = new FlightSound();
     function tick(dt: number): void {
       const w = world();
       if (lesson === 'sortie' && sortieState === 'done') return;
+      if (ended && endAt == null) { flightSound.finish(); return; }
       if (lesson === 'sortie' && sortieState === 'brief') { uiClock += dt; if (uiClock > 0.5) { uiClock = 0; updateUi(false); } return; }
       if (lesson === 'sortie' && sortieState === 'flying' && me.alive) followTerrain();
       if (lesson === 'sortie') sortieFlight?.step(dt);
@@ -434,6 +440,7 @@ const factory: PageFactory = (): Page => {
       const sh = me.ag!.shkval;
       if (sh.laserOn) { laserRunS += dt; laserS += dt; if (laserRunS >= 5) lasedLongEnough = true; } else laserRunS = 0;
       ck.step(dt);
+      flightSound.live(w, me, stage?.camera ?? null, 1, cam === 'tv', tracker?.aaa?.intervals.at(-1)?.to === null ? tracker.aaa.id : undefined);
       if (!ended && me.alive && insideRing()) ringS += dt;
       readEvents();
       flyLesson();

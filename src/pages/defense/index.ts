@@ -11,6 +11,8 @@
  * ?scroll=explainer (open at the explainer), ?only=explainer (explainer alone, for screenshots).
  * ?drill=sa10|sa11|sa15 opens the SAM drill lab instead (samLab.ts, its own params).
  */
+import { FlightSound } from '../../ui/sound/flight';
+import { sound } from '../../ui/sound/mixer';
 import './style.css';
 import { Vector3 } from 'three';
 import { mobileAction } from '../../ui/mobileAction';
@@ -788,14 +790,18 @@ const both = (k: string) => throttleSafe(k, jetKeyMap(ac));   // Shift / Ctrl he
     }
 
     // ------------------------------------------------------------------ frame loop
+    const flightSound = new FlightSound();
     function frame(dt: number): void {
       if (dead) return;
       if (run.phase === 'run' && !paused && dt > 0) {
         const skip = !run.unlocked && fastForward && DRILLS[setup.drill].cue !== 'start';
         const pressed = demo?.step(run);
         if (pressed) showPress(pressed);
-        run.tick(dt, dt * (skip ? Math.max(3, timeScale) : timeScale));
-      }
+        const scale = skip ? Math.max(3, timeScale) : timeScale;
+        run.tick(dt, dt * scale);
+        flightSound.live(run.world, run.me, stage?.camera ?? null, scale);
+      } else if (paused || run.phase === 'setup') sound.time(0);
+      if (run.phase === 'end') flightSound.finish();
       padlock(dt);
       const contacts = run.me.alive ? run.me.rwr : [];
       rwrDisplay.draw(contacts, run.world.t);

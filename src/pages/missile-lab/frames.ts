@@ -99,6 +99,8 @@ export function shotRecording(r: ShotResult, missile: MissileId, shooterType: Fi
   const events: SimEvent[] = [];
   for (const e of r.events) {
     if (e.type === 'cm') events.push({ ...e, ownerId: e.ownerId === 'shooter' ? SHOOTER_ID : TARGET_ID });
+    else if (e.type === 'launch') events.push({ ...e, missileId: MISSILE_ID, shooterId: SHOOTER_ID, targetId: TARGET_ID });
+    else if (e.type === 'miss') events.push({ ...e, missileId: MISSILE_ID });
     else if (e.type === 'hit') events.push({ ...e, missileId: MISSILE_ID, targetId: TARGET_ID });
   }
   const roster: ReplayRoster = {
