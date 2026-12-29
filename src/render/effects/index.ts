@@ -76,19 +76,26 @@ export class Effects {
     if (b.kind === 'water' || b.kind === 'bomb' || b.kind === 'rocket' || b.kind === 'gun') this.marks.put(b,t-b.t0);
     if (alive(b,t)) this.pending.push({ b, age: t-b.t0, px: 0, mpp: 0, inView: false });
   }
-  wreck(pos: Point, vel: Point, age: number, scale: number, fade: number): void {
-    const px = this.stage.pxPerUnit(v.copy(pos).multiplyScalar(UNIT_PER_M).distanceTo(this.stage.camera.position))*UNIT_PER_M;
+  wreck(pos: Point, vel: Point, age: number, scale: number, sinceContact = 0): void {
+    // Stop emitting at contact and keep the smoke already in the air. Shorten
+    // the history on a fast descent so the bounded batch stays a continuous plume.
+    const span = Math.min(1.8, 20 / Math.max(age-sinceContact, 1));
+    if (sinceContact >= span) return;
+    const px = this.stage.pxPerUnit(wreckAt(v,pos,vel,age-sinceContact).multiplyScalar(UNIT_PER_M).distanceTo(this.stage.camera.position))*UNIT_PER_M;
     const n = Math.min(this.low ? 22 : 98,Math.ceil(12+px*24));
+    const step = Math.min(span,age)/n;
     for (let i=n; i>=0; i--) {
-      const dt = Math.min(1.8,age)*i/n;
-      if (dt > age) continue;
+      const dt = step*i;
+      if (dt < sinceContact) continue;
       wreckAt(v,pos,vel,age-dt);
-      const heat = Math.max(0,1.31-4.7*dt)*(.84+.24*Math.sin(43*dt+age*6));
+      const heat = Math.max(0,1.31-4.7*dt*Math.max(1,age/7))*(.84+.24*Math.sin(43*dt+age*6));
       const r = (3.25+dt*4.6+1.1*Math.sin(dt*26+age*9))*scale;
       const drift = dt*1.6;
+      // Stretch each puff along the local tangent to bridge successive samples.
+      const fall = age-dt, along = .945*step/(1+2.7*fall);
       this.cloud.put(Kind.Soot,v.x+drift*Math.sin(dt*21),v.y+dt*3+drift*Math.cos(dt*11),v.z,r,
-        fade*(1-i/n)*.77,heat,dt*3.5+age*.16,
-        vel.x*.012,vel.y*.012,vel.z*.012);
+        (1-i/n)*.77,heat,dt*3.5+age*.16,
+        vel.x*along,vel.y*along-9.2*fall*step,vel.z*along);
     }
   }
   private commit(): void {

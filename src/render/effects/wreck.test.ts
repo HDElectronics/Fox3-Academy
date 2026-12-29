@@ -20,5 +20,14 @@ it('ends a low wreck at the first surface along the arc, including on sloping te
   expect(sea.kind).toBe('water');
   expect(sea.t0).toBeGreaterThan(land.t0);
   expect(sea.y).toBe(0);
-  expect(wreckContact(p.setY(9000),v,0,false,()=>0)).toBeNull();
+});
+
+it('keeps a high wreck airborne until the same surface crossing on a late seek', () => {
+  const p = new Vector3(0,9000,0), v = new Vector3(205,-28,-70);
+  const sea = wreckContact(p,v,50,false,()=>0)!;
+  expect(sea.t0).toBeGreaterThan(90);
+  const age = sea.t0-50;
+  expect(wreckAt(new Vector3(),p,v,age-.01).y).toBeGreaterThan(0);
+  expect(wreckAt(new Vector3(),p,v,age).distanceTo(sea)).toBeLessThan(.03);
+  expect(wreckContact(p,v,50,false,()=>0)).toEqual(sea);
 });
