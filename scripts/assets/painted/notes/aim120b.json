@@ -1,0 +1,15 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:AIM-120C5.svg",
+      "use": "side drawing: outline, bands, hangers; outside view only, no image or mesh included"
+    },
+    {
+      "url": "https://designation-systems.net/dusrm/m-120.html",
+      "use": "overall sizes of A/B and C, photographs; outside view only, no image or mesh included"
+    }
+  ],
+  "caveats": [
+    "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
+  ]
+}
