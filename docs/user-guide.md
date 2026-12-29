@@ -80,9 +80,9 @@ can home on the jam; a home-on-jam shot flies pure pursuit with no range and no 
 
 Exercise 7, **Friend or foe**, puts a friend and a bandit side by side. The F-15C and the Su-27 family identify
 friends by themselves (a circle on the VSD, a second row of dots on the HUD). The other jets show both as unknown
-until you interrogate: TMS Left (`RCtrl + Left`) on the Viper (a green circle with 4 for 2 s), a designate or lock
-on the Hornet, `I` on the JF-17 and F-14 (a trainer key for the RIO button there), `S` on the M-2000C. Then lock the
-one that did not answer. No reply never proves hostile.
+until you interrogate: TMS Left (`RCtrl + Left`) on the Viper (a green circle with 4 for 2 s), designate or press
+Interrogate on the Hornet (simplified), `I` on the JF-17 and F-14 (a trainer key for the RIO button there), `S` on the M-2000C. Once you find the
+one friend in this pair, lock the other contact. No reply alone does not prove hostile.
 
 Exercise 8, **Datalink picture**, puts a friendly AWACS behind you (and, on the Hornet, Viper, F-14 and JF-17, a
 wingman sharing his radar track). See the contact the datalink shows beyond your radar, bring your scan onto it
@@ -462,7 +462,7 @@ your scan at a contact the datalink has and your radar does not, and a Link 16 w
 
 **IFF** works the same way in the Sortie: an IFF button on the jet's key, or a note on the jets where it is
 automatic. What your radar calls friendly comes from your IFF, not from the game's truth, so with an AI wingman you
-can fire at him if you never interrogated, as in DCS; once IFF says friend the jet refuses the shot. The coach asks
+can fire at him if you never interrogated, as in DCS; this trainer blocks the shot once IFF says friend. The coach asks
 you to interrogate before shooting an unidentified contact, and the debrief flags a shot at the wingman as blue on
 blue.
 

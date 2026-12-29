@@ -594,7 +594,7 @@ describe('friend or foe', () => {
     expect(e.text).toMatch(/RCtrl \+ Left/);
     e = ev('f16c', mem, { friendReply: true, replyAge: 0, hostileAsked: true });
     expect(e.steps).toEqual([true, true, false]);
-    expect(e.text).toMatch(/right contact answered.*Lock the left one/);
+    expect(e.text).toMatch(/right contact answered.*only friend.*Lock the left one/);
     // Viper: the reply is gone after 2 s; the answer stays latched.
     e = ev('f16c', mem, { friendReply: false, replyAge: 3, hostileAsked: true });
     expect(e.steps[1]).toBe(true);
@@ -657,7 +657,7 @@ describe('friend or foe', () => {
         if (spec.trainerKey) expect(f.how, ac).toMatch(/trainer key/);
         if (!spec.verified) expect(f.how, ac).toMatch(/not verified/);
       } else {
-        expect(f.how, ac).toMatch(/designate or lock.*trainer control/);
+        expect(f.how, ac).toMatch(/designate.*Interrogate.*automatic.*not verified/);
         expect(steps[1].text, ac).toMatch(/press Interrogate/);
         expect(f.buttonTitle, ac).toMatch(/Trainer control/);
       }
@@ -672,7 +672,7 @@ describe('friend or foe', () => {
     }
     expect(iffFacts('fa18c').noReply).toMatch(/two/i);
     expect(iffFacts('f16c').show).toMatch(/2 s/);
-    expect(iffFacts('jf17').noReply).toMatch(/red/);
+    expect(iffFacts('jf17').noReply).toMatch(/Red in this drill only.*not verified/);
     expect(iffFacts('f14b').how).toMatch(/trainer key/);
   });
 

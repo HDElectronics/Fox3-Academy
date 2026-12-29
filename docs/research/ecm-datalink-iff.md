@@ -169,10 +169,10 @@ switched to a nearby jammer that was not the locked target (Nov 2021) [18]. **co
 |---|---|---|---|---|
 | F-15C | Automatic: "the radar will also interrogate friend or foe (IFF) all the targets automatically." | VSD: friendly = circle, hostile = rectangle (brick). Unknown is drawn as hostile. | verified (p. 66) | 3 |
 | Su-27 family | Automatic | HUD: a friendly return is a **double row** of dots; HDD: circle marks = friendly | verified (pp. 51–52) | 4 |
-| F/A-18C | Power: UFC **IFF**, hold ON until "XP". Interrogate: TDC on the contact, **Sensor Control Switch depress (<1 s), then SCS toward the radar DDI** (Chuck's). An interrogation is also sent automatically on a "target under cursor" action. Most AZ/EL CIT options are not implemented. | Friendly reply = green hemisphere. **Hostile needs two factors** (no Mode 4 reply **and** NCTR print, or a donor/AWACS calling it hostile); one factor = unknown (yellow bracket). Without an AWACS or NCTR, enemies stay yellow. | verified (ID rules, pp. 209–210); community (key) | 1, 10 |
+| F/A-18C | Power: UFC **IFF**, hold ON until "XP". Interrogate: TDC on the contact, **Sensor Control Switch depress (<1 s), then SCS toward the radar DDI** (Chuck's). AUTO and L&S options determine automatic interrogation (ED [1], 2024-03-24, p. 181). The trainer uses designation or lock. Keyboard default not verified. | Friendly reply = green hemisphere. **Hostile needs two factors** (no Mode 4 reply **and** NCTR print, or a donor/AWACS calling it hostile); one factor = unknown (yellow bracket). Without an AWACS or NCTR, enemies stay yellow. | verified (ID rules, pp. 209–210); community (switch sequence, p. 627) | 1, 10 |
 | F-16C | IFF MASTER on (STBY is enough to interrogate). FCR as SOI, **TMS Left**: short (<0.5 s) = **SCAN** (±60° az/el around the nose), long (>0.5 s) = **LOS** (±15° around the cursor). Only Mode 4 is simulated. | Correct reply = **green circle with "4"**, shown for **2 s**, may be offset from the radar return. The IFF result is not written into the track file; sovereignty colours come from the datalink. | verified (pp. 433–435, 470) | 2 |
 | F-14B | **RIO**: IFF button on the DDD panel, held (up to 10 s). APX-76 Mode 4 capable. | Friendly = **two bars**, one above and one below the radar return on the DDD. Can show replies the AWG-9 does not see. | verified (developer doc) | 7 |
-| JF-17 | Power IFF on the AAP, set interrogation mode on the UFCP; MMS to INTC; **T4 press = "I" key**. Against non-JF-17 aircraft the result depends only on coalition and transponder on; codes matter only JF-17 vs JF-17. | Green = friendly, red = no valid reply | community (Chuck's) | 12 |
+| JF-17 | Power IFF on the AAP, set interrogation mode on the UFCP; MMS to INTC; **T4 press = "I" key**. Against non-JF-17 aircraft the result depends only on coalition and transponder on; codes matter only JF-17 vs JF-17. | Mode 3 mismatch: red (p. 408); Mode 6: friendly green, unknown yellow (p. 411, 2026-04-10). Red for no reply is a trainer convention; current DCS colors not verified. | community (Chuck's) | 12 |
 | M-2000C | **S** = NWS / IFF interrogate (gear up) | STT data block shows **"A"** (ami) for a friendly reply | community (Chuck's) | 13, 19 |
 
 **AI and default behaviour.** The Hornet's Mode 4 transponder does not answer an interrogator whose key it
@@ -259,3 +259,7 @@ Label **"not verified"**:
   removed Search Target correlation with offboard air tracks. The trainer counts a search return as a match.
   ED guide [2] (2026-08-16), pp. 468, 473, 475: 13 s for PPLI and Fighter Air Target reports,
   20 s for Air Surveillance. The trainer uses 20 s for all three.
+
+IFF: ED Viper [2] (2026-08-16), p. 435: silence alone does not establish hostile.
+The drill supplies one known friend in a pair. Blocking a shot after a friendly reply is a trainer rule;
+a universal DCS block is not verified.

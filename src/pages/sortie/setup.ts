@@ -210,15 +210,15 @@ export function iffBriefLines(ac: FighterId, scenario: ScenarioId, key: string |
       ? `${key}${spec.trainerKey ? ', trainer key' : ''}${spec.verified ? '' : ', not verified'}, or the IFF button`
       : 'the IFF button here';
     const tail = spec.trainerKey && spec.note ? ` ${spec.note}.` : '';
-    if (spec.onDesignate) out.push(`The ${me.short} interrogates the contact you designate or lock (not verified). ${how[0].toUpperCase() + how.slice(1)} asks everything within ±${spec.scanHalfDeg}° of the nose.`);
+    if (spec.onDesignate) out.push(`Here, designating or locking a contact interrogates it. ${spec.note}. ${how[0].toUpperCase() + how.slice(1)} asks everything within ±${spec.scanHalfDeg}° of the nose.`);
     else out.push(`Interrogate (${how}): it asks every contact within ±${spec.scanHalfDeg}° of the nose.${tail}`);
-    out.push(`Friendly reply: ${spec.friendCue}${Number.isFinite(spec.showS) ? `, then it is gone: interrogate again right before the shot` : ''}.${spec.noReplyCue ? ` No reply shows ${spec.noReplyCue.toLowerCase()}.` : ''}`);
+    out.push(`Friendly reply: ${spec.friendCue}${Number.isFinite(spec.showS) ? `, then it is gone: interrogate again right before the shot` : ''}.${spec.noReplyCue ? ` No reply: ${spec.noReplyCue}.` : ''}`);
   }
-  out.push('No reply never proves hostile: only a friendly reply identifies a contact.');
+  out.push('A valid friendly reply identifies a friend. No reply alone does not prove hostile.');
   if (scenario === '2v2') {
     out.push(spec.mode === 'auto'
-      ? 'Your wingman answers: once the radar has him as a friend, it refuses the shot on him.'
-      : 'Your wingman answers IFF. Until you interrogate, any contact may be him: the jet lets you shoot an unidentified friend, and refuses the shot once IFF says friend.');
+      ? 'Your wingman answers automatically. This trainer blocks the shot once IFF says friend.'
+      : 'Your wingman answers IFF. You can fire on an unidentified friend. This trainer blocks the shot once IFF says friend.');
   }
   return out;
 }

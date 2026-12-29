@@ -110,8 +110,8 @@ items that still require a current DCS installation. No in-game validation is im
   "ABORT ABORT ABORT, you do not have permission to fire" call. Whether the Su-25T can use a JTAC laser on code
   1113 (community reports, not modelled).
 
-- IFF: the JF-17 `I` key and colours, the M-2000C `S` key and "A", the Hornet interrogating on designate (its SCS
-  sequence is not a keyboard key), the Su-33, J-11A and MiG-29S using the Su-27 rule.
+- IFF: the JF-17 `I` key and colours, the M-2000C `S` key and "A", the Hornet keyboard default for IFF
+  (interrogation on designation is simplified), the Su-33, J-11A and MiG-29S using the Su-27 rule.
 - Jamming: burn-through for every jet except the F-15C and Su-27, the jam symbols of the JF-17 and M-2000C, the
   Su-33 and MiG-29S jammers, the J-11A having none, which missiles besides the AIM-120, AIM-7M, R-27R/ER and
   AIM-54 can home on jam, and the AI "ECM Using" default (docs/research/ecm-datalink-iff.md, open questions).
