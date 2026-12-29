@@ -357,6 +357,11 @@ export const kt = (ms: number) => Math.round(ms / MPS_PER_KT);
 export const ftOf = (m: number) => Math.round(m / M_PER_FT);
 /** Pattern numbers from the data (feet, knots) in the app's units. */
 export const altFtText = (ft: number, u: Units) => (u === 'metric' ? `${Math.round((ft * M_PER_FT) / 10) * 10} m` : `${ft} ft`);
+/** Distances in the pattern: preserve source fractions in nm, round km to the nearest tenth. */
+export function nmText(nm: number | readonly [number, number], u: Units): string {
+  const values = typeof nm === 'number' ? [nm] : nm;
+  return u === 'metric' ? `${values.map(n => (n * M_PER_NM / 1000).toFixed(1)).join('–')} km` : `${values.join('–')} nm`;
+}
 /** Sink rate for the pilot: "890 ft/min" or "4.5 m/s". */
 export const sinkText = (ms: number, u: Units) => (u === 'metric' ? `${Math.abs(ms).toFixed(1)} m/s` : `${Math.round((Math.abs(ms) * 196.85) / 10) * 10} ft/min`);
 export const ktText = (k: number, u: Units) => (u === 'metric' ? `${Math.round((k * MPS_PER_KT * 3.6) / 10) * 10} km/h` : `${k} kt`);

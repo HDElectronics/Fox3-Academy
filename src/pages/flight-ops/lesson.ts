@@ -6,7 +6,7 @@
 import type { Units } from '../../app/format';
 import { SHIPS } from '../../data/ships';
 import { CLIMB_ALT_FT, FIRM_LANDING_MS, HARD_LANDING_MS, rotateAtKt, targetWire, type FlightOpsJetData, type DemoLeg, type FlightOpsPhase, type NavState, type Sourced } from '../../sim/flightOps';
-import { altFtText, flapControl, ktText, navPicture, sinkText, stepOrder, throttleMaxKey, type LessonKind, type StepId } from './logic';
+import { altFtText, flapControl, ktText, nmText, navPicture, sinkText, stepOrder, throttleMaxKey, type LessonKind, type StepId } from './logic';
 
 export interface LessonStep { id: StepId; text: string; keys?: string; note?: string }
 
@@ -52,18 +52,18 @@ function carrierSteps(d: FlightOpsJetData, u: Units): Partial<Record<StepId, Les
   const c = d.carrier;
   if (!c) return {};
   const p = c.pattern, ship = SHIPS[c.ship];
-  const [i0, i1] = p.breakIntervalS.value, [a0, a1] = p.abeamNm.value, [n0, n1] = p.ninetyAltFt.value, [g0, g1] = p.grooveS.value;
+  const [i0, i1] = p.breakIntervalS.value, [n0, n1] = p.ninetyAltFt.value, [g0, g1] = p.grooveS.value;
   const band = d.aoa.band.value, unit = d.aoa.unit === 'deg' ? '°' : ' units';
   const flaps = flapControl(d) === 'selector' ? `, flaps ${d.flapLabels[d.landingFlap]}` : '';
   const aid = ship.lights === 'iflols' ? 'the ball (IFLOLS)' : 'the Luna-3 light';
   const power = c.touchdownPower.value === 'MIL' ? 'MIL (no afterburner)' : 'max power';
   return {
-    initial: { id: 'initial', text: `Initial: 3 nm astern at ${altFtText(p.initialAltFt.value, u)}, ${ktText(p.initialKt.value, u)}, just starboard of the ship on the BRC${p.initialAltFt.verified ? unv(p.initialKt) : unv(p.initialAltFt)}`, note: p.initialAltFt.note },
-    break: { id: 'break', text: `Break left before 4 nm ahead of the ramp, ${i0}–${i1} s interval${unv(p.breakIntervalS)}`, note: p.breakIntervalS.note },
+    initial: { id: 'initial', text: `Initial: ${nmText(3, u)} astern at ${altFtText(p.initialAltFt.value, u)}, ${ktText(p.initialKt.value, u)}, just starboard of the ship on the BRC${p.initialAltFt.verified ? unv(p.initialKt) : unv(p.initialAltFt)}`, note: d.id === 'f14b' ? `Break at ${altFtText(p.initialAltFt.value, u)}.` : p.initialAltFt.verified ? undefined : p.initialAltFt.note },
+    break: { id: 'break', text: `Break left before ${nmText(4, u)} ahead of the ramp, ${i0}–${i1} s between jets${unv(p.breakIntervalS)}`, note: p.breakIntervalS.verified ? undefined : p.breakIntervalS.note },
     configure: { id: 'configure', text: `Below ${ktText(p.gearFlapsMaxKt.value, u)}: gear down${flaps}, hook down${unvAny(p.gearFlapsMaxKt, c.hookKey)}`, keys: `${d.keys.gear}, ${c.hookKey.value}`, note: c.hookKey.note },
-    abeam: { id: 'abeam', text: `Downwind ${altFtText(p.downwindAltFt.value, u)}, ${a0}–${a1} nm abeam the ship${unv(p.abeamNm)}` },
-    ninety: { id: 'ninety', text: `The 90: ${altFtText(n0, u)}–${altFtText(n1, u)}, on speed, gear down${unv(p.ninetyAltFt)}`, note: p.ninetyAltFt.note },
-    ball: { id: 'ball', text: `Wings level in the groove at ${p.ballNm.value} nm: call ${aid} on ${c.ballCallKey.value}${unvAny(p.ballNm, c.ballCallKey)}`, keys: c.ballCallKey.value, note: c.ballCallKey.note },
+    abeam: { id: 'abeam', text: `Downwind ${altFtText(p.downwindAltFt.value, u)}, ${nmText(p.abeamNm.value, u)} abeam the ship${unv(p.abeamNm)}` },
+    ninety: { id: 'ninety', text: `The 90: ${altFtText(n0, u)}–${altFtText(n1, u)}, on speed, gear down${unv(p.ninetyAltFt)}`, note: p.ninetyAltFt.verified ? undefined : p.ninetyAltFt.note },
+    ball: { id: 'ball', text: `Wings level in the groove at ${nmText(p.ballNm.value, u)}: call ${aid} on ${c.ballCallKey.value}${unvAny(p.ballNm, c.ballCallKey)}`, keys: c.ballCallKey.value, note: c.ballCallKey.note },
     onspeed: { id: 'onspeed', text: `On-speed AoA ${band[0]}–${band[1]}${unit} with the throttle; ${g0}–${g1} s in the groove${unv(p.grooveS)}`, keys: 'Num+ / Num-' },
     trap: { id: 'trap', text: `No flare: fly the ${ship.glideDeg.value}° glide slope${unv(ship.glideDeg)} to the deck, ${power} at touchdown${unv(c.touchdownPower)}, catch the ${targetWire(ship)} wire` },
   };
@@ -79,11 +79,11 @@ export function carrierCaption(leg: DemoLeg | null, d: FlightOpsJetData, u: Unit
   const p = c.pattern, ship = SHIPS[c.ship];
   const aid = ship.lights === 'iflols' ? 'the ball' : 'the Luna-3 light';
   switch (leg) {
-    case 'initial': return { text: `Initial: ${altFtText(p.initialAltFt.value, u)}, ${ktText(p.initialKt.value, u)}, starboard side of the ship.`, why: 'On the BRC. Break left once past the bow, before 4 nm.' };
-    case 'break': return { text: 'Break left: level turn to downwind.', why: `Hook down. Roll out ${p.abeamNm.value[0]}–${p.abeamNm.value[1]} nm abeam, descend to ${altFtText(p.downwindAltFt.value, u)}.` };
+    case 'initial': return { text: `Initial: ${altFtText(p.initialAltFt.value, u)}, ${ktText(p.initialKt.value, u)}, starboard side of the ship.`, why: `On the BRC. Break left once past the bow, before ${nmText(4, u)}.` };
+    case 'break': return { text: 'Break left: level turn to downwind.', why: `Hook down. Roll out ${nmText(p.abeamNm.value, u)} abeam, descend to ${altFtText(p.downwindAltFt.value, u)}.` };
     case 'downwind': return { text: `Downwind ${altFtText(p.downwindAltFt.value, u)}: gear, flaps, hook.`, why: `Below ${ktText(p.gearFlapsMaxKt.value, u)}. Trim on speed. Start the 180 abeam the LSO platform.` };
     case 'turn': return { text: 'The 180: constant bank, on speed.', why: `The 90 at ${altFtText(p.ninetyAltFt.value[0], u)}–${altFtText(p.ninetyAltFt.value[1], u)}. Roll out on the landing centreline, not the ship's.` };
-    case 'final': return { text: `In the groove: fly ${aid}.`, why: `Call it at ${p.ballNm.value} nm. ${ship.lights === 'iflols' ? 'Meatball' : 'Light'}, lineup, angle of attack. No flare.` };
+    case 'final': return { text: `In the groove: fly ${aid}.`, why: `Call it at ${nmText(p.ballNm.value, u)}. ${ship.lights === 'iflols' ? 'Meatball' : 'Light'}, lineup, angle of attack. No flare.` };
     case 'rollout': return { text: 'Trap. Throttle to idle once stopped.', why: 'The debrief shows the LSO grade, the wire and the comments.' };
     case 'bolter': return { text: 'Bolter: power up, fly off the angle.', why: 'Climb ahead and come round for another pass.' };
     default: return { text: 'Press Start.', why: `The demo flies Case I to the ${ship.name}.` };
@@ -107,7 +107,7 @@ export function lessonSteps(d: FlightOpsJetData, u: Units = 'imperial', kind: bo
     initial: { id: 'initial', text: `Initial: ${altFtText(p.initialAltFt.value, u)} AGL, ${ktText(p.initialKt.value, u)} on the runway heading${unv(p.initialAltFt)}` },
     break: { id: 'break', text: `Break left past the threshold at ${p.breakG.value} g${unv(p.breakG)}`, note: p.breakG.note },
     configure: { id: 'configure', text: configureText(d, u), keys: cfgKeys },
-    abeam: { id: 'abeam', text: `Downwind ${altFtText(p.downwindAltFt.value, u)}, ${p.abeamNm.value} nm abeam the aim point${unv(p.abeamNm)}` },
+    abeam: { id: 'abeam', text: `Downwind ${altFtText(p.downwindAltFt.value, u)}, ${nmText(p.abeamNm.value, u)} abeam the aim point${unv(p.abeamNm)}` },
     onspeed: { id: 'onspeed', text: `Fly on-speed AoA with the throttle: ${band[0]}–${band[1]}${unit}`, keys: 'Num+ / Num-' },
     groove: { id: 'groove', text: `Aim with the flight path marker on the ${d.glideDeg.value}° line: ${d.hudCue}` },
     touchdown: { id: 'touchdown', text: `Touch down in the zone around the aim point, ${altFtText(d.aimPointFt.value, u)} past the threshold${unv(d.aimPointFt)}. Sinking faster than ${sinkText(FIRM_LANDING_MS, u)}: ease the nose up over the threshold`, keys: 'Down',
@@ -165,7 +165,7 @@ export function legCaption(leg: DemoLeg | null, d: FlightOpsJetData, u: Units = 
     case 'initial': return { text: `Initial at ${altFtText(p.initialAltFt.value, u)}, ${ktText(p.initialKt.value, u)}.`, why: 'Clean, on the runway heading. Break 5–10 s past the threshold.' };
     case 'break': return { text: `Break: roll left, pull ${p.breakG.value} g.`, why: d.id === 'f16c' ? 'Speed brake out, about 70° bank. Roll out on downwind.' : 'Level turn to downwind. The g bleeds the speed below the gear limit.' };
     case 'downwind': return {
-      text: `Downwind ${altFtText(p.downwindAltFt.value, u)}, ${p.abeamNm.value} nm abeam.`,
+      text: `Downwind ${altFtText(p.downwindAltFt.value, u)}, ${nmText(p.abeamNm.value, u)} abeam${unv(p.abeamNm)}.`,
       why: `Below ${ktText(p.gearMaxKt.value, u)}: ${cfg}${fc === 'with-gear' ? '; the flaps follow' : ''}. Trim to on-speed AoA.`,
     };
     case 'turn': return { text: 'Abeam the aim point: start the descending turn.', why: 'Hold on-speed AoA with the throttle. Roll out on the centreline.' };

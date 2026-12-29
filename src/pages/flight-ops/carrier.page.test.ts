@@ -17,6 +17,17 @@ const score = (p: Partial<CarrierScore>): CarrierScore => ({
 });
 
 describe('flight-ops carrier page logic (#26)', () => {
+  it('uses the selected distance units for the pattern, break and ball call', () => {
+    const pattern = (u: 'metric' | 'imperial') => lessonSteps(FLIGHT_OPS.su33, u).find(s => s.id === 'abeam')!.text;
+    expect(pattern('metric')).toContain('2.2 km abeam the aim point (not verified)');
+    expect(pattern('imperial')).toContain('1.2 nm abeam');
+    const d = FLIGHT_OPS.fa18c;
+    expect(lessonSteps(d, 'metric', 'carrier').flatMap(s => [s.text, s.note]).join(' ')).not.toMatch(/\b(nm|ft|kt)\b/);
+    expect(carrierCaption('break', d, 'metric').why).toContain('km abeam');
+    expect(carrierCaption('final', d, 'metric').why).toContain('1.4 km');
+    expect(carrierCaption('final', d, 'imperial').why).toContain('0.75 nm');
+  });
+
   it('offers Case I and In the groove only to the jets that go to the boat', () => {
     const boat = FLIGHT_OPS_JETS.filter(id => carrierStarts(FLIGHT_OPS[id]).length > 0).sort();
     expect(boat).toEqual(['f14b', 'fa18c', 'su33']);

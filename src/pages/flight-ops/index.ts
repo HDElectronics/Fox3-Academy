@@ -33,7 +33,7 @@ import { AIRCRAFT } from '../../data/aircraft';
 import { FLIGHT_OPS, FLIGHT_OPS_CAVEATS } from '../../data/flightOps';
 import {
   ApproachEvaluator, FIRM_LANDING_MS, FLIGHT_OPS_DT, HARD_LANDING_MS, aimPointM, aoaCue, applyAction, approachGeometry, configWarnings, createFlightOpsState,
-  TakeoffEvaluator, demoLeg, demoPilot, hasNavStart, initNav, rotateAtKt, stepFlightOps, takeoffFlapIndex, type ApproachScore, type TakeoffScore, type FlightOpsInput, type FlightOpsJetId,
+  GROOVE_START_NM, TakeoffEvaluator, demoLeg, demoPilot, hasNavStart, initNav, rotateAtKt, stepFlightOps, takeoffFlapIndex, type ApproachScore, type TakeoffScore, type FlightOpsInput, type FlightOpsJetId,
   type FlightOpsState, type GateResult, type Sourced,
   CarrierEvaluator, carrierGeometry, landingToWorld, type CarrierScore,
   LaunchEvaluator, launchPowerNeed, launchStrip, type FlightOpsAction, type LaunchScore,
@@ -56,7 +56,7 @@ import { BallDisplay, HudDisplay, HUD_VFOV_DEG, IndexerDisplay, NavDisplay, Trac
 import { carrierCaption, lessonSteps, legCaption } from './lesson';
 import {
   FLARE_COACH_M, FLIGHT_OPS_JETS, GLIDE_TOL_DEG, LINEUP_TOL_DEG, PASS_SCORE, altFtText, altVal, aoaText, currentStep, errLevel, flapControl,
-  gatesForStart, isFlightOpsJet, kt, ktText, lessonPassed, navMilestones, navPicture, patternGrade, placeGates, plannedGates, spdUnit, spdVal,
+  gatesForStart, isFlightOpsJet, kt, ktText, nmText, lessonPassed, navMilestones, navPicture, patternGrade, placeGates, plannedGates, spdUnit, spdVal,
   stepOrder, stepsDone, stepsSkippedBy, altUnit, landingConfigured, overspeedTitle, progressKey, sinkText, takeoffChecklist, takeoffItems, takeoffItemsNow, throttleMaxKey,
   type FlownPoint, type LessonKind, type NavMilestones, type TakeoffItem,
   ballPicture, ballPrompt, carrierPlannedGates, pointAt, carrierStarts, gradeCard, toLandingOverlay, type CarrierStart,
@@ -374,7 +374,7 @@ const factory: PageFactory = (): Page => {
     if (cd) {
       const shipName = SHIPS[cd.ship].name;
       startOpts.push({ value: 'caseI', label: 'Case I', title: `Carrier Case I to the ${shipName}: initial, break, downwind, the 180, the ball, the trap` },
-        { value: 'carrierGroove', label: 'In the groove', title: `¾ nm astern of the ${shipName}, configured, on the glide path` });
+        { value: 'carrierGroove', label: 'In the groove', get title() { return `${nmText(GROOVE_START_NM, units())} astern of the ${shipName}, configured, on the glide path`; } });
     }
     if (ld) {
       startOpts.push(ld.kind === 'catapult'
@@ -482,7 +482,7 @@ const factory: PageFactory = (): Page => {
         ['Initial', `${altFtText(p.initialAltFt.value, u)}, ${ktText(p.initialKt.value, u)}`, p.initialKt.verified ? p.initialAltFt : p.initialKt],
         ['Break', `${p.breakG.value} g`, p.breakG],
         ['Downwind', altFtText(p.downwindAltFt.value, u), p.downwindAltFt],
-        ['Abeam', `${p.abeamNm.value} nm`, p.abeamNm],
+        ['Abeam', nmText(p.abeamNm.value, u), p.abeamNm],
         ['Gear limit', ktText(p.gearMaxKt.value, u), p.gearMaxKt],
         ['On-speed AoA', `${d.aoa.onSpeed.value}${unitA} (${d.aoa.band.value[0]}–${d.aoa.band.value[1]})`, d.aoa.band],
         ['Approach speed', ktText(d.approachKt.value, u), d.approachKt],
@@ -504,12 +504,12 @@ const factory: PageFactory = (): Page => {
       }
       if (cd) {
         const cp = cd.pattern, ship = SHIPS[cd.ship];
-        rows.push(['Ship', `${ship.name}, ${ship.speedKt.value} kt on the BRC`, ship.speedKt]);
+        rows.push(['Ship', `${ship.name}, ${ktText(ship.speedKt.value, u)} on the BRC`, ship.speedKt]);
         rows.push(['Case I initial', `${altFtText(cp.initialAltFt.value, u)}, ${ktText(cp.initialKt.value, u)}`, cp.initialKt.verified ? cp.initialAltFt : cp.initialKt]);
-        rows.push(['Break interval', `${cp.breakIntervalS.value[0]}–${cp.breakIntervalS.value[1]} s, before 4 nm`, cp.breakIntervalS]);
-        rows.push(['Carrier downwind', `${altFtText(cp.downwindAltFt.value, u)}, ${cp.abeamNm.value[0]}–${cp.abeamNm.value[1]} nm abeam`, cp.abeamNm.verified ? cp.downwindAltFt : cp.abeamNm]);
+        rows.push(['Break interval', `${cp.breakIntervalS.value[0]}–${cp.breakIntervalS.value[1]} s, before ${nmText(4, u)}`, cp.breakIntervalS]);
+        rows.push(['Carrier downwind', `${altFtText(cp.downwindAltFt.value, u)}, ${nmText(cp.abeamNm.value, u)} abeam`, cp.abeamNm.verified ? cp.downwindAltFt : cp.abeamNm]);
         rows.push(['The 90', `${altFtText(cp.ninetyAltFt.value[0], u)}–${altFtText(cp.ninetyAltFt.value[1], u)}`, cp.ninetyAltFt]);
-        rows.push(['Ball call', `${cp.ballNm.value} nm, ${cp.grooveS.value[0]}–${cp.grooveS.value[1]} s groove`, cp.ballNm.verified ? cp.grooveS : cp.ballNm]);
+        rows.push(['Ball call', `${nmText(cp.ballNm.value, u)}, ${cp.grooveS.value[0]}–${cp.grooveS.value[1]} s groove`, cp.ballNm.verified ? cp.grooveS : cp.ballNm]);
         rows.push(['Gear, flaps, hook', `below ${ktText(cp.gearFlapsMaxKt.value, u)}`, cp.gearFlapsMaxKt]);
         rows.push(['Carrier glide slope', `${ship.glideDeg.value}°, ${ship.wires.value} wires, target ${Math.min(3, ship.wires.value)}`, ship.glideDeg]);
         rows.push(['Touchdown power', cd.touchdownPower.value === 'MIL' ? 'MIL, no afterburner' : 'Max power', cd.touchdownPower]);
@@ -1120,7 +1120,7 @@ const factory: PageFactory = (): Page => {
         return;
       }
       if (over) { coach.set(`Overspeed: ${over} out above ${ktText(d.pattern.gearMaxKt.value, u)}.`, 'Slow down first, then configure.', 'warning'); return; }
-      if (ballPrompt(s, d)) { coach.set(`Call the ball: ${cd.ballCallKey.value}.`, `Wings level at ${cd.pattern.ballNm.value} nm. Without the ball, call Clara.`, 'caution'); return; }
+      if (ballPrompt(s, d)) { coach.set(`Call the ball: ${cd.ballCallKey.value}.`, `Wings level at ${nmText(cd.pattern.ballNm.value, u)}. Without the ball, call Clara.`, 'caution'); return; }
       if (mode === 'watch') { const c = carrierCaption(demoLeg(s), d, u); coach.set(c.text, c.why); return; }
       const g = carrierGeometry(s);
       if (g.inGroove && s.phase === 'air') {
@@ -1397,7 +1397,7 @@ const factory: PageFactory = (): Page => {
     // everything in units is redrawn here; a debrief on screen is rebuilt from its score.
     bag.add(ctx.app.subscribe((_, what) => {
       if (what !== 'units') return;
-      renderNumbers(); rebuildSteps();
+      renderNumbers(); rebuildSteps(); syncStart();
       lampOver.el.title = overspeedTitle(d, ktText(d.pattern.gearMaxKt.value, units()));
       if (finished) {
         if (aScore) finishAar(aScore); else if (lScore) finishLaunch(lScore); else if (cScore) finishCarrier(cScore);
