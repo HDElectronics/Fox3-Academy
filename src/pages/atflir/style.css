@@ -52,3 +52,11 @@
   .atflir.ui-lab.has-head.has-strip { grid-template-areas: 'head console' 'view console' 'strip strip'; }
 }
 .atflir .ui-bezel__glass > .atflir-flir { display: flex; }
+
+/* Keep the complete keypad and its correction visible in the short desktop strip. */
+@media (min-width: 901px) and (max-height: 950px) {
+  .atflir-ufc-block .harm-ufc { padding: 3px; gap: 3px; }
+  .atflir-ufc-block .harm-ufc__scratch { min-height: 0; line-height: 1.2; }
+  .atflir-ufc-block .harm-ufc__opt { min-height: 26px; }
+  .atflir-ufc-block .harm-ufc__key { min-height: 32px; }
+}

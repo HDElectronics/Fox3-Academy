@@ -157,7 +157,7 @@ const page: PageFactory = () => {
         deliveryPanel?.update(); cockpit.update();
         pod?.setDelivery(delivery); range?.setDelivery(delivery);
         range?.setFollowBomb(followBomb); cameraButton.setLabel(followBomb ? 'Camera: follow bomb' : 'Camera: range');
-        setText(message, delivery ? `${delivery.feedback(onTarget())} ${session.message}` : session.message);
+        setText(message, cockpit.entryError ?? (delivery ? `${delivery.feedback(onTarget())} ${session.message}` : session.message));
         setText(status, `TDC ${session.focused ? 'FLIR' : 'NOT ASSIGNED'} · ${FOVS[session.fov]} · ${session.mode === 'AUTO' && !session.tracked ? 'INR AUTO' : session.mode}`);
         steps.forEach((step, i) => { step.dataset.done = String(done[i]); step.setAttribute('aria-label', `${done[i] ? 'Complete' : 'Pending'}: ${lesson.steps[i]}`); });
         setText(result, complete ? preview ? 'Preview — progress not saved.' : id === 'troubleshoot' ? 'Case complete. Choose the next case above; all three finish this lesson.' : 'Exercise complete. Progress saved.' : ctx.app.getProgress(progressKey(id)) === true ? 'Previously completed. This attempt starts fresh.' : 'Complete all three checks to save this lesson.');
