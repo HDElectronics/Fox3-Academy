@@ -90,11 +90,14 @@ export class GroundUnitLayer extends Group {
       if (!it) { it = this.build(u); this.items.set(u.id, it); this.add(it.obj); }
       it.obj.position.set(u.pos.x, u.pos.y, u.pos.z);
       it.obj.rotation.y = -u.heading;
-      if (!u.alive && !it.dead) {
-        it.dead = true;
-        it.fallback.traverse(o => { if (o instanceof Mesh) o.material = this.mats.dead; });
-        it.asset.setWreck(this.mats.dead);
-        it.obj.scale.y *= 0.55;
+      const dead = !u.alive;
+      if (dead !== it.dead) {
+        it.dead = dead;
+        for (const [index, part] of it.fallback.children.entries()) {
+          if (part instanceof Mesh) part.material = dead ? this.mats.dead : this.mats[this.parts[u.kind][index]![1]];
+        }
+        it.asset.setWreck(dead ? this.mats.dead : null);
+        it.obj.scale.y = it.obj.scale.x * (dead ? 0.55 : 1);
       }
     }
     for (const [id, it] of this.items) if (!seen.has(id)) { it.asset.dispose(); it.obj.removeFromParent(); this.items.delete(id); }

@@ -66,6 +66,25 @@ describe('reviewed ground visuals', () => {
     layer.dispose();
   });
 
+  it('undoes wreck paint and collapse when rewound, even before the exterior arrives', () => {
+    const layer = new GroundUnitLayer(palette);
+    const unit = new World(1).spawnGroundUnit({ kind: 'tank', side: 'red', pos: { x: 0, z: 0 }, sizeM: 19 });
+    layer.sync([unit]);
+    const group = layer.children[0]!;
+    const parts = group.children[0]!.children as Mesh[];
+    const materials = parts.map(p => p.material);
+    for (const alive of [false, true, false, true]) {
+      unit.alive = alive;
+      layer.sync([unit]);
+      expect(group.scale.y).toBeCloseTo(alive ? 2 : 1.1);
+      parts.forEach((p, i) => expect(p.material).toBe(alive ? materials[i] : loads[0]!.material));
+    }
+    expect(loads[0]!.material).toBeNull();
+    loads[0]!.resolve();
+    expect(loads).toHaveLength(1);
+    layer.dispose();
+  });
+
   it('keeps late-loaded wrecks charred and squashed and releases absent or reset units', () => {
     const layer = new GroundUnitLayer(palette);
     const world = new World(1);
