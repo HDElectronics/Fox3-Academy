@@ -135,6 +135,7 @@ export class AttackScene {
   private geoSegs = new Float32Array(0);
   private geoSegN = 0;
   private impacts: Burst[] = [];
+  private readonly fx;
   private readonly trails = new Map<EntityId, FlightSmoke>();
   private evCursor = 0;
   private focusClock = 0;
@@ -144,7 +145,8 @@ export class AttackScene {
 
   constructor(private readonly stage: Stage, world: World, private view: WorldView | null, opts: AttackSceneOptions) {
     this.world = world;
-    effectsFor(stage).groundHeight = (x,z) => this.world.groundHeight(x,z);
+    this.fx = effectsFor(stage);
+    this.fx.groundHeight = (x,z) => this.world.groundHeight(x,z);
     this.shooterId = opts.shooterId ?? null;
     this.layers = { laser: true, fov: true, gimbal: false, markers: true, smoke: true, marks: true, friendlies: true, ...opts.layers };
     world.terrain = terrainHook(opts.field);
@@ -306,7 +308,7 @@ export class AttackScene {
     }
     this.impacts = this.impacts.filter(b => t-b.t0 < 45).slice(-64);
     if (this.layers.smoke) {
-      const fx = effectsFor(this.stage);
+      const fx = this.fx;
       for (const b of this.impacts) fx.show(b,t);
       for (const u of w.groundUnits.values()) {
         if (!u.alive && u.diedAt !== null) fx.show(burst('fire', u.pos, u.diedAt),t);
@@ -393,7 +395,7 @@ export class AttackScene {
     if (kind === 'gun') {
       const k = 0.03;
       const x = wp.pos.x, y = wp.pos.y, z = wp.pos.z;
-      effectsFor(this.stage).cloud.put(Kind.Spark,x,y,z,.26,.95,1,0,wp.vel.x*.006,wp.vel.y*.006,wp.vel.z*.006);
+      this.fx.cloud.put(Kind.Spark,x,y,z,.26,.95,1,0,wp.vel.x*.006,wp.vel.y*.006,wp.vel.z*.006);
       this.lines.seg(x * UNIT_PER_M, y * UNIT_PER_M, z * UNIT_PER_M, (x - wp.vel.x * k) * UNIT_PER_M, (y - wp.vel.y * k) * UNIT_PER_M, (z - wp.vel.z * k) * UNIT_PER_M,
         pal.sun.r, pal.sun.g, pal.sun.b, 1, pal.caution.r, pal.caution.g, pal.caution.b, 0.2, 2, 0, 0, 1);
       return;
@@ -410,7 +412,7 @@ export class AttackScene {
     const motor = MOTOR_S[wp.type] ?? 0;
     const age = t - wp.launchedAt;
     if (age >= 0 && age < motor) {
-      effectsFor(this.stage).exhaust(it.mesh,kind === 'rocket' ? 1.6 : 3,t);
+      this.fx.exhaust(it.mesh,kind === 'rocket' ? 1.6 : 3,t);
       let trail = this.trails.get(wp.id);
       if (!trail) {
         const thin = wp.type === 'vikhr';
@@ -446,7 +448,7 @@ export class AttackScene {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    effectsFor(this.stage).groundHeight = () => 0;
+    this.fx.groundHeight = () => 0;
     for (const off of this.offs) off();
     for (const w of this.wMeshes.values()) w.mesh.dispose();
     this.wMeshes.clear();

@@ -57,6 +57,7 @@ void main() {
 export class Cloud extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
   private readonly attrs: InstancedBufferAttribute[];
   private used = 0;
+  limit: number;
   constructor(field: ReturnType<typeof acquireField>, low: boolean, private capacity = 1536, direct = false) {
     const plane = new PlaneGeometry(), geometry = new InstancedBufferGeometry();
     geometry.index = plane.index;
@@ -64,6 +65,7 @@ export class Cloud extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
     const material = new ShaderMaterial({ uniforms: field.uniforms, defines: low ? { FAST: 1 } : {},
       vertexShader, fragmentShader, transparent: true, depthWrite: false, depthTest: direct, premultipliedAlpha: true });
     super(geometry, material);
+    this.limit = capacity;
     this.attrs = ['centre', 'style', 'drift'].map(key => {
       const a = new InstancedBufferAttribute(new Float32Array(4*capacity), 4).setUsage(DynamicDrawUsage);
       geometry.setAttribute(key, a);
@@ -79,7 +81,7 @@ export class Cloud extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
   begin(): void { this.used = 0; }
   put(kind: Kind, x: number, y: number, z: number, radius: number, alpha: number, heat: number, seed: number,
       dx = 0, dy = 0, dz = 0): void {
-    if (this.used >= this.capacity || alpha < .002 || radius <= 0) return;
+    if (this.used >= Math.min(this.capacity,this.limit) || alpha < .002 || radius <= 0) return;
     const i = this.used++;
     this.attrs[0].setXYZW(i,x,y,z,radius);
     this.attrs[1].setXYZW(i,kind,heat,alpha,seed);
