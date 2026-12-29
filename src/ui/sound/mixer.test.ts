@@ -7,6 +7,7 @@ class Param {
 }
 class Node {
   gain = new Param(); frequency = new Param(); pan = new Param(); playbackRate = new Param();
+  threshold = new Param(); knee = new Param(); ratio = new Param(); attack = new Param(); release = new Param();
   connect(node: Node) { return node; }
   disconnect() {}
 }
@@ -17,7 +18,7 @@ class Source extends Node {
 }
 class Context {
   currentTime = 10; destination = new Node(); sources: Source[] = [];
-  createGain = () => new Node(); createBiquadFilter = this.createGain; createStereoPanner = this.createGain;
+  createGain = () => new Node(); createBiquadFilter = this.createGain; createStereoPanner = this.createGain; createDynamicsCompressor = this.createGain;
   createBufferSource() { const s = new Source(); this.sources.push(s); return s; }
   close = vi.fn();
 }

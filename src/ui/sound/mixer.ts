@@ -8,7 +8,7 @@ export interface Point { x: number; y: number; z: number }
 export interface Listener { eye: Point; right: Point }
 export interface PlayOptions { at?: Point; gain?: number; rate?: number }
 export interface Levels { muted: boolean; master: number; effects: number; radio: number }
-const defaults: Levels = { muted: false, master: .55, effects: .55, radio: .85 };
+const defaults: Levels = { muted: false, master: .8, effects: .8, radio: .9 };
 const storageKey = 'fox3.sound';
 // Only URLs in the web bundle. Vite substitutes data URLs in the offline build.
 const urls = import.meta.glob<string>('../../assets/sound/*.mp3', { eager: true, query: '?url', import: 'default' });
@@ -85,7 +85,9 @@ export class Mixer {
     if (!ctor || this.hidden || (!tone && (this.levels.muted || !this.levels.master))) return;
     if (!this.graph) {
       const ctx = new ctor(), master = ctx.createGain(), fx = ctx.createGain(), bed = ctx.createGain(), radio = ctx.createGain();
-      master.connect(ctx.destination); fx.connect(master); bed.connect(fx); radio.connect(master);
+      // Many hits at once must not clip: a gentle limiter ahead of the speakers.
+      const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -8; limit.knee.value = 6; limit.ratio.value = 12; limit.attack.value = .003; limit.release.value = .2;
+      master.connect(limit).connect(ctx.destination); fx.connect(master); bed.connect(fx); radio.connect(master);
       this.graph = { ctx, master, fx, bed, radio, abort: new AbortController() };
       this.mix();
     }
@@ -112,8 +114,8 @@ export class Mixer {
     g.master.gain.value = this.silent ? 0 : this.levels.master;
     g.radio.gain.value = this.levels.radio;
     const duck = !!this.speaking || this.tones.size > 0;
-    g.fx.gain.setTargetAtTime(this.levels.effects * (duck ? .48 : .85), g.ctx.currentTime, .035);
-    g.bed.gain.setTargetAtTime(duck ? .48 : .82, g.ctx.currentTime, .08);
+    g.fx.gain.setTargetAtTime(this.levels.effects * (duck ? .65 : 1.1), g.ctx.currentTime, .035);
+    g.bed.gain.setTargetAtTime(duck ? .5 : .9, g.ctx.currentTime, .08);
   }
 
   tone(owner: object, on: boolean) {
