@@ -9,20 +9,19 @@
  */
 import {
   BackSide, BufferGeometry, Color, DirectionalLight, PlaneGeometry, Float32BufferAttribute, HemisphereLight, Mesh, MeshLambertMaterial,
-  MeshStandardMaterial, PMREMGenerator, RepeatWrapping, Scene, ShaderMaterial, SphereGeometry, Vector3, type Texture, type WebGLRenderer, type WebGLRenderTarget,
+  MeshStandardMaterial, PMREMGenerator, RepeatWrapping, Scene, ShaderMaterial, SphereGeometry, Vector3, type WebGLRenderer, type WebGLRenderTarget,
 } from 'three';
 import { DAY_SUN, DAY_SKY } from './daylight';
 import type { Stage } from './stage';
 import { ORDER, type EffectUniforms } from './shared';
 import type { GraphicsLevel } from './graphics';
 import { takesShadows } from './castShadow';
-import { createAtmosphereUniforms, W_ATMOS, type AtmosphereUniforms } from './atmosphere';
+import { patchSurface, createAtmosphereUniforms, W_ATMOS, type AtmosphereUniforms } from './atmosphere';
 import { noiseVolume } from './noiseTexture';
 import { loadPicture } from './skin';
 import valley from '../assets/ground/valley.webp?url';
 import districts from '../assets/ground/districts.webp?url';
 import loam from '../assets/ground/loam.webp?url';
-import { patchLandscape } from './terrain/landscape';
 import { GroundCover, relief } from './terrain/groundCover';
 import { farmland } from './terrain/farmland';
 import { bakeCloudMap, CLOUD_STEPS, CloudPicture, cloudFrag, CloudGovernor, cloudVert, startCloudLevel, type CloudLevel } from './clouds';
@@ -131,7 +130,6 @@ export class Environment {
   readonly sky: Mesh<SphereGeometry, ShaderMaterial>;
   readonly ground: Mesh<BufferGeometry, MeshStandardMaterial | MeshLambertMaterial>;
   private readonly groundMats: { high: MeshStandardMaterial; low: MeshLambertMaterial };
-  private readonly districts = { value: null as Texture | null };
   readonly clouds: Mesh<BufferGeometry, ShaderMaterial>;
   readonly sun: DirectionalLight;
   readonly hemi: HemisphereLight;
@@ -180,21 +178,28 @@ export class Environment {
       uGridAlpha: { value: opts.grid === false ? 0 : GRID_ALPHA },
     };
     this.groundMats = { high: takesShadows(new MeshStandardMaterial({ roughness: 0.96, metalness: 0 })), low: takesShadows(new MeshLambertMaterial()) };
-    for (const m of Object.values(this.groundMats)) patchLandscape(m, { kind: 'ground', atmosphere: atmo, grid: this.grid });
+    for (const m of Object.values(this.groundMats)) patchSurface(m, { kind: 'ground', atmosphere: atmo, grid: this.grid });
     this.ground = new Mesh(atmo.uMetre.value > .002 ? polarDisc(2000, .08, 96, 152) : polarDisc(2000, 0.05, 26, 48), this.groundMats.high);
     this.ground.receiveShadow = true;
     this.ground.renderOrder = ORDER.ground;
     this.ground.frustumCulled = false;
     stage.scene.add(this.ground);
 
-    const regions = { value: 0 };
-    atmo.uRegions = regions; atmo.uDistricts = this.districts;
     void loadPicture(districts, { anisotropy: 1 }).then(t => {
       if (this.gone) { t.dispose(); return; }
       t.wrapS = t.wrapT = RepeatWrapping;
-      this.districts.value = t; regions.value = 1;
+      atmo.uDistricts.value = t; atmo.uRegions.value = 1;
       this.onChange?.();
-    }, e => { console.warn('render: districts unavailable', e); this.loadValley(); });
+    }, e => console.warn('render: districts unavailable', e));
+    // Even a high replay over the coast can zoom in to individual plots.
+    void loadPicture(valley, { flip: true }).then(t => {
+      if (this.gone) { t.dispose(); return; }
+      // Low already selects a single mip footprint in the land shader.
+      t.anisotropy = this.level === 'high' ? 4 : 1;
+      t.wrapS = t.wrapT = RepeatWrapping;
+      atmo.uValley.value = t; atmo.uFields.value = 1;
+      this.onChange?.();
+    }, e => console.warn('render: fields unavailable', e));
 
     // Cumulus deck.
     this.governor = new CloudGovernor(settledClouds ?? startCloudLevel(rendererName(stage.renderer)));
@@ -268,17 +273,6 @@ export class Environment {
   }
 
   private readonly cover = new GroundCover();
-  private valleyRequested = false;
-  private loadValley(): void {
-    if (this.gone || this.valleyRequested) return;
-    this.valleyRequested = true;
-    void loadPicture(valley, { anisotropy: 4, flip: true }).then(t => {
-      if (this.gone) { t.dispose(); return; }
-      t.wrapS = t.wrapT = RepeatWrapping;
-      this.atmosphere.uValley.value = t; this.atmosphere.uFields.value = 1;
-      this.onChange?.();
-    }, e => console.warn('render: fields unavailable', e));
-  }
   /** Fetch grain and relief together, only on approach to the ground. */
   private closeGround(): void {
     if (this.soil || typeof createImageBitmap === 'undefined') return;
@@ -309,8 +303,6 @@ export class Environment {
       m.uniforms.uDeck!.value = this.cloudPicture.render(this.stage.renderer, this.stage.camera, steps);
     }
     const metres = Math.max(0, eye.y / this.atmosphere.uMetre.value);
-    // Include the high ground and allow the close picture time to arrive.
-    if (metres < 31000 || this.surface === 'land') this.loadValley();
     if (this.surface === 'land' && !this.atmosphere.uFarm.value) {
       const farm = farmland();
       farm.anisotropy = this.level === 'high' ? 4 : 1;
@@ -369,7 +361,7 @@ export class Environment {
   }
 
   dispose(): void {
-    this.districts.value?.dispose();
+    this.atmosphere.uDistricts.value?.dispose();
     this.atmosphere.uValley.value?.dispose();
     this.atmosphere.uFarm.value?.dispose();
     this.cloudPicture.dispose(); this.atmosphere.uVolume.value?.dispose();

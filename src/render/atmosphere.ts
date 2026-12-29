@@ -9,6 +9,7 @@
  */
 import { Color, DataTexture, LinearFilter, RedFormat, RepeatWrapping, ShaderChunk, Vector2, Vector3, Vector4, type MeshLambertMaterial, type MeshStandardMaterial, type Texture } from 'three';
 import { DAYLIGHT } from './daylight';
+import { W_LANDSCAPE } from './terrain/landscape';
 import type { Palette } from './palette';
 
 type U<T> = { value: T };
@@ -34,7 +35,8 @@ export interface AtmosphereUniforms {
   uVolume: U<Texture | null>;
   /** Lattice values of the noise, one texel each (noiseTexture): fields, woods and cirrus read it instead of computing it. */
   uNoise: U<Texture>;
-  /** Six metres of close ground seen from above (assets/ground), and how much of it to use: 0 until loaded. */
+  /** Regional guide and fine fields (assets/ground); weights stay zero until each is loaded. */
+  uDistricts: U<Texture | null>; uRegions: U<number>;
   uValley: U<Texture | null>; uFields: U<number>;
   uFarm: U<Texture | null>;
   uSoilMap: U<Texture | null>; uSoilOn: U<number>;
@@ -57,7 +59,7 @@ export function createAtmosphereUniforms(p: Palette, sunDir: Vector3, clock: U<n
     uHazeKm: { value: hazeKm },
     uCloudAlt: { value: 2.2 }, uCloudCover: { value: 0 }, uCloudShadow: { value: 0.42 },
     uClock: clock, uVolume: { value: null }, uCloudMap: { value: null }, uNoise: { value: noiseTexture() }, uValley: { value: null }, uFields: { value: 0 }, uSoilMap: { value: null }, uSoilOn: { value: 0 }, uMetre: { value: 0.001 }, uTerrainHalf: { value: new Vector2() },
-    uLandMode: { value: 0 }, uFarm: { value: null },
+    uDistricts: { value: null }, uRegions: { value: 0 }, uLandMode: { value: 0 }, uFarm: { value: null },
     uFieldA: c(p.fieldA), uFieldB: c(p.fieldB), uFieldC: c(p.fieldC), uFieldD: c(p.fieldD),
     uForest: c(p.forest), uScrub: c(p.scrub), uSoil: c(p.soil), uRock: c(p.rock), uSand: c(p.sand),
     uSeaDeep: c(p.seaDeep), uSeaShallow: c(p.seaShallow),
@@ -212,42 +214,7 @@ vec3 wOcean(vec2 p, float c, float px, out vec2 slope) {
   float surf = 1. - smoothstep(.00015, .00083, abs(c));
   return mix(water, vec3(.48, .63, .65), surf * (.35 + .65 * gust));
 }
-/** World-aligned mosaic on both sides of the terrain boundary. The long warp breaks up distant repeats. */
-uniform sampler2D uValley, uFarm;
-uniform float uFields;
-vec3 wLand(vec2 p, float px, float slopeDeg, float hN, float openG) {
-  // A quantised texture interpolation step in the valley warp can move a
-  // furrow several metres. Keep the two long waves in full precision.
-  vec2 wave = p * .041;
-  vec2 offset = (uLandMode > .5 ? vec2(wWarp(wave), wWarp(wave + 31.)) : vec2(tNoise(wave), tNoise(wave + 31.))) - .5;
-  vec2 uv = mat2(.86, .51, -.51, .86) * (p + 3.2 * offset) / 20.4 + vec2(.44, .46);
-  vec3 field = texture2D(uValley, uv).rgb;
-  vec3 crop = mix(uFieldB, field * field, uFields) * (1. + offset.x * .24);
-  float thicket = smoothstep(4., 18., slopeDeg + 3. * hN + offset.y * 8.);
-  float pad = openG * (1. - smoothstep(.18, .55, field.r));
-  crop = mix(crop, uForest, thicket * .72);
-  crop = mix(crop, mix(uFieldC, uFieldB, .48), pad * .84);
-  if (uLandMode > .5 && px < .022) {
-    // The metre-scale mosaic follows the same warp as the long fields. Use a
-    // continuous coordinate (no fract), so even the tile boundaries filter.
-    vec2 farm = uv * (20.4 / 1.024);
-    vec4 detail = texture(uFarm, farm);
-    float close = 1. - smoothstep(.003, .022, px);
-    // Bright specks representing distant hamlets turn into featureless white
-    // patches at field height. Let the detailed crops take over there.
-    crop = mix(crop, min(crop, uFieldC), close * .92);
-    float forest = max(thicket, (1. - smoothstep(.18, .33, field.r)) * (1. - openG));
-    vec3 tint = vec3(1.,.42,-.55) * (detail.g - .48);
-    vec3 grain = mix(vec3(1.55 * (detail.r - .5)) + tint * .74, vec3((detail.b - .5) * 1.85), forest);
-    grain += (detail.b - .5) * .57;
-    #ifdef W_CLOSE
-    vec4 clump = texture(uFarm, p * 6.1);
-    grain += vec3((clump.a - .5) * 1.08 + (clump.b - .5) * .52);
-    #endif
-    crop *= max(vec3(.22), 1. + grain * close);
-  }
-  return crop;
-}`;
+${W_LANDSCAPE}`;
 
 /** Grid lines (spacing in km), anti-aliased, fading out where they would crowd. */
 export const W_GRID = /* glsl */ `
@@ -362,8 +329,6 @@ ${W_NOISE}
 ${W_ATMOS}
 ${W_CLOUD}
 ${W_NOISE_FAST}
-// Keep the coordinate warp out of fastNoise's substitution on Low as well.
-float wWarp(vec2 p) { return wNoise(p); }
 uniform sampler2D uSoilMap; uniform float uSoilOn;
 ${(material as MeshStandardMaterial).isMeshStandardMaterial ? W_LAND : fastNoise(W_LAND)}
 #ifdef W_GROUND
@@ -381,7 +346,8 @@ vec2 wNoiseGrad(vec2 p, float f) {
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
 vec2 wP = vWorldPos.xz;
 // Pixel footprint (km): between the two screen axes, so grazing views low over the ground keep their detail.
-float wPx = max(mix(sqrt(length(dFdx(wP)) * length(dFdy(wP))), length(fwidth(wP)), 0.3), 1e-6);
+vec2 wDx = dFdx(wP), wDy = dFdy(wP);
+float wPx = max(mix(sqrt(length(wDx) * length(wDy)), length(fwidth(wP)), 0.3), 1e-6);
 float wWater = 0.0;
 vec2 wBump = vec2(0.0);
 #ifdef W_GROUND
@@ -389,12 +355,18 @@ vec2 wBump = vec2(0.0);
   // Solid, skirted height tiles completely cover this portion of the disc.
   if (all(lessThan(abs(wP), uTerrainHalf))) discard;
   float wC = wCoast(wP * (.001 / uMetre));
+  // Close lakes before they meet a straight edge of the height tiles.
+  if (uLandMode > .5 && uTerrainHalf.x > 0.) {
+    float margin = length(max(abs(wP) - uTerrainHalf, vec2(0.)));
+    wC += .4 * (1. - smoothstep(0., 5., margin));
+  }
   float wCw = max(fwidth(wC), 1e-6);
   wWater = 1.0 - smoothstep(-wCw, wCw, wC);
   vec3 wAlb = uSand;
   if (wWater < 0.999) {
     // Land world: keep open farmland around the origin (the airfield) instead of woods.
-    wAlb = wLand(wP * (.001 / uMetre), wPx * (.001 / uMetre), 0., 0., uLandMode * exp(-dot(wP, wP) / 3.));
+    float km = .001 / uMetre;
+    wAlb = wLand(wP * km, wPx * km, 0., 0., uLandMode * exp(-dot(wP, wP) / 3.), wDx * km, wDy * km);
     wAlb = mix(wAlb, uSand, (1.0 - smoothstep(0.0, 0.002 + 1.5 * wCw, wC)) * 0.6);
     if (wWater < 0.001) { ${W_SOIL} }
   }
@@ -410,14 +382,20 @@ vec2 wBump = vec2(0.0);
   vec3 wTN = normalize(vTerrainN);
   float wSlope = degrees(acos(clamp(wTN.y, 0.0, 1.0)));
   float wH = clamp(vTerrainH / uRelief, 0.0, 1.0);
-  float wPad = 0.0, wJit = 0.92 + 0.16 * tNoise(wP * 3.0);
+  float wPad = 0.0;
   for (int i = 0; i < ${MAX_PADS}; i++) {
     vec4 d = uPads[i];
-    if (d.w > 0.0) wPad = max(wPad, 1.0 - smoothstep(d.z, d.w, length(wP - d.xy) * wJit));
+    if (d.w <= 0.) continue;
+    vec2 offset = wP - d.xy;
+    // Only sample the irregular margin where it can reach this pixel.
+    if (dot(offset, offset) * (.92 * .92) < d.w * d.w) {
+      float wJit = .92 + .16 * tNoise(wP * 3.);
+      wPad = max(wPad, 1. - smoothstep(d.z, d.w, length(offset) * wJit));
+    }
   }
-  vec3 wAlb = wLand(wP, wPx, wSlope * (1.0 - wPad), wH, wPad);
-  wAlb = mix(wAlb, uSoil * (0.86 + 0.28 * tNoise(wP * 32.0)), smoothstep(13.0, 22.0, wSlope) * 0.65);
-  wAlb = mix(wAlb, uRock * (0.82 + 0.36 * tNoise(wP * 55.0)), smoothstep(22.0, 34.0, wSlope));
+  vec3 wAlb = wLand(wP, wPx, wSlope * (1.0 - wPad), wH, wPad, wDx, wDy);
+  if (wSlope > 13.) wAlb = mix(wAlb, uSoil * (0.86 + 0.28 * tNoise(wP * 32.0)), smoothstep(13.0, 22.0, wSlope) * 0.65);
+  if (wSlope > 22.) wAlb = mix(wAlb, uRock * (0.82 + 0.36 * tNoise(wP * 55.0)), smoothstep(22.0, 34.0, wSlope));
   #ifdef W_DETAIL
   float wNear = 1.0 - smoothstep(0.0015, 0.008, wPx);
   wAlb *= 1.0 + (tNoise(wP * 400.0) - 0.5) * 0.18 * wNear + (tNoise(wP * 55.0) - 0.5) * 0.2 * (1.0 - smoothstep(0.006, 0.03, wPx))
@@ -442,8 +420,12 @@ roughnessFactor = mix(roughnessFactor, 0.24, wWater);`)
 if (wBump.x != 0.0 || wBump.y != 0.0) normal = normalize(normal + (viewMatrix * vec4(-wBump.x, 0.0, -wBump.y, 0.0)).xyz);
 #endif`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+float wLight = wCloudShade(vWorldPos);
 {
-  float wShade = wCloudShade(vWorldPos);
+  float wShade = wLight;
+  // Let land shadows fade with the cloud deck in wide tactical views.
+  if (wWater < 1.) wShade = mix(wShade, 1.,
+    (1. - wWater) * smoothstep(22., 85., length(vWorldPos - cameraPosition) * (.001 / uMetre)));
   reflectedLight.directDiffuse *= wShade;
   reflectedLight.directSpecular *= wShade;
   // Models need light from all round in their shade; open land with as much of it would look milky.
@@ -465,7 +447,6 @@ if (wWater > .001) {
   #endif
   float wFresnel = .045 + .78 * pow(1. - clamp(-wV.y, 0., 1.), 5.);
   float wGlint = max(0., dot(wR, uSunDir));
-  float wLight = wCloudShade(vWorldPos);
   vec3 wSea = mix(diffuseColor.rgb * (.36 + .9 * wLight), wSky, wFresnel);
   wSea += dayDirect * (pow(wGlint, 65.) * .22 + pow(wGlint, 510.) * 3.8) * wLight;
   gl_FragColor.rgb = mix(gl_FragColor.rgb, wSea, wWater);
@@ -483,7 +464,7 @@ gl_FragColor.rgb = atmoApply(gl_FragColor.rgb, cameraPosition, vWorldPos);`);
       shader.fragmentShader = centroid(shader.fragmentShader, 'logdepthbuf_pars_fragment');
     }
   };
-  material.customProgramCacheKey = () => `world-surface-v4:${o.kind}:${detail ? 1 : 0}:${material.type}`;
+  material.customProgramCacheKey = () => `world-surface-v5:${o.kind}:${detail ? 1 : 0}:${material.type}`;
 }
 
 /**

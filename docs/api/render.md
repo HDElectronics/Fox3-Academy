@@ -211,13 +211,19 @@ with its host. `onChange` requests a fresh picture when a texture arrives in a p
   the single-pass deck. Low and software renderers start with the single pass (two weather layers with
   sun-facing edges). `setClouds(false)` disables both the deck and its shadow.
 - **Ground.** `polarDisc(radius, inner, rings, segments)` builds the far surface. The disc and attack height
-  field both use `terrain/landscape.ts` (`patchLandscape` extends `patchSurface`). One world-aligned map
+  field both use `patchSurface` with `W_LANDSCAPE` from `terrain/landscape.ts`. One world-aligned map
   covers about 197 km: dry plains, old strips, wooded slopes, bare ridges, river meadows, towns and roads.
   These are colours only. They don't change elevations, line of sight, target pads or the carrier sea.
-  Both graphics levels filter the map by pixel footprint. By slant range, High blends it in over the local
-  mosaic from 1.1 to 6.5 km, retaining field grain out to 28 km. Low uses a single transition from 1.1
-  to 14 km. Distant cloud shadows soften over land.
-  Land lessons and lower views load the local mosaic; the wide map alone suffices high over the coast.
+  Both levels load the regional guide (`uDistricts`) and fine mosaic (`uValley`) together, including in
+  coastal replays. The guide chooses the size, direction and tint of the plots. It marks woods in dark
+  green, towns with extra blue and rivers and road crests on opposite sides of mid-grey in alpha.
+  `districts.webp` is data: load without premultiplication or colour conversion. Soil, hedges, crowns,
+  banks and roofs follow world coordinates. Distant cloud shadows soften over land.
+  The ground covered by a screen pixel controls detail, including when zoomed. The fine mosaic yields
+  to the filtered regional painting around two pixels per plot (roughly 70–150 m per pixel in valley
+  strips, 100–205 m on the plains). High filters along both ground derivatives, taken before the coast
+  and field layout branches. Low selects mip levels from the same pixel footprint. Until the pictures
+  arrive, the land uses whichever is available, or the shared pasture colour.
   The sea has a shallow shelf, surf, wind ripples and sun glint. Land mode keeps lakes away from the
   airfield and closes their shores before the edges of elevated tiles. The enlarged HARM gallery has a
   level site with low hills outside it. The optional grid is in km.
@@ -922,7 +928,7 @@ x east / y up / z south. Seeded layered value noise combines broad valleys and f
 - `chunks: readonly TerrainChunk[]` exposes `xM`, `zM`, `widthM`, `depthM`, `mesh`, and
   `level` (0 = finest, 2 = coarsest) for diagnostics. Normals sampled from the common field
   keep shared edges lit consistently; perimeter skirts conceal gaps between different LODs.
-- Shading uses `patchLandscape` (kind `'terrain'`), the same land as the Environment's far ground
+- Shading uses `patchSurface` (kind `'terrain'`), the same land as the Environment's far ground
   so the map edge blends: field patchwork with hedges and crop rows, woods (more likely on slopes and high
   ground), bare soil from about 13° and rock from about 22° of slope. Flattened areas
   (`flattenedAreas`, up to 8) stay open farmland: no woods or scrub around targets. Hill shading draws the

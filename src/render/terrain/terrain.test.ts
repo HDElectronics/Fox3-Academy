@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BufferGeometry, Color, Group, InstancedMesh, Material, Matrix4, Mesh, MeshLambertMaterial, MeshStandardMaterial, ShaderLib, Texture, Vector3 } from 'three';
-import { createAtmosphereUniforms } from '../atmosphere';
+import { patchSurface, createAtmosphereUniforms } from '../atmosphere';
 import { groundCover } from './groundCover';
-import { patchLandscape } from './landscape';
 import type { Palette } from '../palette';
 import { createHeightField, heightAt, lineOfSight, normalAt, slopeAt, TerrainMesh, TerrainProps } from './index';
 
@@ -98,30 +97,37 @@ describe('terrain line of sight', () => {
 });
 
 describe('terrain rendering resources', () => {
-  it.each([MeshLambertMaterial, MeshStandardMaterial])('shares late district imagery across the map edge with %s', MaterialType => {
+  it.each([MeshLambertMaterial, MeshStandardMaterial])('shares both late land layers across the map edge with %s', MaterialType => {
     const atmosphere = createAtmosphereUniforms(palette, new Vector3(0, 1, 0), { value: 0 });
-    const map = { value: null as Texture | null };
-    atmosphere.uDistricts = map;
-    atmosphere.uRegions = { value: 0 };
     const shaders = (['ground', 'terrain'] as const).map(kind => {
       const material = new MaterialType();
-      patchLandscape(material, { kind, atmosphere });
+      patchSurface(material, { kind, atmosphere });
       const lib = material instanceof MeshLambertMaterial ? ShaderLib.lambert : ShaderLib.standard;
       const shader = { ...lib, uniforms: {} as Record<string, { value: unknown }> };
       material.onBeforeCompile(shader as never, undefined as never);
       material.dispose();
       return shader;
     });
-    map.value = new Texture();
+    atmosphere.uDistricts.value = new Texture();
     atmosphere.uRegions.value = 1;
+    atmosphere.uValley.value = new Texture();
+    atmosphere.uFields.value = 1;
     for (const shader of shaders) {
-      expect(shader.uniforms.uDistricts.value).toBe(map.value);
+      expect(shader.uniforms.uDistricts.value).toBe(atmosphere.uDistricts.value);
       expect(shader.uniforms.uRegions.value).toBe(1);
+      expect(shader.uniforms.uValley.value).toBe(atmosphere.uValley.value);
+      expect(shader.uniforms.uFields.value).toBe(1);
       expect(shader.fragmentShader.match(/vec3 wLand\(/g)).toHaveLength(1);
-      expect(shader.fragmentShader).toContain('textureLod(uDistricts');
+      // Changing the camera distance while keeping the ground footprint
+      // fixed (zoom) must not change which land layers the shader draws.
+      const land = shader.fragmentShader.split('vec3 wLand(')[1].split('\n}')[0];
+      expect(land).toContain('uDistricts');
+      expect(land).toContain('uValley');
+      expect(land).not.toContain('cameraPosition');
       expect(shader.fragmentShader).toContain('abs(wP) - uTerrainHalf');
     }
-    map.value.dispose();
+    atmosphere.uDistricts.value.dispose();
+    atmosphere.uValley.value.dispose();
   });
 
   it('restores the flat world after a non-square terrain is removed', () => {
