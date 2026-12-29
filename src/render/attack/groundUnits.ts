@@ -26,6 +26,18 @@ export function fitGroundAsset(asset: AssetVisual, nominalSize: number): void {
   if (longest > 0) asset.scale.setScalar(nominalSize / longest);
 }
 
+/** The roof rests at zero rotation. Use the authored edge hinges so rewinding needs no saved pose. */
+function collapseRoof(asset: AssetVisual, dead: boolean): void {
+  const axis = new Vector3();
+  asset.content?.traverse(part => {
+    const { fox3_drive, fox3_axis, fox3_travel } = part.userData;
+    if (fox3_drive !== 'collapse') return;
+    part.setRotationFromAxisAngle(axis.fromArray(fox3_axis), dead ? fox3_travel : 0);
+    // The fixed distant copy has an intact roof.
+    asset.setFar(dead ? false : null);
+  });
+}
+
 type GroundVisual = { obj: Group; fallback: Group; asset: AssetVisual; dead: boolean };
 type Part = [geo: BufferGeometry, mat: 'hull' | 'dark' | 'wall' | 'roof', x: number, y: number, z: number, rx?: number];
 
@@ -72,14 +84,17 @@ export class GroundUnitLayer extends Group {
       if (rx) m.rotation.x = rx;
       fallback.add(m);
     }
+    const structure = u.kind === 'bunker' || u.kind === 'building';
     const asset = new AssetVisual(u.kind, { onReady: visual => {
       fitGroundAsset(visual, MODEL_SIZE[u.kind]);
+      if (structure) collapseRoof(visual, item.dead);
       fallback.visible = false;
       this.onReady?.();
     } });
     g.add(fallback, asset);
     g.scale.setScalar(unitModelScale(u));
-    return { obj: g, fallback, asset, dead: false };
+    const item = { obj: g, fallback, asset, dead: false };
+    return item;
   }
 
   /** The pod and overview should see the same target at a linked SAM site. */
@@ -103,6 +118,7 @@ export class GroundUnitLayer extends Group {
           if (part instanceof Mesh) part.material = dead ? this.mats.dead : this.mats[this.parts[u.kind][index]![1]];
         }
         it.asset.setWreck(dead ? this.mats.dead : null);
+        if (u.kind === 'bunker' || u.kind === 'building') collapseRoof(it.asset, dead);
         it.obj.scale.y = it.obj.scale.x * (dead ? 0.55 : 1);
       }
     }
