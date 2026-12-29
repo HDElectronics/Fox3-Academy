@@ -30,9 +30,9 @@ const ALL_FOX3: FighterId[] = ['j11a', 'mig29s', 'f15c', 'fa18c', 'f16c', 'f14b'
 export const GLOSSARY: GlossaryEntry[] = [
   // ---- radar and tracking
   { cat: 'radar', term: 'RWS', aka: 'Range While Search',
-    def: 'The radar sweeps and shows raw hits with range but keeps no track files: to shoot, you lock one. The Hornet adds designatable trackfiles (LTWS), and the Viper and JF-17 bug a hit into SAM. ОБЗ on the Russian HUD, LRS on the F-15C, RECH on the Mirage.' },
+    def: 'The radar sweeps and shows raw hits with range but keeps no track files: to shoot, you lock one. The Hornet adds designatable track files (LTWS), and the Viper and JF-17 bug a hit into SAM. ОБЗ on the Russian HUD, LRS on the F-15C, RECH on the Mirage.' },
   { cat: 'radar', term: 'TWS', aka: 'Track While Scan',
-    def: 'The radar keeps sweeping while it builds track files with heading and speed. Most Western jets fire Fox 3s from it without a lock, so the target hears nothing until pitbull. The Russian СНП designates one track and locks it by itself at 85 % Rmax.' },
+    def: 'The radar keeps sweeping while it builds track files with heading and speed. Most Western jets fire Fox 3s from it without a lock, so the target may still see only search until pitbull. The Russian СНП designates one track and locks it by itself at 85 % Rmax.' },
   { cat: 'radar', term: 'STT', aka: 'Single Target Track',
     def: 'A lock: the antenna stares at one target and the rest of the picture goes. The target gets a lock warning. SARH missiles need it to impact. АТК ДВБ on the Russian HUD, PD STT on the F-14, PSIC on the Mirage.' },
   { cat: 'radar', term: 'Brick', def: 'A raw radar hit in search, drawn as a small bar or rectangle. It fades after a frame or two; it has no heading or speed.' },
@@ -41,7 +41,7 @@ export const GLOSSARY: GlossaryEntry[] = [
   { cat: 'radar', term: 'PDT / SDT', aka: 'Primary / Secondary Designated Target', jets: ['f15c'],
     def: 'F-15C TWS designations: the PDT is a star, SDTs are hollow bricks. AIM-120s ripple to the PDT, then the SDTs in the order you designated them.' },
   { cat: 'radar', term: 'L&S', aka: 'Launch and Steering target', jets: ['fa18c'],
-    def: 'Hornet: the primary TWS trackfile, a star in the HAFU. It is picked automatically; an AIM-120 goes to whatever is L&S at launch.' },
+    def: 'Hornet: the primary TWS track file, a star in the HAFU. It is picked automatically; an AIM-120 goes to whatever is L&S at launch.' },
   { cat: 'radar', term: 'DT2', aka: 'Designated Target 2', jets: ['fa18c'],
     def: 'Hornet: the second designation, a diamond in the HAFU, set with TDC Depress. Undesignate swaps it with the L&S for the next shot.' },
   { cat: 'radar', term: 'Bugged', aka: 'bugged target, FCR TOI', jets: ['f16c'],
@@ -108,7 +108,7 @@ export const GLOSSARY: GlossaryEntry[] = [
   { cat: 'brevity', term: 'Bogey', def: 'A radar or visual contact you have not identified yet.' },
   { cat: 'brevity', term: 'Bandit', def: 'A contact identified as hostile.' },
   { cat: 'brevity', term: 'Spike', def: 'Your RWR shows an airborne radar tracking you: a lock, a launch, or a mode it cannot tell.' },
-  { cat: 'brevity', term: 'Nails', def: 'Your RWR shows an airborne radar in search. He sees you, but is not locked.' },
+  { cat: 'brevity', term: 'Nails', def: 'Your RWR shows an airborne radar searching. You can’t tell whether it has detected you.' },
   { cat: 'brevity', term: 'Mud', def: 'Your RWR shows a surface threat, a SAM or ground radar.' },
 ];
 

@@ -99,3 +99,10 @@ ED Hornet guide (2024-03-24, pp. 74 and 408) gives conflicting counts. [ED 2.9.2
 2025-09-17](https://www.digitalcombatsimulator.com/en/news/changelog/release/2.9.20.15010/)
 corrected four chaff instead of two in BYPASS. That fix does not verify a flare count.
 The MAN programs and Forward E / Aft D controls are separate from the BYPASS count.
+
+### RWR search and lock (reviewed 2026-12-29)
+
+[ED F-15C manual, 2014, p. 70](https://www.digitalcombatsimulator.com/upload/iblock/1ad/F-15C%20DCS%20Flaming%20Cliffs%20Flight%20Manual%20EN.pdf#page=70):
+the TWS example can give no lock or launch warning. In the trainer search indicates a radar sweep,
+with or without a track. The example does not establish the mode from the warning history or
+resolve the separate STT warning question above.
