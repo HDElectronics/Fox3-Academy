@@ -8,7 +8,7 @@ import { callout } from '../../ui/panels';
 import { AIRCRAFT_CAVEATS } from '../../data';
 import type { AircraftSpec, RadarModeId } from '../../data/types';
 import { radarRules } from '../../sim/radar';
-import { beamWindowDeg, capUnpublished, fox3Of, matches, rangeText, rangeUnit, rangeNum, scanMatrix, speedText, twsPatternText, twsPatternsOf } from './model';
+import { beamWindowDeg, capUnpublished, fox3Of, matches, rangeText, rangeUnit, rangeNum, scanMatrix, speedText, trackCount, twsPatternText, twsPatternsOf } from './model';
 import { hl, lessonLink, tag, type FighterRefCtx } from './common';
 import { displayFigure, type DisplayFigure } from './displayFigure';
 
@@ -19,7 +19,7 @@ function modeWhat(spec: AircraftSpec, mode: RadarModeId): string {
   switch (mode) {
     case 'rws':
       switch (spec.id) {
-        case 'fa18c': return 'Search with Latent TWS: trackfiles you can designate (L&S, DT2), but no SHOOT cue and no AIM-120 launch until you go TWS or STT.';
+        case 'fa18c': return 'Search with Latent TWS: track files you can designate (L&S, DT2), but no SHOOT cue and no AIM-120 launch until you go TWS or STT.';
         case 'f16c': return 'Search. TMS Up on a hit bugs it and enters SAM, which keeps searching around it; you can fire AIM-120s from SAM.';
         case 'jf17': return 'Search. Bugging a contact enters SAM (ASM or NAM), which tracks it while the scan goes on.';
         case 'f14b': return 'Search with range. The TID shows momentary tracks that last about 2 s, no track files; lock with PD STT to shoot.';
@@ -31,7 +31,7 @@ function modeWhat(spec: AircraftSpec, mode: RadarModeId): string {
         return `Designate one track (the cursor snaps to it). The radar locks it by itself at ${Math.round(tws.autoSttAtRmaxFraction * 100)} % of Rmax, so the shot leaves from STT. Needs PRF ППС or ЗПС.`
           + (tws.maxSimultaneousTargets > 1 ? ' СНП2: two targets within 8° for two R-77s.' : '');
       }
-      return `Search plus up to ${tws.maxTracks} track files with heading and speed. `
+      return `${spec.id === 'f15c' ? 'In this trainer: search' : 'Search'} plus up to ${tws.maxTracks} track files with heading and speed. `
         + (!tws.launchFromTws ? 'No launch from TWS.'
           : capUnpublished(spec) ? 'Fox 3 shots at several targets with no lock warning (ED publishes no cap).'
           : `Fox 3 shots at up to ${tws.maxSimultaneousTargets} targets with no lock warning.`);
@@ -141,8 +141,8 @@ export function radarSection(rc: FighterRefCtx): { el: HTMLElement; figure: Disp
   const twsBlock: Child[] = [];
   if (tws) {
     twsBlock.push(facts([
-      ['Track files', String(tws.maxTracks)],
-      ['Fire from TWS', tws.launchFromTws ? 'Yes: no lock warning for him until pitbull' : 'No: the shot leaves from STT'],
+      ['Track files', trackCount(spec)],
+      ['Fire from TWS', tws.launchFromTws ? 'Yes: no lock warning for him until pitbull' : spec.id === 'mig29s' ? 'СНП2 for a pair of R-77s. STT for one target.' : 'No: the shot leaves from STT'],
       ['Targets at once', tws.autoSttAtRmaxFraction != null && tws.maxSimultaneousTargets > 1 ? `${tws.maxSimultaneousTargets} (СНП2, R-77 only)`
         : capUnpublished(spec) ? `No published cap (the trainer uses the ${tws.maxTracks} track files)`
         : String(tws.maxSimultaneousTargets)],

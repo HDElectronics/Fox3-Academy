@@ -12,7 +12,7 @@ import { simulateSortie } from './headless';
 describe('brief facts', () => {
   test('articles by the spoken first sound', () => {
     expect(article('MiG-29S')).toBe('a');
-    expect(article('Su-27')).toBe('an');
+    expect(article('Su-27')).toBe('a');
     expect(article('F-16C')).toBe('an');
     expect(article('M-2000C')).toBe('an');
     expect(article('J-11A')).toBe('a');

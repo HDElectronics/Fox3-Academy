@@ -45,7 +45,7 @@ const factory: PageFactory = (): Page => {
       const get: ProgressReader = k => ctx.app.getProgress(k);
       const fighter = fighterSpecOf(jet.id);
 
-      const lead = fighter ? `Written for the ${jet.short}. Radar first: every later lesson leans on the scan.`
+      const lead = fighter ? `Start with the ${jet.short} radar. Find a contact and explain why it drops off the scope.`
         : `Written for the ${jet.short}: its own cockpit first, then close air support. Each page has its own lesson list.`;
       // The two parts that show progress; rebuilt when another tab finishes a lesson.
       const pathParts = () => {

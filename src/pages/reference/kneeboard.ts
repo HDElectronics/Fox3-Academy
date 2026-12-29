@@ -28,11 +28,9 @@ function bindRow(b: KeyBind, full: boolean, group: BindGroup): BindRow {
   let keysCell: Child;
   const sub: Child[] = [];
   if (full) {
-    keysCell = b.keyboard ? keysEl(b.keyboard) : h('span', { class: 'ref-nokey' }, 'no key');
+    keysCell = b.keyboard ? keysEl(b.keyboard) : h('span', { class: 'ref-nokey' }, '—');
     sub.push(h('span', { class: 'ref-bind__hotas' }, b.keys));
-    let rest = b.note ?? '';
-    if (!b.keyboard && /^No default key\.?$/i.test(rest.trim())) rest = '';
-    if (rest) sub.push(h('span', { class: 'ref-bind__note' }, rest));
+    if (b.note) sub.push(h('span', { class: 'ref-bind__note' }, b.note));
   } else {
     keysCell = keysEl(b.keys);
     const { menu, rest } = splitControlsName(b.note);
@@ -96,7 +94,7 @@ export function bindingsSection(rc: RefCtx): HTMLElement {
   });
 
   const intro = full
-    ? `HOTAS and cockpit functions as the ${spec.short} controls menu names them, with the keyboard default beside each where DCS has one. Bind the HOTAS ones to your stick and throttle.`
+    ? `Find these HOTAS and cockpit functions in Controls for the ${spec.short}. A dash means the keyboard default is not verified unless the note says “No default key”.`
     : `FC3 keyboard defaults for the ${spec.short}. The name in quotes is the controls-menu entry, so you can find it and rebind it to your HOTAS.`;
   return h('div', { class: 'ref-kneeboard' }, h('p', null, intro), card.el);
 }
@@ -105,6 +103,7 @@ function twsFact(spec: AircraftSpec): string {
   const tws = spec.radar.tws;
   if (!tws) return spec.radar.singleTargetTws ? `${spec.radar.singleTargetTws.label}: 1 target (not modelled)` : 'None';
   const n = tws.maxSimultaneousTargets;
+  if (spec.id === 'f15c') return `${tws.maxTracks} tracks here · ${n} targets`;
   if (tws.autoSttAtRmaxFraction != null) return `${tws.maxTracks} tracks · ${n > 1 ? `${n} targets (СНП2)` : '1 target, from STT'}`;
   if (capUnpublished(spec)) return `${tws.maxTracks} tracks · no published target cap`;
   return `${tws.maxTracks} tracks · ${n} targets`;

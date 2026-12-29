@@ -4,6 +4,7 @@
  * checklist and the coach read. index.ts draws it; drill.test.ts flies it headless for every jet.
  */
 import { Vector3 } from 'three';
+import { zoneText } from '../../data/zoneMarks';
 import { World } from '../../sim/world';
 import { twsDrill, type TwsDrill } from '../../sim/scenarios';
 import { buildRadarPicture } from '../../sim/picture';
@@ -248,7 +249,8 @@ export class TwsLesson {
 
   /** The launch check, its reasons in the lesson's units. */
   canLaunch(): LaunchCheck {
-    return canLaunch(this.world, this.me, undefined, undefined, this.units);
+    const check = canLaunch(this.world, this.me, undefined, undefined, this.units);
+    return check.ok ? check : { ...check, reason: zoneText(this.ac, check.reason) };
   }
 
   snp2Status(): Snp2Check | null {
@@ -264,6 +266,7 @@ export class TwsLesson {
       pic.launchBlockedReason = c.ok ? '' : c.reason;
       pic.cueLabel = 'ПР';
     }
+    if (pic?.launchBlockedReason) pic.launchBlockedReason = zoneText(this.ac, pic.launchBlockedReason);
     return pic;
   }
 
@@ -487,7 +490,7 @@ export class TwsLesson {
     const w = this.world, me = this.me, st = me.radar, spec = this.spec;
     if (m === 'stt') return this.lockPrimary();
     if (m === 'tws' || m === 'snp2') {
-      if (!spec.radar.tws || !spec.radar.modes.includes('tws')) return `No TWS in the ${spec.short}: ${spec.id === 'm2000c' ? 'PSID tracks one target and cannot guide the 530D' : 'search in RWS and lock one target'}.`;
+      if (!spec.radar.tws || !spec.radar.modes.includes('tws')) return `No multi-target TWS in the ${spec.short}: ${spec.id === 'm2000c' ? 'this trainer omits single-target PSID' : 'search in RWS and lock one target'}.`;
       if (m === 'snp2' && this.ac !== 'mig29s') return 'СНП2 exists only in the MiG-29S.';
       if (st.mode !== 'tws') w.setRadarMode(me.id, 'tws');
       if (m === 'snp2') {

@@ -97,7 +97,7 @@ const factory: PageFactory = (): Page => {
       ...(fighter && radar && missiles ? [
         { id: 'ref-radar', title: `Radar: ${fighter.spec.radar.name}`, content: radar.el },
         { id: 'ref-missiles', title: 'Missiles', content: missiles.el },
-        { id: 'ref-jets', title: 'All ten jets', content: fleetSection(fighter) },
+        { id: 'ref-jets', title: 'All ten fighters', content: fleetSection(fighter) },
       ] : []),
       { id: 'ref-rwr', title: `RWR: ${rwrName}`, content: rwrSection(rc) },
       { id: 'ref-glossary', title: 'Glossary', content: glossarySection(rc) },
@@ -142,7 +142,7 @@ const factory: PageFactory = (): Page => {
       title: 'Cockpit reference',
       meta: `${spec.short} · ${fighter ? fighter.spec.radar.name : 'No air-to-air radar'} · ${mode} · ${units === 'metric' ? 'km' : 'nm'}`,
       lede: fighter
-        ? `The kneeboard for your ${spec.short}: keys, procedures and radar numbers, plus lookup tables for every missile, jet, RWR symbol and BVR term in this trainer.`
+        ? `The kneeboard for your ${spec.short}: keys, procedures and radar numbers, plus the missile table, all ten fighters, RWR symbols and a glossary.`
         : `The kneeboard for your ${spec.short}: keys and procedures, plus its RWR symbols, the glossary and the sources.`,
       sections,
       side: filterBox,

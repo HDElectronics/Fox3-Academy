@@ -129,14 +129,15 @@ describe('tws lesson', () => {
     expect(firm).toBeTruthy();
     if (!firm) return;
     L.act(firm.targetId);
-    expect(L.canLaunch().reason).toMatch(/^Out of range: \d+ km, Rmax \d+ km$/);
-    expect(L.fire()).toMatch(/km, Rmax \d+ km$/);
+    expect(L.canLaunch().reason).toMatch(/^Out of range: \d+ km, Rpi \d+ km$/);
+    expect(L.picture()?.launchBlockedReason).toBe(L.canLaunch().reason);
+    expect(L.fire()).toMatch(/km, Rpi \d+ km$/);
     expect(coachFor(L, resolveBinds('f15c')).text).not.toMatch(/\bnm\b/);
   });
 
   it('refuses TWS on the M-2000C in plain words', () => {
     const L = new TwsLesson('m2000c');
-    expect(L.setMode('tws')).toMatch(/No TWS/);
+    expect(L.setMode('tws')).toMatch(/No multi-target TWS.*omits single-target PSID/);
     expect(L.me.radar.mode).toBe('rws');
   });
 

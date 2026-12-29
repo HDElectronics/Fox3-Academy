@@ -36,7 +36,7 @@ export interface DebriefOptions {
 type Cat = 'launch' | 'pitbull' | 'dl' | 'hit' | 'miss' | 'def' | 'lock' | 'jam' | 'iff';
 interface Marker { t: number; cat: Cat; tone: string; text: string; focus: EntityId | null }
 
-const CAT_LABEL: Record<Cat, string> = { launch: 'Launch', pitbull: 'Pitbull', dl: 'DL lost', hit: 'Hit', miss: 'Miss', def: 'Defence', lock: 'Lock', jam: 'ECM', iff: 'IFF' };
+const CAT_LABEL: Record<Cat, string> = { launch: 'Launch', pitbull: 'Pitbull', dl: 'DL lost', hit: 'Hit', miss: 'Miss', def: 'Defense', lock: 'Lock', jam: 'ECM', iff: 'IFF' };
 
 export function mountDebrief(host: HTMLElement, o: DebriefOptions): { dispose(): void } {
   const bag = cleanup();
@@ -202,7 +202,7 @@ export function mountDebrief(host: HTMLElement, o: DebriefOptions): { dispose():
   const aiRows = inp.events.filter((e): e is Extract<SimEvent, { type: 'ai' }> => e.type === 'ai').map(e =>
     h('li', null, h('button', { type: 'button', class: 'sortie-ev tone-dim', onclick: () => jump(e.t, e.ownerId) }, h('span', { class: 'sortie-ev__t' }, fmtTime(e.t)), h('span', null, e.text))));
   const eventsEl = h('div', null,
-    placard('Shots, locks and defences'), h('ol', { class: 'sortie-evlist' }, evRows),
+    placard('Shots, locks and defenses'), h('ol', { class: 'sortie-evlist' }, evRows),
     placard('What the AI was doing'), h('ol', { class: 'sortie-evlist' }, aiRows));
 
   const tabsH = tabs({

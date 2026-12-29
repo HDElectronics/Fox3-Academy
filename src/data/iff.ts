@@ -11,11 +11,11 @@ import type { FighterId } from './types';
 export interface IffSpec {
   /** 'auto': the radar interrogates every contact by itself (F-15C, FC3 Russian). 'interrogate': the pilot asks. */
   mode: 'auto' | 'interrogate';
-  /** DCS keyboard key for an interrogation; null where DCS has none (the trainer offers a button or the designate action). */
+  /** DCS keyboard key for an interrogation; null if absent or unverified (the trainer offers a button or the designate action). */
   key: string | null;
   /** The key is a stand-in for a cockpit control that DCS does not put on the keyboard. */
   trainerKey: boolean;
-  /** Also interrogates on designate / lock (Hornet: "target under cursor"). */
+  /** Also interrogates on designate / lock in the trainer. */
   onDesignate: boolean;
   /** Interrogation volume around the nose (deg, az and el). */
   scanHalfDeg: number;
@@ -23,7 +23,7 @@ export interface IffSpec {
   showS: number;
   /** What a friendly reply looks like on the radar display. */
   friendCue: string;
-  /** What no reply looks like: most jets show nothing (unknown), the JF-17 marks it red. */
+  /** What no reply looks like: most jets show nothing (unknown), the trainer marks it red for the JF-17. */
   noReplyCue: string | null;
   verified: boolean;
   source: string;
@@ -50,7 +50,7 @@ export const IFF: Record<FighterId, IffSpec> = {
     mode: 'interrogate', key: null, trainerKey: false, onDesignate: true, scanHalfDeg: 60, showS: Infinity,
     friendCue: 'Green hemisphere on the HAFU', noReplyCue: null,
     verified: false, source: 'ED Hornet guide pp. 209–210: friendly reply, two factors for hostile',
-    note: 'Interrogates on designate or lock ("target under cursor"); the SCS sequence (Chuck\'s) is not on the keyboard',
+    note: 'DCS has manual interrogation via the Sensor Control Switch and configurable automatic interrogation. Keyboard default not verified',
   },
   f16c: {
     mode: 'interrogate', key: 'RCtrl + Left', trainerKey: false, onDesignate: false, scanHalfDeg: 60, showS: 2,
@@ -65,7 +65,7 @@ export const IFF: Record<FighterId, IffSpec> = {
   },
   jf17: {
     mode: 'interrogate', key: 'I', trainerKey: false, onDesignate: false, scanHalfDeg: 60, showS: Infinity,
-    friendCue: 'Green', noReplyCue: 'Red',
+    friendCue: 'Green', noReplyCue: 'Red in this drill only (DCS colors not verified)',
     verified: false, source: "Chuck's JF-17 guide: T4 press = I", note: 'community',
   },
   m2000c: {
@@ -80,7 +80,7 @@ export const IFF_RANGE_FACTOR = 1.2;
 
 export const IFF_CAVEATS: readonly string[] = [
   'Every friendly answers (transponders on, the right codes): a trainer assumption.',
-  'A missing reply never proves hostile: enemies stay unknown unless a second source says hostile (Hornet rule).',
+  'No reply alone does not prove hostile. This trainer blocks a shot once IFF says friend (simplified).',
   'Interrogation reaches 1.2× the radar head-on detection range: a trainer value.',
   'AI pilots know every contact\'s side, as DCS AI is commonly assumed to (not verified).',
   'The Viper LOS mode (TMS Left long, ±15° around the cursor) is not modelled; SCAN covers ±60°.',

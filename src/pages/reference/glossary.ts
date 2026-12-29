@@ -3,6 +3,7 @@
  * Facts from docs/research/bvr-mechanics.md, ru-fc3.md, f15c-fc3.md, hornet-viper.md, missiles.md.
  * `jets` marks the terms your own cockpit uses, so the page can tag them for the selected jet.
  */
+import { BAR, EAGLE_DESIGNATIONS, RTR, STT } from '../../data/terms';
 import type { FighterId } from '../../data/types';
 
 export type GlossaryCat = 'radar' | 'missiles' | 'zone' | 'defence' | 'brevity';
@@ -29,24 +30,29 @@ const ALL_FOX3: FighterId[] = ['j11a', 'mig29s', 'f15c', 'fa18c', 'f16c', 'f14b'
 
 export const GLOSSARY: GlossaryEntry[] = [
   // ---- radar and tracking
+  { cat: 'radar', term: 'Bar', def: `${BAR} More bars cover more elevation, but the radar takes longer to revisit a contact.` },
+  { cat: 'radar', term: 'SOI', aka: 'Sensor of Interest',
+    def: 'A-10C II: the display or sensor that receives your HOTAS commands. The HUD can be SOI.' },
+  { cat: 'radar', term: 'SPI', aka: 'Sensor Point of Interest',
+    def: 'A-10C II: a shared point in space. Set it with one sensor and point another at the same location.' },
   { cat: 'radar', term: 'RWS', aka: 'Range While Search',
-    def: 'The radar sweeps and shows raw hits with range but keeps no track files: to shoot, you lock one. The Hornet adds designatable trackfiles (LTWS), and the Viper and JF-17 bug a hit into SAM. ОБЗ on the Russian HUD, LRS on the F-15C, RECH on the Mirage.' },
+    def: 'The radar sweeps and shows raw hits with range but keeps no track files: to shoot, you lock one. The Hornet adds designatable track files (LTWS), and the Viper and JF-17 bug a hit into SAM. ОБЗ on the Russian HUD, LRS on the F-15C, RECH on the Mirage.' },
   { cat: 'radar', term: 'TWS', aka: 'Track While Scan',
-    def: 'The radar keeps sweeping while it builds track files with heading and speed. Most Western jets fire Fox 3s from it without a lock, so the target hears nothing until pitbull. The Russian СНП designates one track and locks it by itself at 85 % Rmax.' },
-  { cat: 'radar', term: 'STT', aka: 'Single Target Track',
+    def: 'The radar keeps sweeping while it builds track files with heading and speed. Most Western jets fire Fox 3s from it without a lock, so the target may still see only search until pitbull. The Russian СНП designates one track and locks it by itself at 85 % Rmax.' },
+  { cat: 'radar', term: 'STT', aka: STT,
     def: 'A lock: the antenna stares at one target and the rest of the picture goes. The target gets a lock warning. SARH missiles need it to impact. АТК ДВБ on the Russian HUD, PD STT on the F-14, PSIC on the Mirage.' },
   { cat: 'radar', term: 'Brick', def: 'A raw radar hit in search, drawn as a small bar or rectangle. It fades after a frame or two; it has no heading or speed.' },
   { cat: 'radar', term: 'Track file', aka: 'trackfile',
     def: 'What TWS builds from repeated hits: estimated position, heading and speed, extrapolated between sweeps. Hard turns or leaving the scan make it coast, then drop.' },
   { cat: 'radar', term: 'PDT / SDT', aka: 'Primary / Secondary Designated Target', jets: ['f15c'],
-    def: 'F-15C TWS designations: the PDT is a star, SDTs are hollow bricks. AIM-120s ripple to the PDT, then the SDTs in the order you designated them.' },
+    def: `F-15C: ${EAGLE_DESIGNATIONS} AIM-120s go to the PDT first, then the SDTs in designation order.` },
   { cat: 'radar', term: 'L&S', aka: 'Launch and Steering target', jets: ['fa18c'],
-    def: 'Hornet: the primary TWS trackfile, a star in the HAFU. It is picked automatically; an AIM-120 goes to whatever is L&S at launch.' },
+    def: 'Hornet: the primary TWS track file, a star in the HAFU. It is picked automatically; an AIM-120 goes to whatever is L&S at launch.' },
   { cat: 'radar', term: 'DT2', aka: 'Designated Target 2', jets: ['fa18c'],
     def: 'Hornet: the second designation, a diamond in the HAFU, set with TDC Depress. Undesignate swaps it with the L&S for the next shot.' },
   { cat: 'radar', term: 'Bugged', aka: 'bugged target, FCR TOI', jets: ['f16c'],
-    def: 'Viper: the circled System Track your next AIM-120 goes to. A short TMS Right steps the bug to the next track; TMS Up on the bug goes STT.' },
-  { cat: 'radar', term: 'HPT / SPT', aka: 'High / Second Priority Target', jets: ['jf17'],
+    def: 'Viper: the circled System Track your next AIM-120 goes to. A short TMS Right steps the bug to the next System Track; TMS Up on the bug goes STT.' },
+  { cat: 'radar', term: 'HPT / SPT', aka: 'High Priority Target / Secondary Priority Target', jets: ['jf17'],
     def: 'JF-17: the first TDC press on a TWS track makes it the HPT (circle), a second track becomes the SPT. S2 LEFT swaps them. Neither is a lock.' },
   { cat: 'radar', term: 'MLC', aka: 'Main-lobe clutter',
     def: 'The ground return where your radar beam hits the ground. A Doppler radar filters it out, and with it any target whose radial speed matches the ground: that is the notch. The F-14 filter is ±133 kt wide and turns itself off in look-up.' },
@@ -78,13 +84,13 @@ export const GLOSSARY: GlossaryEntry[] = [
   { cat: 'zone', term: 'DLZ', aka: 'Dynamic launch zone',
     def: 'The range scale on your HUD or radar display with the Rmax, no-escape and Rmin marks and a caret for the target range. It moves with altitude, speed and his aspect.' },
   { cat: 'zone', term: 'Rmax',
-    def: 'Longest shot against a target that keeps flying as he is. Fire here and he only has to turn away to beat it. Top tick on the Russian HUD; RMAX on the Hornet.' },
+    def: 'Estimated limit against a target that keeps flying as he is. A turn away can beat the shot. Top tick on the Russian HUD; RMAX on the Hornet.' },
   { cat: 'zone', term: 'Rpi', jets: ['f15c', 'f16c'],
-    def: 'F-15C and Viper: maximum range against a non-manoeuvring target with your current steering. Their name for Rmax.' },
-  { cat: 'zone', term: 'Rtr', aka: 'turn and run', jets: [...RU, 'f15c', 'f16c'],
-    def: 'Maximum range if he turns and runs at your launch: the no-escape shot. Middle tick on the Russian HUD; RTR on the F-15C and Viper. Shoot inside it for a kill.' },
+    def: 'F-15C and Viper: maximum range against a non-manoeuvring target with your current steering. The trainer uses it for the steady-target estimate.' },
+  { cat: 'zone', term: 'Rtr', aka: RTR, jets: [...RU, 'f15c', 'f16c'],
+    def: 'Estimated limit if the target turns away as you fire. Look for the middle tick on the Russian HUD or RTR in the Eagle and Viper. You can still miss inside the mark.' },
   { cat: 'zone', term: 'Rne', aka: 'no-escape range', jets: ['fa18c', 'm2000c'],
-    def: 'Hornet: he stays in range even if he turns 180° at launch. SHOOT flashes inside it. Same idea as Rtr. The M-2000C shows TIR inside its most restrictive zone.' },
+    def: 'Hornet: estimated limit if he turns 180° at launch. SHOOT flashes inside it. Same idea as Rtr. The M-2000C shows TIR inside its most restrictive zone.' },
   { cat: 'zone', term: 'Rmin', def: 'Minimum range: closer than this the missile cannot arm or turn onto him in time.' },
   { cat: 'zone', term: 'ПР', aka: 'launch authorised', jets: RU,
     def: 'Russian HUD shoot cue: the target is in range for the selected missile. Hold Space at least 1 s.' },
@@ -108,7 +114,7 @@ export const GLOSSARY: GlossaryEntry[] = [
   { cat: 'brevity', term: 'Bogey', def: 'A radar or visual contact you have not identified yet.' },
   { cat: 'brevity', term: 'Bandit', def: 'A contact identified as hostile.' },
   { cat: 'brevity', term: 'Spike', def: 'Your RWR shows an airborne radar tracking you: a lock, a launch, or a mode it cannot tell.' },
-  { cat: 'brevity', term: 'Nails', def: 'Your RWR shows an airborne radar in search. He sees you, but is not locked.' },
+  { cat: 'brevity', term: 'Nails', def: 'Your RWR shows an airborne radar searching. You can’t tell whether it has detected you.' },
   { cat: 'brevity', term: 'Mud', def: 'Your RWR shows a surface threat, a SAM or ground radar.' },
 ];
 

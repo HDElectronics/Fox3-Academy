@@ -272,6 +272,7 @@ describe('the lesson: five comparisons', () => {
       expect(presetQuestion(id, cues)).toMatch(/\?$/);
       const shots = buildPreset(id, base, ac, u).shots.map(s => ({ s, result: flyShot(s.setup) }));
       const answer = presetTakeaway(id, shots.map(({ s, result }) => ({ setup: s.setup, result, sum: summarize(s.setup, result, dlzAt(s.setup), cueNames(ac, s.setup.missile), u) })), u, cues);
+      if (id === 'rne') expect(answer).toContain(shots[0].result.hit ? 'this run' : 'optimistic');
       expect(answer.length, `${ac} ${id}`).toBeGreaterThan(40);
     }
   });

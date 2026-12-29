@@ -53,7 +53,7 @@ export function jetPicker(current: AircraftId | null, pick: (id: AircraftId) => 
   return h('div', { class: 'jp', id: 'jet-picker' },
     h('header', { class: 'jp-head' },
       h('h1', { class: 'hg-name' }, 'Pick your jet'),
-      h('p', null, 'A free trainer for DCS World: radar, missiles and defence for the jet you fly, lesson by lesson in 3D. Every page follows your pick; change it any time.')),
+      h('p', null, 'A free trainer for DCS World: radar, missiles and defense for the jet you fly, lesson by lesson in 3D. Every page follows your pick; change it any time.')),
     jetGroups().map((g, i) => h('section', { class: 'jp-group', 'aria-labelledby': `jp-g${i}` },
       h('h2', { id: `jp-g${i}` }, g.title, h('span', null, g.note)),
       h('ul', { class: 'jp-tiles' }, g.jets.map(id => tile(id, current, pick)),

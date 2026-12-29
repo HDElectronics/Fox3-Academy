@@ -4,7 +4,7 @@
  * Gameplay only (AGENTS.md rule 1), from data/datalink.ts; no network internals. Unverified facts are labelled.
  */
 import { AIRCRAFT } from '../../data/aircraft';
-import { DATALINK, DATALINK_CAVEATS, DL_COAST_S } from '../../data/datalink';
+import { DATALINK, DATALINK_CAVEATS, coastNote, HORNET_SURV, VIPER_MATCH } from '../../data/datalink';
 import { PROCEDURES } from '../../data/procedures';
 import type { FighterId } from '../../data/types';
 import { parseChord } from '../../ui/keys';
@@ -61,14 +61,14 @@ export function dlFacts(ac: FighterId): DlFacts {
     : ac === 'm2000c'
       ? `The M-2000C has no air-to-air datalink in DCS. Its TAF link from ground stations is not modelled here (${d.note ?? 'community'} source, not verified). Find the bandit with your own radar.`
       : has ? '' : `The ${spec.short} has no datalink picture in DCS: find the bandit with your own radar.`;
-  // Hornet: in RWS only donor tracks that match a radar return show (ED guide); the display draws that rule.
+  // Hornet: in RWS only donor tracks that match a radar return show (simplified); the display draws that rule.
   const rwsOnly = ac === 'fa18c' && !!d.note;
   return {
     has, name: d.name ?? '', radarOnFirst, rwsOnly,
     radarKey, radarChord: radarKey ? parseChord(radarKey)?.text ?? null : null,
     wingType,
     where: has
-      ? `${d.name} shows on the ${d.where}${nv}.${rwsOnly ? ` ${d.note}: stay in ${spec.radar.modeLabels.tws ?? 'TWS'} to see the rest.` : ''}`
+      ? `${d.name} shows on the ${d.where}${nv}.${rwsOnly ? ` ${d.note}. Stay in ${spec.radar.modeLabels.tws ?? 'TWS'} to see the rest.` : ''}`
       : `No datalink display in DCS${d.where === 'None' ? '' : `: ${d.where.replace(/^None \((.*)\)$/, '$1')}`}.`,
     symbol: has ? `${d.symbol}${nv}${d.verified && d.note && /community/i.test(d.note) ? ` (${d.note.toLowerCase()})` : ''}.` : '',
     awacs: has && d.awacs
@@ -78,8 +78,8 @@ export function dlFacts(ac: FighterId): DlFacts {
       ? `Other ${list(donorNames)} jets on the same network send you their radar tracks. ${DATALINK_CAVEATS[1]}${ac === 'f14b' ? ` ${DATALINK_CAVEATS[3]}` : ''}`
       : '',
     ppli: d.ppli ? `Friendly network members show at their own position (PPLI)${nv}.` : '',
-    coast: `A track is extrapolated ${DL_COAST_S} s after its last update, then dropped (ED Viper guide p. 457; ${ac === 'f16c' ? 'verified' : 'the Viper rule, applied to every jet here: simplified'}).`,
-    fire: DATALINK_CAVEATS[2],
+    coast: coastNote(ac),
+    fire: `Finish this drill with your own radar locked on the contact.${ac === 'fa18c' ? ` ${HORNET_SURV}` : ac === 'f16c' ? ` ${VIPER_MATCH}` : ''}`,
     source: d.verified ? `Source: ${d.source}.` : `Source: ${d.source}${NV}.`,
     none,
     verified: d.verified,

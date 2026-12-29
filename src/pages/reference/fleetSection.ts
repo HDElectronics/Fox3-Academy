@@ -1,12 +1,12 @@
 /**
- * [OWNER: page-reference] All ten jets side by side. The selected jet is highlighted; clicking
+ * [OWNER: page-reference] All ten fighters side by side. The selected jet is highlighted; clicking
  * another one switches the whole app to it (the page remounts and comes back to this table).
  */
 import { h } from '../../ui/dom';
 import { callout } from '../../ui/panels';
 import { AIRCRAFT, FIGHTER_ORDER, MISSILES, RWRS } from '../../data';
 import type { FighterId } from '../../data/types';
-import { aircraftHaystack, fox3Of, matches, rangeNum, rangeUnit, simultaneousText } from './model';
+import { aircraftHaystack, fox3Of, matches, rangeNum, rangeUnit, simultaneousText, trackCount } from './model';
 import { hl, tag, type FighterRefCtx } from './common';
 
 const rwrShort = (name: string) => name.replace(/\s*".*"/, '').replace(/\s*\(.*\)/, '');
@@ -24,13 +24,12 @@ export function fleetSection(rc: FighterRefCtx): HTMLElement {
       title: selected ? `${s.name}: your selected jet` : `Switch to the ${s.name}`,
       onclick: () => { if (!selected) rc.switchJet(id as FighterId, 'ref-jets'); },
     }, nameEl, h('span', { class: 'ref-jet__name' }, s.name));
-    const tws = s.radar.tws;
     const tr = h('tr', { class: selected ? 'is-hl' : undefined },
       h('td', { class: 'ref-sticky' }, btn, selected ? tag('Flying', 'jet') : null),
       h('td', null, s.module === 'fc3' ? 'FC3' : 'Full', h('span', { class: 'ref-sub' }, s.developer)),
       h('td', { class: 'is-mono' }, s.radar.name),
       h('td', { class: 'is-num' }, rangeNum(s.radar.detectKm.headOn, rc.units)),
-      h('td', { class: 'is-num' }, tws ? String(tws.maxTracks) : h('span', { class: 'ref-none' }, 'No TWS')),
+      h('td', { class: 'is-num' }, trackCount(s)),
       h('td', { class: 'is-num ref-wrap' }, simultaneousText(s)),
       h('td', { class: 'ref-list-cell' }, fox3.length ? fox3.map(n => h('span', null, n)) : h('span', { class: 'ref-none' }, 'None')),
       h('td', null, rwrShort(rwr).split(' ').flatMap((w, i) => [i ? ' ' : '', h('span', { class: 'ref-nowrap' }, w)])),
@@ -42,7 +41,7 @@ export function fleetSection(rc: FighterRefCtx): HTMLElement {
   const empty = h('tr', { class: 'ref-empty-row', hidden: true }, h('td', { colspan: '9' }, 'No jets match the filter.'));
 
   const head = ['Jet', 'Module', 'Radar', `Detects (${u})`, 'TWS tracks', 'Targets at once', 'Fox 3', 'RWR', 'Chaff / flares'];
-  const table = h('div', { class: 'ui-table-wrap ref-ftable', role: 'region', 'aria-label': 'All ten jets compared', tabindex: '0' },
+  const table = h('div', { class: 'ui-table-wrap ref-ftable', role: 'region', 'aria-label': 'All ten fighters compared', tabindex: '0' },
     h('table', { class: 'ui-table ref-table' },
       h('thead', null, h('tr', null, head.map((c, i) => h('th', { scope: 'col', class: [i === 0 ? 'ref-sticky' : '', i === 3 || i === 4 || i === 5 || i === 8 ? 'is-num' : ''].filter(Boolean).join(' ') || undefined }, c)))),
       h('tbody', null, rows.map(r => r.tr), empty)));
@@ -62,12 +61,12 @@ export function fleetSection(rc: FighterRefCtx): HTMLElement {
   });
 
   return h('div', { class: 'ref-fleet' },
-    h('p', null, `The ten jets this trainer flies, as DCS models their BVR kit. Your ${rc.spec.short} is highlighted; pick another row to switch the whole app to it.`),
+    h('p', null, `Compare the BVR displays and controls of all ten fighters. Your ${rc.spec.short} is highlighted; pick another row to switch the whole app to it.`),
     table,
     callout({
       kind: 'simplified',
-      body: 'Detection is head-on against a fighter-size target (3 to 5 m²): the DCS AI sensor table for most radars, the Heatblur and Chuck\'s guide figures for the F-14 and M-2000C. '
-        + 'ED publishes no cap on the Hornet\'s AIM-120s in flight; the trainer lets you support one per trackfile. '
+      body: 'The Eagle’s 16 tracks are a trainer limit. The trainer omits the Mirage’s single-target PSID. Detection is head-on against a fighter-size target (3 to 5 m²): the DCS AI sensor table for most radars, the Heatblur and Chuck\'s guide figures for the F-14 and M-2000C. '
+        + 'ED publishes no cap on the Hornet\'s AIM-120s in flight; the trainer lets you support one per track file. '
         + 'Chaff and flare loads of the full-fidelity jets are not confirmed by research.',
     }));
 }

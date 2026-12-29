@@ -205,7 +205,7 @@ export function presetTakeaway(id: PresetId, shots: { setup: LabSetup; result: S
     case 'rne':
       if (!a) return '';
       return a.result.hit
-        ? `At ${c.rne} he turned cold at launch and ran in afterburner, and it still ${out(a)}. Inside ${c.rne}, running does not save him.`
+        ? `At ${c.rne} he turned cold at launch and ran in afterburner, and it still ${out(a)}. The ${c.rne} estimate held for this run.`
         : `At ${c.rne} he turned cold at launch and ran, and it ${out(a)}: this time the mark was optimistic. Shoot a little inside it.`;
     case 'loft':
       if (!a || !b) return '';

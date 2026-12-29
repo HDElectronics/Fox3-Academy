@@ -11,7 +11,8 @@ is in `docs/api/data.md` ("Uncertain values"); the research behind every fact is
 - The DCS Lua datamine (sensor tables, launch-zone reference tables) for numbers the manuals do not give.
 - Chuck's Guides, the Hoggit wiki and ED forum threads, dated, for behaviour that changed with patches.
 
-108 sources in total, listed in the app's Cockpit page and in `src/data/sources.ts`.
+See **Reference → Sources** and `src/data/sources.ts` for the research links. Aircraft tags identify topics.
+Unopened links, snippets and search summaries are not verified evidence.
 
 ## Follows DCS closely
 
@@ -69,10 +70,11 @@ is in `docs/api/data.md` ("Uncertain values"); the research behind every fact is
 - **Not modelled**: terrain masking, PRF choices (explained, not simulated), fuel, guns. The Sortie also uses a
   simple GCI picture (truth) for AI steering and a labelled coach hint.
 - **Datalink**: an AWACS orbit (not an entity) sees every aircraft within 200 nm and updates every 10 s, network
-  members share their radar tracks and positions every 2 s (trainer values), and every track coasts 20 s (Viper
-  manual). Each jet sees its own network: Link 16 on the Hornet and Viper, Link 4 on the F-14 (4A and 4C merged),
+  members share their radar tracks and positions every 2 s (trainer values), and every track coasts 20 s (simplified: the DCS
+  Viper uses 20 s for surveillance, 13 s for fighter air targets and PPLI). Each jet sees its own network: Link 16 on the Hornet and Viper, Link 4 on the F-14 (4A and 4C merged),
   Link 17 on the JF-17 (community), the AWACS picture on the FC3 jets, none on the F-15C and M-2000C (TAF not
-  modelled). A datalink track cannot be fired on. Hornet own-flight letters, Viper lock lines and donor callsigns are
+  modelled). Here a shot requires your own radar. The DCS Hornet can designate AWACS SURV tracks.
+  The trainer counts search returns as matches, unlike the DCS Viper. Hornet own-flight letters, Viper lock lines and donor callsigns are
   not drawn.
 - **IFF**: automatic on the F-15C and the Su-27 family, an interrogation on the others, as the manuals describe.
   Every friend answers, the IFF reaches 1.2 × the radar's head-on detection range and ±60° around the nose (trainer
@@ -109,14 +111,14 @@ items that still require a current DCS installation. No in-game validation is im
   "ABORT ABORT ABORT, you do not have permission to fire" call. Whether the Su-25T can use a JTAC laser on code
   1113 (community reports, not modelled).
 
-- IFF: the JF-17 `I` key and colours, the M-2000C `S` key and "A", the Hornet interrogating on designate (its SCS
-  sequence is not a keyboard key), the Su-33, J-11A and MiG-29S using the Su-27 rule.
+- IFF: the JF-17 `I` key and colours, the M-2000C `S` key and "A", the Hornet keyboard default for IFF
+  (interrogation on designation is simplified), the Su-33, J-11A and MiG-29S using the Su-27 rule.
 - Jamming: burn-through for every jet except the F-15C and Su-27, the jam symbols of the JF-17 and M-2000C, the
   Su-33 and MiG-29S jammers, the J-11A having none, which missiles besides the AIM-120, AIM-7M, R-27R/ER and
   AIM-54 can home on jam, and the AI "ECM Using" default (docs/research/ecm-datalink-iff.md, open questions).
 - Whether an R-77 or AIM-120 fired from STT gives a launch warning or only the lock until pitbull.
-- Whether pressing Enter in the Su-27's СНП forces a lock before 85 % of Rmax (the Su-27 manual says yes; the
-  MiG-29 and Su-33 manuals say no). The app follows the Su-27 manual.
+- Whether pressing Enter in the Su-27's СНП forces a lock before 85 % of Rmax (Su-27 p. 60 says yes; p. 128 and
+  the MiG-29 and Su-33 procedures say no). The trainer allows early lock.
 - Active-radar pitbull distances for the AIM-120B/C and SD-10 (read from Lua fields whose meaning is disputed).
 - Whether the FC3 player radars use the datamined AI detection tables (68 km head-on for the N001), and whether
   the FC3 notch applies when looking up.

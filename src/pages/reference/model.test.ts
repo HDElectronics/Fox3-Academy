@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AIRCRAFT, FIGHTER_ORDER, MISSILES, PROCEDURES, RWRS } from '../../data';
 import {
   beamWindowDeg, filterMissiles, groupBinds, matches, queryTokens, rangeNum, rwrRows, samRows,
-  scanMatrix, simultaneousText, sortMissiles, speedText, splitControlsName, splitHits, twsAllows, twsPatternText, twsPatternsOf, ALL_MISSILES,
+  scanMatrix, simultaneousText, trackCount, aircraftHaystack, sortMissiles, speedText, splitControlsName, splitHits, twsAllows, twsPatternText, twsPatternsOf, ALL_MISSILES,
 } from './model';
 import { radarRules } from '../../sim/radar';
 import { GLOSSARY, glossaryHaystack } from './glossary';
@@ -22,7 +22,7 @@ describe('quick filter', () => {
     expect(splitHits('text', [])).toEqual([{ text: 'text', hit: false }]);
   });
   it('finds the glossary terms the brief asks for', () => {
-    const want = ['RWS', 'TWS', 'STT', 'L&S', 'DT2', 'Bugged', 'Pitbull', 'Husky', 'Notch', 'Beam', 'Crank', 'Pump', 'Drag',
+    const want = ['Bar', 'SOI', 'SPI', 'RWS', 'TWS', 'STT', 'L&S', 'DT2', 'Bugged', 'Pitbull', 'Husky', 'Notch', 'Beam', 'Crank', 'Pump', 'Drag',
       'F-pole', 'A-pole', 'Rmax', 'Rne', 'Rtr', 'Rpi', 'Rmin', 'MLC', 'HPRF', 'ППС', 'ЗПС', 'АВТ', 'SARH', 'ARH',
       'Datalink', 'Loft', 'Fox 1', 'Bandit', 'Bogey', 'Spike', 'Mud'];
     for (const w of want) expect(GLOSSARY.some(g => matches(glossaryHaystack(g), queryTokens(w))), w).toBe(true);
@@ -128,6 +128,11 @@ describe('radar and RWR', () => {
     expect(m.az).not.toContain(25);
     expect(m.bars).not.toContain(3);
     expect(m.cells[m.bars.indexOf(4)][m.az.indexOf(60)].frameS).toBeCloseTo(8, 5);
+  });
+  it('separates the Eagle trainer count and Mirage PSID from engagement limits', () => {
+    expect(trackCount(AIRCRAFT.f15c)).toBe('16 here');
+    expect(trackCount(AIRCRAFT.m2000c)).toBe('1 (PSID)');
+    expect(matches(aircraftHaystack(AIRCRAFT.m2000c, ''), queryTokens('PSID'))).toBe(true);
   });
   it('says plainly what each jet can shoot at once', () => {
     expect(simultaneousText(AIRCRAFT.su27)).toBe('1 (STT)');

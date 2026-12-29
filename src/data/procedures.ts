@@ -78,7 +78,7 @@ function ruProcedures(id: 'su27' | 'su33' | 'j11a' | 'mig29s'): Procedure[] {
       s('From ОБЗ press RAlt + I; check СНП ДВБ at lower left. PRF must be ППС or ЗПС.', { keys: 'RAlt + I' }),
       s('Slew the cursor onto the contact until it snaps to it and follows it. That is your one designated track; he hears no lock yet.', { keys: '; , . /' }),
       s('Keep closing. At 85 % of Rmax the radar locks him by itself (АТК ДВБ, STT) and his RWR shows a lock.', {
-        note: 'Su-27 manual: Enter forces an earlier lock. MiG-29 and Su-33 manuals: a lock above 85 % will not happen.',
+        note: 'Here Enter can lock earlier. Su-27 manual: yes on p. 60, no on p. 128. Early lock in DCS not verified.',
       }),
       s('Carry on with the STT shot. If STT is lost the radar falls back to СНП, not ОБЗ.'),
     ],
@@ -87,8 +87,8 @@ function ruProcedures(id: 'su27' | 'su33' | 'j11a' | 'mig29s'): Procedure[] {
     id: 'stt-shot', title: r77 ? 'STT shot (R-77 or R-27ER)' : 'STT shot (R-27ER)',
     steps: [
       s('Cursor on the contact and Enter from ОБЗ, or let СНП lock at 85 % Rmax. АТК ДВБ shows; he gets a lock warning.', { keys: 'Enter' }),
-      s('Read the left range scale: top tick Rmax, middle Rtr (no escape against a manoeuvring target), bottom Rmin. The caret is his range.'),
-      s('Shoot at or inside Rtr for a kill, or at Rmax to force him defensive.'),
+      s('Read the left range scale: top tick Rmax, middle Rtr (turn and run), bottom Rmin. The caret is his range.'),
+      s('Rmax assumes he stays on course. Rtr assumes he turns away at launch. You can still miss inside Rtr.'),
       s('When ПР shows, hold Space for at least 1 s.', { keys: 'Space (hold)' }),
       s(`After launch the lock symbol flashes at 2 Hz. Call ${r77 ? 'Fox 3 (R-77) or Fox 1 (R-27ER)' : 'Fox 1'}.`),
     ],
@@ -251,8 +251,8 @@ const FA18C_BINDS: KeyBind[] = [
   { group: 'weapons', keyboard: 'Space', action: 'Launch A/A missile', keys: 'Trigger', note: 'A/A missiles fire on the trigger, not the Weapon Release button (RAlt + Space).' },
   { group: 'weapons', keyboard: 'C', action: 'AIM-9 cage / uncage (AIM-7: STT on the L&S)', keys: 'Cage/Uncage Button' },
   { group: 'radar', keyboard: 'RAlt + ; / RAlt + . / RAlt + ,', action: 'ACM: boresight (BST) / vertical (VACQ) / wide (WACQ)', keys: 'Sensor Control Switch - Fwd / Aft / Left', note: '(the manual prints LAlt + , for Left)' },
-  { group: 'defence', keyboard: 'E', action: 'Chaff: MAN program 5 or consent (BYPASS: single chaff)', keys: 'Dispense Switch - Forward' },
-  { group: 'defence', keyboard: 'D', action: 'Flares: EW-page MAN program (BYPASS: single flare)', keys: 'Dispense Switch - Aft' },
+  { group: 'defence', keyboard: 'E', action: 'Chaff: MAN program 5 or consent (BYPASS: two chaff)', keys: 'Dispense Switch - Forward' },
+  { group: 'defence', keyboard: 'D', action: 'Flares: EW-page MAN program (BYPASS: flares)', keys: 'Dispense Switch - Aft' },
 ];
 
 const FA18C_PROCEDURES: Procedure[] = [
@@ -263,7 +263,7 @@ const FA18C_PROCEDURES: Procedure[] = [
       s('Attack radar on the right DDI; give it the TDC (diamond top right).', { hotas: SCS_RIGHT, keys: 'RAlt + /' }),
       s('RWS at 40–80 nm, 140° or 80°, 2–4 bars, INTL PRF (HI for long-range hot targets).'),
       s('Set the antenna so the TDC altitude numbers bracket the target altitude.', { hotas: 'Radar Elevation Control - Up / Down', keys: '= / -' }),
-      s('LTWS shows trackfile HAFUs while in RWS, but cannot launch. VS finds nose-on targets far out, with closure only and no range.'),
+      s('LTWS shows track files as HAFUs in RWS, but cannot launch. VS finds nose-on targets far out, with closure only and no range.'),
     ],
   },
   {
@@ -275,7 +275,7 @@ const FA18C_PROCEDURES: Procedure[] = [
       s('Steering dot in the ASE circle. SHOOT is steady inside RMAX and flashes inside RNE.'),
       s('Fire at the L&S.', { hotas: 'Trigger', keys: 'Space' }),
       s('Undesignate: DT2 becomes L&S (or the L&S steps to the next ranked track). Re-steer and fire again.', { hotas: UNDESIGNATE, keys: 'S' }),
-      s('Do not bump the SCS toward the radar DDI now: it puts the L&S in STT and drops every other trackfile.'),
+      s('Do not bump the SCS toward the radar DDI now: it puts the L&S in STT and drops every other track file.'),
     ],
   },
   {
@@ -293,7 +293,7 @@ const FA18C_PROCEDURES: Procedure[] = [
       s('Stay in TWS and keep every target in the scan. The steering dot flashes within 15° (azimuth) or 5° (elevation) of the gimbal limit: crank just short of that.'),
       s('Watch the HUD "xx ACT" count down to 0, then "xx TTG". On the radar format the fly-out pyramid shows seconds to active, then "A".'),
       s('After "A" you may turn cold or defend.'),
-      s('If a trackfile drops, its missile flies on to the last intercept point and goes active there, with a lower chance of a hit.'),
+      s('If a track file drops, its missile flies on to the last intercept point and goes active there, with a lower chance of a hit.'),
     ],
   },
   {
@@ -327,7 +327,7 @@ const F16C_BINDS: KeyBind[] = [
   { group: 'radar', keyboard: 'RCtrl + Left', action: 'IFF (short) / NCTR (long)', keys: 'Target Management Switch - Left' },
   { group: 'radar', keyboard: '; . , /', action: 'Cursor slew', keys: 'RDR CURSOR Switch - Up / Down / Left / Right' },
   { group: 'radar', keyboard: null, action: 'Range scale', keys: 'FCR OSB 19 / OSB 20, or bump the cursor', note: 'Cockpit pushbuttons.' },
-  { group: 'radar', keyboard: null, action: 'Azimuth / bars', keys: 'FCR OSB 18 (A6 / A3 / A1) / OSB 17 (4B / 2B / 1B)', note: 'A2 and 3B come only with a bug in TWS.' },
+  { group: 'radar', keyboard: null, action: 'Azimuth / bars', keys: 'FCR OSB 18 (A6 / A3 / A1) / OSB 17 (4B / 2B / 1B)', note: 'In TWS, A2/3B can also follow a Cursor Target when there is no bug.' },
   { group: 'radar', keyboard: '= / -', action: 'Antenna elevation', keys: 'ANT ELEV Knob - CW / CCW' },
   { group: 'weapons', keyboard: '4', action: 'AIM-120 (missile override)', keys: 'DOGFIGHT/Missile Override Switch - MISSILE OVERRIDE/CENTER' },
   { group: 'weapons', keyboard: '3', action: 'Dogfight (ACM)', keys: 'DOGFIGHT/Missile Override Switch - DOGFIGHT/CENTER' },
@@ -353,8 +353,8 @@ const F16C_PROCEDURES: Procedure[] = [
     id: 'tws-multi', title: 'TWS: shoot list, up to six AIM-120s',
     steps: [
       s('Hold TMS Right 1 s: TWS. Wait for search targets to become tracks.', { hotas: TMS_RIGHT, keys: 'RCtrl + Right (hold)' }),
-      s('Short TMS Right: every track becomes a System Track and the closest is bugged. Or cursor on a track and TMS Up to upgrade or bug it.', { hotas: `${TMS_RIGHT} / ${TMS_UP}`, keys: 'RCtrl + Right / RCtrl + Up' }),
-      s('With a bug the scan becomes ±25° 3-bar around it.'),
+      s('Short TMS Right: every track becomes a System Track and the closest is bugged. Or press TMS Up on a Track Target to make it a System Track. Press again to bug it.', { hotas: `${TMS_RIGHT} / ${TMS_UP}`, keys: 'RCtrl + Right / RCtrl + Up' }),
+      s('Look for the bug circle. A2/3B alone can also mean a Cursor Target.'),
       s('Centre the ASC in the ASEC. Shoot inside RPI (inside RTR against a manoeuvring target), or loft 40° at RAERO / 20° at ROPT.'),
       s('Press and hold WPN REL.', { hotas: WPN_REL, keys: 'RAlt + Space (hold)' }),
       s('Short TMS Right steps the bug to the next System Track. Re-steer and fire. Up to six missiles at six targets.', { hotas: TMS_RIGHT, keys: 'RCtrl + Right' }),

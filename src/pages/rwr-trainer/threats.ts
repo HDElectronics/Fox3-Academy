@@ -127,7 +127,7 @@ export function statesFor(k: EmitterKind, _rwr?: RwrId): StateAvail[] {
     return {
       state, ok: false,
       reason: arh.length
-        ? `The ${name} has no SARH missile, and its ${MISSILES[arh[0]].name} gives no launch warning even from STT: you only see the lock, then the missile going active.`
+        ? `Here the ${name} gives a lock cue but no separate launch cue for the ${MISSILES[arh[0]].name} from STT. DCS warning for this shot: not verified.`
         : `The ${name} has no radar missile that gives a launch warning.`,
     };
   });

@@ -193,13 +193,13 @@ export function buildExplainer(ac: FighterId, u: Units): HTMLElement {
 
   const df = dlFacts(ac);
   sec('dl', 'Datalink: seeing beyond your radar',
-    h('p', null, 'A datalink puts other sensors\' tracks on your display: an AWACS picture, and in some jets the radar tracks of other fighters on the same network. You see a bandit before your own radar does. Where your radar also holds him, the two correlate into one contact.'),
+    h('p', null, 'A datalink puts other sensors\' tracks on your display: an AWACS picture, and in some jets the radar tracks of other fighters on the same network. You see a bandit before your own radar does. Here the trainer matches a radar return to a report on the same contact.'),
     df.has
       ? h('p', null, `In the ${spec.short}: ${df.where} ${df.symbol}`, df.radarOnFirst && df.radarKey ? h('span', { class: 'rl-ex__keys' }, ' ', kbd(df.radarKey)) : null)
       : h('p', null, df.none),
     df.has ? h('p', null, [df.awacs, df.donors, df.ppli].filter(Boolean).join(' ')) : null,
     df.has ? h('p', null, df.coast) : null,
-    h('p', null, `${df.fire} The datalink shows where he is; only your own radar gives a lock, a launch zone and guidance.`),
+    df.has ? h('p', null, df.fire) : null,
     h('p', null, df.source),
   );
 

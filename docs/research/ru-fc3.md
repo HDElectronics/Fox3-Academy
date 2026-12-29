@@ -15,9 +15,9 @@ Where this file says "manual", it means the Eagle Dynamics (ED) FC3-era manuals:
   - **АТК ДВБ**: STT lock.
 - **PRF labels**: **ППС** is high PRF, for head-on targets. **ЗПС** is medium PRF, for tail-on targets. **АВТ** interleaves the two for any aspect, at about −25 % detection range. TWS works only with ППС or ЗПС.
 - **The "0.85 Rmax" claim is confirmed in ED's own manuals.** In СНП you slew the cursor onto a contact and it "snaps" to the track (designation). The radar then **locks STT automatically at 85 % of the selected missile's computed max launch range**.
-  - The Su-27 manual says you can force an earlier lock with Enter.
+  - ED Su-27 manual (2014, reviewed 2026-12-29), p. 60, allows early Enter; p. 128 rules it out.
   - The later MiG-29 and Su-33 procedure text says a lock commanded above 85 % "will not take place". These two statements conflict.
-- **In practice every radar-missile shot in FC3 is fired from STT**, which means the target's RWR shows a lock.
+- **The normal single-target shot in Russian FC3 jets uses STT**, which means the target's RWR shows a lock.
   - R-27R/ER need the STT held until impact.
   - The J-11A and MiG-29S fire R-77 from STT only, with one exception: the MiG-29S in СНП2 can fire at 2 targets at once. Those targets must be within 8° of each other in azimuth, pulling no more than 3 g, and not jamming.
   - The manual says that once the R-77 is within about 15 km (8 nm) of its target you can drop lock and switch targets.
@@ -70,12 +70,12 @@ Where this file says "manual", it means the Eagle Dynamics (ED) FC3-era manuals:
 | PRF | ППС = HI PRF (head-on, longest range). ЗПС = MED PRF (tail-on). АВТ = interleaved on alternate bars, all-aspect, −25 % range. Toggle with RShift+I | yes | high | 1,3 |
 | TWS restrictions | Needs ППС or ЗПС, so АВТ is incompatible. Unusable in heavy ECM (use ОБЗ instead) | yes | high | 1,3 |
 | TWS designation and auto-STT | Move the cursor over a contact and it snaps to it and follows it. Auto-lock to STT happens at **85 % of the computed max launch range** for the selected weapon | yes (manual 2014, 2018, 2021) | high that it is documented; med that it is unchanged in 2026 | 1,3,4 |
-| Early lock in TWS | Su-27 manual: "the pilot can force an earlier lock on by pressing Enter". MiG-29 and Su-33 procedure: a lock "initiated over 85 % ... will not take place". Conflicting | yes | med | 1,3,4 |
+| Early lock in TWS | Su-27 p. 60: "the pilot can force an earlier lock on by pressing Enter". Su-27 p. 128, MiG-29 and Su-33 procedures: a lock "initiated over 85 % ... will not take place". Current DCS behavior not verified | conflicting | low | 1,3,4 |
 | Unlock in TWS | "Target unlock" in Russian TWS clears the current track and the contact data. When STT is lost, the radar returns to TWS, not RWS (FC3 changelog, about 2012–13) | yes | med | 12 |
 | Multiple designations (Su-27/33/J-11A) | Only one designated TWS track at a time. No multi-target launch | yes | med-high | 1,10,11 |
 | R-27 from TWS | Not possible in effect. СНП converts to STT (АТК ДВБ) before ПР, and R-27R/ER need STT for the whole flight | yes | high | 1,3 |
 | R-77 on J-11A | STT only. The target gets a lock warning. There is no F-15C-style TWS launch | yes | med-high | 11,3 |
-| R-77 on MiG-29S, СНП2 | Enter it by pressing RAlt+I twice from ОБЗ. Primary target shows as a diamond, secondary as a cross ("crosshairs"). **Ц1** and **Ц2** appear bottom-centre when in zone. Launch needs Ц1/Ц2 plus ПР; hold the trigger and both missiles fire | yes | high (manual 2018) | 3 |
+| R-77 on MiG-29S, СНП2 | Enter it by pressing RAlt+I twice from ОБЗ. Primary target shows as a diamond, secondary as a cross ("crosshairs"). **Ц1** and **Ц2** appear bottom-centre when in zone. Launch needs Ц1/Ц2 plus ПР; hold the trigger and both missiles fire | yes | high (MiG-29 manual 2018, pp. 55, 91) | 3 |
 | СНП2 limits | Targets within 8° of azimuth (the cursor/strobe width), target g ≤ 3, no organised ECM. If Ц2 leaves coverage the radar may reset or drop to single-target track. Community reports a solution time of about 10 s | yes | high (manual); low (the 10 s) | 3,10 |
 | R-77 switch-away | "In case of ARH missiles, when target range is 15 km and less, you can switch to another target." This enables sequential shots at several targets | yes | med | 3 |
 | R-77 seeker | Manual: seeker lock-on range about 16 km (8.6 nm) against 5 m². Datamine (legacy "rockets" table): `Range_max` 50 km (27 nm), `D_max` 15 000 m, launch gimbal `Fi_start` 0.88 rad (50°), `hoj = 1`, burn 3 s boost + 6 s sustain | yes | med | 3,9 |
@@ -100,7 +100,7 @@ Where this file says "manual", it means the Eagle Dynamics (ED) FC3-era manuals:
 | SPO-15 audio | Search/acquisition: low-frequency tone. Lock: steady high-frequency tone and red lamp lit. SARH launch: red lamp flashes with a high-pitched (intermittent) tone. Volume on RAlt+, and RAlt+. | yes | high | 2,3,18 |
 | SPO-15 and ARH missiles | The missile is shown only after its own seeker locks. It becomes the primary threat, and the cue is a rapid rise in signal strength | yes | high | 2,3 |
 | SPO-15 primary-only data | The В/Н elevation lamps, the power lamps and the lock/launch lamp refer to the primary threat only. Azimuth lamps do not blink if the spikes are 8 s or more apart | yes | high | 2 |
-| FF MiG-29A SPO-15LM (2025) | 8 azimuth channels from 10 antennas (the outer two forward antennas on each side are merged). 2 elevation channels. Power in 2 dB steps. Best 10° resolution within ±50°, weak at 90° and in the rear. **No launch warning**. ARH missiles seen 2–4 s before impact and mistaken for the carrier | FF MiG-29A only | high | 13,14 |
+| FF MiG-29A SPO-15LM (2025) | 8 azimuth channels from 10 antennas (the outer two forward antennas on each side are merged). 2 elevation channels. Power in 2 dB steps. Best 10° resolution within ±50°, weak at 90° and in the rear. The 2025 warning description predates [ED 2.9.24.19998, 2026-02-05](https://www.digitalcombatsimulator.com/en/news/changelog/release/2.9.24.19998/): the DTC can force launch warnings on detection or lock for selected types. Defaults and timing not verified. | FF MiG-29A only | dated | 13,14 |
 | FF MiG-29A module | Early Access 19 Sep 2025. Weapons: R-60/R-60M, R-73, R-27R/T, R-27ER/ET and GSh-30-1; **no R-77**. Radar modes listed as HEAD ON, PURSUIT, AUTOMAT, "TWF" and CLOSE COMBAT. IRST modes IR, CLOSE COMBAT, HELMET, OPT and Boresight. Cyrillic and English cockpit options | separate module | high | 15,16,17 |
 | Real N001 (Su-33 N001K) | Detection ≥ 100 km (54 nm) head-on and ≥ 40 km (21.6 nm) tail-on against 3 m². Azimuth ±60°. Tracks up to 10 threats while searching | real-world only | med | 4 |
 | Real MiG-29 9.12 N019 | No usable TWS or R-77 capability. TWS2 and R-77 belong to the 9.13S with N019M. DCS FC3 still gives the MiG-29A and MiG-29G the СНП mode | real-world vs DCS | med | 3,16 |
@@ -199,7 +199,7 @@ Where this file says "manual", it means the Eagle Dynamics (ED) FC3-era manuals:
    - In elevation by entering the expected range (**RCtrl+=/−**) and the height difference (**RShift+; or .**). For example, you at 5 km with a target 80 km out at 10 km: enter 80 and +5.
 5. Wait one or two frames of 5 s each for the dot-rows to appear.
 6. **Option A (ОБЗ)**: put the cursor on the contact and press **Enter**. The radar goes to АТК ДВБ (STT) and the target's RWR shows a lock.
-   **Option B (СНП)**: press **RAlt+I** (ППС or ЗПС only), then slew the cursor onto the contact until it snaps to it. The radar auto-locks to STT at 0.85 Rmax, or earlier with Enter (Su-27 manual).
+   **Option B (СНП)**: press **RAlt+I** (ППС or ЗПС only), then slew the cursor onto the contact until it snaps to it. The radar auto-locks to STT at 0.85 Rmax. Earlier Enter is a trainer option; current DCS behavior is not verified.
 7. Watch the range caret. Shoot at or under **Rtr** for a good kill chance, or at Rmax to force the target defensive. When **ПР** appears, **hold Space for at least 1 s**.
 8. Support the missile by keeping the STT. The radar switches to CW illumination, which the target sees as a launch. After launch the lock symbol flashes at 2 Hz.
    - If lock breaks, relock quickly and the missile continues.
@@ -241,7 +241,7 @@ Follow steps 1–7 above with `77` selected; launch is from STT. Keep the lock u
 
 ## Uncertain / conflicting
 
-- **Early TWS lock above 85 %**: the Su-27 manual says Enter forces an earlier lock. The MiG-29 and Su-33 procedure text says a lock above 85 % "will not take place". Which is true in 2026 builds is not verified. Best guess: Enter forces STT; confidence low.
+- **Early TWS lock above 85 %**: the Su-27 manual allows early Enter on p. 60 but rules it out on p. 128, as do the MiG-29 and Su-33 procedures. Current DCS behavior is not verified.
 - **What 0.85 means**: the manual's "85 % of computed max launch range" auto-lock and the datamine `lock_on_distance_coeff = 0.85` (N-001) may be different mechanisms. The trainer should present the manual behaviour.
 - **Detection-table reference RCS**: N-019 lists `RCS = 3`, while N-001 lists none (possibly the same or 5 m²). Whether the FC3 player radars read these AI sensor tables directly is not confirmed; confidence med.
 - **Exact HUD strings for the close-combat modes**: the manuals name the modes "VS", "ОПТ – СТРОБ", "ШЛЕМ" and "Фи0". Candidate HUD labels are `ВЕРТ`, `ОПТ`, `ШЛЕМ`, `Ф0` or `ФИ0`, possibly with `БВБ`. Confidence low; verify from an in-game screenshot.
