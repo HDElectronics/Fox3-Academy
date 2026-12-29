@@ -95,7 +95,8 @@ function studioScene(palette: Palette, floor: Color): Scene {
   const dome = new SphereGeometry(10, 24, 12);
   const pos = dome.getAttribute('position');
   const colours = new Float32Array(pos.count * 3);
-  const top = palette.sunlight.clone().multiplyScalar(0.75), horizon = palette.horizon.clone().multiplyScalar(0.45);
+  const lamp = palette.horizon.clone().lerp(palette.skyMid, 0.12); // near white and slightly cool, so paint keeps its own colour
+  const top = lamp.clone().multiplyScalar(0.9), horizon = lamp.clone().multiplyScalar(0.55);
   const c = new Color();
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i) / 10;
@@ -105,7 +106,7 @@ function studioScene(palette: Palette, floor: Color): Scene {
   dome.setAttribute('color', new BufferAttribute(colours, 3));
   scene.add(new Mesh(dome, new MeshBasicMaterial({ vertexColors: true, side: BackSide })));
   const panel = (x: number, y: number, z: number, w: number, hgt: number, k: number) => {
-    const m = new Mesh(new PlaneGeometry(w, hgt), new MeshBasicMaterial({ color: palette.sunlight.clone().multiplyScalar(k), side: BackSide }));
+    const m = new Mesh(new PlaneGeometry(w, hgt), new MeshBasicMaterial({ color: lamp.clone().multiplyScalar(k), side: BackSide }));
     m.position.set(x, y, z);
     m.lookAt(0, 0, 0);
     scene.add(m);
@@ -211,8 +212,8 @@ export class ModelViewer {
     const onRestored = () => this.captureEnvironment();
     stage.canvas.addEventListener('webglcontextrestored', onRestored);
     this.offs.push(() => stage.canvas.removeEventListener('webglcontextrestored', onRestored));
-    this.hemi = new HemisphereLight(P.sunlight, this.back.clone().lerp(P.earth, 0.5), 0.9);
-    this.key = new DirectionalLight(P.sunlight, 1.7);
+    this.hemi = new HemisphereLight(P.horizon, this.back.clone().lerp(P.horizon, 0.25), 0.8);
+    this.key = new DirectionalLight(P.horizon.clone().lerp(P.sunlight, 0.35), 2);
     this.key.castShadow = true;
     this.key.shadow.mapSize.set(2048, 2048);
     this.key.shadow.radius = 4;
@@ -246,7 +247,7 @@ export class ModelViewer {
     this.root.add(this.floorGrid, this.sideWall, this.frontWall, this.brackets);
 
     // Shading overrides: clay (one matte, flat-shaded grey: the facets and the silhouette, no paint) and wire.
-    this.clay = new MeshStandardMaterial({ color: P.missile.clone().multiplyScalar(0.7), roughness: 0.82, metalness: 0, flatShading: true });
+    this.clay = new MeshStandardMaterial({ color: P.missile.clone().multiplyScalar(0.48), roughness: 0.82, metalness: 0, flatShading: true });
     this.wire = new MeshBasicMaterial({ color: P.sym, wireframe: true, toneMapped: false });
 
     this.controls = new OrbitControls(stage.camera, stage.canvas);
@@ -271,7 +272,7 @@ export class ModelViewer {
       this.envMap?.dispose();
       this.envMap = pmrem.fromScene(studio, 0.03).texture;
       this.stage.scene.environment = this.envMap;
-      this.stage.scene.environmentIntensity = 0.55;
+      this.stage.scene.environmentIntensity = 0.8;
     } catch (e) {
       // Without float render targets the models keep the key, fill and sky lights.
       console.warn('Model viewer: no light probe', e);
