@@ -250,6 +250,12 @@ server compression, WASM or extra CSP permissions are needed. Only a requested e
 live cache entry. The fleet test compares each round trip against the original bytes. Paint and geometry load
 in parallel; if either fails, the other releases its resources and the consumer keeps its fallback.
 
+**Single file.** `npm run build` stores the app, CSS, models, small pictures, ground and MP3s in separate inert
+script elements in `dist/index.html`. Preserve its UTF-16LE byte order mark when copying it. Each text character
+carries 15 bits, with an explicit byte length per block. Startup inflates the JS and CSS only. The app module's
+local `fetch` resolves `fox3:` references to `Response` objects as needed, including for sound and ground; it
+does not patch `window.fetch`. The web build uses normal URLs, and preloads the shared progress data with the shell.
+
 `new AssetVisual(id, { onReady?, onFail? })` extends `Group`. `ready`, `content` and intrinsic metre `bounds`
 become available after loading. Each consumer owns its fallback and fitting transform. `setTint(Color | null)`
 retains glass/dark detail; `setTintMix(0..1)` sets how much of that colour the paint takes (default `TINT_FAR`
