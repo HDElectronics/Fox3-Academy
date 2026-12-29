@@ -19,10 +19,27 @@ describe('bundled F-14 exterior rig', () => {
       expect(port.position.x).toBeLessThan(0); expect(starboard.position.x).toBeGreaterThan(0);
       expect(port.position.x).toBeCloseTo(-starboard.position.x);
       expect(port.position.z).toBeCloseTo(starboard.position.z);
-      const spread = new Box3().setFromObject(scene, true).getSize(new Vector3());
+      // The single-draw distance copy is spread and JetMesh switches it off during sweep.
+      // Measure the articulated model, including its fixed glove and tailplanes.
+      const nearSize = () => {
+        scene.updateMatrixWorld(true);
+        const bounds = new Box3();
+        scene.traverse(o => { if (o instanceof Mesh && o.name !== 'far') bounds.expandByObject(o, true); });
+        return bounds.getSize(new Vector3());
+      };
+      const spread = nearSize();
       const frontSpread = new Box3().setFromObject(port, true).min.z;
-      port.rotation.y = 48 * Math.PI / 180; starboard.rotation.y = -48 * Math.PI / 180;
-      const swept = new Box3().setFromObject(scene, true).getSize(new Vector3());
+      const near = scene.children.filter(o => o.name !== 'far');
+      for (const degrees of [0, 24, 48]) {
+        port.rotation.y = degrees * Math.PI / 180; starboard.rotation.y = -port.rotation.y;
+        scene.updateMatrixWorld(true);
+        // From above, a strip through the glove must stay covered all the way onto the moving panel.
+        for (const side of [-1, 1]) for (let x = 2.45; x < 3.8; x += .05) {
+          const ray = new Raycaster(new Vector3(side * x, 4, port.position.z + .65), new Vector3(0, -1, 0));
+          expect(ray.intersectObjects(near).length, `${degrees}° at ${side * x} m`).toBeGreaterThan(0);
+        }
+      }
+      const swept = nearSize();
       const portBox = new Box3().setFromObject(port, true), rightBox = new Box3().setFromObject(starboard, true);
       expect(spread.x).toBeGreaterThan(19);
       expect(swept.x).toBeLessThan(spread.x * 0.8);
