@@ -10,6 +10,8 @@ const KEY = 'fox3academy:graphics';
 let choice: GraphicsChoice = 'auto', auto: GraphicsLevel = 'high';
 const listeners = new Set<(level: GraphicsLevel) => void>();
 try { const v = localStorage.getItem(KEY); if (v === 'high' || v === 'low') choice = v; } catch { /* private window: Auto */ }
+// Dev server only: ?gfx=high|low before the '#' (screenshots without a graphics card would otherwise always be Low).
+if (import.meta.env.DEV && typeof location !== 'undefined') { const v = new URLSearchParams(location.search).get('gfx'); if (v === 'high' || v === 'low') choice = v; }
 
 export function graphicsLevel(): GraphicsLevel { return choice === 'auto' ? auto : choice; }
 export function graphicsChoice(): GraphicsChoice { return choice; }
