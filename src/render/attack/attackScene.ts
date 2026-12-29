@@ -5,7 +5,8 @@
  * target marks (MarkLayer: JTAC smoke, laser spot, IR pointer) and the optional attack geometry (IP, target, heading wedge).
  * It reads the World and never changes it (except installing the terrain hook in the constructor / setWorld).
  */
-import { alive, burst, effectsFor, type Burst } from '../effects';
+import { FlightSmoke } from '../effects/flight';
+import { burst, effectsFor, Kind, type Burst } from '../effects';
 import { CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3, type BufferGeometry, type Material, type Object3D } from 'three';
 import type { World } from '../../sim/world';
 import type { AgWeapon, Aircraft, EntityId } from '../../sim/types';
@@ -78,8 +79,6 @@ export interface AttackSceneOptions {
   propDensity?: number;
 }
 
-interface Puff { x: number; y: number; z: number; t0: number; life: number; s0: number; s1: number; a: number }
-
 const MOTOR_S: Partial<Record<AgWeaponId, number>> = { vikhr: 30, kh25ml: 6, kh29l: 6, kh29t: 6, kh58: 8, s8: 1.2, s13: 1.4 };
 const LOCK_GIMBAL = { az: 35, up: 15, down: -85 };
 const SUN_FALLBACK = { x: 0.49, y: 0.64, z: -0.59 };
@@ -124,7 +123,7 @@ export class AttackScene {
   private world: World;
   private shooterId: EntityId | null;
   private readonly weapons = new Group();
-  private readonly wMeshes = new Map<EntityId, { mesh: AgStoreVisual; lastPuff: number }>();
+  private readonly wMeshes = new Map<EntityId, { mesh: AgStoreVisual }>();
   private readonly geo: Record<'missile' | 'bomb' | 'rocket', CylinderGeometry>;
   private readonly wMat: MeshBasicMaterial;
   private readonly lines: LineBatch;
@@ -136,7 +135,7 @@ export class AttackScene {
   private geoSegs = new Float32Array(0);
   private geoSegN = 0;
   private impacts: Burst[] = [];
-  private puffs: Puff[] = [];
+  private readonly trails = new Map<EntityId, FlightSmoke>();
   private evCursor = 0;
   private focusClock = 0;
   private readonly offs: (() => void)[] = [];
@@ -173,7 +172,7 @@ export class AttackScene {
     this.marks = new SymbolLayer(stage.shared, { capacity: 96, depthTest: false, renderOrder: ORDER.overlay });
     this.overlay.add(this.lines, this.symbols, this.marks);
     stage.scene.add(this.overlay);
-    this.markLayer = new MarkLayer(stage.shared, p);
+    this.markLayer = new MarkLayer(stage.shared, p, {}, stage);
     stage.scene.add(this.markLayer);
     this.evCursor = world.events.length;
 
@@ -189,8 +188,9 @@ export class AttackScene {
     this.units.reset();
     for (const w of this.wMeshes.values()) w.mesh.dispose();
     this.wMeshes.clear();
+    for (const trail of this.trails.values()) trail.dispose();
+    this.trails.clear();
     this.impacts = [];
-    this.puffs = [];
     this.markLayer.reset();
     this.setGeometry(this.geometry);
     this.setFocusNow();
@@ -304,7 +304,7 @@ export class AttackScene {
       const hit = kind === 'gun' || kind === 'rocket' ? kind : 'bomb';
       this.impacts.push(burst(hit, { x, y: w.groundHeight(x,z), z }, e.t, kind === 'bomb' ? 1 : hit === 'bomb' ? .64 : 1));
     }
-    this.impacts = this.impacts.filter(b => alive(b,t));
+    this.impacts = this.impacts.filter(b => t-b.t0 < 45).slice(-64);
     if (this.layers.smoke) {
       const fx = effectsFor(this.stage);
       for (const b of this.impacts) fx.show(b,t);
@@ -351,14 +351,8 @@ export class AttackScene {
 
     // Smoke and markers.
     this.symbols.reset();
-    if (this.layers.smoke) {
-      this.puffs = this.puffs.filter(p => t - p.t0 < p.life);
-      const s = pal.smoke;
-      for (const p of this.puffs) {
-        const k = (t - p.t0) / p.life;
-        if (k < 0) continue;
-        this.symbols.put(p.x, p.y, p.z, Shape.puff, 3, s, p.a * (1 - k) * Math.min(1, k * 8 + 0.3), (p.s0 + (p.s1 - p.s0) * k) * UNIT_PER_M, (p.x * 997) % 1);
-      }
+    for (const [id, trail] of this.trails) {
+      if (!trail.draw(t,this.layers.smoke)) { trail.dispose(); this.trails.delete(id); }
     }
     for (const wp of w.agWeapons.values()) {
       if (!wp.alive || wp.type === 'gun25t') continue;
@@ -386,7 +380,7 @@ export class AttackScene {
     if (g?.target) this.marks.put(g.target.x * UNIT_PER_M, (w.groundHeight(g.target.x, g.target.z) + 20) * UNIT_PER_M, g.target.z * UNIT_PER_M, Shape.cross, 14, pal.symHi, 0.95);
     this.marks.commit();
 
-    this.markLayer.visible = this.layers.marks;
+    this.markLayer.setShown(this.layers.marks);
     if (this.layers.marks) this.markLayer.sync(w);
 
     this.focusClock += 1;
@@ -399,6 +393,7 @@ export class AttackScene {
     if (kind === 'gun') {
       const k = 0.03;
       const x = wp.pos.x, y = wp.pos.y, z = wp.pos.z;
+      effectsFor(this.stage).cloud.put(Kind.Spark,x,y,z,.26,.95,1,0,wp.vel.x*.006,wp.vel.y*.006,wp.vel.z*.006);
       this.lines.seg(x * UNIT_PER_M, y * UNIT_PER_M, z * UNIT_PER_M, (x - wp.vel.x * k) * UNIT_PER_M, (y - wp.vel.y * k) * UNIT_PER_M, (z - wp.vel.z * k) * UNIT_PER_M,
         pal.sun.r, pal.sun.g, pal.sun.b, 1, pal.caution.r, pal.caution.g, pal.caution.b, 0.2, 2, 0, 0, 1);
       return;
@@ -406,7 +401,7 @@ export class AttackScene {
     let it = this.wMeshes.get(wp.id);
     if (!it) {
       const geometry = this.geo[kind === 'bomb' ? 'bomb' : kind === 'rocket' ? 'rocket' : 'missile'];
-      it = { mesh: new AgStoreVisual(wp.type as Exclude<AgWeaponId, 'gun25t'>, geometry, this.wMat, () => this.stage.requestRender()), lastPuff: -1 };
+      it = { mesh: new AgStoreVisual(wp.type as Exclude<AgWeaponId, 'gun25t'>, geometry, this.wMat, () => this.stage.requestRender()) };
       this.wMeshes.set(wp.id, it);
       this.weapons.add(it.mesh);
     }
@@ -414,16 +409,16 @@ export class AttackScene {
     it.mesh.setVelocity(wp.vel);
     const motor = MOTOR_S[wp.type] ?? 0;
     const age = t - wp.launchedAt;
-    if (motor > 0 && age < motor && t - it.lastPuff >= 0.05) {
-      it.lastPuff = t;
-      const thin = wp.type === 'vikhr' ? 0.45 : 0.6;
-      this.puff(wp.pos.x, wp.pos.y, wp.pos.z, t, wp.type === 'vikhr' ? 7 : 4, 4, 22, thin);
+    if (age >= 0 && age < motor) {
+      effectsFor(this.stage).exhaust(it.mesh,kind === 'rocket' ? 1.6 : 3,t);
+      let trail = this.trails.get(wp.id);
+      if (!trail) {
+        const thin = wp.type === 'vikhr';
+        trail = new FlightSmoke(this.stage,thin ? .45 : .6,thin ? 7 : 4);
+        this.trails.set(wp.id,trail);
+      }
+      trail.sample(wp.pos,t);
     }
-  }
-
-  private puff(x: number, y: number, z: number, t0: number, life: number, s0: number, s1: number, a: number): void {
-    if (this.puffs.length > 800) this.puffs.shift();
-    this.puffs.push({ x: x * UNIT_PER_M, y: y * UNIT_PER_M, z: z * UNIT_PER_M, t0, life, s0, s1, a });
   }
 
   private drawGimbal(ac: Aircraft): void {
@@ -454,6 +449,8 @@ export class AttackScene {
     for (const off of this.offs) off();
     for (const w of this.wMeshes.values()) w.mesh.dispose();
     this.wMeshes.clear();
+    for (const trail of this.trails.values()) trail.dispose();
+    this.trails.clear();
     this.units.dispose();
     this.shadows.dispose();
     this.terrain.dispose();

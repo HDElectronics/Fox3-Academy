@@ -25,6 +25,7 @@ import { f14SweepForMach, JetMesh, NOMINAL_JET_M, NOMINAL_MISSILE_M, smokeDensit
 import { sideColor, type Palette } from './palette';
 import { Tag, LabelPriority, LabelRegistry, layoutLabels, nearestOnBox, type DeclutterLabel, type LabelBounds, type LabelRegistration, type LabelCandidate } from './tags';
 import { boostedScale, orientationQuaternion, UNIT_PER_M } from './units';
+import { countermeasure } from './effects/sparks';
 import { alive, burst, effectsFor, wreckAt, type Burst } from './effects';
 import { BurnerFlames } from './burner';
 import { MissileVisual } from './missileVisual';
@@ -626,7 +627,7 @@ export abstract class TacticalScene implements EntitySource {
       v.alive = false;
       v.deadAt = m.result?.t ?? t;
       if (this.liveTrails) {
-        if (m.result?.kind === 'hit') this.addExplosion(m.pos, v.deadAt, false);
+        if (m.result && (m.result.kind === 'miss' || !m.targetId || this.jets.get(m.targetId)?.alive)) this.addExplosion(m.pos,v.deadAt,false);
       }
       v.trail.setDeath(v.deadAt, this.opts.missilePathLinger);
     }
@@ -739,6 +740,10 @@ export abstract class TacticalScene implements EntitySource {
     const seekersOn = L.seekers;
     for (const v of this.missiles.values()) {
       const m = v.data;
+      if (L.effects && !v.hidden && m.display && t-m.launchedAt < 4) {
+        const site = this.samSitePosition(m.shooterId);
+        if (site) effectsFor(stage).show(burst('launch',_v.copy(site).multiplyScalar(1000),m.launchedAt),t);
+      }
       const vis = v.alive && !v.hidden;
       v.mesh.visible = vis;
       v.trail.meshes[0].visible = L.smoke && !v.hidden && v.ribbon.count > 1 && t - m.launchedAt < 22 + (m.display ? 30 : MISSILES[v.type].burnS);
@@ -904,30 +909,8 @@ export abstract class TacticalScene implements EntitySource {
 
   private drawCountermeasures(): void {
     if (!this.layers.countermeasures) return;
-    const P = this.palette, t = this.time;
-    for (const c of this.countermeasures()) {
-      const age = t - c.t0;
-      if (age < 0 || age > c.life) continue;
-      const k = age / c.life;
-      const x = c.pos.x * UNIT_PER_M, y = c.pos.y * UNIT_PER_M, z = c.pos.z * UNIT_PER_M;
-      const seed = (c.id.charCodeAt(c.id.length - 1) % 17) / 17;
-      if (c.kind === 'chaff') {
-        // A bundle blooms into a cloud a few tens of metres across, with a metallic glint.
-        const a = 0.6 * Math.pow(1 - k, 1.4) * Math.min(1, age * 4);
-        this.symbols.put(x, y, z, Shape.puff, 4 + 9 * Math.sqrt(k), P.smoke, a, 0.006 + 0.04 * Math.sqrt(k), seed);
-        this.glow.put(x, y, z, Shape.glow, 4, P.missile, 0.45 * (1 - k) * (0.6 + 0.4 * Math.sin(age * 30 + seed * 9)));
-      } else {
-        const a = Math.pow(1 - k, 0.7);
-        this.glow.put(x, y, z, Shape.glow, 7, P.missile, a, 0.004);
-        this.glow.put(x, y, z, Shape.glow, 18, P.caution, 0.55 * a, 0.02);
-        // Short smoke streak behind the flare.
-        for (let i = 1; i <= 3; i++) {
-          const b = i * 0.35;
-          this.symbols.put(x - c.vel.x * b * UNIT_PER_M, y - c.vel.y * b * UNIT_PER_M + 0.004 * i, z - c.vel.z * b * UNIT_PER_M,
-            Shape.puff, 3 + i * 2, P.smoke, 0.35 * a / i, 0.004 * i, seed + i);
-        }
-      }
-    }
+    const cloud = effectsFor(this.stage).cloud;
+    for (const c of this.countermeasures()) countermeasure(this.stage,cloud,c,this.time);
   }
 
   private coneMaterial(side: Side): ShaderMaterial {

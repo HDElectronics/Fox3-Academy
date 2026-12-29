@@ -2,6 +2,7 @@ import { Group, MathUtils, Vector3, type Object3D } from 'three';
 import { graphicsLevel } from '../graphics';
 import type { Stage } from '../stage';
 import { UNIT_PER_M } from '../units';
+import { SurfaceMarks } from './surface';
 import { plumeSlot } from './plume';
 import { acquireField } from './field';
 import { alive, billows, radiusM, shards, volumeSlot, type Burst, type Point } from './burst';
@@ -35,11 +36,13 @@ export class Effects {
   private lit = 0;
   private readonly pending: { b: Burst; age: number; px: number; mpp: number }[] = [];
   readonly cloud: Cloud;
+  private readonly marks: SurfaceMarks;
   private readonly off;
   constructor(private stage: Stage) {
     this.field = acquireField(stage);
     this.cloud = new Cloud(this.field, this.low, this.low ? 512 : 2048);
-    this.root.add(this.cloud);
+    this.marks = new SurfaceMarks(this.field);
+    this.root.add(this.cloud,this.marks);
     stage.effects.add(this.root);
     this.off = stage.onFrame(() => this.commit(), { priority: 350, always: true });
     stage.track(this);
@@ -57,6 +60,7 @@ export class Effects {
     this.plume(model,0,0,length*.49,length*.019,length*.45,t,true);
   }
   show(b: Burst, t: number): void {
+    if (b.kind === 'water' || b.kind === 'bomb' || b.kind === 'rocket' || b.kind === 'gun') this.marks.put(b,t-b.t0);
     if (alive(b,t)) this.pending.push({ b, age: t-b.t0, px: 0, mpp: 0 });
   }
   wreck(pos: Point, vel: Point, age: number, scale: number, fade: number): void {
@@ -97,6 +101,7 @@ export class Effects {
       if (mix < 1) billows(this.cloud,b,age,1-mix,mpp,this.low);
       if (!this.low && px > 12) shards(this.cloud,b,age,px);
     }
+    this.marks.commit();
     this.cloud.end(); this.cloud.begin();
     this.pending.length = 0;
   }
@@ -104,6 +109,7 @@ export class Effects {
     this.off(); this.root.removeFromParent();
     for (const slot of this.slots) slot.dispose();
     for (const slot of this.plumes) slot.dispose();
+    this.marks.dispose();
     this.cloud.dispose(); this.field.dispose(); pools.delete(this.stage);
   }
 }
