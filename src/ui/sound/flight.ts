@@ -173,7 +173,8 @@ export class FlightSound {
     if (!camera && eye) sound.listener = { eye, right: { x: 1, y: 0, z: 0 } };
     while (this.cursor < events.length && events[this.cursor].t <= to) {
       const e = events[this.cursor++];
-      if (speed === 1 && sound.audible) this.event(e, me, locate, id => aircraft(id)?.type);
+      // Up to 4× single sounds still tell what happens (the mixer thins them); the engine bed is for real time only.
+      if (speed <= 4 && sound.audible) this.event(e, me, locate, id => aircraft(id)?.type);
     }
     const a = aircraft(me), prev = frames[this.frame - 1] ?? frames[1], b = prev?.aircraft.find(x => x.id === me);
     if (speed === 1 && a?.alive && b && prev.t !== f.t) {

@@ -23,11 +23,11 @@ it('plays one explosion for a hit and kill even across frames, and one burst for
   world.emit({ type: 'kill', t: .2, by: me.id, targetId: enemy.id }); frame(); frame();
   expect(keys().filter(k => k === 'blast-near' || k === 'gun')).toEqual(['gun', 'blast-near']);
 });
-it('plays events crossed at 1×, skips seeks and fast frames, then replays them on a new pass', () => {
+it('plays events crossed up to 4×, skips seeks and faster playback, then replays them on a new pass', () => {
   const { world, me, audio, keys } = setup();
   world.step(.2);
   const events: SimEvent[] = [0, 2, 4].map(t => ({ t, type: 'cm', ownerId: me.id, what: 'chaff' }));
   const play = (a: number, b: number, speed = 1) => audio.replay(world.recording, events, me.id, null, a, b, speed);
-  play(0, .1); play(.1, .2); play(3, 3.5); play(3.5, 5, 4); play(0, .1);
-  expect(keys().filter(k => k === 'chaff')).toHaveLength(2);
+  play(0, .1); play(.1, .2); play(3, 3.5); play(3.5, 5, 4); play(0, .1); play(.1, 5, 8);
+  expect(keys().filter(k => k === 'chaff')).toHaveLength(3);
 });

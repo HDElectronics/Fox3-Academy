@@ -28,8 +28,8 @@ Each flying page owns a `FlightSound` (`flight.ts`). Call `live` after stepping 
 Stage camera and time scale. The reader follows the bounded event log by identity, groups tracers and salvos,
 and counts a hit and its kill once. Strike passes its existing AAA exposure interval. No view effects are read.
 `finish()` fades the bed but lets the last hit or spoken line finish. A new world clears the previous run.
-`replay` takes recorded frames, events, pilot ID, camera, previous and current time and rate. Only continuous
-1× playback sounds recorded events. On seeks, stop with `sound.time(0)`; a jump skips the intervening events.
+`replay` takes recorded frames, events, pilot ID, camera, previous and current time and rate. Continuous
+playback sounds recorded events up to 4×; the engine bed plays at 1× only. On seeks, stop with `sound.time(0)`; a jump skips the intervening events.
 The Strike plan view listens from the recorded pilot. With no event log the map still works.
 
 Flight Ops compares successive `FlightOpsState` configurations, contact and LSO logs; a reset snapshots
