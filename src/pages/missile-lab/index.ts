@@ -237,7 +237,7 @@ const factory: PageFactory = (): Page => {
       const rangeSl = slider(rOpts);
       const zoneText = h('p', { class: 'ml-zone-text', 'aria-live': 'polite' });
       const exactBtn = button({ id: 'ml-exact', label: 'Compute exactly', size: 's', onClick: () => computeExact(),
-        title: 'Fly the missile many times at these exact conditions and bisect for Rmax and Rne' });
+        title: `Fly repeated shots at these settings to estimate ${jetCues.rmax} and ${jetCues.rne}` });
       const exactOut = h('p', { class: 'ml-small ml-exact-out', 'aria-live': 'polite' });
       const fireBtn = button({ id: 'ml-fire', label: 'Fire', variant: 'primary', size: 'l', block: true, keys: fireKey, onClick: () => fireCurrent() });
 

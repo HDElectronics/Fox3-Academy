@@ -123,10 +123,10 @@ module drills do not count as completed goals.
 
 ### Missiles
 Launch zones in five comparisons, one at a time: high and fast against low and slow, a hot against a cold target,
-what Rmax promises, what "no escape" really means, and loft. Each asks a question; fly the shots (your fire key),
-watch them in 3D with plots of missile Mach, altitude and range, and read the answer. All five finish the lesson.
+the steady-target and turn-away estimates, and loft. Predict each outcome, fly the shots (your fire key),
+then check the replay and plots. You can still miss inside the turn-away mark. Flying all five completes the lesson.
 **Set up your own shot** (or Practice, Free shots) lets you choose missile, altitudes, speeds, aspect and what the
-target does after launch (nothing, turn cold, beam, crank, notch with chaff). The slider shows Rmin, Rne and Rmax live.
+target does after launch (nothing, turn cold, beam, crank, notch with chaff). The range marks update live and use your jet’s lesson labels, such as Rpi and Rtr for the Eagle.
 IR launch requires acquisition. Opening, resetting or selecting an IR missile starts inside its simplified
 lock range at the standard geometry. Manual ranges and comparison presets can exceed it: if the lab says
 NO LAUNCH, move inside the displayed IR lock range or reduce the altitude gap. The support selector can use the shooter's radar to demonstrate loss of

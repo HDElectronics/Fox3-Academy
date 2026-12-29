@@ -87,8 +87,8 @@ function ruProcedures(id: 'su27' | 'su33' | 'j11a' | 'mig29s'): Procedure[] {
     id: 'stt-shot', title: r77 ? 'STT shot (R-77 or R-27ER)' : 'STT shot (R-27ER)',
     steps: [
       s('Cursor on the contact and Enter from ОБЗ, or let СНП lock at 85 % Rmax. АТК ДВБ shows; he gets a lock warning.', { keys: 'Enter' }),
-      s('Read the left range scale: top tick Rmax, middle Rtr (no escape against a manoeuvring target), bottom Rmin. The caret is his range.'),
-      s('Shoot at or inside Rtr for a kill, or at Rmax to force him defensive.'),
+      s('Read the left range scale: top tick Rmax, middle Rtr (turn and run), bottom Rmin. The caret is his range.'),
+      s('Rmax assumes he stays on course. Rtr assumes he turns away at launch. You can still miss inside Rtr.'),
       s('When ПР shows, hold Space for at least 1 s.', { keys: 'Space (hold)' }),
       s(`After launch the lock symbol flashes at 2 Hz. Call ${r77 ? 'Fox 3 (R-77) or Fox 1 (R-27ER)' : 'Fox 1'}.`),
     ],
