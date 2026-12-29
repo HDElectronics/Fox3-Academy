@@ -9,6 +9,27 @@ class Exterior extends AssetVisual {
   override worldRadius(): number { return 5 * this.matrixWorld.getMaxScaleOnAxis(); }
 }
 
+it('softens the last shadow before culling without a second-frame jump', () => {
+  const scene = new Scene(), camera = new PerspectiveCamera(90), sun = new DirectionalLight();
+  const jet = new Exterior('fa18c'), direction = new Vector3(1,1,1).normalize();
+  jet.scale.setScalar(.001); scene.add(jet); exteriors.add(jet);
+  const shadows = new SunShadow(sun, 'high');
+  const intensity = (distance: number) => {
+    jet.position.z = -distance;
+    shadows.update(scene, camera, direction);
+    return sun.shadow.intensity;
+  };
+  try {
+    expect(intensity(.2)).toBe(1);
+    const middle = intensity(.35);
+    expect(middle).toBeGreaterThan(0);
+    expect(middle).toBeLessThan(1);
+    expect(intensity(.5)).toBe(0);
+    expect(intensity(.35)).toBe(middle);
+    expect(intensity(.35)).toBe(middle);
+  } finally { jet.dispose(); sun.dispose(); }
+});
+
 it('frames the real exterior at its first displayed size, ignoring the flattened copy on the ground', () => {
   const scene = new Scene(), camera = new PerspectiveCamera(), sun = new DirectionalLight();
   const jet = new Exterior('fa18c'), projected = new Exterior('fa18c');
