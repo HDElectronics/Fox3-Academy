@@ -1,0 +1,15 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:RVV-AE_profile_view_drawing.svg",
+      "use": "side drawing: outline; outside view only, no image or mesh included"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Vympel-R-77-maks2009.jpg",
+      "use": "paint and lattice fins; outside view only, no image or mesh included"
+    }
+  ],
+  "caveats": [
+    "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
+  ]
+}
