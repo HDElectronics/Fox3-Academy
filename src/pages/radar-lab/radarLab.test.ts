@@ -725,7 +725,7 @@ describe('datalink picture', () => {
     expect(e.text).toMatch(/not on the datalink/);
     e = ev('su27', mem, { tracks: [trk({ correlated: true })], lock: 'dl' });
     expect(e.done).toBe(true);
-    expect(e.why).toMatch(/cannot be fired on/);
+    expect(e.why).toMatch(/this drill.*own radar/);
   });
 
   test('donor jet: AWACS track, wingman track, correlate, lock; locking the wingman warns', () => {
@@ -753,7 +753,7 @@ describe('datalink picture', () => {
     const mem: Mem = { latched: [] };
     let e = ev('fa18c', mem, { tracks: [AW, DON] }, { mode: 'rws' });
     expect(e.steps).toEqual([false, false, false, false]);
-    expect(e.text).toMatch(/In RWS the Hornet shows only/);
+    expect(e.text).toMatch(/drill.*RWS hides/);
     e = ev('fa18c', mem, { tracks: [AW, DON] }, { mode: 'tws' });
     expect(e.steps).toEqual([true, true, false, false]);
     expect(EXERCISE_DEFS.dl.scene('fa18c', 'imperial').scan.mode).toBe('tws');
@@ -786,13 +786,15 @@ describe('datalink picture', () => {
       expect(f.has, ac).toBe(d.name !== null);
       expect(f.donors !== '', ac).toBe(d.donors.length > 0);
       expect(f.wingType !== null, ac).toBe(d.donors.length > 0);
-      expect(f.fire, ac).toBe(DATALINK_CAVEATS[2]);
+      expect(f.fire, ac).toMatch(/drill.*own radar/);
+      if (ac === 'fa18c') expect(f.fire).toMatch(/SURV.*L&S or DT2/);
+      if (ac === 'f16c') expect(f.fire).toMatch(/search hit alone does not match/);
       if (!f.has) { expect(f.none, ac).not.toBe(''); continue; }
       expect(f.where, ac).toContain(d.name as string);
       expect(f.where, ac).toContain(d.where);
       expect(f.symbol, ac).toContain(d.symbol);
       expect(f.coast, ac).toMatch(/20 s/);
-      expect(f.coast, ac).toMatch(ac === 'f16c' ? /verified/ : /simplified/);
+      expect(f.coast, ac).toMatch(ac === 'f16c' ? /13 s.*PPLI/ : /simplified/);
       expect(f.awacs, ac).toContain(DATALINK_CAVEATS[0]);
       if (!d.verified) {
         expect(f.where, ac).toMatch(/not verified/);
@@ -806,7 +808,7 @@ describe('datalink picture', () => {
       if (d.ppli) expect(f.ppli, ac).not.toBe(''); else expect(f.ppli, ac).toBe('');
     }
     expect(dlFacts('f14b').donors).toContain(DATALINK_CAVEATS[3]);
-    expect(dlFacts('fa18c').where).toMatch(/In RWS only donor tracks/);
+    expect(dlFacts('fa18c').where).toMatch(/RWS hides.*simplified.*LTWS/);
   });
 
   test('scene: AWACS behind, FC3 radar off, bandit outside the scan, wingman for the player, his bandit beyond your radar', () => {

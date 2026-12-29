@@ -86,7 +86,9 @@ one that did not answer. No reply never proves hostile.
 
 Exercise 8, **Datalink picture**, puts a friendly AWACS behind you (and, on the Hornet, Viper, F-14 and JF-17, a
 wingman sharing his radar track). See the contact the datalink shows beyond your radar, bring your scan onto it
-until it correlates, then lock it with your own radar: a datalink track cannot be fired on. The Su-27 family
+until the trainer matches the reports, then lock it with your own radar to finish. In the DCS Viper a search
+hit alone does not count as a match. In the DCS Hornet you can also designate an AWACS surveillance track
+as L&S or DT2. Launch conditions for each source are not verified. The Su-27 family
 switches the radar on first (its AWACS picture then stays). The F-15C and M-2000C have no datalink picture in DCS.
 
 ### TWS

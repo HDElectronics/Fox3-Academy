@@ -197,7 +197,7 @@ export function flightHint(s: HintState): Hint {
     const off = deg(dlc.bearing);
     return {
       text: `${dlc.from} has a contact your radar does not: point the scan at its bearing, ${off < 10 ? 'on the nose' : `${Math.round(off)}° ${side(dlc.bearing)}`}, ${R(dlc.range)}, ${fmtAlt(dlc.alt, s.units)}.`,
-      why: 'A datalink track cannot be fired on. Put it inside your scan, azimuth and bars at its altitude, and lock it with your own radar.',
+      why: 'Here you need your own radar on the contact. Check that your scan covers its bearing and altitude.',
       tone: 'dim',
     };
   }

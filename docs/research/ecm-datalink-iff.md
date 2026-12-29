@@ -147,7 +147,7 @@ switched to a nearby jammer that was not the locked target (Nov 2021) [18]. **co
 | Sources | Flight/Team members (up to 8 incl. ownship), **up to 4 Donors**, C2 platforms (AWACS), other participants. Flight members send PPLI, air target tracks with **lock and shot lines**, markpoints, SEAD targets; donors send PPLI, air tracks, markpoints; plain participants send PPLI only. AWACS **Air Surveillance tracks** come on the Mission channel. | verified (pp. 452–455) | 2 |
 | Setup | INS aligned; **MIDS LVT knob ON**; DED LIST → ENTR (NET status) and DLNK pages. STNs come from the ME; "Donor STNs must be configured prior to the mission and cannot be configured from within the cockpit." GPS needed for sync (mission date and coalition rules apply). RF switch QUIET = low power, SILENT = receive only. | verified (pp. 458–459; RF switch in the cockpit chapter) | 2 |
 | Where it shows | **FCR** and **HSD** MFD formats. Surveillance tracks are extrapolated **20 s** after the last update, then dropped. On the FCR, a number above an air target = bugged by that flight member; a donor's 4-character callsign = bugged by that donor; "M" = bugged by several. Lock lines on the HSD only for flight members 1–4. | verified (pp. 457, 475) | 2 |
-| Colours | Blue = your own flight, green = friendly donors from other flights (Chuck's). Sovereignty classes are Friendly / Unknown / Suspect / Hostile (shapes are drawn as images in the ED guide; not transcribed here). | community (colours); verified (classes) | 11, 2 |
+| Colours | PPLI: blue = flight/team, green = other friendlies. Sovereignty classes are Friendly / Unknown / Suspect / Hostile (shapes are drawn as images in the ED guide; not transcribed here). | verified (PPLI p. 468) | 2 |
 | Sovereignty | With the ROE factors off, the jet uses the sovereignty sent over the datalink (e.g. by AWACS). The Viper always transmits its own bugged target as "Unknown". | verified (pp. 310–311, 470) | 2 |
 
 ### 2.3 Other jets
@@ -248,3 +248,14 @@ Label **"not verified"**:
 17. DCS Lua datamine (Quaggles), unit files `F-15C`, `FA-18C_hornet`, `F-16C_50`, `F-14B`, `JF-17`, `M-2000C`, `MiG-29S`, `Su-27`, `Su-33`, `J-11A` (Countermeasures.ECM, pylon pod entries, AddPropAircraft DATALINK/STN, datalinks). https://github.com/Quaggles/dcs-lua-datamine/tree/master/_G/db/Units/Planes/Plane (accessed 2026-09-27)
 18. ED Forums threads, read as search-result snippets only (pages return 403): "questions about F-16 jamming target/DL" (Feb 2025) https://forum.dcs.world/topic/356548-questions-about-f-16-jamming-targetdl/ ; "Question: Locking on jamming targets" (Apr 2024) https://forum.dcs.world/topic/346882-question-locking-on-jamming-targets/ ; "F-16 and AIM-120 HOJ?" (Mar 2023) https://forum.dcs.world/topic/320595-f-16-and-aim-120-hoj/ ; "AIM-7MH enters HOJ even if target that is locked and fired on isn't jamming" (Nov 2021) https://forum.dcs.world/topic/286767-aim-7mh-enters-hoj-even-if-target-that-is-locked-and-fired-on-isnt-jamming/ (accessed 2026-09-27)
 19. Existing repo research: `docs/research/missiles.md` (HOJ flags), `ru-fc3.md` (FC3 Russian ECM, AOJ), `f15c-fc3.md`, `hornet-viper.md`, `tomcat-thunder-mirage.md` (M-2000C Serval, JF-17 RWR, TID symbols).
+
+## Datalink display updates (reviewed 2026-12-29)
+
+- Hornet: [ED 2.9.19.13478, 2025-08-13](https://www.digitalcombatsimulator.com/en/news/changelog/release/2.9.19.13478/)
+  added L&S/DT2 designation of AWACS SURV reports. [ED 2.9.27.24969, 2026-06-12](https://www.digitalcombatsimulator.com/en/news/changelog/release/2.9.27.24969/)
+  extends ranking and track controls across sources. Exact launch conditions by source are not verified.
+  The exercise requires a radar lock and omits the LTWS exception above.
+- Viper: [ED 2.9.29.27278, 2026-08-26](https://www.digitalcombatsimulator.com/en/news/changelog/release/2.9.29.27278/)
+  removed Search Target correlation with offboard air tracks. The trainer counts a search return as a match.
+  ED guide [2] (2026-08-16), pp. 468, 473, 475: 13 s for PPLI and Fighter Air Target reports,
+  20 s for Air Surveillance. The trainer uses 20 s for all three.

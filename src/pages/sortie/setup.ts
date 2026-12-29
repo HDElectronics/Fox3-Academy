@@ -17,7 +17,7 @@ import { speedFromMach } from '../../sim/atmosphere';
 import { AI_SKILLS, configureAi } from '../../sim/ai';
 import { BURN_THROUGH_M, ECM_USING, HOJ_MISSILES, JAM_CUE, OWN_JAMMER, type EcmUsing } from '../../data/ecm';
 import { IFF } from '../../data/iff';
-import { AWACS_UPDATE_S, DATALINK, DATALINK_CAVEATS, DL_COAST_S, DONOR_UPDATE_S } from '../../data/datalink';
+import { AWACS_UPDATE_S, DATALINK, DATALINK_CAVEATS, coastNote, HORNET_SURV, VIPER_MATCH, DONOR_UPDATE_S } from '../../data/datalink';
 import { fmtAlt, fmtAltFine, fmtRange, type Units } from '../../app/format';
 import { iffKey, jetKeyMap } from './keys';
 import type { ScenarioId, SortieResult } from './coach';
@@ -123,7 +123,7 @@ export function buildSortie(world: World, ac: FighterId, s: SortieSetup, units: 
 
 /**
  * Brief lines for the datalink picture (data/datalink.ts): what your jet gets and where it shows, the symbols
- * (labelled when not verified), the AWACS update and coast times, that a datalink track cannot be fired on, and in
+ * (labelled when not verified), the AWACS update and coast times, the trainer radar rule, and in
  * 2v2 whether your wingman shares his tracks.
  */
 export function datalinkBriefLines(ac: FighterId, s: Pick<SortieSetup, 'awacs' | 'scenario'>): string[] {
@@ -139,10 +139,12 @@ export function datalinkBriefLines(ac: FighterId, s: Pick<SortieSetup, 'awacs' |
   out.push(`${dl.symbol}${nv}.`);
   if (dl.awacs) {
     out.push(s.awacs
-      ? `AWACS on: it calls every bandit hostile and updates every ${AWACS_UPDATE_S} s (trainer value); a track coasts ${DL_COAST_S} s after its last update, then drops (Viper manual).`
+      ? `AWACS on: it calls every bandit hostile and updates every ${AWACS_UPDATE_S} s (trainer value).`
       : 'AWACS off: no surveillance tracks. Set AWACS On in the mission to get them.');
   }
-  out.push(DATALINK_CAVEATS[2]);
+  out.push(coastNote(ac), DATALINK_CAVEATS[2]);
+  if (ac === 'fa18c') out.push(HORNET_SURV);
+  if (ac === 'f16c') out.push(VIPER_MATCH);
   if (s.scenario === '2v2') {
     out.push(dl.donors.includes(ac)
       ? `Your wingman is on the same ${dl.name} network: his radar tracks${dl.ppli ? ' and his position' : ''} show on your picture every ${DONOR_UPDATE_S} s (trainer value).`

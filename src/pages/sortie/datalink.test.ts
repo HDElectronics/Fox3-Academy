@@ -54,10 +54,10 @@ describe('datalink brief lines', () => {
   test('Link 16 jets: network, where it shows, update and coast times, no shot on a datalink track', () => {
     const viper = lines('f16c');
     expect(viper).toMatch(/MIDS \(Link 16\): shows on the FCR and HSD/);
-    expect(viper).toMatch(/every 10 s .*coasts 20 s .*Viper manual/);
-    expect(viper).toMatch(/cannot be fired on/);
+    expect(viper).toMatch(/every 10 s .*coast for 20 s .*13 s.*PPLI/);
+    expect(viper).toMatch(/own radar/);
     expect(lines('fa18c')).toMatch(/Attack radar and SA page/);
-    expect(lines('fa18c')).toMatch(/In RWS only donor tracks that match a radar return show/);
+    expect(lines('fa18c')).toMatch(/RWS hides.*simplified.*SURV.*L&S or DT2/);
   });
 
   test('FC3 Russian jets: open triangle on the HDD; family jets labelled not verified', () => {
@@ -102,7 +102,7 @@ describe('datalink in flight', () => {
   test('an uncorrelated datalink contact with an empty scope: point the scan at it', () => {
     const h = flightHint(base({ datalink: [dl()] }));
     expect(h.text).toMatch(/^AWACS has a contact your radar does not: point the scan at its bearing, 40° right/);
-    expect(h.why).toMatch(/cannot be fired on/);
+    expect(h.why).toMatch(/own radar/);
   });
 
   test('no datalink hint for correlated or friendly tracks, or with contacts on the scope', () => {
