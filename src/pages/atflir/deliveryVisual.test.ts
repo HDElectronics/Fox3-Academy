@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { bombPosition, RELEASE_POINT, HIT_POINT, MISS_POINT, DeliveryVisual } from '../../render/attack/deliveryVisual';
 import { LaserDeliverySession } from './delivery';
 import { AtflirSession } from './model';
@@ -21,6 +21,22 @@ describe('delivery visual sequence', () => {
   it('places a miss away from the assigned truck', () => {
     const view=new DeliveryVisual(theme), d=new LaserDeliverySession('delivery'); d.phase='miss';
     view.update(d,new AtflirSession('delivery'),.05); expect(view.impact.position).toEqual(MISS_POINT); expect(view.label).toContain('MISS'); view.dispose();
+  });
+  it('submits range impacts in metres, holds age on resize and stops on retry', () => {
+    const view = new DeliveryVisual(theme), d = new LaserDeliverySession('delivery'), pod = new AtflirSession('delivery');
+    const range = { show: vi.fn() };
+    try {
+      d.phase = 'hit';
+      view.update(d, pod, .05, range);
+      expect(range.show).toHaveBeenCalledWith(expect.objectContaining({ kind: 'bomb', x: 140, y: 0, z: -70 }), .05);
+      expect(range.show).toHaveBeenCalledWith(expect.objectContaining({ kind: 'fire' }), .05);
+      range.show.mockClear();
+      view.update(d, pod, 1, range);
+      expect(range.show).toHaveBeenCalledWith(expect.objectContaining({ kind: 'fire' }), .05);
+      d.retry(); range.show.mockClear();
+      view.update(d, pod, .05, range);
+      expect(range.show).not.toHaveBeenCalled();
+    } finally { view.dispose(); }
   });
 });
 

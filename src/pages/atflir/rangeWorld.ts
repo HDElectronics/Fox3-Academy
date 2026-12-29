@@ -1,10 +1,12 @@
 /** The shared world (sky, sun, fields, haze, clouds, woods) around the depot in the range view of ATFLIR and JDAM. */
-import type { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { Scene, type PerspectiveCamera, type WebGLRenderer } from 'three';
+import { Effects } from '../../render/effects';
+import { Picture } from '../../render/picture';
 import { Environment, ENV_INTENSITY } from '../../render/environment';
 import { graphicsLevel } from '../../render/graphics';
 import { daylightToneMapping } from '../../render/daylight';
 import { paletteFromTheme } from '../../render/palette';
-import { createSharedUniforms } from '../../render/shared';
+import { createEffectUniforms, createSharedUniforms } from '../../render/shared';
 import { UNIT_PER_M } from '../../render/units';
 import { Woods, type TreeSpot } from '../../render/woods';
 import type { Theme } from '../../ui/theme';
@@ -32,6 +34,10 @@ export class RangeWorld {
   private readonly env: Environment;
   private readonly woods: Woods;
   private readonly shared = createSharedUniforms();
+  private readonly effects = new Scene();
+  private readonly fx = createEffectUniforms();
+  private readonly picture: Picture;
+  readonly impacts: Effects;
   private readonly near: number;
   private readonly far: number;
   private on = true;
@@ -43,6 +49,11 @@ export class RangeWorld {
       palette, shared: this.shared, scene, camera, renderer, canvas: renderer.domElement, isOffscreen: false, onFrame: () => () => {},
     }, { surface: 'land', grid: false, hazeKm: 60, clouds: { altitudeM: 2600, coverage: 0.24, shadow: 0.3 }, sunAzimuthDeg: SUN.azimuth, sunElevationDeg: SUN.elevation });
     this.env.setLevel(graphicsLevel());
+    this.env.lightEffects(this.fx);
+    this.picture = new Picture(renderer, this.fx, graphicsLevel());
+    this.impacts = new Effects({ camera, effects: this.effects, env: this.env, fx: this.fx,
+      pxPerUnit: distance => renderer.domElement.clientHeight * camera.projectionMatrix.elements[5] / (2 * distance),
+    });
     // The depot's sun shadows, as its own light casts them.
     const sun = this.env.sun, c = sun.shadow.camera;
     sun.castShadow = true;
@@ -68,12 +79,17 @@ export class RangeWorld {
   }
 
   /** Follow the camera and drift the clouds; `dt` seconds. */
-  update(dt: number): void {
+  render(dt: number): void {
     this.renderer.toneMapping = daylightToneMapping();
     this.shared.uClock.value += dt; this.env.update(); this.env.refreshLight(this.camera.position);
+    this.impacts.commit();
+    const canvas = this.renderer.domElement;
+    this.picture.setSize(canvas.width, canvas.height);
+    this.picture.render(this.scene, this.effects, this.camera);
   }
 
   dispose(): void {
+    this.impacts.dispose(); this.picture.dispose();
     this.woods.dispose();
     this.env.sun.shadow.dispose();
     this.env.dispose();

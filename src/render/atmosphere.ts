@@ -7,7 +7,7 @@
  * WebGL2 (it must compile under SwiftShader); identifiers carry a `w` / `atmo` prefix so they never collide with
  * three.js chunks. Scene units are kilometres (1 unit = 1 km).
  */
-import { Color, DataTexture, LinearFilter, RedFormat, RepeatWrapping, Vector2, Vector3, Vector4, type MeshLambertMaterial, type MeshStandardMaterial, type Texture } from 'three';
+import { Color, DataTexture, LinearFilter, RedFormat, RepeatWrapping, ShaderChunk, Vector2, Vector3, Vector4, type MeshLambertMaterial, type MeshStandardMaterial, type Texture } from 'three';
 import { DAYLIGHT } from './daylight';
 import type { Palette } from './palette';
 
@@ -36,6 +36,7 @@ export interface AtmosphereUniforms {
   uNoise: U<Texture>;
   /** Six metres of close ground seen from above (assets/ground), and how much of it to use: 0 until loaded. */
   uValley: U<Texture | null>; uFields: U<number>;
+  uFarm: U<Texture | null>;
   uSoilMap: U<Texture | null>; uSoilOn: U<number>;
   /** Scene units per metre: 0.001, except in a scene built larger (the HARM vehicle gallery). */
   uMetre: U<number>;
@@ -56,7 +57,7 @@ export function createAtmosphereUniforms(p: Palette, sunDir: Vector3, clock: U<n
     uHazeKm: { value: hazeKm },
     uCloudAlt: { value: 2.2 }, uCloudCover: { value: 0 }, uCloudShadow: { value: 0.42 },
     uClock: clock, uVolume: { value: null }, uCloudMap: { value: null }, uNoise: { value: noiseTexture() }, uValley: { value: null }, uFields: { value: 0 }, uSoilMap: { value: null }, uSoilOn: { value: 0 }, uMetre: { value: 0.001 }, uTerrainHalf: { value: new Vector2() },
-    uLandMode: { value: 0 },
+    uLandMode: { value: 0 }, uFarm: { value: null },
     uFieldA: c(p.fieldA), uFieldB: c(p.fieldB), uFieldC: c(p.fieldC), uFieldD: c(p.fieldD),
     uForest: c(p.forest), uScrub: c(p.scrub), uSoil: c(p.soil), uRock: c(p.rock), uSand: c(p.sand),
     uSeaDeep: c(p.seaDeep), uSeaShallow: c(p.seaShallow),
@@ -212,10 +213,13 @@ vec3 wOcean(vec2 p, float c, float px, out vec2 slope) {
   return mix(water, vec3(.48, .63, .65), surf * (.35 + .65 * gust));
 }
 /** World-aligned mosaic on both sides of the terrain boundary. The long warp breaks up distant repeats. */
-uniform sampler2D uValley;
+uniform sampler2D uValley, uFarm;
 uniform float uFields;
 vec3 wLand(vec2 p, float px, float slopeDeg, float hN, float openG) {
-  vec2 offset = vec2(tNoise(p * .041), tNoise(p * .041 + 31.)) - .5;
+  // A quantised texture interpolation step in the valley warp can move a
+  // furrow several metres. Keep the two long waves in full precision.
+  vec2 wave = p * .041;
+  vec2 offset = (uLandMode > .5 ? vec2(wWarp(wave), wWarp(wave + 31.)) : vec2(tNoise(wave), tNoise(wave + 31.))) - .5;
   vec2 uv = mat2(.86, .51, -.51, .86) * (p + 3.2 * offset) / 20.4 + vec2(.44, .46);
   vec3 field = texture2D(uValley, uv).rgb;
   vec3 crop = mix(uFieldB, field * field, uFields) * (1. + offset.x * .24);
@@ -223,13 +227,25 @@ vec3 wLand(vec2 p, float px, float slopeDeg, float hN, float openG) {
   float pad = openG * (1. - smoothstep(.18, .55, field.r));
   crop = mix(crop, uForest, thicket * .72);
   crop = mix(crop, mix(uFieldC, uFieldB, .48), pad * .84);
-  #ifdef W_CLOSE
-  if (px < .015) {
-    float crown = tNoise(p * 96.) * .62 + tNoise(p * 210.) * .38;
-    float strength = mix(.11, .87, (1. - smoothstep(.18, .32, field.r)) * (1. - openG));
-    crop *= 1. + strength * (crown - .5) * (1. - smoothstep(.002, .015, px));
+  if (uLandMode > .5 && px < .022) {
+    // The metre-scale mosaic follows the same warp as the long fields. Use a
+    // continuous coordinate (no fract), so even the tile boundaries filter.
+    vec2 farm = uv * (20.4 / 1.024);
+    vec4 detail = texture(uFarm, farm);
+    float close = 1. - smoothstep(.003, .022, px);
+    // Bright specks representing distant hamlets turn into featureless white
+    // patches at field height. Let the detailed crops take over there.
+    crop = mix(crop, min(crop, uFieldC), close * .92);
+    float forest = max(thicket, (1. - smoothstep(.18, .33, field.r)) * (1. - openG));
+    vec3 tint = vec3(1.,.42,-.55) * (detail.g - .48);
+    vec3 grain = mix(vec3(1.55 * (detail.r - .5)) + tint * .74, vec3((detail.b - .5) * 1.85), forest);
+    grain += (detail.b - .5) * .57;
+    #ifdef W_CLOSE
+    vec4 clump = texture(uFarm, p * 6.1);
+    grain += vec3((clump.a - .5) * 1.08 + (clump.b - .5) * .52);
+    #endif
+    crop *= max(vec3(.22), 1. + grain * close);
   }
-  #endif
   return crop;
 }`;
 
@@ -266,7 +282,7 @@ if (uSoilOn > .5) {
     a.r += .55 * (grit.r - .53);
     #endif
     float dust = max(.2, a.r * 1.26 + .52 * b.r + .46 * (patches - .5));
-    wAlb = mix(wAlb, loam * dust * dust, wClose);
+    wAlb = mix(wAlb, mix(wAlb, loam, .72) * dust * dust, wClose);
     wBump -= slope.yx * wClose;
   }
 }`;
@@ -346,6 +362,8 @@ ${W_NOISE}
 ${W_ATMOS}
 ${W_CLOUD}
 ${W_NOISE_FAST}
+// Keep the coordinate warp out of fastNoise's substitution on Low as well.
+float wWarp(vec2 p) { return wNoise(p); }
 uniform sampler2D uSoilMap; uniform float uSoilOn;
 ${(material as MeshStandardMaterial).isMeshStandardMaterial ? W_LAND : fastNoise(W_LAND)}
 #ifdef W_GROUND
@@ -455,6 +473,15 @@ if (wWater > .001) {
 gl_FragColor.rgb = mix(gl_FragColor.rgb, uGridColor, (wGridLine(wP, uGridKm) * 0.45 + wGridLine(wP, uGridKm * 5.0) * 0.55) * uGridAlpha);
 #endif
 gl_FragColor.rgb = atmoApply(gl_FragColor.rgb, cameraPosition, vWorldPos);`);
+    // At a grazing angle the centre of a multisampled pixel can fall beyond the
+    // horizon even though a corner covers land. Extrapolating log depth there
+    // yields a false near occluder. Interpolate inside the covered area instead.
+    if (!terrain && (material as MeshStandardMaterial).isMeshStandardMaterial) {
+      const centroid = (src: string, chunk: 'logdepthbuf_pars_vertex' | 'logdepthbuf_pars_fragment') =>
+        src.replace(`#include <${chunk}>`, ShaderChunk[chunk].replace('varying float vFragDepth;', 'centroid varying float vFragDepth;'));
+      shader.vertexShader = centroid(shader.vertexShader, 'logdepthbuf_pars_vertex');
+      shader.fragmentShader = centroid(shader.fragmentShader, 'logdepthbuf_pars_fragment');
+    }
   };
   material.customProgramCacheKey = () => `world-surface-v4:${o.kind}:${detail ? 1 : 0}:${material.type}`;
 }

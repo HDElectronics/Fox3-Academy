@@ -194,11 +194,11 @@ interface JetVis {
   px: number;            // on-screen length, px
   alive: boolean;
   diedAt: number | null;
-  fade: number;          // 0..1
+  landed: boolean;
   hidden: boolean;
   seen: number;          // frame stamp
   contact: Burst | null;
-  fadeMat: MeshStandardMaterial | null;
+  wreckMat: MeshStandardMaterial | null;
   flag: string;
 }
 
@@ -495,7 +495,7 @@ export abstract class TacticalScene implements EntitySource {
     for (const a of aircraft) {
       let j = this.jets.get(a.id);
       if (!j) {
-        if (!a.alive && !this.createDead && (a.diedAt === null || t-a.diedAt > 9)) continue;
+        if (!a.alive && !this.createDead && a.diedAt === null) continue;
         j = this.createJet(a);
       }
       j.seen = f;
@@ -548,7 +548,7 @@ export abstract class TacticalScene implements EntitySource {
     const j: JetVis = {
       id: a.id, type: a.type, side: a.side, data: a, mesh, shadow, flames, tag, ribbon, trail,
       pos: new Vector3(), quat: new Quaternion(), scale: UNIT_PER_M, px: 0,
-      alive: true, diedAt: null, fade: 1, hidden: false, seen: 0, contact: null, fadeMat: null, flag: '',
+      alive: true, diedAt: null, landed: false, hidden: false, seen: 0, contact: null, wreckMat: null, flag: '',
     };
     this.jets.set(a.id, j);
     tag.setSelected(this.selected === a.id);
@@ -568,8 +568,8 @@ export abstract class TacticalScene implements EntitySource {
     orientationQuaternion(a.heading, a.pitch, a.roll, j.quat);
     if (a.alive) {
       if (!j.alive) { // revived (replay seek)
-        j.alive = true; j.diedAt = null; j.fade = 1; j.contact = null;
-        if (j.fadeMat) { j.mesh.setSide(j.side, this.palette); j.fadeMat.dispose(); j.fadeMat = null; }
+        j.alive = true; j.diedAt = null; j.landed = false; j.contact = null;
+        if (j.wreckMat) { j.mesh.setSide(j.side, this.palette); j.wreckMat.dispose(); j.wreckMat = null; }
         j.tag.setDead(false);
       }
     } else {
@@ -579,20 +579,19 @@ export abstract class TacticalScene implements EntitySource {
         const land = this.stage.env?.atmosphere.uLandMode.value === 1;
         j.contact = wreckContact(a.pos,a.vel,j.diedAt,land,effectsFor(this.stage).groundHeight);
         if (this.liveTrails && j.contact?.t0 !== j.diedAt) this.addExplosion(a.pos,j.diedAt,true,a.vel);
-        j.fadeMat = new MeshStandardMaterial({ color: this.palette.soot.clone(), roughness: 0.9, transparent: true, opacity: 1, flatShading: true, side: DoubleSide });
-        j.mesh.setWreck(j.fadeMat);
+        j.wreckMat = new MeshStandardMaterial({ color: this.palette.soot.clone(), roughness: 0.9, flatShading: true, side: DoubleSide });
+        j.mesh.setWreck(j.wreckMat);
         j.tag.setDead(true);
       }
-      // Visual fall after the kill: keep the last velocity, add gravity, fade out.
-      const tau = Math.max(0, t - (j.diedAt ?? t));
-      wreckAt(j.pos, a.pos, a.vel, tau).multiplyScalar(UNIT_PER_M);
-      orientationQuaternion(a.heading + .67*tau, a.pitch - .83*tau, a.roll + 2.6*tau, j.quat);
-      j.fade = 1 - Math.min(1, Math.max(0, (tau - 2.5) / 1.5));
-      if (j.contact && t >= j.contact.t0) {
-        j.pos.copy(j.contact).multiplyScalar(UNIT_PER_M);
-        j.fade = 0;
+      // Painted and fallback wrecks stay solid until the arc reaches the surface.
+      // Re-evaluate on seeks, including backwards across the point of contact.
+      j.landed = j.contact !== null && t >= j.contact.t0;
+      if (j.contact && j.landed) j.pos.copy(j.contact).multiplyScalar(UNIT_PER_M);
+      else {
+        const tau = Math.max(0, t - (j.diedAt ?? t));
+        wreckAt(j.pos, a.pos, a.vel, tau).multiplyScalar(UNIT_PER_M);
+        orientationQuaternion(a.heading + .67*tau, a.pitch - .83*tau, a.roll + 2.6*tau, j.quat);
       }
-      if (j.fadeMat) j.fadeMat.opacity = j.fade;
     }
     if (this.liveTrails && a.alive) {
       j.ribbon.track(j.pos.x, j.pos.y, j.pos.z, t, 0);
@@ -658,7 +657,7 @@ export abstract class TacticalScene implements EntitySource {
     j.mesh.dispose(); j.shadow.dispose();
     j.mesh.removeFromParent(); j.shadow.removeFromParent();
     j.tag.dispose(); j.trail.dispose();
-    if (j.fadeMat) j.fadeMat.dispose();
+    if (j.wreckMat) j.wreckMat.dispose();
   }
 
   private disposeMissile(v: MslVis): void {
@@ -668,7 +667,7 @@ export abstract class TacticalScene implements EntitySource {
   }
 
   protected jetVisible(j: JetVis): boolean {
-    if (j.hidden || j.fade <= 0.01) return false;
+    if (j.hidden || j.landed) return false;
     if (!this.layers.truth && this.observerSide && j.side !== this.observerSide) return false;
     return true;
   }
@@ -689,8 +688,12 @@ export abstract class TacticalScene implements EntitySource {
 
     // --- jets
     for (const j of this.jets.values()) {
-      if (L.effects && j.contact && !j.hidden && (L.truth || !this.observerSide || j.side === this.observerSide)) {
-        effectsFor(stage).show(j.contact,t);
+      if (L.effects && j.landed && j.contact && !j.hidden && (L.truth || !this.observerSide || j.side === this.observerSide)) {
+        const fx = effectsFor(stage);
+        fx.show(j.contact,t);
+        const scale = this.opts.sizeMode === 'true' ? this.opts.trueScale
+          : boostedScale(stage.pxPerUnit(camPos.distanceTo(j.pos)), NOMINAL_JET_M, this.opts.minJetPx, this.opts.trueScale) / UNIT_PER_M;
+        fx.wreck(j.data.pos, j.data.vel, t-(j.diedAt ?? t), scale, t-j.contact.t0);
         if (j.contact.kind === 'bomb') effectsFor(stage).show(burst('fire',j.contact,j.contact.t0),t);
       }
       const vis = this.jetVisible(j);
@@ -725,9 +728,9 @@ export abstract class TacticalScene implements EntitySource {
       }
       if (L.dropLines && j.alive) {
         const top = j.pos.y;
-        const a = 0.55 * j.fade;
+        const a = 0.55;
         this.lines.seg(j.pos.x, top, j.pos.z, j.pos.x, 0, j.pos.z, col.r, col.g, col.b, a, col.r, col.g, col.b, a * 0.3, 1.2);
-        this.symbols.put(j.pos.x, 0.0005, j.pos.z, Shape.ring, 7, col, 0.55 * j.fade);
+        this.symbols.put(j.pos.x, 0.0005, j.pos.z, Shape.ring, 7, col, 0.55);
       }
       if (L.velocity && j.alive) {
         const k = 30 * UNIT_PER_M;
@@ -738,7 +741,7 @@ export abstract class TacticalScene implements EntitySource {
       if (this.selected === j.id) {
         this.overlaySymbols.put(j.pos.x, j.pos.y, j.pos.z, Shape.brackets, Math.max(26, j.px + 14), P.symHi, 0.95);
       }
-      if (!j.alive && L.effects) effectsFor(stage).wreck(j.data.pos, j.data.vel, t-(j.diedAt ?? t), s/UNIT_PER_M, j.fade);
+      if (!j.alive && L.effects) effectsFor(stage).wreck(j.data.pos, j.data.vel, t-(j.diedAt ?? t), s/UNIT_PER_M);
       // Tag
       if (j.tag.visible) {
         j.tag.obj.position.copy(j.pos);

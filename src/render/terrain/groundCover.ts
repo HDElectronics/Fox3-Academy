@@ -54,6 +54,18 @@ export class GroundCover {
   private readonly material = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
   private readonly patches = new Map<AssetVisual, Mesh>();
 
+  constructor() {
+    this.material.onBeforeCompile = shader => {
+      // Sink the blades into their own terrain surface before the patch is
+      // culled. Use the centre distance so every blade in a patch agrees.
+      shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `
+        #include <begin_vertex>
+        float rangeM = length(modelViewMatrix[3].xyz) / length(modelMatrix[0].xyz);
+        transformed.y -= smoothstep(72., 114., rangeM) * .8;
+      `);
+    };
+  }
+
   update(scene: Scene, camera: Vector3, metre: number, level: GraphicsLevel, field?: HeightField): void {
     for (const [v, mesh] of this.patches) {
       if (exteriors.has(v) && v.getWorldPosition(eye).distanceTo(camera) < metre * 145) continue;
@@ -68,8 +80,10 @@ export class GroundCover {
       eye.divideScalar(metre);
       // Only real-size vehicles on the ground, never enlarged tactical icons.
       if (v.worldRadius() > 15 * metre || Math.abs(eye.y - (field ? heightAt(field, eye.x, eye.z) : 0)) > 4) continue;
-      const mesh = new Mesh(groundCover(eye, field, level === 'low'), this.material);
-      mesh.position.set(eye.x * metre, 0, eye.z * metre); mesh.scale.setScalar(metre);
+      const geometry = groundCover(eye, field, level === 'low');
+      geometry.translate(0, -eye.y, 0);
+      const mesh = new Mesh(geometry, this.material);
+      mesh.position.copy(eye).multiplyScalar(metre); mesh.scale.setScalar(metre);
       mesh.receiveShadow = true; this.patches.set(v, mesh); scene.add(mesh);
     }
   }

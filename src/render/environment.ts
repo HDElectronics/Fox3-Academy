@@ -22,6 +22,7 @@ import { loadPicture } from './skin';
 import valley from '../assets/ground/valley.webp?url';
 import loam from '../assets/ground/loam.webp?url';
 import { GroundCover, relief } from './terrain/groundCover';
+import { farmland } from './terrain/farmland';
 import { bakeCloudMap, CLOUD_STEPS, CloudPicture, cloudFrag, CloudGovernor, cloudVert, startCloudLevel, type CloudLevel } from './clouds';
 
 export interface EnvironmentOptions {
@@ -292,6 +293,11 @@ export class Environment {
       m.uniforms.uDeck!.value = this.cloudPicture.render(this.stage.renderer, this.stage.camera, steps);
     }
     const metres = Math.max(0, eye.y / this.atmosphere.uMetre.value);
+    if (this.surface === 'land' && !this.atmosphere.uFarm.value) {
+      const farm = farmland();
+      farm.anisotropy = this.level === 'high' ? 4 : 1;
+      this.atmosphere.uFarm.value = farm;
+    }
     if (metres < 1200 && !this.soil && this.surface === 'land') this.closeGround();
     if (this.surface === 'land') this.cover.update(this.stage.scene, eye, this.atmosphere.uMetre.value, this.level, relief.get(this.atmosphere));
     const y = Math.min(10, metres / 1000);
@@ -346,6 +352,7 @@ export class Environment {
 
   dispose(): void {
     this.atmosphere.uValley.value?.dispose();
+    this.atmosphere.uFarm.value?.dispose();
     this.cloudPicture.dispose(); this.atmosphere.uVolume.value?.dispose();
     this.gone = true; this.atmosphere.uSoilMap.value?.dispose(); this.cover.dispose();
     this.off();

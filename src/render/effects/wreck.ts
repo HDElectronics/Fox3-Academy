@@ -16,8 +16,12 @@ export function wreckContact(pos: Point, vel: Point, t0: number, land: boolean,
     return p.y-height(p.x,p.z);
   };
   let hi = 0;
-  while (hi <= 4 && above(hi) > 0) hi += .25;
-  if (hi > 4) return null;
+  // Keep sampling the same arc through the entire descent, even for a kill
+  // high above the terrain. Bound the search for invalid terrain providers.
+  while (above(hi) > 0) {
+    if (hi >= 120) return null;
+    hi += .25;
+  }
   let lo = Math.max(0,hi-.25);
   for (let i=0; i<12; i++) {
     const mid = (lo+hi)*.5;

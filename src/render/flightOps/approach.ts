@@ -171,7 +171,7 @@ export class ApproachOverlay extends Group {
     L.reset();
     const N = 32;
     // Corridor rails.
-    const rail = { color: p.sym, alpha: 0.45, width: 1.2 };
+    const rail = { color: p.sym, alpha: 0.68, width: 1.45 };
     for (let i = 0; i < N; i++) {
       const da = (g.lengthM * i) / N, db = (g.lengthM * (i + 1)) / N;
       const za = -g.aimPointM + da, zb = -g.aimPointM + db;

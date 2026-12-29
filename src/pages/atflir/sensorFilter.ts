@@ -5,7 +5,7 @@
  */
 import {
   BufferGeometry, Camera, Color, Float32BufferAttribute, HalfFloatType, LinearFilter,
-  Mesh, Scene, ShaderMaterial, Vector2, Vector4, WebGLRenderTarget, type WebGLRenderer,
+  Mesh, Scene, ShaderMaterial, UnsignedByteType, Vector2, Vector4, WebGLRenderTarget, type WebGLRenderer,
 } from 'three';
 import { graphicsLevel } from '../../render/graphics';
 import type { Theme } from '../../ui/theme';
@@ -120,13 +120,14 @@ export class SensorFilter {
   private disposed = false;
 
   constructor(private readonly renderer: WebGLRenderer, theme: Theme) {
+    const high = graphicsLevel() === 'high';
     this.target = new WebGLRenderTarget(1, 1, {
-      type: HalfFloatType,
+      type: high ? HalfFloatType : UnsignedByteType,
       minFilter: LinearFilter,
       magFilter: LinearFilter,
       depthBuffer: true,
       stencilBuffer: false,
-      samples: graphicsLevel() === 'high' ? Math.min(4, renderer.capabilities.maxSamples) : 0,
+      samples: high ? Math.min(4, renderer.capabilities.maxSamples) : 0,
     });
     this.target.texture.name = 'ATFLIR scene color';
     this.material = new ShaderMaterial({
@@ -153,19 +154,13 @@ export class SensorFilter {
     this.screen.add(mesh);
   }
 
-  /** Physical drawing-buffer pixels, including the renderer's device pixel ratio. */
-  resize(width: number, height: number): void {
-    if (this.disposed) return;
-    const w = Math.max(1, Math.floor(width));
-    const h = Math.max(1, Math.floor(height));
-    this.target.setSize(w, h);
-    this.material.uniforms.resolution!.value.set(w, h);
-  }
-
   /** Renders to the default framebuffer and leaves the renderer's target null. */
   render(scene: Scene, camera: Camera, options: SensorFilterOptions): void {
     if (this.disposed) return;
     const { renderer } = this;
+    const { width, height } = renderer.domElement;
+    this.target.setSize(width, height);
+    this.material.uniforms.resolution!.value.set(width, height);
     const autoClear = renderer.autoClear;
     const scissorTest = renderer.getScissorTest();
     renderer.getViewport(this.viewport);

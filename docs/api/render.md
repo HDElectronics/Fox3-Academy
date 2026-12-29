@@ -308,7 +308,7 @@ never changes it.
 Per aircraft: jet mesh (side colour, F-14 wing sweep follows Mach), Tacview-style visibility scale
 (a jet is never shorter than `minJetPx` on screen; relative sizes are kept), faint side-coloured halo
 when small, tag (callsign, type, altitude, speed in `units`), drop line with a foot ring, ground
-shadow, recent-path trail, afterburner flames while `burner` is set, death: explosion, burning fall and fade,
+shadow, recent-path trail, afterburner flames while `burner` is set, death: explosion and a burning fall to the surface,
 `SPLASH` tag.
 Per missile: white mesh (fattened when boosted) with a coloured head dot, path line in side colour,
 motor smoke while `motorLeft > 0` (AIM-54C reduced-smoke motor), motor plume, tag (name + `DL · ACT
@@ -350,7 +350,7 @@ quality listener. The final owner of the shared 64³ procedural texture releases
   `dayDirect`, `dayAmbient` and the Environment sun direction light the smoke. Tactical lines and labels stay separate.
 - `air`, `miss`, `bomb`, `rocket`, `gun`, `launch`, `water` and `fire` are drawing presets. Fire continues while
   submitted. `wreckContact` checks the displayed four-second fall against the attack terrain or the flat surface.
-  A low wreck can meet land or water; higher wrecks fade. The volume and particle dimensions are artwork only.
+  Every wreck keeps burning until it meets land or water, live and in replays. The volume and particle dimensions are artwork only.
 - `fx.exhaust(model, lengthM, t)` and `fx.plume(...)` use the model's current transform, including any tactical
   size boost. `smokeMaterial(stage, density, life?)` uses `RibbonGeometry` sample times for the white trail;
   `FlightSmoke` owns short paths for HARM and attack stores. The separate lesson path stays on the symbol layer.

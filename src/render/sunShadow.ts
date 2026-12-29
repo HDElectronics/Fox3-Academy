@@ -3,7 +3,7 @@
  * they stand close. Far models are too small for their own shade to be seen. Ground takes the shadow where a scene lets it
  * (`receiveShadow`), e.g. under vehicles.
  */
-import { Vector3, type DirectionalLight, type Object3D, type PerspectiveCamera, type Scene } from 'three';
+import { MathUtils, Vector3, type DirectionalLight, type Object3D, type PerspectiveCamera, type Scene } from 'three';
 import { exteriors, type AssetVisual } from './assets';
 import type { GraphicsLevel } from './graphics';
 
@@ -59,14 +59,21 @@ export class SunShadow {
       const d = Math.max(at.distanceTo(camera.position), r * 0.5);
       // What stands behind the viewer counts a little: its shadow can still fall into the picture.
       const behind = _d.copy(at).sub(camera.position).dot(forward) < -r;
-      found.push({ v, at, r, size: (r / d) * k * (behind ? 0.2 : 1) * (v === this.last ? 1.3 : 1) });
+      found.push({ v, at, r, size: (r / d) * k * (behind ? 0.2 : 1) });
     }
-    let main = found[0]; for (const f of found) if (f.size > main!.size) main = f;
+    // Prefer the previous focus among similar candidates, but don't let that
+    // preference change the strength of its shadow on the next frame.
+    const cutoff = this.level === 'high' ? SMALLEST : .029;
+    let main, best = 0;
+    for (const f of found) {
+      const score = f.size * (f.v === this.last ? 1.3 : 1);
+      if (f.size > cutoff && score > best) { main = f; best = score; }
+    }
     const s = this.sun.shadow;
     // The shaders always read a shadow picture: an empty one must exist even when nothing casts.
     if (!s.map) s.needsUpdate = true;
-    if (!main || main.size < (this.level === 'high' ? SMALLEST : .029)) { this.last = null; s.intensity = 0; s.autoUpdate = false; return; }
-    this.last = main.v; s.intensity = 1; s.autoUpdate = true;
+    if (!main) { this.last = null; s.intensity = 0; s.autoUpdate = false; return; }
+    this.last = main.v; s.intensity = MathUtils.smoothstep(main.size, cutoff, cutoff * 1.45); s.autoUpdate = true;
     const c = coverCasters(main, found.filter(f => f !== main && f.size > SMALLEST * 0.4).sort((a, b) => b.size - a.size), Math.max(WIDEST, main.r * 10), this.cover), half = c.r * ROOM;
     // Whole steps of size, so the shadow's texels do not swim while the picture grows and shrinks a little.
     const step = Math.pow(1.25, Math.ceil(Math.log(half) / Math.log(1.25)));

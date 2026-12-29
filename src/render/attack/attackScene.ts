@@ -368,7 +368,7 @@ export class AttackScene {
       for (const u of w.groundUnits.values()) {
         if (u.side === 'blue' && !this.layers.friendlies) continue;
         const x = u.pos.x * UNIT_PER_M, y = (u.pos.y + 14) * UNIT_PER_M, z = u.pos.z * UNIT_PER_M;
-        if (u.alive) this.marks.put(x, y, z, Shape.diamond, 8, sideColor(pal, u.side), 0.85);
+        if (u.alive) this.marks.put(x, y, z, Shape.diamond, 11, sideColor(pal, u.side), 0.95);
         else this.marks.put(x, y, z, Shape.cross, 7, pal.symDim, 0.7);
         if (u.id === locked) this.marks.put(x, y, z, Shape.brackets, 18, pal.symHi, 1);
       }

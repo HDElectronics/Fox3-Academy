@@ -6,6 +6,10 @@ import { UNIT_PER_M } from '../units';
 
 export const enum Kind { Soot, Dust, White, Spark, Metal, Spray }
 const vertexShader = /* glsl */ `
+#ifdef DIRECT
+#include <common>
+#include <logdepthbuf_pars_vertex>
+#endif
 attribute vec4 centre, style, drift;
 varying vec2 xy;
 varying vec4 look;
@@ -19,8 +23,14 @@ void main() {
   vec2 axis=length(v)>.0000001 ? normalize(v) : vec2(1.,0.);
   p.xy+=axis*xy.x*(radius+length(v))+vec2(-axis.y,axis.x)*xy.y*radius;
   gl_Position=projectionMatrix*p;
+  #ifdef DIRECT
+  #include <logdepthbuf_vertex>
+  #endif
 }`;
 const fragmentShader = FIELD + /* glsl */ `
+#ifdef DIRECT
+#include <logdepthbuf_pars_fragment>
+#endif
 varying vec2 xy;
 varying vec4 look;
 varying float depth, radius;
@@ -42,15 +52,25 @@ void main() {
     float detail=n.r+.61*n.g;
     #ifndef FAST
       detail+=.34*(noise3d(uv*3.1+n*.18).r-.5);
+    #elif !defined(DIRECT)
+      detail+=.45*n.b;
     #endif
     float light=sat(.36+.62*dot(normal,sun)+1.29*n.g+.72*n.b);
     vec3 base=kind<.5 ? vec3(.122,.114,.11) : kind<1.5 ? vec3(.63,.48,.29) : vec3(.91,.95,1.);
     c=base*(dayDirect*light+dayAmbient*(kind<.5?.21:.71));
     float f=max(0.,heat*(.54+detail*2.06+.33*h));
+    #if defined(FAST) && !defined(DIRECT)
+      // Low blends into RGBA8 before grading. Roll off the hottest parts
+      // before all three channels clip and the flame turns into a white disc.
+      f/=1.+1.04*f;
+    #endif
     c+=vec3(12.,3.38,.39)*vec3(f*f,f*f*f,f*f*f*f);
     alpha*=sat((1.-r2)*2.24-.68+1.52*detail)*h;
   }
   gl_FragColor=vec4(c,1.)*(alpha*cut);
+  #ifdef DIRECT
+  #include <logdepthbuf_fragment>
+  #endif
 }`;
 
 /** One bounded draw for distant bursts, drifting smoke and luminous specks. Inputs in metres. */
@@ -62,7 +82,7 @@ export class Cloud extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
     const plane = new PlaneGeometry(), geometry = new InstancedBufferGeometry();
     geometry.index = plane.index;
     geometry.setAttribute('position', plane.attributes.position);
-    const material = new ShaderMaterial({ uniforms: field.uniforms, defines: low ? { FAST: 1 } : {},
+    const material = new ShaderMaterial({ uniforms: field.uniforms, defines: { ...(low && { FAST: 1 }), ...(direct && { DIRECT: 1 }) },
       vertexShader, fragmentShader, transparent: true, depthWrite: false, depthTest: direct, premultipliedAlpha: true });
     super(geometry, material);
     this.limit = capacity;

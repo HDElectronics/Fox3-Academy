@@ -4,6 +4,8 @@ import { acquireField } from '../effects/field';
 import { Cloud } from '../effects/cloud';
 import { billows, burst, shards } from '../effects/burst';
 import { graphicsLevel } from '../graphics';
+import type { Effects } from '../effects';
+import { asSymbology } from '../shared';
 import { AssetVisual } from '../assets';
 import type { Theme } from '../../ui/theme';
 export interface DeliveryVisualState {
@@ -29,9 +31,9 @@ export class DeliveryVisual extends Group {
   private readonly trailGeometry = new BufferGeometry();
   private readonly trailMaterial: LineBasicMaterial;
   private readonly trail: Line;
-  private readonly field = acquireField();
+  private field?: ReturnType<typeof acquireField>;
   private readonly low = graphicsLevel() === 'low';
-  private readonly smoke = new Cloud(this.field,this.low,320,true);
+  private smoke?: Cloud;
   private readonly blast = burst('bomb',{x:0,y:-2,z:0},0,.83);
   private readonly fire = burst('fire',{x:0,y:-2,z:0},0,.73);
   private readonly ring: Mesh;
@@ -50,15 +52,13 @@ export class DeliveryVisual extends Group {
     this.asset = new AssetVisual(weapon, { onReady: () => { this.fallback.visible = false; } });
     // Four-times exterior scale keeps the prop visible in the overview; it is a labelled teaching aid.
     this.asset.scale.setScalar(.004); this.bomb.add(this.fallback, this.asset);
-    this.trailMaterial = new LineBasicMaterial({ color: theme.caution, transparent: true, opacity: .85, depthTest: false });
-    this.trail = new Line(this.trailGeometry, this.trailMaterial); this.trail.frustumCulled = false;
-    this.smoke.scale.setScalar(.001);
-    this.impact.add(this.smoke);
-    this.ringMaterial = new MeshBasicMaterial({ color: theme.caution, transparent: true, opacity: .7, depthWrite: false });
-    this.ring = new Mesh(this.geometry[1], this.ringMaterial); this.ring.rotation.x = -Math.PI/2; this.impact.add(this.ring);
+    this.trailMaterial = new LineBasicMaterial({ color: theme.caution, transparent: true, opacity: .85, depthTest: false, toneMapped: false });
+    this.trail = asSymbology(new Line(this.trailGeometry, this.trailMaterial)); this.trail.frustumCulled = false;
+    this.ringMaterial = new MeshBasicMaterial({ color: theme.caution, transparent: true, opacity: .7, depthWrite: false, toneMapped: false });
+    this.ring = asSymbology(new Mesh(this.geometry[1], this.ringMaterial)); this.ring.rotation.x = -Math.PI/2; this.impact.add(this.ring);
     this.add(this.bomb, this.trail, this.impact); this.bomb.visible = this.trail.visible = this.impact.visible = false;
   }
-  update(delivery: DeliveryVisualState | null, pod: PodState, dt: number): void {
+  update(delivery: DeliveryVisualState | null, pod: PodState, dt: number, range?: Pick<Effects, 'show'>): void {
     const phase = delivery?.phase ?? 'idle';
     if (this.session !== delivery || phase === 'idle' || phase === 'approach') {
       this.age = 0; this.bomb.visible = this.trail.visible = this.impact.visible = false; this.label = '';
@@ -83,11 +83,26 @@ export class DeliveryVisual extends Group {
       this.impact.position.copy(phase === 'hit' ? HIT_POINT : this.weapon === 'gbu38' ? WRONG_POINT : MISS_POINT);
       this.positionCue.copy(this.impact.position); this.label = phase === 'hit' ? 'IMPACT · HIT' : 'IMPACT · MISS';
       const a = this.age;
-      this.smoke.begin();
-      if (a < 10) billows(this.smoke,this.blast,a,1,0,this.low);
-      if (!this.low) shards(this.smoke,this.blast,a,83);
-      if (phase === 'hit') billows(this.smoke,this.fire,a,1,0,this.low);
-      this.smoke.end();
+      if (range) {
+        if (this.smoke) this.smoke.visible = false;
+        const { x, z } = this.impact.position;
+        const ground = { x: x * 1000, y: 0, z: z * 1000 };
+        range.show(burst('bomb',ground,0,this.blast.scale),a);
+        if (phase === 'hit') range.show(burst('fire',ground,0,this.fire.scale),a);
+      } else {
+        // The sensor retains its compact, direct billows in the filtered scene.
+        if (!this.smoke) {
+          this.field = acquireField();
+          this.smoke = new Cloud(this.field,this.low,320,true);
+          this.smoke.scale.setScalar(.001);
+          this.impact.add(this.smoke);
+        }
+        this.smoke.begin();
+        if (a < 10) billows(this.smoke,this.blast,a,1,0,this.low);
+        if (!this.low) shards(this.smoke,this.blast,a,83);
+        if (phase === 'hit') billows(this.smoke,this.fire,a,1,0,this.low);
+        this.smoke.end();
+      }
       this.ring.position.y=.0005; this.ring.scale.setScalar(.006+Math.min(a,1.5)*.022); this.ringMaterial.opacity = Math.max(.15,.8-a*.3);
     }
     this.phase = phase; this.session = delivery;
@@ -96,7 +111,7 @@ export class DeliveryVisual extends Group {
     if(this.disposed) return; this.disposed=true; this.asset.dispose();
     this.geometry.forEach(g=>g.dispose()); this.trailGeometry.dispose();
     for(const m of [this.bodyMaterial,this.trailMaterial,this.ringMaterial]) m.dispose();
-    this.smoke.dispose(); this.field.dispose();
+    this.smoke?.dispose(); this.field?.dispose();
     this.clear();
   }
 }
