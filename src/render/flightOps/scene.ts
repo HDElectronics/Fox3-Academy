@@ -20,6 +20,7 @@ import { flattenAlongSun, shadowMaterial } from '../castShadow';
 import { Note } from '../tags';
 import type { FlightOpsJetId, FlightOpsState, ShipId, TankerFrameVec, TankerId } from '../../sim/flightOps/types';
 import { JetMesh, NOMINAL_JET_M } from '../jets';
+import { burst, effectsFor, Kind } from '../effects';
 import { BurnerFlames } from '../burner';
 import type { VisualSide } from '../palette';
 import { FramePriority, type Stage } from '../stage';
@@ -159,7 +160,7 @@ export class FlightOpsScene {
     this.landing.add(this.overlay);
     this.runwayApproach = { ...opts, glideDeg: this.overlay.glideDeg, aimPointM: this.overlay.aimPointM, lengthM: opts.lengthM ?? 4 * 1852 };
     this.jet = new JetMesh(aircraft, this.side, stage.palette, { onReady: () => stage.requestRender() });
-    this.flames = new BurnerFlames(stage.shared, stage.palette);
+    this.flames = new BurnerFlames(effectsFor(stage));
     this.jet.add(this.flames);
     this.shadowJet = this.makeShadowJet(aircraft);
     stage.scene.add(this.root, this.jet);
@@ -454,6 +455,37 @@ export class FlightOpsScene {
     return s ? out.set(s.pos.x, s.pos.y, s.pos.z).multiplyScalar(UNIT_PER_M) : out.set(0, 0.2, 3);
   }
 
+  private deckEffects(s: FlightOpsState): void {
+    const fx = effectsFor(this.stage), ship = s.ship, L = s.launch;
+    if (s.phase === 'crashed') {
+      // Crashes stop the lesson clock. Hold the first readable instant of the splash or flash.
+      const water = !!ship && s.pos.y <= 0;
+      fx.show(burst(water ? 'water' : 'bomb', s.pos, s.t-.37, .61), s.t);
+      return;
+    }
+    if (ship && this.carrier && this.hold && L?.kind === 'catapult' && L.strokeT !== undefined) {
+      const age = s.t-L.strokeT;
+      const h = ship.heading, f = shipFrame(s);
+      const ahead = Math.min(f.a, SHIP_HULL[this.carrier.shipId].lengthM);
+      const fade = Math.max(0,1-(s.t-(L.endT ?? s.t))/2);
+      if (fade > 0 && age > 0) for (let i=0; i<24; i++) {
+        const u = i/24, dt = age*(1-u), a = this.hold.a+(ahead-this.hold.a)*u, c = this.hold.c+Math.sin(23*i)*dt;
+        fx.cloud.put(Kind.White,ship.x+Math.sin(h)*a+Math.cos(h)*c,this.carrier.ship.deckHeightM+.36+dt*.56,
+          ship.z-Math.cos(h)*a+Math.sin(h)*c,1.12+dt*1.5,fade*.29,0,i+dt*.16);
+      }
+    }
+    const touch = s.touchdown;
+    if (!touch || !touch.gearDown) return;
+    const age = s.t-touch.t;
+    if (age<0 || age>1.9) return;
+    for (let i=0; i<8; i++) {
+      const x = (i%2 ? 1 : -1)*1.8, d = -i*.85;
+      fx.cloud.put(Kind.White, touch.x+x*Math.cos(s.heading)+d*Math.sin(s.heading),
+        (this.carrier?.ship.deckHeightM ?? 0)+.29+age, touch.z+x*Math.sin(s.heading)-d*Math.cos(s.heading),
+        .73+age*1.87, .41*(1-age/1.9),0,i+age*.21);
+    }
+  }
+
   private frame(dt: number): void {
     if (this.disposed) return;
     const cam = this.stage.camera;
@@ -469,7 +501,8 @@ export class FlightOpsScene {
     const jet = this.jetPoint(_t);
     const m = UNIT_PER_M;
     this.jet.visible = this.mode !== 'cockpit';
-    this.flames.update(!!s?.afterburner, dt);
+    if (s) this.deckEffects(s);
+
 
     if (this.mode === 'cockpit' && s) {
       if (cam.fov !== this.baseFov) { cam.fov = this.baseFov; cam.updateProjectionMatrix(); }
@@ -592,6 +625,7 @@ export class FlightOpsScene {
     const boost = view === 'side' || view === 'tower' ? this.boostPx : view === 'lso' ? Math.min(this.boostPx, 24) : 0;
     const d = cam.position.distanceTo(jet);
     this.placeJet(boostedScale(this.stage.pxPerUnit(d), NOMINAL_JET_M, boost));
+    this.flames.update(!!s?.afterburner && s.phase !== 'crashed', s?.t ?? 0);
   }
 
   dispose(): void {

@@ -20,11 +20,13 @@ import type { Stage } from './stage';
 import { FramePriority } from './stage';
 import { LineBatch } from './lines';
 import { Shape, SymbolLayer } from './symbols';
-import { createRibbonMaterial, RibbonGeometry, Trail } from './ribbon';
+import { createRibbonMaterial, RibbonGeometry, smokeMaterial, Trail } from './ribbon';
 import { f14SweepForMach, JetMesh, NOMINAL_JET_M, NOMINAL_MISSILE_M, smokeDensity } from './jets';
 import { sideColor, type Palette } from './palette';
 import { Tag, LabelPriority, LabelRegistry, layoutLabels, nearestOnBox, type DeclutterLabel, type LabelBounds, type LabelRegistration, type LabelCandidate } from './tags';
 import { boostedScale, orientationQuaternion, UNIT_PER_M } from './units';
+import { countermeasure } from './effects/sparks';
+import { alive, burst, effectsFor, wreckAt, wreckContact, type Burst } from './effects';
 import { BurnerFlames } from './burner';
 import { MissileVisual } from './missileVisual';
 import type { AssetId } from './assets';
@@ -195,6 +197,7 @@ interface JetVis {
   fade: number;          // 0..1
   hidden: boolean;
   seen: number;          // frame stamp
+  contact: Burst | null;
   fadeMat: MeshStandardMaterial | null;
   flag: string;
 }
@@ -219,9 +222,6 @@ interface MslVis {
   lengthM: number;
 }
 
-/** Position in units at t0; vx..vz: units per second it keeps for a moment (a jet's fireball goes on with the wreck). */
-interface Blast { x: number; y: number; z: number; vx: number; vy: number; vz: number; t0: number; big: boolean; seed: number }
-
 const coneVert = /* glsl */ `
 ${VERT_PRELUDE}
 varying float vK;
@@ -243,8 +243,6 @@ void main() {
 }`;
 
 const NO_VEL = { x: 0, y: 0, z: 0 } as const;
-/** Seconds until the smoke of an explosion is gone. */
-const BLAST_S = 10;
 /** Half-width (CSS px) of the box labels keep clear of around a jet drawn `px` long. */
 const bodyHalf = (px: number) => Math.max(8, Math.min(48, px * 0.42));
 /** A tag further than this (CSS px) from the edge of its jet gets a line back to it. */
@@ -270,7 +268,7 @@ export abstract class TacticalScene implements EntitySource {
   protected jets = new Map<EntityId, JetVis>();
   protected missiles = new Map<EntityId, MslVis>();
   protected retired = new Set<EntityId>();
-  protected blasts: Blast[] = [];
+  protected blasts: Burst[] = [];
   protected lines: LineBatch;
   protected symbols: SymbolLayer;
   protected glow: SymbolLayer;
@@ -285,7 +283,6 @@ export abstract class TacticalScene implements EntitySource {
   protected observerSide: Side | null = null;
   private frame = 0;
   private labelClock = 0;
-  private lateClock = 0;
   private shadowMat: MeshBasicMaterial;
   private coneGeo: ConeGeometry;
   private coneMats = new Map<Side, ShaderMaterial>();
@@ -302,6 +299,7 @@ export abstract class TacticalScene implements EntitySource {
 
   constructor(stage: Stage, opts: TacticalOptions = {}) {
     this.stage = stage;
+    effectsFor(stage);
     this.palette = stage.palette;
     this.units = opts.units ?? 'metric';
     this.layers = { ...DEFAULT_LAYERS, ...(opts.layers ?? {}) };
@@ -433,8 +431,7 @@ export abstract class TacticalScene implements EntitySource {
 
   /** Add an explosion at a sim position (metres) at sim time t0; `vel` (m/s) carries it along at first. */
   addExplosion(pos: { x: number; y: number; z: number }, t0: number, big = true, vel: { x: number; y: number; z: number } = NO_VEL): void {
-    this.blasts.push({ x: pos.x * UNIT_PER_M, y: pos.y * UNIT_PER_M, z: pos.z * UNIT_PER_M, vx: vel.x * UNIT_PER_M, vy: vel.y * UNIT_PER_M, vz: vel.z * UNIT_PER_M, t0, big, seed: Math.random() });
-    if (this.blasts.length > 24) this.blasts.shift();
+    this.blasts.push(burst(big ? 'air' : 'miss', pos, t0));
   }
 
   /**
@@ -498,7 +495,7 @@ export abstract class TacticalScene implements EntitySource {
     for (const a of aircraft) {
       let j = this.jets.get(a.id);
       if (!j) {
-        if (!a.alive && !this.createDead) continue;
+        if (!a.alive && !this.createDead && (a.diedAt === null || t-a.diedAt > 9)) continue;
         j = this.createJet(a);
       }
       j.seen = f;
@@ -508,7 +505,7 @@ export abstract class TacticalScene implements EntitySource {
     for (const m of missiles) {
       let v = this.missiles.get(m.id);
       if (!v) {
-        if ((!m.alive && !this.createDead) || this.retired.has(m.id)) continue;
+        if ((!m.alive && !this.createDead && (!m.result || t-m.result.t > 4)) || this.retired.has(m.id)) continue;
         v = this.createMissile(m);
       }
       v.seen = f;
@@ -527,7 +524,7 @@ export abstract class TacticalScene implements EntitySource {
       }
     }
     // Drop blasts that are over.
-    if (this.blasts.length && this.liveTrails) this.blasts = this.blasts.filter(b => t - b.t0 < BLAST_S && t >= b.t0 - 0.01);
+    if (this.blasts.length && this.liveTrails) this.blasts = this.blasts.filter(b => alive(b,t));
   }
 
   private createJet(a: AircraftLike): JetVis {
@@ -539,7 +536,7 @@ export abstract class TacticalScene implements EntitySource {
     shadow.traverse(o => { o.renderOrder = ORDER.shadows; o.frustumCulled = false; });
     mesh.traverse(o => { o.frustumCulled = false; });
     // The attack jets (A-10C, Su-25T) have engines without an afterburner.
-    const flames = AIRCRAFT[a.type]?.role === 'fighter' ? new BurnerFlames(this.stage.shared, this.palette) : null;
+    const flames = AIRCRAFT[a.type]?.role === 'fighter' ? new BurnerFlames(effectsFor(this.stage)) : null;
     if (flames) mesh.add(flames);
     const ribbon = new RibbonGeometry(256, 0.5);
     const trail = new Trail(ribbon, [createRibbonMaterial(this.stage.shared, {
@@ -551,7 +548,7 @@ export abstract class TacticalScene implements EntitySource {
     const j: JetVis = {
       id: a.id, type: a.type, side: a.side, data: a, mesh, shadow, flames, tag, ribbon, trail,
       pos: new Vector3(), quat: new Quaternion(), scale: UNIT_PER_M, px: 0,
-      alive: true, diedAt: null, fade: 1, hidden: false, seen: 0, fadeMat: null, flag: '',
+      alive: true, diedAt: null, fade: 1, hidden: false, seen: 0, contact: null, fadeMat: null, flag: '',
     };
     this.jets.set(a.id, j);
     tag.setSelected(this.selected === a.id);
@@ -571,7 +568,7 @@ export abstract class TacticalScene implements EntitySource {
     orientationQuaternion(a.heading, a.pitch, a.roll, j.quat);
     if (a.alive) {
       if (!j.alive) { // revived (replay seek)
-        j.alive = true; j.diedAt = null; j.fade = 1;
+        j.alive = true; j.diedAt = null; j.fade = 1; j.contact = null;
         if (j.fadeMat) { j.mesh.setSide(j.side, this.palette); j.fadeMat.dispose(); j.fadeMat = null; }
         j.tag.setDead(false);
       }
@@ -579,17 +576,22 @@ export abstract class TacticalScene implements EntitySource {
       if (j.alive) {
         j.alive = false;
         j.diedAt = a.diedAt ?? t;
-        if (this.liveTrails) this.addExplosion(a.pos, j.diedAt, true, a.vel);
+        const land = this.stage.env?.atmosphere.uLandMode.value === 1;
+        j.contact = wreckContact(a.pos,a.vel,j.diedAt,land,effectsFor(this.stage).groundHeight);
+        if (this.liveTrails && j.contact?.t0 !== j.diedAt) this.addExplosion(a.pos,j.diedAt,true,a.vel);
         j.fadeMat = new MeshStandardMaterial({ color: this.palette.soot.clone(), roughness: 0.9, transparent: true, opacity: 1, flatShading: true, side: DoubleSide });
         j.mesh.setMaterial(j.fadeMat);
         j.tag.setDead(true);
       }
       // Visual fall after the kill: keep the last velocity, add gravity, fade out.
       const tau = Math.max(0, t - (j.diedAt ?? t));
-      j.pos.x += a.vel.x * tau * 0.6 * UNIT_PER_M;
-      j.pos.z += a.vel.z * tau * 0.6 * UNIT_PER_M;
-      j.pos.y = Math.max(0, j.pos.y + (a.vel.y * 0.6 * tau - 4.9 * tau * tau) * UNIT_PER_M);
-      j.fade = Math.max(0, 1 - tau / 4);
+      wreckAt(j.pos, a.pos, a.vel, tau).multiplyScalar(UNIT_PER_M);
+      orientationQuaternion(a.heading + .67*tau, a.pitch - .83*tau, a.roll + 2.6*tau, j.quat);
+      j.fade = 1 - Math.min(1, Math.max(0, (tau - 2.5) / 1.5));
+      if (j.contact && t >= j.contact.t0) {
+        j.pos.copy(j.contact).multiplyScalar(UNIT_PER_M);
+        j.fade = 0;
+      }
       if (j.fadeMat) j.fadeMat.opacity = j.fade;
     }
     if (this.liveTrails && a.alive) {
@@ -609,10 +611,11 @@ export abstract class TacticalScene implements EntitySource {
     const col = sideColor(this.palette, m.side);
     const dens = m.display?.smoke ?? smokeDensity(m.type);
     const trail = new Trail(ribbon, [
-      createRibbonMaterial(this.stage.shared, { color: this.palette.smoke, alpha: 0.55 * dens, widthPx: 3, widthWorld: 0.006, grow: 0.0035, growPx: 1.2, fade: 28, smoke: true }),
+      smokeMaterial(this.stage, dens),
       createRibbonMaterial(this.stage.shared, { color: col, alpha: 0.75, widthPx: 1.5 }),
     ]);
-    for (const x of trail.meshes) this.group.add(x);
+    this.stage.effects.add(trail.meshes[0]);
+    this.group.add(trail.meshes[1]);
     const tag = new Tag(this.stage.labels, 'missile', m.side);
     const v: MslVis = {
       id: m.id, type: m.type, side: m.side, data: m, mesh, tag, ribbon, trail,
@@ -631,7 +634,7 @@ export abstract class TacticalScene implements EntitySource {
       v.alive = false;
       v.deadAt = m.result?.t ?? t;
       if (this.liveTrails) {
-        if (m.result?.kind === 'hit') this.addExplosion(m.pos, v.deadAt, false);
+        if (m.result && (m.result.kind === 'miss' || !m.targetId || this.jets.get(m.targetId)?.alive)) this.addExplosion(m.pos,v.deadAt,false);
       }
       v.trail.setDeath(v.deadAt, this.opts.missilePathLinger);
     }
@@ -681,13 +684,15 @@ export abstract class TacticalScene implements EntitySource {
     const L = this.layers;
     const t = this.time;
     this.lines.reset(); this.symbols.reset(); this.glow.reset(); this.overlaySymbols.reset();
-    const frameDt = Math.max(0, stage.elapsed - this.lateClock);
-    this.lateClock = stage.elapsed;
     const labelTick = stage.elapsed - this.labelClock >= 0.12 || this.labelClock < 0;
     if (labelTick) this.labelClock = stage.elapsed;
 
     // --- jets
     for (const j of this.jets.values()) {
+      if (L.effects && j.contact && !j.hidden && (L.truth || !this.observerSide || j.side === this.observerSide)) {
+        effectsFor(stage).show(j.contact,t);
+        if (j.contact.kind === 'bomb') effectsFor(stage).show(burst('fire',j.contact,j.contact.t0),t);
+      }
       const vis = this.jetVisible(j);
       j.mesh.visible = vis;
       j.shadow.visible = vis && L.shadows && j.alive;
@@ -708,14 +713,7 @@ export abstract class TacticalScene implements EntitySource {
         j.mesh.setSweep(f14SweepForMach(machAt(spd, j.data.pos.y)));
         j.shadow.setSweep(j.mesh.sweepDeg);
       }
-      if (j.flames) {
-        j.flames.update(!!j.data.burner && j.alive && L.effects, frameDt);
-        // A small jet far away: a point of light at the tail, so a lit burner reads at tactical ranges too.
-        if (j.flames.lit > 0 && j.px < 60) for (const n of j.flames.nozzles) {
-          _v.set(n.x, n.y, n.z + n.r * 2).multiplyScalar(s).applyQuaternion(j.quat).add(j.pos);
-          this.glow.put(_v.x, _v.y, _v.z, Shape.glow, 9, _c.copy(P.caution).lerp(P.warning, 0.3), 0.8 * j.flames.lit);
-        }
-      }
+      j.flames?.update(!!j.data.burner && j.alive && L.effects, t);
       const col = sideColor(P, j.side);
       // Faint phosphor halo so boosted (distant) jets pop against the surface.
       if (j.alive && j.px <= this.opts.minJetPx * 1.3) this.glow.put(j.pos.x, j.pos.y, j.pos.z, Shape.glow, j.px * 1.5, col, 0.22);
@@ -740,7 +738,7 @@ export abstract class TacticalScene implements EntitySource {
       if (this.selected === j.id) {
         this.overlaySymbols.put(j.pos.x, j.pos.y, j.pos.z, Shape.brackets, Math.max(26, j.px + 14), P.symHi, 0.95);
       }
-      if (!j.alive && L.effects) this.drawWreckFire(j, t);
+      if (!j.alive && L.effects) effectsFor(stage).wreck(j.data.pos, j.data.vel, t-(j.diedAt ?? t), s/UNIT_PER_M, j.fade);
       // Tag
       if (j.tag.visible) {
         j.tag.obj.position.copy(j.pos);
@@ -753,9 +751,13 @@ export abstract class TacticalScene implements EntitySource {
     const seekersOn = L.seekers;
     for (const v of this.missiles.values()) {
       const m = v.data;
+      if (L.effects && !v.hidden && m.display && t-m.launchedAt < 4) {
+        const site = this.samSitePosition(m.shooterId);
+        if (site) effectsFor(stage).show(burst('launch',_v.copy(site).multiplyScalar(1000),m.launchedAt),t);
+      }
       const vis = v.alive && !v.hidden;
       v.mesh.visible = vis;
-      v.trail.meshes[0].visible = L.smoke && !v.hidden;
+      v.trail.meshes[0].visible = L.smoke && !v.hidden && v.ribbon.count > 1 && t - m.launchedAt < 22 + (m.display ? 30 : MISSILES[v.type].burnS);
       v.trail.meshes[1].visible = L.trails && !v.hidden;
       v.tag.visible = L.missileLabels && !v.hidden && (v.alive || t - (v.deadAt ?? t) < 3);
       const col = sideColor(P, v.side);
@@ -775,14 +777,7 @@ export abstract class TacticalScene implements EntitySource {
           this.symbols.put(v.pos.x, v.pos.y, v.pos.z, Shape.dot, 5, col, 0.9);
           this.glow.put(v.pos.x, v.pos.y, v.pos.z, Shape.glow, 9, P.missile, 0.55);
         }
-        if (v.burning && L.effects) {
-          // Motor plume at the tail.
-          _v.set(0, 0, len * 0.55 * s).applyQuaternion(v.mesh.quaternion).add(v.pos);
-          const fl = 0.85 + 0.15 * Math.sin(stage.elapsed * 40 + v.pos.x * 50);
-          _c.copy(P.caution).lerp(P.missile, 0.45);
-          this.glow.put(_v.x, _v.y, _v.z, Shape.glow, 9 * fl, _c, 0.95, len * 1.4 * s);
-          this.glow.put(_v.x, _v.y, _v.z, Shape.glow, 20 * fl, P.caution, 0.35, len * 3 * s);
-        }
+        if (v.burning && L.effects) effectsFor(stage).exhaust(v.mesh,len,t);
         // Guidance relations.
         const shooter = this.jets.get(m.shooterId);
         const target = m.targetId ? this.jets.get(m.targetId) : undefined;
@@ -838,7 +833,7 @@ export abstract class TacticalScene implements EntitySource {
 
     // --- countermeasures & explosions
     this.drawCountermeasures();
-    if (L.effects) this.drawBlasts(t);
+    if (L.effects && (L.truth || !this.observerSide)) for (const b of this.blasts) effectsFor(stage).show(b,t);
 
     // --- SAM sites (ring, band, vehicle, tag)
     if (this.samLayer.size) {
@@ -924,103 +919,9 @@ export abstract class TacticalScene implements EntitySource {
   protected countermeasures(): Iterable<CountermeasureLike> { return []; }
 
   private drawCountermeasures(): void {
-    if (!this.layers.countermeasures) return;
-    const P = this.palette, t = this.time;
-    for (const c of this.countermeasures()) {
-      const age = t - c.t0;
-      if (age < 0 || age > c.life) continue;
-      const k = age / c.life;
-      const x = c.pos.x * UNIT_PER_M, y = c.pos.y * UNIT_PER_M, z = c.pos.z * UNIT_PER_M;
-      const seed = (c.id.charCodeAt(c.id.length - 1) % 17) / 17;
-      if (c.kind === 'chaff') {
-        // A bundle blooms into a cloud a few tens of metres across, with a metallic glint.
-        const a = 0.6 * Math.pow(1 - k, 1.4) * Math.min(1, age * 4);
-        this.symbols.put(x, y, z, Shape.puff, 4 + 9 * Math.sqrt(k), P.smoke, a, 0.006 + 0.04 * Math.sqrt(k), seed);
-        this.glow.put(x, y, z, Shape.glow, 4, P.missile, 0.45 * (1 - k) * (0.6 + 0.4 * Math.sin(age * 30 + seed * 9)));
-      } else {
-        const a = Math.pow(1 - k, 0.7);
-        this.glow.put(x, y, z, Shape.glow, 7, P.missile, a, 0.004);
-        this.glow.put(x, y, z, Shape.glow, 18, P.caution, 0.55 * a, 0.02);
-        // Short smoke streak behind the flare.
-        for (let i = 1; i <= 3; i++) {
-          const b = i * 0.35;
-          this.symbols.put(x - c.vel.x * b * UNIT_PER_M, y - c.vel.y * b * UNIT_PER_M + 0.004 * i, z - c.vel.z * b * UNIT_PER_M,
-            Shape.puff, 3 + i * 2, P.smoke, 0.35 * a / i, 0.004 * i, seed + i);
-        }
-      }
-    }
-  }
-
-  /**
-   * Explosions: a white flash, a fireball of several puffs that cools from yellow through orange to soot, smoke that
-   * swells, rises and thins out, and for a jet a few burning pieces that fall and leave smoke. Real size near the eye
-   * (about 60 m of fire); far away the whole cluster keeps a minimum size on screen, like the enlarged jets.
-   */
-  private drawBlasts(t: number): void {
-    const P = this.palette, cam = this.stage.camera.position;
-    for (const blast of this.blasts) {
-      const age = t - blast.t0;
-      if (age < 0 || age > BLAST_S) continue;
-      // The fireball runs on with the wreck and is soon stopped by the air.
-      const run = 0.6 * (1 - Math.exp(-1.6 * age)) / 1.6;
-      const b = { x: blast.x + blast.vx * run, y: Math.max(0, blast.y + blast.vy * run), z: blast.z + blast.vz * run, big: blast.big, seed: blast.seed };
-      const big = b.big ? 1 : 0.55;
-      const pxUnits = 1 / Math.max(1e-9, this.stage.pxPerUnit(Math.hypot(cam.x - b.x, cam.y - b.y, cam.z - b.z)));
-      // Radius of the cluster (units): metres, or its floor in pixels.
-      const grow = 1 - Math.exp(-age * 2.2);
-      const metres = (10 + 26 * grow + 3.2 * age) * big * UNIT_PER_M, floor = (9 + 9 * grow + 0.9 * age) * big * pxUnits;
-      const R = Math.max(metres, floor), k = R / metres;
-      const rise = (4 * age + 0.35 * age * age) * UNIT_PER_M * k;
-      const rnd = (i: number) => { const v = Math.sin((b.seed + i * 0.6180339) * 127.1) * 43758.5453; return v - Math.floor(v); };
-      const smoke = Math.min(1, Math.max(0, age - 0.12) * 2.2) * (1 - age / BLAST_S) ** 1.3;
-      if (smoke > 0.01) for (let i = 0; i < 9; i++) {
-        const th = i * 2.399 + b.seed * 6, up = rnd(i) * 1.5 - 0.6, r = R * (0.35 + 0.5 * rnd(i + 20)) * (i ? 1 : 0);
-        _c.copy(P.soot).lerp(P.smoke, 0.1 + 0.35 * Math.min(1, age / 6) + 0.12 * rnd(i + 40));
-        this.symbols.put(b.x + Math.cos(th) * r, b.y + rise + up * R * 0.5, b.z + Math.sin(th) * r, Shape.puff, 0, _c, 0.62 * smoke, R * (0.95 + 0.6 * rnd(i + 60)), rnd(i + 80));
-      }
-      const heat = Math.max(0, 1 - age / 1.5);
-      if (heat > 0) for (let i = 0; i < 8; i++) {
-        const th = i * 2.399 + b.seed * 3 + 1, r = R * 0.42 * rnd(i + 100), cool = Math.min(1, (1 - heat) * (0.8 + 0.7 * rnd(i + 120)));
-        if (cool < 0.35) _c.copy(P.missile).lerp(P.caution, cool / 0.35);
-        else _c.copy(P.caution).lerp(P.warning, Math.min(0.6, (cool - 0.35) / 0.4)).lerp(P.soot, Math.max(0, (cool - 0.55) / 0.45) * 0.85);
-        this.symbols.put(b.x + Math.cos(th) * r, b.y + rise * 0.6 + (rnd(i + 140) - 0.45) * R * 0.6, b.z + Math.sin(th) * r, Shape.puff, 0, _c, Math.min(1, heat * 1.8), R * (0.55 + 0.45 * rnd(i + 160)), rnd(i + 180));
-      }
-      if (heat > 0) this.glow.put(b.x, b.y + rise * 0.6, b.z, Shape.glow, 0, P.caution, 0.55 * heat * heat, R * 3.2);
-      if (age < 0.22) this.glow.put(b.x, b.y, b.z, Shape.glow, (60 - 120 * age) * big, P.missile, 1 - age / 0.22, 0.16 * big);
-      if (b.big) for (let i = 0; i < 6; i++) {
-        const life = 2.4 + 2.2 * rnd(i + 200);
-        if (age > life + 1.6) continue;
-        const th = rnd(i + 210) * 6.283, out = 26 + 48 * rnd(i + 220), lift = 38 * rnd(i + 230) - 6;
-        const at = (s: number) => {
-          const d = (1 - Math.exp(-0.7 * s)) / 0.7;
-          return _v.set(b.x + Math.cos(th) * out * d * UNIT_PER_M * k, Math.max(0, b.y + (lift * d - 3.4 * s * s) * UNIT_PER_M * k), b.z + Math.sin(th) * out * d * UNIT_PER_M * k);
-        };
-        // Smoke along the path, thinning behind the piece.
-        for (let q = 1; q <= 14; q++) {
-          const s = age - q * 0.09;
-          if (s <= 0 || s > life) continue;
-          const p = at(s);
-          this.symbols.put(p.x, p.y, p.z, Shape.puff, 0, P.soot, 0.42 * (1 - q / 15) * Math.min(1, (life + 1.6 - age) / 1.6), R * (0.12 + 0.016 * q), rnd(i * 20 + q));
-        }
-        if (age < life) { const p = at(age); this.glow.put(p.x, p.y, p.z, Shape.glow, 3, _c.copy(P.caution).lerp(P.warning, 0.4), 0.95 * (1 - (age / life) ** 3), R * 0.22); }
-      }
-    }
-  }
-
-  /** Fire and smoke behind a falling wreck, along the path updateJet() draws it on. */
-  private drawWreckFire(j: JetVis, t: number): void {
-    const tau = t - (j.diedAt ?? t), a = j.data, P = this.palette;
-    if (tau <= 0) return;
-    const size = Math.max(9 * j.mesh.lengthM * 0.05 * j.scale, 0);
-    for (let q = 16; q >= 0; q--) {
-      const s = tau - q * 0.07;
-      if (s <= 0) continue;
-      const x = (a.pos.x + a.vel.x * s * 0.6) * UNIT_PER_M, z = (a.pos.z + a.vel.z * s * 0.6) * UNIT_PER_M;
-      const y = Math.max(0, (a.pos.y + a.vel.y * 0.6 * s - 4.9 * s * s) * UNIT_PER_M);
-      const hot = Math.max(0, 1 - q / 5);
-      _c.copy(P.soot).lerp(P.caution, hot).lerp(P.warning, hot * 0.45);
-      this.symbols.put(x, y, z, Shape.puff, 4 + q * 0.5, _c, (0.75 - q * 0.04) * j.fade, size * (0.55 + 0.11 * q), ((q * 0.37 + s * 3) % 1));
-    }
+    if (!this.layers.countermeasures || (!this.layers.truth && this.observerSide)) return;
+    const cloud = effectsFor(this.stage).cloud;
+    for (const c of this.countermeasures()) countermeasure(this.stage,cloud,c,this.time);
   }
 
   private coneMaterial(side: Side): ShaderMaterial {

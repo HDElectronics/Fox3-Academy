@@ -315,16 +315,48 @@ motor smoke while `motorLeft > 0` (AIM-54C reduced-smoke motor), motor plume, ta
 12s` / `INERTIAL` / `ACTIVE` / `SARH` / `IR`, `HIT` / `MISS · NOTCHED`), datalink line shooter →
 missile (dashed, flowing, `--datalink`) while `guidance === 'datalink'`, illumination line shooter →
 target (flowing, side colour) while `'sarh'`, seeker cone (half-angle `seekerGimbalDeg`, length
-`seekerRangeKm` trimmed to the target) while `'active'`, explosion on hit.
+`seekerRangeKm` trimmed to the target) while `'active'`, a small burst on a miss or a larger one on a kill.
 Countermeasures: chaff blooms (tens of metres, glint), flares (hot core + smoke streak).
-Explosions (`addExplosion(pos, t0, big?, vel?)`): flash, a fireball that cools from yellow to soot and runs on with
-`vel` for a moment, swelling smoke, and for a jet falling burning pieces. About 60 m of fire at real size; far away
-the cluster keeps a minimum size on screen.
+`addExplosion(pos, t0, big?, vel?)` queues a jet or small air burst. The burst stays at the hit; the wreck and its
+trail follow the aircraft's last position and velocity. The optional legacy velocity argument is accepted for compatibility.
 Flames (`burner.ts`, `BurnerFlames`): one at each nozzle, only while the burner is lit (`Aircraft.burner` from the
 sim, recorded as `RecordFrame.aircraft[].burner`; `FlightOpsState.afterburner` in flight ops). `findNozzles(jet)`
-measures the nozzles in the loaded model: the parts whose **material name contains "nozzle" or "exhaust"**, so name
-that metal so in a new model. The A-10C and Su-25T have no afterburner and get no flames.
+reads `userData.nozzles` in model metres or measures parts whose names or materials contain `nozzle` or `exhaust`.
+`BurnerFlames` attaches to the jet and submits those points at sim time to the Stage's effect layer. The A-10C
+and Su-25T have no afterburner and get no flames.
 STT locks draw as a dashed line shooter → target (layer `illumination`).
+
+### Shared effects (`effects/`)
+
+`effectsFor(stage)` returns the Stage's single pool. Acquire it when mounting the scene. In a view or late frame
+callback, call `fx.show(burst(kind, posM, t0), t)` for each event still of interest. `posM` is an unscaled world
+position in metres, `t0` and `t` are simulation seconds. The event snapshots its position and has a stable seed.
+The caller owns event history. The pool collects one picture at priority 350, after camera placement and before
+the pod pass; submit the same events again when paused. `Stage.dispose()` releases the pool, including the
+quality listener. The final owner of the shared 64³ procedural texture releases it.
+
+| Per Stage, per frame | High | Low |
+|---|---:|---:|
+| Bursts including continuing fires | 48 | 24 |
+| Ray-marched smoke boxes | 3 | 0 |
+| Billows, glints, fragments and streaks in one instanced batch | 2048 | 512 |
+| Flame boxes | 40 | 16 |
+| Ground stains or water rings in one instanced batch | 64 | 64 |
+
+- Main-camera visibility, projected radius and age determine priority. High blends to a moving density field
+  over 24–48 CSS px of nominal radius (48 steps, 84 above 100 px). Small effects, overflow and Low use
+  sunlit billows. The main view chooses detail for both cameras. Off-axis bursts can still appear in the TV.
+  Individual fragments use the remaining particle budget. Effects use premultiplied light and `stage.fx` depth;
+  `dayDirect`, `dayAmbient` and the Environment sun direction light the smoke. Tactical lines and labels stay separate.
+- `air`, `miss`, `bomb`, `rocket`, `gun`, `launch`, `water` and `fire` are drawing presets. Fire continues while
+  submitted. `wreckContact` checks the displayed four-second fall against the attack terrain or the flat surface.
+  A low wreck can meet land or water; higher wrecks fade. The volume and particle dimensions are artwork only.
+- `fx.exhaust(model, lengthM, t)` and `fx.plume(...)` use the model's current transform, including any tactical
+  size boost. `smokeMaterial(stage, density, life?)` uses `RibbonGeometry` sample times for the white trail;
+  `FlightSmoke` owns short paths for HARM and attack stores. The separate lesson path stays on the symbol layer.
+  HARM uses `SceneView.harms`, `blasts` and dead vehicles; that snapshot omits incoming SAM tracks.
+
+### WorldView options and controls
 
 `WorldViewOptions` = `TacticalOptions` +
 `observer?: EntityId` (whose radar/RWR feeds the radar layers; its side is "ours" for `truth`),
@@ -455,6 +487,10 @@ stage.onFrame(dt => { if (playing) replay.setTime(replay.currentTime + dt * spee
   type, side, callsign, diedAt? } }, missiles: { [id]: { type, side, shooterId, targetId, launchedAt?,
   result? } } }`).
 - `setTime(t)` (clamped to `start … end`), `currentTime`, `start`, `end`, `setData(frames, roster, events?)`.
+- Replaying time does not advance a particle clock. The hit position and last flying velocity anchor both the
+  tumbling jet and its trail, even when later frames freeze or continue the track. Replaying hit and miss events,
+  countermeasures, gun hits, tracers and `ag-impact`/`ground-kill` uses the recorded times. The frame budget
+  never truncates the recording's event list. Countermeasure paths are approximated from owner samples.
 - `setRadarObserver(id)` selects one aircraft’s recorded radar picture; `setRadarObserver(null)` returns
   to truth (the default). `observer`, `hasRadarRecording(id)` and `radarSampleTime` expose selection and
   availability. This is an exclusive picture selection, not the live WorldView radar-layer switches.
@@ -630,7 +666,8 @@ metres, origin at the landing threshold centreline, x east, y up, z south, landi
   Budget at the ship or airfield: about 120 draw calls and 180 000 triangles with parked jets close by.
   - `update(state: FlightOpsState)`: places the jet (`pos.y` = wheel height above the runway, 0 = on
     the runway gear down), applies heading / pitch / bank and `setConfig(gearPos, flapPos,
-    speedbrakePos, hookPos ?? 0)`; swaps the jet if `state.aircraft` changed.
+    speedbrakePos, hookPos ?? 0)`; swaps the jet if `state.aircraft` changed. Catapult steam follows the ship;
+    touchdown smoke uses `touchdown.t`. A crash stops the clock and holds a representative impact or splash.
   - `setCamera('chase' | 'side' | 'tower' | 'lso' | 'cockpit' | 'deck' | 'wing' | 'receiver')`: chase = behind the jet on its heading, 9 m
     high and 7 m left, looking between the jet and the aim point while the runway is ahead (so the
     jet sits low right and the runway stays visible on final) and along the heading otherwise;
@@ -763,7 +800,7 @@ to a WorldView). Reads the sim, never changes it; disposed with the Stage (or `d
 
 `setLayer(k, on)`, `setLayers({...})`, `layers`, `setWorld(world, { me, bandit }?)` (retry: clears tracers and
 sparks), `tracerCount`. Pure helper: `turnCircle(ac) → { centre, radius, n, u } | null` (null when nearly
-straight, radius over 25 km). Symbology only: no ballistics; tracers fly straight at the sim's bullet speed.
+straight, radius over 25 km). Tracer lines stay on the teaching layer; hot tips and hit sparks use the effect batch.
 
 ## Low-level pieces (for page-specific symbology)
 
@@ -779,7 +816,9 @@ straight, radius over 25 km). Symbology only: no ballistics; tracers fly straigh
   shapes (`Shape.ring | ringDash | box | boxFill | diamond | dot | cross | brackets | triangle | glow |
   puff`). `reset()`, `put(x, y, z, shape, sizePx, color, alpha, worldSizeUnits?)`, `commit()`.
 - `Tag`, `Note`: CSS2D labels (add to `stage.labels`).
-- `RibbonGeometry` + `createRibbonMaterial` + `Trail`: time-stamped camera-facing ribbons.
+- `RibbonGeometry` + `createRibbonMaterial` + `Trail`: time-stamped camera-facing ribbons. Live `track()`
+  ignores a repeated timestamp at buffer precision and clears on rewind. For replay, `push()` the recording
+  once, then call `setVisible()` with the sample index and interpolated head at the requested time.
 - Custom `ShaderMaterial`s must support the logarithmic depth buffer: start shaders with
   `VERT_PRELUDE` / `FRAG_PRELUDE` and end `main()` with `VERT_END` / `FRAG_END` (built-in three
   materials need nothing).
@@ -952,7 +991,8 @@ itDisplay.draw(state, tv.image);
   pure helper `contactShadow(unit, sun)`), `GroundUnitLayer` (low-poly tank, APC, truck, bunker, building,
   SAM launcher, AAA; scale follows `sizeM`, charred when dead), A-G weapons in flight (missile, rocket and bomb
   bodies, Vikhr and rocket smoke, gun tracers, a glow at each head), impacts from `ag-impact` events
-  (`view.addExplosion` plus a smoke column), and, for the shooter: the laser line jet → aim point while ЛД is on,
+  (bursts, dust, up to 64 surface stains for 45 seconds, continuing fire on destroyed units), and, for the shooter:
+  the laser line jet → aim point while ЛД is on,
   the Shkval field-of-view cone and footprint, and the lock gimbal shell (±35°, +15..−85°, 5 km). Layers
   (`setLayer`): `laser`, `fov`, `gimbal` (off by default), `markers` (screen-size unit diamonds, lock brackets,
   stabilised point cross; unit diamonds take the side colour, `sideColor(palette, side)`), `smoke`, `marks` (the
@@ -965,13 +1005,14 @@ itDisplay.draw(state, tv.image);
   from 400 m to `WEDGE_LENGTH_M` = 8 km and an arc; headings clockwise from `fromDeg` to `toDeg`, so `[330, 30]`
   crosses north). Ground heights are sampled once per call. `approachBearingsDeg(from, to, step)` is the pure
   helper (a jet on heading h comes from bearing h + 180).
-- `MarkLayer(shared, palette, show?)` (a `Group`, owned by `AttackScene` as `scene.markLayer`, also usable alone):
+- `MarkLayer(shared, palette, show?, stage?)` (a `Group`, owned by `AttackScene` as `scene.markLayer`, also usable alone):
   draws `world.marks` with `sync(world)` or a recorded frame's `marks` with `syncFrame(frame)` (age counts from the
   first frame that showed the mark; seeking back resets). Game-level look only:
   - Smoke: a column of `SMOKE_PUFFS` (28) camera-facing puffs in one instanced draw call, rising to `SMOKE_TOP_M`
     (95 m) over `SMOKE_RISE_S` (14 s), widening from 7 to 37 m and leaning downwind (direction from the mark id).
     The column builds up over the first 14 s. Colours come from tokens (`smokeColours`: white from `--missile`,
-    orange `--caution`, red `--warning`, green `--ok`). It is a real scene object with no screen-size uniform, so
+    orange `--caution`, red `--warning`, green `--ok`). AttackScene passes the Stage for soft depth and sunlight.
+    Standalone layers without a Stage draw in their parent. There is no screen-size floor, so
     the Shkval TV shows it at any zoom; white smoke reads bright against the ground in the grey picture.
   - Laser spot: a glow, ring and dot in `--warning`, drawn over the terrain, in `truth` (hidden in the TV: the
     Su-25T has no laser spot tracker).
@@ -1015,7 +1056,9 @@ with a procedural fallback and a four-times visibility scale. It follows the pag
 phase/countdown, draws an illustrative trail, and places hit/miss effects at distinct scripted points.
 These visuals do not determine the lesson result or model ballistics/damage. Each pod/range view owns
 and disposes its effect geometry/materials and asset handle. The upper view follows the bomb by default;
-Range camera restores orbit controls. Reset removes both flight and impact visuals.
+Range camera restores orbit controls. Reset removes both flight and impact visuals. ATFLIR and JDAM have
+no Stage depth texture: their local scene draws the shared billow batch with ordinary depth testing. After the
+countdown ends, impact age uses the view delta (zero holds, camera snap and resize do not advance it).
 
 The shared `DeliveryVisualState` is structural and does not import page logic. GBU-38 visuals use the
 released-target snapshot, independent of the current FLIR or laser state. `PodView` accepts the exterior
