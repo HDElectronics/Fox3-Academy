@@ -5,6 +5,7 @@
  * target marks (MarkLayer: JTAC smoke, laser spot, IR pointer) and the optional attack geometry (IP, target, heading wedge).
  * It reads the World and never changes it (except installing the terrain hook in the constructor / setWorld).
  */
+import { alive, burst, effectsFor, type Burst } from '../effects';
 import { CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3, type BufferGeometry, type Material, type Object3D } from 'three';
 import type { World } from '../../sim/world';
 import type { AgWeapon, Aircraft, EntityId } from '../../sim/types';
@@ -134,6 +135,7 @@ export class AttackScene {
   private geometry: AttackGeometry | null = null;
   private geoSegs = new Float32Array(0);
   private geoSegN = 0;
+  private impacts: Burst[] = [];
   private puffs: Puff[] = [];
   private evCursor = 0;
   private focusClock = 0;
@@ -143,6 +145,7 @@ export class AttackScene {
 
   constructor(private readonly stage: Stage, world: World, private view: WorldView | null, opts: AttackSceneOptions) {
     this.world = world;
+    effectsFor(stage);
     this.shooterId = opts.shooterId ?? null;
     this.layers = { laser: true, fov: true, gimbal: false, markers: true, smoke: true, marks: true, friendlies: true, ...opts.layers };
     world.terrain = terrainHook(opts.field);
@@ -186,6 +189,7 @@ export class AttackScene {
     this.units.reset();
     for (const w of this.wMeshes.values()) w.mesh.dispose();
     this.wMeshes.clear();
+    this.impacts = [];
     this.puffs = [];
     this.markLayer.reset();
     this.setGeometry(this.geometry);
@@ -297,9 +301,16 @@ export class AttackScene {
       if (e.type !== 'ag-impact') continue;
       const [x, y, z] = e.pos;
       const kind = AG_WEAPONS[e.weapon].kind;
-      if (kind === 'gun') { this.puff(x, y + 1, z, t, 1.5, 3, 8, 0.7); continue; }
-      this.view?.addExplosion({ x, y: y + 3, z }, e.t, kind !== 'rocket');
-      for (let i = 0; i < 7; i++) this.puff(x + (i % 3 - 1) * 4, y + 4 + i * 5, z + ((i * 7) % 3 - 1) * 4, t + i * 0.2, 10, 12, 40 + i * 4, 0.7);
+      const hit = kind === 'gun' || kind === 'rocket' ? kind : 'bomb';
+      this.impacts.push(burst(hit, { x, y: w.groundHeight(x,z), z }, e.t, kind === 'bomb' ? 1 : hit === 'bomb' ? .64 : 1));
+    }
+    this.impacts = this.impacts.filter(b => alive(b,t));
+    if (this.layers.smoke) {
+      const fx = effectsFor(this.stage);
+      for (const b of this.impacts) fx.show(b,t);
+      for (const u of w.groundUnits.values()) {
+        if (!u.alive && u.diedAt !== null) fx.show(burst('fire', u.pos, u.diedAt),t);
+      }
     }
 
     // Laser, field of view, gimbal.

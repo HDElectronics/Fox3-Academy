@@ -25,6 +25,7 @@ import { f14SweepForMach, JetMesh, NOMINAL_JET_M, NOMINAL_MISSILE_M, smokeDensit
 import { sideColor, type Palette } from './palette';
 import { Tag, LabelPriority, LabelRegistry, layoutLabels, nearestOnBox, type DeclutterLabel, type LabelBounds, type LabelRegistration, type LabelCandidate } from './tags';
 import { boostedScale, orientationQuaternion, UNIT_PER_M } from './units';
+import { alive, burst, effectsFor, wreckAt, type Burst } from './effects';
 import { BurnerFlames } from './burner';
 import { MissileVisual } from './missileVisual';
 import type { AssetId } from './assets';
@@ -219,9 +220,6 @@ interface MslVis {
   lengthM: number;
 }
 
-/** Position in units at t0; vx..vz: units per second it keeps for a moment (a jet's fireball goes on with the wreck). */
-interface Blast { x: number; y: number; z: number; vx: number; vy: number; vz: number; t0: number; big: boolean; seed: number }
-
 const coneVert = /* glsl */ `
 ${VERT_PRELUDE}
 varying float vK;
@@ -243,8 +241,6 @@ void main() {
 }`;
 
 const NO_VEL = { x: 0, y: 0, z: 0 } as const;
-/** Seconds until the smoke of an explosion is gone. */
-const BLAST_S = 10;
 /** Half-width (CSS px) of the box labels keep clear of around a jet drawn `px` long. */
 const bodyHalf = (px: number) => Math.max(8, Math.min(48, px * 0.42));
 /** A tag further than this (CSS px) from the edge of its jet gets a line back to it. */
@@ -270,7 +266,7 @@ export abstract class TacticalScene implements EntitySource {
   protected jets = new Map<EntityId, JetVis>();
   protected missiles = new Map<EntityId, MslVis>();
   protected retired = new Set<EntityId>();
-  protected blasts: Blast[] = [];
+  protected blasts: Burst[] = [];
   protected lines: LineBatch;
   protected symbols: SymbolLayer;
   protected glow: SymbolLayer;
@@ -302,6 +298,7 @@ export abstract class TacticalScene implements EntitySource {
 
   constructor(stage: Stage, opts: TacticalOptions = {}) {
     this.stage = stage;
+    effectsFor(stage);
     this.palette = stage.palette;
     this.units = opts.units ?? 'metric';
     this.layers = { ...DEFAULT_LAYERS, ...(opts.layers ?? {}) };
@@ -433,8 +430,7 @@ export abstract class TacticalScene implements EntitySource {
 
   /** Add an explosion at a sim position (metres) at sim time t0; `vel` (m/s) carries it along at first. */
   addExplosion(pos: { x: number; y: number; z: number }, t0: number, big = true, vel: { x: number; y: number; z: number } = NO_VEL): void {
-    this.blasts.push({ x: pos.x * UNIT_PER_M, y: pos.y * UNIT_PER_M, z: pos.z * UNIT_PER_M, vx: vel.x * UNIT_PER_M, vy: vel.y * UNIT_PER_M, vz: vel.z * UNIT_PER_M, t0, big, seed: Math.random() });
-    if (this.blasts.length > 24) this.blasts.shift();
+    this.blasts.push(burst(big ? 'air' : 'miss', pos, t0));
   }
 
   /**
@@ -527,7 +523,7 @@ export abstract class TacticalScene implements EntitySource {
       }
     }
     // Drop blasts that are over.
-    if (this.blasts.length && this.liveTrails) this.blasts = this.blasts.filter(b => t - b.t0 < BLAST_S && t >= b.t0 - 0.01);
+    if (this.blasts.length && this.liveTrails) this.blasts = this.blasts.filter(b => alive(b,t));
   }
 
   private createJet(a: AircraftLike): JetVis {
@@ -586,10 +582,9 @@ export abstract class TacticalScene implements EntitySource {
       }
       // Visual fall after the kill: keep the last velocity, add gravity, fade out.
       const tau = Math.max(0, t - (j.diedAt ?? t));
-      j.pos.x += a.vel.x * tau * 0.6 * UNIT_PER_M;
-      j.pos.z += a.vel.z * tau * 0.6 * UNIT_PER_M;
-      j.pos.y = Math.max(0, j.pos.y + (a.vel.y * 0.6 * tau - 4.9 * tau * tau) * UNIT_PER_M);
-      j.fade = Math.max(0, 1 - tau / 4);
+      wreckAt(j.pos, a.pos, a.vel, tau).multiplyScalar(UNIT_PER_M);
+      orientationQuaternion(a.heading + .67*tau, a.pitch - .83*tau, a.roll + 2.6*tau, j.quat);
+      j.fade = 1 - Math.min(1, Math.max(0, (tau - 2.5) / 1.5));
       if (j.fadeMat) j.fadeMat.opacity = j.fade;
     }
     if (this.liveTrails && a.alive) {
@@ -740,7 +735,7 @@ export abstract class TacticalScene implements EntitySource {
       if (this.selected === j.id) {
         this.overlaySymbols.put(j.pos.x, j.pos.y, j.pos.z, Shape.brackets, Math.max(26, j.px + 14), P.symHi, 0.95);
       }
-      if (!j.alive && L.effects) this.drawWreckFire(j, t);
+      if (!j.alive && L.effects) effectsFor(stage).wreck(j.data.pos, j.data.vel, t-(j.diedAt ?? t), s/UNIT_PER_M, j.fade);
       // Tag
       if (j.tag.visible) {
         j.tag.obj.position.copy(j.pos);
@@ -838,7 +833,7 @@ export abstract class TacticalScene implements EntitySource {
 
     // --- countermeasures & explosions
     this.drawCountermeasures();
-    if (L.effects) this.drawBlasts(t);
+    if (L.effects) for (const b of this.blasts) effectsFor(stage).show(b,t);
 
     // --- SAM sites (ring, band, vehicle, tag)
     if (this.samLayer.size) {
@@ -948,78 +943,6 @@ export abstract class TacticalScene implements EntitySource {
             Shape.puff, 3 + i * 2, P.smoke, 0.35 * a / i, 0.004 * i, seed + i);
         }
       }
-    }
-  }
-
-  /**
-   * Explosions: a white flash, a fireball of several puffs that cools from yellow through orange to soot, smoke that
-   * swells, rises and thins out, and for a jet a few burning pieces that fall and leave smoke. Real size near the eye
-   * (about 60 m of fire); far away the whole cluster keeps a minimum size on screen, like the enlarged jets.
-   */
-  private drawBlasts(t: number): void {
-    const P = this.palette, cam = this.stage.camera.position;
-    for (const blast of this.blasts) {
-      const age = t - blast.t0;
-      if (age < 0 || age > BLAST_S) continue;
-      // The fireball runs on with the wreck and is soon stopped by the air.
-      const run = 0.6 * (1 - Math.exp(-1.6 * age)) / 1.6;
-      const b = { x: blast.x + blast.vx * run, y: Math.max(0, blast.y + blast.vy * run), z: blast.z + blast.vz * run, big: blast.big, seed: blast.seed };
-      const big = b.big ? 1 : 0.55;
-      const pxUnits = 1 / Math.max(1e-9, this.stage.pxPerUnit(Math.hypot(cam.x - b.x, cam.y - b.y, cam.z - b.z)));
-      // Radius of the cluster (units): metres, or its floor in pixels.
-      const grow = 1 - Math.exp(-age * 2.2);
-      const metres = (10 + 26 * grow + 3.2 * age) * big * UNIT_PER_M, floor = (9 + 9 * grow + 0.9 * age) * big * pxUnits;
-      const R = Math.max(metres, floor), k = R / metres;
-      const rise = (4 * age + 0.35 * age * age) * UNIT_PER_M * k;
-      const rnd = (i: number) => { const v = Math.sin((b.seed + i * 0.6180339) * 127.1) * 43758.5453; return v - Math.floor(v); };
-      const smoke = Math.min(1, Math.max(0, age - 0.12) * 2.2) * (1 - age / BLAST_S) ** 1.3;
-      if (smoke > 0.01) for (let i = 0; i < 9; i++) {
-        const th = i * 2.399 + b.seed * 6, up = rnd(i) * 1.5 - 0.6, r = R * (0.35 + 0.5 * rnd(i + 20)) * (i ? 1 : 0);
-        _c.copy(P.soot).lerp(P.smoke, 0.1 + 0.35 * Math.min(1, age / 6) + 0.12 * rnd(i + 40));
-        this.symbols.put(b.x + Math.cos(th) * r, b.y + rise + up * R * 0.5, b.z + Math.sin(th) * r, Shape.puff, 0, _c, 0.62 * smoke, R * (0.95 + 0.6 * rnd(i + 60)), rnd(i + 80));
-      }
-      const heat = Math.max(0, 1 - age / 1.5);
-      if (heat > 0) for (let i = 0; i < 8; i++) {
-        const th = i * 2.399 + b.seed * 3 + 1, r = R * 0.42 * rnd(i + 100), cool = Math.min(1, (1 - heat) * (0.8 + 0.7 * rnd(i + 120)));
-        if (cool < 0.35) _c.copy(P.missile).lerp(P.caution, cool / 0.35);
-        else _c.copy(P.caution).lerp(P.warning, Math.min(0.6, (cool - 0.35) / 0.4)).lerp(P.soot, Math.max(0, (cool - 0.55) / 0.45) * 0.85);
-        this.symbols.put(b.x + Math.cos(th) * r, b.y + rise * 0.6 + (rnd(i + 140) - 0.45) * R * 0.6, b.z + Math.sin(th) * r, Shape.puff, 0, _c, Math.min(1, heat * 1.8), R * (0.55 + 0.45 * rnd(i + 160)), rnd(i + 180));
-      }
-      if (heat > 0) this.glow.put(b.x, b.y + rise * 0.6, b.z, Shape.glow, 0, P.caution, 0.55 * heat * heat, R * 3.2);
-      if (age < 0.22) this.glow.put(b.x, b.y, b.z, Shape.glow, (60 - 120 * age) * big, P.missile, 1 - age / 0.22, 0.16 * big);
-      if (b.big) for (let i = 0; i < 6; i++) {
-        const life = 2.4 + 2.2 * rnd(i + 200);
-        if (age > life + 1.6) continue;
-        const th = rnd(i + 210) * 6.283, out = 26 + 48 * rnd(i + 220), lift = 38 * rnd(i + 230) - 6;
-        const at = (s: number) => {
-          const d = (1 - Math.exp(-0.7 * s)) / 0.7;
-          return _v.set(b.x + Math.cos(th) * out * d * UNIT_PER_M * k, Math.max(0, b.y + (lift * d - 3.4 * s * s) * UNIT_PER_M * k), b.z + Math.sin(th) * out * d * UNIT_PER_M * k);
-        };
-        // Smoke along the path, thinning behind the piece.
-        for (let q = 1; q <= 14; q++) {
-          const s = age - q * 0.09;
-          if (s <= 0 || s > life) continue;
-          const p = at(s);
-          this.symbols.put(p.x, p.y, p.z, Shape.puff, 0, P.soot, 0.42 * (1 - q / 15) * Math.min(1, (life + 1.6 - age) / 1.6), R * (0.12 + 0.016 * q), rnd(i * 20 + q));
-        }
-        if (age < life) { const p = at(age); this.glow.put(p.x, p.y, p.z, Shape.glow, 3, _c.copy(P.caution).lerp(P.warning, 0.4), 0.95 * (1 - (age / life) ** 3), R * 0.22); }
-      }
-    }
-  }
-
-  /** Fire and smoke behind a falling wreck, along the path updateJet() draws it on. */
-  private drawWreckFire(j: JetVis, t: number): void {
-    const tau = t - (j.diedAt ?? t), a = j.data, P = this.palette;
-    if (tau <= 0) return;
-    const size = Math.max(9 * j.mesh.lengthM * 0.05 * j.scale, 0);
-    for (let q = 16; q >= 0; q--) {
-      const s = tau - q * 0.07;
-      if (s <= 0) continue;
-      const x = (a.pos.x + a.vel.x * s * 0.6) * UNIT_PER_M, z = (a.pos.z + a.vel.z * s * 0.6) * UNIT_PER_M;
-      const y = Math.max(0, (a.pos.y + a.vel.y * 0.6 * s - 4.9 * s * s) * UNIT_PER_M);
-      const hot = Math.max(0, 1 - q / 5);
-      _c.copy(P.soot).lerp(P.caution, hot).lerp(P.warning, hot * 0.45);
-      this.symbols.put(x, y, z, Shape.puff, 4 + q * 0.5, _c, (0.75 - q * 0.04) * j.fade, size * (0.55 + 0.11 * q), ((q * 0.37 + s * 3) % 1));
     }
   }
 

@@ -1,0 +1,91 @@
+import { Group, MathUtils, Vector3 } from 'three';
+import { graphicsLevel } from '../graphics';
+import type { Stage } from '../stage';
+import { UNIT_PER_M } from '../units';
+import { acquireField } from './field';
+import { alive, billows, radiusM, shards, volumeSlot, type Burst, type Point } from './burst';
+import { Cloud, Kind } from './cloud';
+
+export { alive, burst, type Burst, type Point } from './burst';
+export { Kind } from './cloud';
+
+/** Display-only arc, in metres. The jet, camera and every piece of its smoke use the same path. */
+export function wreckAt(out: Vector3, pos: Point, vel: Point, age: number): Vector3 {
+  const d = .35*Math.log1p(2.7*age);
+  return out.set(pos.x+vel.x*d, Math.max(0,pos.y+vel.y*d-4.6*age*age), pos.z+vel.z*d);
+}
+const v = new Vector3();
+const pools = new WeakMap<Stage, Effects>();
+
+/** One shared draw budget even if several lesson layers submit events. Submit from the
+ * view/late callbacks; commit once after the camera moves, before the pod view. */
+export function effectsFor(stage: Stage): Effects {
+  let pool = pools.get(stage);
+  if (!pool) { pool = new Effects(stage); pools.set(stage,pool); }
+  return pool;
+}
+
+export class Effects {
+  private readonly root = new Group();
+  private readonly low = graphicsLevel() === 'low';
+  private readonly field;
+  private readonly slots: ReturnType<typeof volumeSlot>[] = [];
+  private readonly pending: { b: Burst; age: number; px: number; mpp: number }[] = [];
+  readonly cloud: Cloud;
+  private readonly off;
+  constructor(private stage: Stage) {
+    this.field = acquireField(stage);
+    this.cloud = new Cloud(this.field, this.low, this.low ? 512 : 2048);
+    this.root.add(this.cloud);
+    stage.effects.add(this.root);
+    this.off = stage.onFrame(() => this.commit(), { priority: 350, always: true });
+    stage.track(this);
+  }
+  show(b: Burst, t: number): void {
+    if (alive(b,t)) this.pending.push({ b, age: t-b.t0, px: 0, mpp: 0 });
+  }
+  wreck(pos: Point, vel: Point, age: number, scale: number, fade: number): void {
+    const n = this.low ? 22 : 98;
+    for (let i=n; i>=0; i--) {
+      const dt = Math.min(1.8,age)*i/n;
+      if (dt > age) continue;
+      wreckAt(v,pos,vel,age-dt);
+      const heat = Math.max(0,1.52-3.4*dt);
+      const r = (3.7+dt*3.3)*scale;
+      this.cloud.put(Kind.Soot,v.x+dt,v.y+2*dt,v.z,r,fade*(1-i/n)*.82,heat,dt*.55+age*.16,
+        vel.x*.012,vel.y*.012,vel.z*.012);
+    }
+  }
+  private commit(): void {
+    for (const slot of this.slots) slot.mesh.visible = false;
+    const camera = this.stage.camera.position;
+    for (const e of this.pending) {
+      const dist = v.copy(e.b).multiplyScalar(UNIT_PER_M).distanceTo(camera);
+      e.mpp = 1/(UNIT_PER_M*this.stage.pxPerUnit(Math.max(.001,dist)));
+      e.px = radiusM(e.b)/e.mpp;
+    }
+    this.pending.sort((a,b) => b.px-a.px || a.age-b.age);
+    let used = 0;
+    for (const { b, age, px, mpp } of this.pending.slice(0, this.low ? 24 : 48)) {
+      const detailed = !this.low && used < 3 && ['air','miss','bomb','rocket','fire'].includes(b.kind);
+      const mix = detailed ? MathUtils.smoothstep(px, 24, 48) : 0;
+      if (mix > 0) {
+        if (!this.slots[used]) {
+          const slot = volumeSlot(this.field);
+          this.root.add(slot.mesh);
+          this.slots.push(slot);
+        }
+        this.slots[used++].draw(b,age,mix,px>100 ? 84 : 48);
+      }
+      if (mix < 1) billows(this.cloud,b,age,1-mix,mpp,this.low);
+      if (!this.low && px > 12) shards(this.cloud,b,age,px);
+    }
+    this.cloud.end(); this.cloud.begin();
+    this.pending.length = 0;
+  }
+  dispose(): void {
+    this.off(); this.root.removeFromParent();
+    for (const slot of this.slots) slot.dispose();
+    this.cloud.dispose(); this.field.dispose(); pools.delete(this.stage);
+  }
+}
