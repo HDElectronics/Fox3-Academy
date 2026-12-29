@@ -247,7 +247,8 @@ Development and audits read ordinary GLBs. Production `assetUrl` values are for 
 bytes of integer differences into columns and gzips the result. `unpackModel(response)` uses `DecompressionStream`
 and restores the exact GLB before `parseAsync`. The web build serves hashed `.mesh` files as opaque bytes; no
 server compression, WASM or extra CSP permissions are needed. Only a requested exterior is unpacked, once per
-live cache entry. The fleet test compares each round trip against the original bytes.
+live cache entry. The fleet test compares each round trip against the original bytes. Paint and geometry load
+in parallel; if either fails, the other releases its resources and the consumer keeps its fallback.
 
 `new AssetVisual(id, { onReady?, onFail? })` extends `Group`. `ready`, `content` and intrinsic metre `bounds`
 become available after loading. Each consumer owns its fallback and fitting transform. `setTint(Color | null)`

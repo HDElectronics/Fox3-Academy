@@ -64,19 +64,27 @@ function acquire(id: AssetId, url: string): Entry {
   cache.set(key, entry);
   const current = entry;
   // The deferred call also turns synchronous loader errors into a failed optional visual.
-  current.load = Promise.resolve().then(() => import.meta.env.PROD
+  const geometry = Promise.resolve().then(() => import.meta.env.PROD
     ? fetch(url).then(unpackModel).then(data => loader.parseAsync(data, ''))
-    : loader.loadAsync(url)).then(async gltf => {
-    const info = gltf.scene.userData as { painted?: number } & SkinInfo, urls = info.painted ? skinUrls(id, level) : undefined;
-    if (info.painted) {
-      try {
-        if (!urls) throw new Error('Missing paint');
-        current.skin = await loadSkinMaps(urls, info, level);
-      } catch (error) {
-        disposeTemplate(gltf.scene);
-        throw error;
-      }
+    : loader.loadAsync(url));
+  // Texture decoding needn't wait for the mesh. Only material creation needs its relief scale.
+  const urls = skinUrls(id, level);
+  const paint = urls ? loadSkinMaps(urls, { heightM: [0, 0], textureM: 0 }, level) : null;
+  current.load = Promise.allSettled([geometry, paint]).then(([model, maps]) => {
+    const skin = maps.status === 'fulfilled' ? maps.value : null;
+    if (model.status === 'rejected') {
+      skin?.dispose();
+      throw model.reason;
     }
+    const gltf = model.value, info = gltf.scene.userData as { painted?: number } & SkinInfo;
+    if (info.painted) {
+      if (!skin) {
+        disposeTemplate(gltf.scene);
+        throw new Error('Missing paint');
+      }
+      skin.info = info;
+      current.skin = skin;
+    } else skin?.dispose();
     current.settled = true;
     if (current.users === 0) {
       if (cache.get(key) === current) cache.delete(key);
