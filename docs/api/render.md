@@ -68,7 +68,8 @@ first with `isWebGLAvailable()` if you want your own fallback.
 
 | Option | Default | |
 |---|---|---|
-| `antialias` | `true` | 4 samples per pixel in the Stage's own buffer (`ScreenBuffer`, below), never the canvas's own smoothing |
+| `antialias` | `true` | smooth edges in the Stage's own buffers (see "The picture"), never the canvas's own smoothing |
+| `picture` | `'full'` with an environment, else `'plain'` | `'full'`: the High / Low picture below. `'plain'`: one buffer without glow or smoke layer (3D models page, small previews) |
 | `maxDpr` | `2` | device pixel ratio cap |
 | `toneMapping` | `'neutral'` | `'neutral' \| 'aces' \| 'agx' \| 'none'`. Khronos PBR Neutral keeps albedo and side colours true and only rolls off highlights (sun disc, glint, lit cloud tops). The world (sky, ground, clouds, terrain, models) is tone mapped; symbology is not, so it keeps token colours. Render-target passes (Shkval TV, forward views) are never tone mapped, by three.js design |
 | `exposure` | `1` | |
@@ -86,6 +87,7 @@ first with `isWebGLAvailable()` if you want your own fallback.
 | `labels: Scene` | root for `CSS2DObject`s, rendered by the label renderer only (positions in km units) |
 | `palette: Palette`, `theme: Theme` | token colours as `THREE.Color` (linear) / raw strings, read once at construction |
 | `env: Environment \| null` | |
+| `effects: Scene`, `fx` | the smoke and fire layer and the light uniforms its materials share |
 | `shared` | uniforms shared by the kit's shaders (viewport, DPR, px scale, clock) |
 | `width`, `height`, `dpr` | CSS px |
 | `onFrame(fn(dt, t), { priority?, always? } \| priority) → off()` | `dt` real seconds (≤ 0.1), `t` running real time. Lower priority runs first: `FramePriority = { sim: 0, view: 100, camera: 200, late: 300, env: 400 }`. Step your sim at 0 (default) so views see this frame's state. |
@@ -110,15 +112,50 @@ callback (subscribers registered with `always` run with `dt = 0`): a window drag
 headless screenshot taken right after the final viewport resize shows the scene. WebGL context loss: the loop
 pauses and a status message shows ("3D view paused … Restoring…"); on restore it resizes and resumes by itself.
 
-### The picture buffer (`screenBuffer.ts`)
+### Graphics level (`graphics.ts`)
 
-The Stage draws the scene into its own 4x smoothed buffer and copies it to the canvas with one triangle; the WebGL
-context is created with `antialias: false`. With the canvas's own smoothing, Chrome's OpenGL path on an NVIDIA
-driver (580, Linux) lost whole draw calls: the sky, the ground or a jet's body was missing for single frames, about
-once a second. The buffer is marked so that three.js gives materials the canvas's tone mapping and colours, so
-the picture and all blending are the same as before, and `renderer.info` still counts the scene only. Extra passes
-(`ForwardView`, Shkval TV) keep using their own targets. Do not call `renderer.render()` on the canvas from a page:
-use `stage.requestRender()`, or the picture has no smooth edges and no depth buffer.
+One setting for the whole app: **Auto**, **High** or **Low**, chosen in the top bar and kept in this browser
+(`localStorage`, key `fox3academy:graphics`). `graphicsLevel()` is the level in force, `graphicsChoice()` the choice,
+`onGraphicsLevel(fn)` tells a scene that it changed. Auto starts on Low when the graphics card's name says it is weak
+or missing (`weakCard`), and steps down to Low once if the picture stays under 40 frames a second for 4 s
+(`SlowWatch`); it never steps up again in that session. Changing the setting mounts the page again (`Router.graphicsChanged`),
+except on pages listed as `liveUnits`. The dev server accepts `?gfx=high` or `?gfx=low` before the `#`.
+
+| | High | Low |
+|---|---|---|
+| Painted models | colour, relief and roughness pictures at full size | colour and roughness at small size |
+| Sun shadow | yes, one map that follows the largest model near the eye | none |
+| Smoke and fire | full size, soft where they meet the ground | half size |
+| Glow | yes | none |
+| Ground | grass, earth and stones close up | field pattern only |
+| Edges | 4 samples per pixel | one softening pass |
+| Most pixels drawn (`MOST_PIXELS`) | higher | lower; the picture is enlarged on big screens |
+
+### The picture (`picture.ts`, `screenBuffer.ts`)
+
+The Stage never draws straight to the canvas; the WebGL context has `antialias: false`. (With the canvas's own smoothing,
+Chrome's OpenGL path on an NVIDIA driver (580, Linux) lost whole draw calls for single frames, about once a second.)
+
+- **High:** the world goes into a floating-point buffer with 4 samples and a depth picture. The smoke layer
+  (`stage.effects`) is drawn over it and cut softly against that depth, then glow, then tone mapping. Lines, symbols and
+  markers come last, in exact token colours, so glow and tone mapping never change them.
+- **Low:** the world is drawn once in screen colours, smoke at half size, then one edge-softening pass.
+- **`picture: 'plain'`** uses `ScreenBuffer`: one 4-sample buffer copied to the canvas.
+
+Two rules for anything you add to a scene:
+
+- **Symbology goes on its own layer:** wrap it in `asSymbology(object)` (`shared.ts`). `LineBatch`, `SymbolLayer`,
+  `RadarVolume` and the kit's markers already are; a line that belongs to the world (a cable, a wake) passes `world: true`.
+- **Smoke, fire and flashes go into `stage.effects`**, not `stage.scene`, with premultiplied colours.
+
+Second views (`ForwardView`, Shkval TV) use `SideView`, which draws the same world into their own target.
+Do not call `renderer.render()` on the canvas from a page: use `stage.requestRender()`.
+
+### Sun shadow (`sunShadow.ts`)
+
+One shadow map, on High only. Each frame it picks the painted model that looks largest from the camera and covers it and
+the neighbours that fit (`coverCasters`). A surface shows shadows when it has `receiveShadow`: models, terrain tiles and the
+HARM ground do; Pattern & landing keeps its own flattened shadows.
 
 ### Wide viewports (`viewFov.ts`)
 
@@ -152,7 +189,7 @@ Created by the Stage (`stage.env`). A clear high-altitude day for a tactical tra
 
 - **Sky dome:** deep-blue zenith (`WORLD.zenith`) through a clear mid blue to a bright warm-white horizon band,
   a sun disc with a soft glow on the sun direction, high cirrus streaks painted on the dome.
-- **Surface at altitude 0:** a `MeshStandardMaterial` lit like every model, with procedural albedo
+- **Surface at altitude 0:** a `MeshStandardMaterial` (High) or `MeshLambertMaterial` (Low) lit like every model, with procedural albedo
   (`patchSurface`, `atmosphere.ts`). `'sea'`: open water with a noise coastline (land to the north-east, open
   water within about 40 km of the origin for carrier work), shallow water and a thin beach at the coast, wind
   ripples and a rougher-than-mirror surface for the sun glint. `'land'`: a field patchwork (rotated, warped
@@ -170,6 +207,9 @@ Created by the Stage (`stage.env`). A clear high-altitude day for a tactical tra
 - **Aerial perspective:** altitude-aware (8 km scale height): a blue veil that grows with the air between the
   eye and the point, then the horizon haze (`hazeKm`). At the horizon the ground and clouds fade into exactly
   the sky's colour in that direction, sun glow included.
+- **Close ground** (High): under about 1.2 km of eye height the Environment loads one 6 m picture of grass, earth and
+  stones (`src/assets/ground/`, made by `scripts/assets/ground/soil.py`). It changes the field colour underneath and adds
+  relief, and fades out where a pixel covers more than about 30 cm.
 - **Light:** one `DirectionalLight` on the sun direction (warm white), a soft `HemisphereLight`, and a small PMREM
   (64 px) of the same sky plus the ground below as `scene.environment`, so jets and vehicles have a sky to
   reflect. Re-captured on `setSurface` and after a restored WebGL context. If float render targets are missing
@@ -177,7 +217,8 @@ Created by the Stage (`stage.env`). A clear high-altitude day for a tactical tra
 
 `EnvironmentOptions`: `surface: 'sea' | 'land'`, `grid = true`, `gridKm = 10`, `clouds: true (default: 2200 m,
 coverage 0.3) | false | { altitudeM, coverage, shadow = 0.42 }`, `cirrus = true`, `sunAzimuthDeg = 140`,
-`sunElevationDeg = 40`, `hazeKm = 130`. Runtime: `setSurface()`, `setGrid(on)`, `setClouds(opts | false)`,
+`sunElevationDeg = 40`, `hazeKm = 130`, `unitsPerM = 0.001` (scene units per metre, for the close ground; the HARM
+gallery is built ten times larger). Runtime: `setSurface()`, `setGrid(on)`, `setClouds(opts | false)`,
 `sunDirection`, `atmosphere` (the shared world uniforms: pass it to `TerrainMesh`, `TerrainProps` and
 `RunwayMesh` so they match the sky), `sky`, `ground`, `clouds`, `sun`, `hemi`.
 
@@ -213,6 +254,14 @@ so paused scenes refresh. Register standalone consumers for cleanup or dispose t
 `onFail` (optional) is called once, asynchronously, when the browser has no bundled file for the id or the file
 fails to load, never after disposal and never in Node; consumers that only keep their fallback can ignore it (the
 3D models page uses it to say the file failed).
+
+**Painted exteriors** (`skin.ts`). A file whose scene carries `painted` in `userData` has no colours of its own: the
+registry (`skinUrls`) finds its pictures next to it, `ID-color.webp`, `ID-height.webp` (grey relief) and `ID-orm.webp`
+(shade, roughness, metal), and `small/` holds the set for Low and for the offline file. `paintedMaterial()` turns
+the relief picture into surface shape at the scale given by `heightM` and `textureM`. Glass is a separate material.
+Every painted file also holds one light mesh named `far` (`setFar(on)`), used when the model is small on screen.
+`setTint` does nothing on a painted model: it wears its own paint at every distance, and sides are shown by markers and tags.
+How they are made: [asset library](../assets/README.md).
 
 `bundledAssetIds()` (`assetRegistry.ts`) lists the ids of the bundled files, sorted (aliases such as `agm65d` are not
 files). `meshStats(root)` (`assetStats.ts`) measures loaded geometry: exact bounds of every shown mesh vertex in `root`'s own

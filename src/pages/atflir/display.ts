@@ -11,6 +11,7 @@ import { POD_FOV, podAim, setPodCamera } from './camera';
 import { AtflirRange } from './range';
 import { SensorFilter } from './sensorFilter';
 import { wideViewZoom } from '../../render/viewFov';
+import { graphicsLevel } from '../../render/graphics';
 import { RangeWorld } from './rangeWorld';
 
 export class PodView {
@@ -74,7 +75,7 @@ export class PodView {
     this.scene.add(hemi);
     const sun = new DirectionalLight(this.theme.placard, 2.4);
     sun.position.set(-.25, .55, .28); sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.mapSize.setScalar(graphicsLevel() === 'high' ? 2048 : 1024);
     sun.shadow.camera.left = -.48; sun.shadow.camera.right = .48;
     sun.shadow.camera.top = .48; sun.shadow.camera.bottom = -.48;
     sun.shadow.camera.near = .05; sun.shadow.camera.far = 2;
@@ -130,7 +131,7 @@ export class PodView {
   private resize(): void {
     if (this.disposed) return;
     this.width = Math.max(1, this.el.clientWidth); this.height = Math.max(1, this.el.clientHeight);
-    this.dpr = Math.min(1.5, devicePixelRatio || 1);
+    this.dpr = Math.min(graphicsLevel() === 'high' ? 1.5 : 1, devicePixelRatio || 1);
     this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(this.width, this.height, false);
     this.filter.resize(Math.floor(this.width * this.dpr), Math.floor(this.height * this.dpr));
     this.overlay.width = Math.floor(this.width * this.dpr); this.overlay.height = Math.floor(this.height * this.dpr);

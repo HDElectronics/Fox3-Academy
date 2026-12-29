@@ -219,7 +219,7 @@ export class AssetVisual extends Group {
   /** Radius (scene units) of the ball round the loaded exterior as it is drawn now; 0 while loading. */
   worldRadius(): number { const b = this.entry?.bounds; return b && this.ready ? 0.5 * b.min.distanceTo(b.max) * this.matrixWorld.getMaxScaleOnAxis() : 0; }
 
-  /** Tactical palette tint, or null for the authored exterior colours. */
+  /** Tactical palette tint, or null for the authored exterior colours. Painted exteriors ignore it. */
   setTint(color: Color | null): void {
     if (this.disposed) return;
     this.tint = color?.clone() ?? null;
@@ -243,6 +243,7 @@ export class AssetVisual extends Group {
   }
 
   private applyTint(): void {
+    if (this.isPainted) return; // wears its own paint at every distance
     for (const [original, copy] of this.ownMaterials) {
       if (!colored(original) || !colored(copy)) continue;
       copy.color.copy(original.color);

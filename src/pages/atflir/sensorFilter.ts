@@ -7,6 +7,7 @@ import {
   BufferGeometry, Camera, Color, Float32BufferAttribute, HalfFloatType, LinearFilter,
   Mesh, Scene, ShaderMaterial, Vector2, Vector4, WebGLRenderTarget, type WebGLRenderer,
 } from 'three';
+import { graphicsLevel } from '../../render/graphics';
 import type { Theme } from '../../ui/theme';
 
 export interface SensorFilterOptions {
@@ -125,7 +126,7 @@ export class SensorFilter {
       magFilter: LinearFilter,
       depthBuffer: true,
       stencilBuffer: false,
-      samples: Math.min(4, renderer.capabilities.maxSamples),
+      samples: graphicsLevel() === 'high' ? Math.min(4, renderer.capabilities.maxSamples) : 0,
     });
     this.target.texture.name = 'ATFLIR scene color';
     this.material = new ShaderMaterial({
