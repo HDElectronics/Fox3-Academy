@@ -943,14 +943,13 @@
     "id": "apc",
     "category": "ground",
     "name": "Generic 8-wheel APC",
-    "source_sha256": "0176e9f93eecb48e47841b334624e01942034de7637d80fd855a9fe08a3d0054",
-    "sha256": "4025c0e34bea34e3311fefa57035f6ab9054d953c17f899713edf5f981545a39",
-    "bytes": 103408,
+    "source_sha256": "4184b69473ce29aa234790aa02eb98abab865cee18acd354a31af400a28a3253",
+    "sha256": "0e080e51d9912705e0e37340aa1513fae759314232d0fd61242c30b6d5a699d4",
+    "bytes": 1108070,
     "references": [],
     "source_caveats": [
-      "Explicitly generic game target; not a named real vehicle.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "No moving wheels, tracks, turret or radar; no damage state."
+      "Generic eight-wheel carrier with a pointed bow, split side entrances and a small conical turret. The wheel spacing, roof and underside are illustrative.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -958,14 +957,13 @@
     "id": "truck",
     "category": "ground",
     "name": "Generic 6-wheel cargo truck",
-    "source_sha256": "2c781e7f01a39bcdd6f3c9b3f932f97d8c2d1238680a6cb2730eac17ee30126a",
-    "sha256": "fc0c76a271a04debdb1278163a2626e6537f9375c462c5e6600c5c8c48dcff1d",
-    "bytes": 86664,
+    "source_sha256": "a7a863eb7cdb48d317b0f408ccbef009ceeac363d8861d9b46d5ae7dcfbffb65",
+    "sha256": "4eef0a7d6cd884eb08723db3b599ef57ec836c0fd369f9c4138f284ac68c0e56",
+    "bytes": 1081204,
     "references": [],
     "source_caveats": [
-      "Explicitly generic game target; not a named real vehicle.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "No moving wheels, tracks, turret or radar; no damage state."
+      "Generic bonnet-cab cargo truck with a five-bow canvas cover. Cab, tie-downs and bed are drawn by eye, not a specific production variant.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -973,14 +971,13 @@
     "id": "bunker",
     "category": "ground",
     "name": "Generic concrete bunker",
-    "source_sha256": "61d7ff1e8236542c92487fda66db2b3d3ef57317fe2d1305f0a9e7d8e0a22764",
-    "sha256": "5cadfe74ee7cbae06714f22fa759d02e3de5ec1575e477114de86431b6f4ea90",
-    "bytes": 13248,
+    "source_sha256": "6b791a47359982263b497aec7fc5da8f39d8bbaca011fc42351732da666bb7e0",
+    "sha256": "67052d2c00044b0b6eb4084a355a5e93bc994f0bc596305f84ab341bcc0eb2cd",
+    "bytes": 1418472,
     "references": [],
     "source_caveats": [
-      "Explicitly generic game target; not a named real vehicle.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "No moving wheels, tracks, turret or radar; no damage state."
+      "Fictional low concrete shelter. The steps, recessed openings and roof vents are illustrative. Broken slabs indicate a wreck.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -988,14 +985,13 @@
     "id": "building",
     "category": "ground",
     "name": "Generic industrial building",
-    "source_sha256": "e22e198ce0dd1e742fbc0a9e642d5382ba2c26f8a54221bfe3988af17ea07c4c",
-    "sha256": "a8e87af73aed2763267de57bd4c499793d976c37d22abe6b3652c11654fbeff2",
-    "bytes": 84556,
+    "source_sha256": "1c1b8ba011a32757398700de00a2d7a3bee10c16b84c4b8e333fa9844c716042",
+    "sha256": "7418f376be9d0e089f817f9fb56b6bacea41271f20d64b7b1ee8b1f139988979",
+    "bytes": 1068610,
     "references": [],
     "source_caveats": [
-      "Explicitly generic game target; not a named real vehicle.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "No moving wheels, tracks, turret or radar; no damage state."
+      "Fictional factory with a pitched standing-seam roof and two rows of windows. The collapse is a visual cue, not a structural simulation.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1003,14 +999,13 @@
     "id": "sam-site",
     "category": "ground",
     "name": "Generic mobile SAM launcher",
-    "source_sha256": "3390a78c39ca1933d1d3f41d8dd019bfb1a79a2f41e53d6a4481d25b409daf9b",
-    "sha256": "1eba11a6fa9e4947dca06b88e25e3bbf9b623dd2811c26cf1a6944e22f82b749",
-    "bytes": 93196,
+    "source_sha256": "5d9e1d2a8ecdfd9688e92d7be4ebb551228b0b0ba641d971a7c7b188904d5969",
+    "sha256": "bca2e7176ff8450c3930dc7264fdc13c1801cd075ccdfb0fa5abfc172eeeb282",
+    "bytes": 1001440,
     "references": [],
     "source_caveats": [
-      "Explicitly generic game target; not a named real vehicle.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "No moving wheels, tracks, turret or radar; no damage state."
+      "Generic game target on a lengthened six-wheel chassis. The raised twin tubes and stabilisers are illustrative, not a named system.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1018,9 +1013,9 @@
     "id": "aaa",
     "category": "ground",
     "name": "Generic tracked anti-aircraft vehicle",
-    "source_sha256": "d065f5618349f2771ade8cd657cd52ef57f66ed4e03e8042f23e464d4eff11b5",
-    "sha256": "34ee734024e0b2d342649b26cb80c7632f1fe09bee347f526d836ca961368807",
-    "bytes": 123208,
+    "source_sha256": "f9c972af4c92768d1332eeb260d8761f3dc90fe594c629c781b43b1ef70ff453",
+    "sha256": "994260eb57e92155503142d5b7dc0babac844634f4bd339944998f988ca13784",
+    "bytes": 1147096,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/Category:ZSU-23-4",
@@ -1028,9 +1023,8 @@
       }
     ],
     "source_caveats": [
-      "Explicitly generic game target; not a named real vehicle.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "No moving wheels, tracks, turret or radar; no damage state."
+      "Generic tracked vehicle with four raised barrels and a folding dish shown upright. Roof fittings, bins and dish supports are simplified.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1038,19 +1032,22 @@
     "id": "sa10",
     "category": "ground",
     "name": "SA-10 / S-300PS-family launcher",
-    "source_sha256": "e35bd9171946ac3a02ed3563ec87ac6cedea939a43121545cd6348e1f083943e",
-    "sha256": "2e12e5d40bf8a926a4bcea8a4a92fcee32432a6d0f06986c2f8bc35bc9c6744f",
-    "bytes": 145788,
+    "source_sha256": "8e8882932703a3bca38873d0b4d2d0fb670d7f9d61b5ed23a46a23318aac3650",
+    "sha256": "4c9824a8220cdecb2b17db67c7415da61a44975226b160ffe5561e5d7ebcc285",
+    "bytes": 1144132,
     "references": [
       {
         "url": "https://kpopov.ru/travel/avtovaz_pvo_12.htm",
         "use": "exterior photograph: launcher family layout"
+      },
+      {
+        "url": "https://www.ausairpower.net/APA-Grumble-Gargoyle.html",
+        "use": "Exterior photo comparison: vehicle silhouette and raised equipment."
       }
     ],
     "source_caveats": [
-      "One launcher with its canisters raised, not a complete battery and not a precise subvariant.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "No moving wheels, tracks, turret or radar; no damage state."
+      "Truck launcher with four upright canisters. Cab details, clamps, stabilisers and proportions are estimates.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1058,19 +1055,22 @@
     "id": "sa11",
     "category": "ground",
     "name": "SA-11 / Buk-M1-family TELAR",
-    "source_sha256": "c1d46d2080d395a2a6513b5fa8a23ff4992aa32a0d8dae1a50d8aae184a197ff",
-    "sha256": "6dbbea51eb698e48179deca5aca19313403a59b164763e89fbc22886ab703aac",
-    "bytes": 154936,
+    "source_sha256": "ece61585a541226b1f473f5109783311adcd5dc59b5a6549ef41547d3d84477b",
+    "sha256": "f756325af3a965fe4cafaf814794293d0d7f5eeab9fad6c2e0fb047716288929",
+    "bytes": 1268338,
     "references": [
       {
         "url": "https://en.wikipedia.org/wiki/Buk_missile_system",
         "use": "layout: the launcher vehicle is a turret with the radar at the front and four missiles on top"
+      },
+      {
+        "url": "https://www.ausairpower.net/APA-9K37-Buk.html",
+        "use": "Exterior photo comparison: vehicle silhouette and raised equipment."
       }
     ],
     "source_caveats": [
-      "Radar on the turret nose with four missiles above it; radome curve, rails and fittings are simplified.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "The turret or antenna turns; no moving wheels or tracks, no damage state."
+      "Tracked four-rail vehicle with a rounded front cover. The rail angles, rack and rear platform are estimates.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1078,19 +1078,22 @@
     "id": "sa15",
     "category": "ground",
     "name": "SA-15 / Tor-family vehicle",
-    "source_sha256": "455a29944548a7a745937fe2237179b42f8fb17a1d30680399acbdd90b2988d1",
-    "sha256": "38d5f1cbc384e83ad16cc4bb7f0fc1be7c151750bc952122bc8ba77dd75d4abd",
-    "bytes": 130756,
+    "source_sha256": "b5918698f3d8e8ae83c97be87bddcc63a88d502d956c6780527499fd6c63b28f",
+    "sha256": "5396134734d0073339ab35c6fafed689825278b51ba388339194b83f36b22c52",
+    "bytes": 1228274,
     "references": [
       {
         "url": "https://pvo.guns.ru/expo/mvsv2008.htm",
         "use": "exterior photograph: turret, tracking array and search radar layout"
+      },
+      {
+        "url": "https://www.ausairpower.net/APA-9K331-Tor.html",
+        "use": "Exterior photographs: rising roof frame, tracked silhouette and face of the turret."
       }
     ],
     "source_caveats": [
-      "Tracking array and search radar outlines are simplified.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "The turret or antenna turns; no moving wheels or tracks, no damage state."
+      "Roof antenna shown deployed above the revolving turret. Frame and front panel are simplified to fit the lesson silhouette.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1336,9 +1339,9 @@
     "id": "sa6-str",
     "category": "ground",
     "name": "SA-6 / 1S91 Straight Flush radar vehicle",
-    "source_sha256": "dd30d9b01b3319357da496152de530597e1038f59d1d57695f60dac12ba09353",
-    "sha256": "99fc4b9b379c92ad8f901e6e3a972ee783b2df83191909a7941b48eaaee0b62b",
-    "bytes": 157012,
+    "source_sha256": "a4f17518c15f7a147be26c24344f1b43a83738233e3541d50487c8c920c78c7e",
+    "sha256": "d98332a0e95e83c002e3b17643c5d5fd767216812ea4b2d0199c560792b846c2",
+    "bytes": 1181978,
     "references": [
       {
         "url": "https://www.ausairpower.net/APA-Engagement-Fire-Control.html",
@@ -1350,9 +1353,8 @@
       }
     ],
     "source_caveats": [
-      "Both antennas turn together here; fittings and rails are simplified.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "The turret or antenna turns; no moving wheels or tracks, no damage state."
+      "The two curved antenna faces share the turret pivot. Stays, openwork and cable runs are simplified.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1360,9 +1362,9 @@
     "id": "sa6-tel",
     "category": "ground",
     "name": "SA-6 / 2P25 launcher",
-    "source_sha256": "3cd7623fb8caa6ce8f9e6b1557745c54753909ebd7f89ab9650a4f637587a459",
-    "sha256": "3e61c27f8c70f67cecfd86b05a2840ee1289329b101939727e92f037ad2bfecc",
-    "bytes": 158384,
+    "source_sha256": "0eb6ea87ad20320b8182a7c72dbbe31991fa726ce9b4ea6506d57711fbb7e951",
+    "sha256": "cf87b59a5325978eb90417e91623c0ff8ba2cd0aeee191d39cb9c7d494bd0c76",
+    "bytes": 1096672,
     "references": [
       {
         "url": "https://www.ausairpower.net/APA-Legacy-SAM-TEL-TL.html",
@@ -1374,9 +1376,8 @@
       }
     ],
     "source_caveats": [
-      "Missiles sit a little further back than in photographs, so the vehicle keeps its published overall length.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "The turret or antenna turns; no moving wheels or tracks, no damage state."
+      "The three raised shapes and their rails are fitted within the game footprint. Roof details and elevation are approximate.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1384,9 +1385,9 @@
     "id": "sa8",
     "category": "ground",
     "name": "SA-8 / 9A33 Osa",
-    "source_sha256": "5dab1c748a1ceb27e614a59eaafa5e283f8a34c85e4048bf5077cba79d4572f4",
-    "sha256": "52ea9342f406cb656e56591045810c8101fcc8af89b81bbc0daea794a59ebb22",
-    "bytes": 149848,
+    "source_sha256": "c60e2d612d6403db1e2fd4de74dc90362864a52210635ef23f48ec7bf4ea1d97",
+    "sha256": "bd79e3337e3148d4e649f78f58ea0145cd4ed59ec42bfb930ef63769e2cf42ae",
+    "bytes": 1061066,
     "references": [
       {
         "url": "https://www.ausairpower.net/APA-9K33-Osa.html",
@@ -1394,9 +1395,8 @@
       }
     ],
     "source_caveats": [
-      "Drawn with the search antenna raised; its open lattice is a closed shell here.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "The turret or antenna turns; no moving wheels or tracks, no damage state."
+      "Raised search head on a separate pivot over the turret. The open frame, side banks and boat hull are simplified.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1404,9 +1404,9 @@
     "id": "sa11-sr",
     "category": "ground",
     "name": "SA-11 / 9S18M1 Snow Drift radar vehicle",
-    "source_sha256": "303b48172df04960215a3baecb4fe9d89e95ef77c17cf93840c5042b080f92c4",
-    "sha256": "6048769815fdff5bc5fb49b40a7cf198b819ac04a2a0ecc6fdf1dc09213ffab8",
-    "bytes": 155672,
+    "source_sha256": "cda2b23eefc7db25e8842e25bc1cdfb632297751410b39ec5821efc2ef42cbc8",
+    "sha256": "f89c86baf7e99805e2d1af4eaad4daa91e5c2d92fb89e3a19a740306aac0c567",
+    "bytes": 1282516,
     "references": [
       {
         "url": "https://www.ausairpower.net/APA-9K37-Buk.html",
@@ -1414,9 +1414,8 @@
       }
     ],
     "source_caveats": [
-      "Drawn from photographs of the front and one side; the rear deck and the height of the raised antenna are estimates.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "The turret or antenna turns; no moving wheels or tracks, no damage state."
+      "Raised antenna on the rear turntable. Tilt, braces, height and rear deck are estimated from oblique photographs.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1424,9 +1423,9 @@
     "id": "sa11-cp",
     "category": "ground",
     "name": "SA-11 / 9S470M1 command post",
-    "source_sha256": "189bda9194a46046d43979b3ab08f1adb7f726643dbdd610ccd2583b8ccf0c3c",
-    "sha256": "42720055075557f942566cf998804c63f67cb4c73b72211f853f35103a4b99db",
-    "bytes": 139468,
+    "source_sha256": "0a738969e58191a5ef8e18a58a0138f1152ccffd34c493c69fe9c6f01c74e1e9",
+    "sha256": "12cbbb1efa199b83f97c5c1c1576cda592e38bb98a91bccab68f28fd5f3f67fe",
+    "bytes": 1170792,
     "references": [
       {
         "url": "https://www.ausairpower.net/APA-9K37-Buk.html",
@@ -1434,9 +1433,8 @@
       }
     ],
     "source_caveats": [
-      "Radio mast shortened; the rear deck is an estimate.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "No moving wheels, tracks, turret or radar; no damage state."
+      "Box-bodied command vehicle with shortened aerials. The equipment boxes, roof hatches and rear steps are approximate.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1444,9 +1442,9 @@
     "id": "sa10-sr",
     "category": "ground",
     "name": "SA-10 / 64N6E Big Bird radar vehicle",
-    "source_sha256": "2e8fca5011d793753fe47cf246b5915470e3f8c7779a9925ced7d2b0cc846505",
-    "sha256": "1678ec85be46fc1caebe2f8c578662c73ebd74e609efb6a698bb777a6d959005",
-    "bytes": 157396,
+    "source_sha256": "fb150b48755f7e064f61303449db01f4dbcb950744c7051d3f5c8f09a0ce9533",
+    "sha256": "0d25b2fbf8be44a94006589a53b3ba90c2b264c92499446d00c4c33ada1a0942",
+    "bytes": 1288720,
     "references": [
       {
         "url": "https://www.ausairpower.net/APA-Grumble-Gargoyle.html",
@@ -1454,9 +1452,8 @@
       }
     ],
     "source_caveats": [
-      "Antenna raised for use. Tractor and trailer proportions are read off one outline drawing and fitted to the published overall size.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "The turret or antenna turns; no moving wheels or tracks, no damage state."
+      "Deployed twin face array on an articulated trailer. The bracing, pivot, walkways and tractor are approximations.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1464,9 +1461,9 @@
     "id": "sa10-tr",
     "category": "ground",
     "name": "SA-10 / 30N6 Flap Lid radar vehicle",
-    "source_sha256": "3ed18439ca6896c422d0824420adde53bae3dce48cc665c3466756f6d4bbaa3c",
-    "sha256": "153886ae3038255a442dbf79460072354b3c53227776fc870966cf1f5dca74c8",
-    "bytes": 129980,
+    "source_sha256": "c7f4dc80db6e65d854f14feb67511bb0657b9c7049e75de1766385d2ffb21f9a",
+    "sha256": "8dedb5a80e620f80c6e73ee0a4a078ef7d63d5be15936717464ab46b5397c6eb",
+    "bytes": 1164060,
     "references": [
       {
         "url": "https://www.ausairpower.net/APA-Grumble-Gargoyle.html",
@@ -1474,9 +1471,8 @@
       }
     ],
     "source_caveats": [
-      "The truck-mounted version, not the one on a tall mast. Only the antenna turns here; overall length is an estimate from photographs.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "The turret or antenna turns; no moving wheels or tracks, no damage state."
+      "Vehicle-mounted panel shown raised. Overall length and rear body are estimated; only the head turns in the lesson.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
