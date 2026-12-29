@@ -1,2 +1,8 @@
 .jdam .atflir-ddi-bottom { font: 0.6875rem var(--font-mono); color: var(--sym); }
 .jdam .harm-ufc button:disabled { opacity: .4; cursor: default; }
+@media (max-width: 900px) {
+  .jdam .ui-lab__view { aspect-ratio: 2 / 1; min-height: 22rem; }
+  .jdam .ui-lab__strip > .jdam-quick { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-2); }
+  .jdam-current { margin: 0; flex: 1 1 14rem; font-weight: 600; }
+  .jdam-quick fieldset { flex: 2 1 24rem; }
+}
