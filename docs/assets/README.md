@@ -112,7 +112,7 @@ Each primitive takes its paint from a named part. Keep the same footprint, barre
    and writes KHR_mesh_quantization directly (16-bit position and UV, 8-bit normals). **Do not run `pack_glb.py` again**:
    that packer is for old vertex colours and strips UVs. Check the output triangle breakdown and the printed KB.
 
-| Category | Full KB, decimal | Near triangles | Far triangles | Default colour/height | Small colour/ORM |
+| Category | Full KB, decimal | Near triangles | Far triangles | Default colour/height | Small colour base/ORM |
 |---|---:|---:|---:|---:|---:|
 | Aircraft | 2600 | 48000 | 3000 | 3072 | 768 |
 | Ground | 1600 | 34000 | 2400 | 2048 | 512 |
@@ -122,6 +122,23 @@ Maximum 18 near meshes; store/missile GLB below 80 KiB. Full KB includes `ID.glb
 Keep the two extra `small/ID-{color,orm}.webp` files too. Low and offline share this set without relief. The web build
 fetches pictures on demand. Do not duplicate the GLB for Low. Lower `q`, `qh`, `qo` on `Canvas.save` or reduce `--size`
 if needed. Ensure stencils survive compression. The runtime and ownership contract is in [render.md](../api/render.md#exterior-assets-assetregistryts-assetsts).
+
+## Rebuild Low paint
+
+`Canvas.save` builds the Low colour map from the **saved** full-size colour, relief and ORM files. After a repaint
+or a merge, regenerate just the small colour maps from the repository root without running Blender or writing GLBs:
+
+```sh
+heavy python3 scripts/assets/kit/paint.py --only su33 fa18c
+```
+
+Pass one file id for a single model. Omit `--only` and the ids for all painted models. Omit `heavy` on an ordinary
+workstation. Use the same Python image libraries as the paint pass for byte-identical WebPs.
+
+The dimensions above are for the square base. A strip below it holds high-contrast markings at 3× the base density.
+The painter favours groups of short strokes on flat paint over seams, material boundaries and wear. It gives small
+store legends more height where there is clear paint on both sides. The shader reads tile numbers from the WebP's
+alpha channel, so do not strip alpha, premultiply or resize the result. Check the near and opening views in the app.
 
 ## Check before committing
 

@@ -3,7 +3,7 @@ are drawn in metres on the surface and run across chart edges without a seam. Ou
   ID.glb            shapes, hinges, a light far copy; no picture inside
   ID-color.webp     paint                       ID-height.webp  relief, grey, lo..hi metres (extras.heightM)
   ID-orm.webp       contact shade, roughness, metal at half size
-  small/ID-color.webp, small/ID-orm.webp        a quarter of the size, for the Low setting and the offline build"""
+  small/ID-color.webp, small/ID-orm.webp        quarter size plus detail tiles, for Low and the offline build"""
 import json, struct, io
 from pathlib import Path
 import cv2
@@ -47,6 +47,84 @@ def sample(im, x, y, w=4096):
     """Bilinear picture values at many points (OpenCV takes at most 32767 in a row)."""
     n = len(x); pad = -n % w; f = lambda a: np.pad(a.astype('f4'), (0, pad), constant_values=-9).reshape(-1, w)
     return cv2.remap(im, f(x), f(y), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT).ravel()[:n]
+
+
+def ink_score(rgb, height, orm):
+    """Find contrasting strokes on flat paint. Panel joints also contrast, but have relief;
+    chart boundaries usually change material and long straight edges aren't letters."""
+    def span(a, k):
+        box = np.ones((k, k), np.uint8)
+        return (cv2.dilate(a, box) - cv2.erode(a, box)).astype('f4')
+
+    grey = cv2.GaussianBlur(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), (3, 3), .7)
+    surface = span(orm[..., 0], 3) + .6 * span(orm[..., 1], 3) + .8 * span(orm[..., 2], 3)
+    contrast = np.clip(span(grey, 5) - 30, 0, 90) / (1 + .1 * span(height, 5) + .07 * cv2.resize(surface, grey.shape))
+    corners = cv2.cornerMinEigenVal(grey, 9)
+    return contrast * np.minimum(1, np.sqrt(np.maximum(corners, 0)) * 15)
+
+
+def store_labels(rgb, score):
+    """Give a rolled legend more height, only on uninterrupted paint.
+    The paired name and fine print are wider than an isolated caution or joint."""
+    ink = cv2.dilate((score > 10).astype('u1'), np.ones((7, 7), 'u1'))
+    _, _, boxes, _ = cv2.connectedComponentsWithStats(ink)
+    for x, y, w, h, area in boxes[1:]:
+        short, long = sorted((w, h))
+        if not (22 <= short <= 52 and max(40, 1.6 * short) <= long <= 160 and area > .72 * w * h): continue
+        if score[y:y+h, x:x+w].mean() < 10: continue
+        # Stretch along the short axis. Check both margins and the ends of the line.
+        image, rank = (rgb, score) if h > w else (rgb.swapaxes(0, 1), score.T)
+        if w >= h: x, y, w, h = y, x, h, w
+        margin = w // 3
+        if x < margin or x+w+margin > len(image): continue
+        rect = np.s_[y:y+h, x-margin:x+w+margin]
+        patch = image[rect]
+        border = [patch[:, :margin], patch[:, -margin:]]
+        if y > 0: border.append(patch[:2])
+        if y+h < len(image): border.append(patch[-2:])
+        if np.ptp(np.concatenate([a.reshape(-1, 3) for a in border]), axis=0).max() > 44: continue
+        patch[:] = cv2.resize(image[y:y+h, x:x+w], (w+margin*2, h), interpolation=cv2.INTER_CUBIC)
+        # Prefer a name with its second line over the many smaller, single-line warnings.
+        rank[rect] = max(20, (short - 20) * 8)
+
+
+def small_color(stem):
+    """Build only the Low colour file, from the three final WebPs (no mesh or Blender needed)."""
+    rgb, height, orm = [np.asarray(Image.open(f'{stem}-{kind}.webp').convert(mode))
+                        for kind, mode in [('color', 'RGB'), ('height', 'L'), ('orm', 'RGB')]]
+    size = max(256, len(rgb) // 4)
+    small = stem.parent / 'small'
+    small.mkdir(parents=True, exist_ok=True)
+    if len(rgb) != 4 * size or size % 8:
+        # Non-standard preview sizes need not divide into complete blocks.
+        Image.fromarray(rgb).resize((size, size), Image.LANCZOS).save(small / f'{stem.name}-color.webp', quality=84, method=6)
+        return
+    score = ink_score(rgb, height, orm)
+    if len(rgb) == 1024:
+        rgb = rgb.copy()
+        store_labels(rgb, score)
+    # Each 8x8 base block may point to a 24x24 detail tile, with four texels of
+    # neighbouring paint on every side for filtering. Alpha is lossless in WebP.
+    cols, rows = size // 32, (size // 2 - 8) // 32
+    rank = cv2.blur(score, (36, 36))[16::32, 16::32]
+    order = np.argsort(-rank.ravel(), kind='stable')[:min(254, cols * rows)]
+    order = order[rank.ravel()[order] > .9]
+    rows = (len(order) + cols - 1) // cols
+    base = np.asarray(Image.fromarray(rgb).resize((size, size), Image.LANCZOS))
+    base = cv2.addWeighted(base, 1.45, cv2.GaussianBlur(base, (0, 0), .9), -.45, 0)
+    atlas = np.full((size + 8 + 32 * rows, size, 4), 255, 'u1')
+    atlas[:size, :, :3] = base
+    atlas[size:size+8, :, :3] = base[-1:]
+    atlas[size+8:, :, :3] = base[-1, -1]
+    sharp = np.asarray(Image.fromarray(rgb).resize((size*3, size*3), Image.LANCZOS))
+    sharp = cv2.addWeighted(sharp, 1.7, cv2.GaussianBlur(sharp, (0, 0), 1.2), -.7, 0)
+    padded = cv2.copyMakeBorder(sharp, 4, 4, 4, 4, cv2.BORDER_REPLICATE)
+    for i, block in enumerate(order):
+        y, x = divmod(int(block), rank.shape[1])
+        atlas[y, x, 3] = i + 1
+        dest_y, dest_x = size + 8 + i // cols * 32, i % cols * 32
+        atlas[dest_y:dest_y + 32, dest_x:dest_x + 32, :3] = padded[y*24:y*24 + 32, x*24:x*24 + 32]
+    Image.fromarray(atlas).save(small / f'{stem.name}-color.webp', quality=86, method=6)
 
 
 class Canvas:
@@ -167,7 +245,8 @@ class Canvas:
         col = Image.fromarray(q8(self.full(np.clip(self.col, 0, 1)))); col.save(f'{stem}-color.webp', quality=q, method=6)
         Image.fromarray(q8((self.full(self.h) - lo) / (hi - lo))).save(f'{stem}-height.webp', quality=qh, method=6)
         orm = Image.fromarray(q8(self.full(np.stack([np.clip(self.ao, 0, 1), np.clip(self.rough, .04, 1), np.clip(self.metal, 0, 1)], -1)))).resize((S // 2, S // 2), Image.LANCZOS); orm.save(f'{stem}-orm.webp', quality=qo, method=6)
-        s4 = max(256, S // 4); col.resize((s4, s4), Image.LANCZOS).save(small / f'{stem.name}-color.webp', quality=84, method=6); orm.resize((s4, s4), Image.LANCZOS).save(small / f'{stem.name}-orm.webp', quality=78, method=6)
+        s4 = max(256, S // 4); orm.resize((s4, s4), Image.LANCZOS).save(small / f'{stem.name}-orm.webp', quality=78, method=6)
+        small_color(stem)
         return lo, hi
 
 
@@ -219,3 +298,14 @@ def save_model(path, d, heights, length, span=None, lift=0.0, ground=False, nozz
     g['buffers'] = [{'byteLength': blob.tell()}]; j = json.dumps(g, separators=(',', ':'), default=float).encode(); j += b' ' * (-len(j) % 4); b = blob.getvalue()
     Path(path).write_bytes(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(b)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(b), 0x004E4942) + b)
     print(Path(path).name, round((28 + len(j) + len(b)) / 1024), 'KB', total, 'bounds', [round(float(v), 3) for v in (*place(q).min(0), *place(q).max(0))], flush=True)
+
+
+if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser(description='Rebuild Low colour maps from existing full-size paint.')
+    parser.add_argument('--only', nargs='+', help='File ids, e.g. su33 fa18c (default: all painted models)')
+    args = parser.parse_args()
+    folder = Path(__file__).resolve().parents[3] / 'src/assets/models'
+    ids = args.only or sorted(p.name.removesuffix('-color.webp') for p in folder.glob('*-color.webp'))
+    for model in ids:
+        small_color(folder / model)
