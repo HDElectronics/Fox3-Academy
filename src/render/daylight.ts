@@ -1,3 +1,5 @@
+import { CustomToneMapping, ShaderChunk } from 'three';
+
 /**
  * The daylight every 3D view shares: sun and sky colours, the sky as a function of direction, and the step from light to
  * screen colours. The values are the approved look of the graphics study; change them here only, so that sky, land, clouds,
@@ -12,6 +14,8 @@ export const DAY_SKY = [0.39, 0.50, 0.68] as const;
 const v3 = (c: readonly number[]): string => `vec3(${c.map(n => n.toFixed(4)).join(', ')})`;
 
 export const DAYLIGHT = /* glsl */ `
+#ifndef FOX_DAYLIGHT
+#define FOX_DAYLIGHT
 const vec3 dayDirect = ${v3(DAY_SUN)};
 const vec3 dayAmbient = ${v3(DAY_SKY)};
 /** Haze colour at the horizon; mu: cosine of the angle to the sun. */
@@ -29,4 +33,19 @@ vec3 dayGrade(vec3 c) {
   vec3 f = (c * (1.72 * c + 0.165)) / (c * (1.65 * c + 0.83) + 0.195);
   return pow(clamp(f, 0.0, 1.0), vec3(0.4545));
 }
+#endif
 `;
+
+/** Install three's custom operator only. Standard materials then share the same curve
+ * as the HDR resolve. The following colorspace_fragment does the final sRGB encoding. */
+export function daylightToneMapping(): typeof CustomToneMapping {
+  const chunk = ShaderChunk.tonemapping_pars_fragment;
+  if (!chunk.includes('FOX_DAYLIGHT')) {
+    ShaderChunk.tonemapping_pars_fragment = chunk.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `${DAYLIGHT}
+vec3 CustomToneMapping(vec3 color) {
+  vec3 c = dayGrade(color * toneMappingExposure);
+  return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c));
+}`);
+  }
+  return CustomToneMapping;
+}

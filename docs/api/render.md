@@ -69,9 +69,9 @@ first with `isWebGLAvailable()` if you want your own fallback.
 | Option | Default | |
 |---|---|---|
 | `antialias` | `true` | smooth edges in the Stage's own buffers (see "The picture"), never the canvas's own smoothing |
-| `picture` | `'full'` with an environment, else `'plain'` | `'full'`: the High / Low picture below. `'plain'`: one buffer without glow or smoke layer (3D models page, small previews) |
+| `picture` | `'world'` with an environment, else `'plain'` | `'world'`: the High / Low picture below. `'plain'`: one buffer without glow or smoke layer (3D models page, small previews) |
 | `maxDpr` | `2` | device pixel ratio cap |
-| `toneMapping` | `'neutral'` | `'neutral' \| 'aces' \| 'agx' \| 'none'`. Khronos PBR Neutral keeps albedo and side colours true and only rolls off highlights (sun disc, glint, lit cloud tops). The world (sky, ground, clouds, terrain, models) is tone mapped; symbology is not, so it keeps token colours. Render-target passes (Shkval TV, forward views) are never tone mapped, by three.js design |
+| `toneMapping` | daylight in the world, `'neutral'` in plain views | Optional override for screen targets: `'neutral' \| 'aces' \| 'agx' \| 'none'`. The High world has its own final grade. Shkval TV reads linear light. HUD backgrounds use the screen transform. |
 | `exposure` | `1` | |
 | `fov` | `50` | vertical, degrees. Camera near 0.01 (10 m), far 2000 (2000 km), logarithmic depth buffer. Narrowed on viewports wider than `maxViewAspect` (see "Wide viewports") |
 | `maxViewAspect` | `MAX_VIEW_ASPECT` (2.4) | widest viewport shape (width / height) that still widens the picture; `Infinity` turns the cap off |
@@ -124,11 +124,11 @@ except on pages listed as `liveUnits`. The dev server accepts `?gfx=high` or `?g
 | | High | Low |
 |---|---|---|
 | Painted models | colour, relief and roughness pictures at full size | colour and roughness at small size |
-| Sun shadow | yes, one map that follows the largest model near the eye | none |
+| Sun shadow | 3072 px, filtered | 768 px, single comparison |
 | Smoke and fire | full size, soft where they meet the ground | half size |
 | Glow | yes | none |
-| Ground | grass, earth and stones close up | field pattern only |
-| Edges | 4 samples per pixel | one softening pass |
+| Ground | soil relief and dense tufts | two scales of soil and sparse tufts |
+| Edges | 4 samples per pixel | single sample |
 | Most pixels drawn (`MOST_PIXELS`) | higher | lower; the picture is enlarged on big screens |
 
 ### The picture (`picture.ts`, `screenBuffer.ts`)
@@ -137,9 +137,12 @@ The Stage never draws straight to the canvas; the WebGL context has `antialias: 
 Chrome's OpenGL path on an NVIDIA driver (580, Linux) lost whole draw calls for single frames, about once a second.)
 
 - **High:** the world goes into a floating-point buffer with 4 samples and a depth picture. The smoke layer
-  (`stage.effects`) is drawn over it and cut softly against that depth, then glow, then tone mapping. Lines, symbols and
+  (`stage.effects`) is cut softly against that depth. Six successive reductions isolate bright light above 1.72;
+  the last five add a soft halo before the vignette, `dayGrade` and fine grain. Lines, symbols and
   markers come last, in exact token colours, so glow and tone mapping never change them.
-- **Low:** the world is drawn once in screen colours, smoke at half size, then one edge-softening pass.
+- **Low:** the world is drawn in screen colours (`RGBA8`), with smoke at half size, also `RGBA8`.
+  `daylightToneMapping()` installs the three.js custom operator. It decodes the result of `dayGrade` back
+  to linear for three's sRGB output step. Symbology is drawn last without a subsequent filter.
 - **`picture: 'plain'`** uses `ScreenBuffer`: one 4-sample buffer copied to the canvas.
 
 Two rules for anything you add to a scene:
@@ -153,9 +156,10 @@ Do not call `renderer.render()` on the canvas from a page: use `stage.requestRen
 
 ### Sun shadow (`sunShadow.ts`)
 
-One shadow map, on High only. Each frame it picks the painted model that looks largest from the camera and covers it and
-the neighbours that fit (`coverCasters`). A surface shows shadows when it has `receiveShadow`: models, terrain tiles and the
-HARM ground do; Pattern & landing keeps its own flattened shadows.
+One shadow map follows the largest visible exterior and neighbours that fit (`coverCasters`). Bias scales with
+texel size. The sun skips updates for distant models. Land, terrain, models, runway paint and deck receive it.
+Pattern & landing also projects silhouettes onto stencil-marked surfaces, including when the aircraft is high
+above them. Those flattened copies do not compete with the real aircraft for the shadow camera.
 
 ### Wide viewports (`viewFov.ts`)
 
@@ -185,55 +189,50 @@ The ATFLIR and JDAM pod views have their own renderer and apply `wideViewZoom` t
 
 ## Environment (`environment.ts`, `atmosphere.ts`)
 
-Created by the Stage (`stage.env`). A clear high-altitude day for a tactical trainer, not a weather model:
+`Stage` creates `stage.env`. Hosts with their own camera loop (the ATFLIR and JDAM range) call `update()`
+and `refreshLight(camera.position)` after placing the camera, before drawing the scene. Dispose the Environment
+with its host. `onChange` requests a fresh picture when a texture arrives in a paused view.
 
-- **Sky dome:** deep-blue zenith (`WORLD.zenith`) through a clear mid blue to a bright warm-white horizon band,
-  a sun disc with a soft glow on the sun direction, high cirrus streaks painted on the dome.
-- **Surface at altitude 0:** a `MeshStandardMaterial` (High) or `MeshLambertMaterial` (Low) lit like every model, with procedural albedo
-  (`patchSurface`, `atmosphere.ts`). `'sea'`: open water with a noise coastline (land to the north-east, open
-  water within about 40 km of the origin for carrier work), shallow water and a thin beach at the coast, wind
-  ripples and a rougher-than-mirror surface for the sun glint. `'land'`: a field patchwork (rotated, warped
-  grid with hedges and crop rows near the eye), woods, dry scrub and lakes; open farmland within about 3 km of
-  the origin (airfields). The faint km grid (every 5th line a bit stronger) is drawn on top, quiet.
-- **Cumulus deck** (`clouds.ts`): a slab `CLOUD_THICK_KM` (0.9 km) high with its base at `altitudeM`. Each view ray
-  walks through the slab in up to 20 steps against one pattern, finds the cloud top and is lit there by the sun:
-  clouds have tops, sides, flat shaded undersides and shade each other. The pattern is baked once into a 1024 px
-  texture (`uCloudMap`, 160 km, mirrored) that the deck and the ground shadows (`shadow`) both read. The deck
-  writes no depth, so symbology always draws over it, but it is depth-tested at the cloud itself, so a jet in front
-  of a cloud stays in front. The pages hide it from the Shkval TV and HUD passes.
-  **Weak graphics:** `CloudGovernor` counts frames; below 40 a second for 3 s in a row it halves the steps, then goes
-  back to a flat sheet at the base, never up again, and the next pages of the session start at that level.
-  Software renderers (SwiftShader, llvmpipe; so also `scripts/shot.sh`) start with the flat sheet.
-- **Aerial perspective:** altitude-aware (8 km scale height): a blue veil that grows with the air between the
-  eye and the point, then the horizon haze (`hazeKm`). At the horizon the ground and clouds fade into exactly
-  the sky's colour in that direction, sun glow included.
-- **Close ground** (High): under about 1.2 km of eye height the Environment loads one 6 m picture of grass, earth and
-  stones (`src/assets/ground/`, made by `scripts/assets/ground/soil.py`). It changes the field colour underneath and adds
-  relief, and fades out where a pixel covers more than about 30 cm.
-- **Light:** one `DirectionalLight` on the sun direction (warm white), a soft `HemisphereLight`, and a small PMREM
-  (64 px) of the same sky plus the ground below as `scene.environment`, so jets and vehicles have a sky to
-  reflect. Re-captured on `setSurface` and after a restored WebGL context. If float render targets are missing
-  the models keep sun and hemisphere.
+- **Light and sky.** `daylight.ts` supplies `DAY_SUN`, `DAY_SKY` (linear RGB reflected by a diffuse white
+  surface), and GLSL `DAYLIGHT`: `daySky(direction, sunDirection, altitudeM)`, `dayHorizon(mu)` and
+  `dayGrade(linearRGB)` (already display encoded). The sun is a `DirectionalLight` with intensity π. A
+  `HemisphereLight` fills in the light not already supplied by `scene.environment`. This is a PMREM of a
+  separate sky dome over earth or water (128 px High, 32 Low). The capture limits the sun disc to avoid
+  lighting models twice. It refreshes on a change of surface, graphics level, context restore or large height
+  change. The visible sky adds wispy cirrus and the full sun. `atmoApply` veils the ground in blue air, then
+  the horizon colour. Above 7 km the veil grows more slowly so the tactical overview stays readable.
+- **Clouds.** `noiseVolume()` unpacks a periodic 96³ RGB volume; the decoded bytes are shared, the texture
+  belongs to its caller. `bakeCloudMap` uses it to draw a 1024² weather map spanning 57.6 km. The cloud
+  layer and ground shade use the same pattern and drift. `CloudPicture` integrates density and sun visibility
+  in a band centred 450 m above `altitudeM`, at half width and height, up to 40 steps near the eye and
+  fewer in the distance. There is no frame history. The full-size pass blends the result at an approximate
+  depth in the band without writing depth. HUDs and the Shkval TV hide `env.clouds`.
+  `CloudGovernor` halves the steps after three consecutive slow seconds below 40 fps, then falls back to
+  the single-pass deck. Low and software renderers start with the single pass (two weather layers with
+  sun-facing edges). `setClouds(false)` disables both the deck and its shadow.
+- **Ground.** `polarDisc(radius, inner, rings, segments)` builds the far surface. `patchSurface` shades the
+  disc and the attack height field with one world-aligned mosaic of warped fields, hedgerows, hamlets and
+  woods. The sea has a shallow shelf, surf, wind ripples and sun glint. Land mode keeps lakes away from the
+  airfield. The enlarged HARM gallery has a level site with low hills outside it. The optional grid is in km.
+- **Near the ground.** Below 1200 m in land mode the Environment loads loam (grain and two slope channels).
+  Several scales of this texture add grass, bare earth and pebbles where the pixel footprint is small enough.
+  `terrain/groundCover.ts` adds deterministic clusters of gravel and grass near true-size vehicles, on the
+  height field when present. Geometry is released as the viewer moves away. Regenerate the three original
+  pictures in `src/assets/ground/` by running `python3 weather.py`, `python3 valley.py` and `python3 soil.py`
+  from `scripts/assets/ground/` (NumPy, SciPy, Pillow, OpenCV).
 
 `EnvironmentOptions`: `surface: 'sea' | 'land'`, `grid = true`, `gridKm = 10`, `clouds: true (default: 2200 m,
-coverage 0.3) | false | { altitudeM, coverage, shadow = 0.42 }`, `cirrus = true`, `sunAzimuthDeg = 140`,
-`sunElevationDeg = 40`, `hazeKm = 130`, `unitsPerM = 0.001` (scene units per metre, for the close ground; the HARM
-gallery is built ten times larger). Runtime: `setSurface()`, `setGrid(on)`, `setClouds(opts | false)`,
-`sunDirection`, `atmosphere` (the shared world uniforms: pass it to `TerrainMesh`, `TerrainProps` and
-`RunwayMesh` so they match the sky), `sky`, `ground`, `clouds`, `sun`, `hemi`.
+coverage 0.3) | false | { altitudeM, coverage, shadow = 0.62 }`, `cirrus = true`, `sunAzimuthDeg = 140`,
+`sunElevationDeg = 38`, `hazeKm = 130` (relative visibility control), `unitsPerM = 0.001` (the HARM gallery
+is built ten times larger). Runtime: `setSurface()`, `setGrid(on)`, `setClouds(opts | false)`, `sunDirection`,
+`atmosphere`, `sky`, `ground`, `clouds`, `sun`, `hemi`.
 
-`atmosphere.ts` (shared world shading): `createAtmosphereUniforms(palette, sunDir, clock, hazeKm)`, the GLSL
-chunks (`W_NOISE`, `W_ATMOS`: `atmoSky`, `atmoHaze`, `atmoApply`; `W_CLOUD`; `W_CLOUD_PATTERN` for the bake; `W_LAND`; `W_GRID`),
-`patchSurface(material, { kind: 'ground' | 'terrain', atmosphere, grid?, detail?, pads?, reliefM? })` and
-`patchHaze(material, atmosphere, key)` (aerial perspective only, for plain lit meshes). World colours are the
-`WORLD` constants in `palette.ts` (flat `Palette` fields `zenith`, `skyMid`, `horizon`, `airHaze`, `sunlight`,
-`cloudLit`, `cloudShade`, `seaDeep`, `seaShallow`, `fieldA..D`, `forest`, `scrub`, `soil`, `rock`, `sand`); both
-cockpit skins share them. `polarDisc(radius, inner, rings, segments)` is the camera-centred ground/cloud mesh.
-
-**Cost:** three draw calls (sky, ground, clouds) as before, plus a one-off PMREM capture. The ground fragment
-shader evaluates about 15 to 25 value-noise samples where land is near (fields, woods, cloud shadow) and fewer
-over open water or far away (detail is skipped once a pixel covers more than it can show). The clouds read a
-texture two or three times a step and evaluate no noise. Not yet profiled on an integrated GPU.
+`createAtmosphereUniforms(palette, sunDir, clock, hazeKm)` creates the shared uniforms. Pass the same
+`stage.env.atmosphere` to `TerrainMesh`, `TerrainProps` and `RunwayMesh`. `patchSurface(material,
+{ kind: 'ground' | 'terrain', atmosphere, grid?, detail?, pads?, reliefM? })` uses `W_ATMOS`, `W_CLOUD`,
+`W_LAND` and `W_GRID`. `patchHaze(material, atmosphere, key)` adds aerial perspective to plain lit meshes
+and enables shadow reception on surfaces marked by `takesShadows`. `WORLD` in `palette.ts` supplies the
+land, water and prop colours for both cockpit skins.
 
 ---
 
@@ -557,7 +556,7 @@ offset from a centre inside the view).
 
 A second camera at the pilot's eye along the HUD boresight, rendered into a small render target (192 × 192 by
 default, every 3rd call), read back and copied in colour into `image`, a 2D canvas a HUD display draws under its
-symbology. Same pipeline as the Shkval TV, in colour. The page gives the pose in the frame its HUD draws in, the
+symbology. It uses `SideView` in screen colours, while the Shkval TV takes linear values. The page gives the pose in the frame its HUD draws in, the
 HUD's vertical field of view and where the boresight sits on the glass; `placeBoresight` puts it there with the
 camera's view offset, exact at any bank.
 
@@ -871,20 +870,22 @@ x east / y up / z south. Seeded layered value noise combines broad valleys and f
 
 - `chunkCells` defaults to 64 (positive multiple of 4). Partial chunks cover non-divisible grids.
   Three LODs sample every 1, 2 or 4 grid nodes; `lodDistancesM` defaults to `[3000, 10000]`,
-  measured from focus to the nearest edge of each chunk. `setFocus(x, z): void` switches LODs,
+  measured from focus to the nearest edge of each chunk (Low scales them by 0.53 and 0.6).
+  `setFocus(x, z): void` switches LODs,
   building each needed geometry once and caching it. It does not own a loop or camera.
 - `chunks: readonly TerrainChunk[]` exposes `xM`, `zM`, `widthM`, `depthM`, `mesh`, and
   `level` (0 = finest, 2 = coarsest) for diagnostics. Normals sampled from the common field
   keep shared edges lit consistently; perimeter skirts conceal gaps between different LODs.
 - Shading is procedural (`patchSurface`, kind `'terrain'`), the same land as the Environment's far ground
   so the map edge blends: field patchwork with hedges and crop rows, woods (more likely on slopes and high
-  ground), dry scrub, bare soil from about 13° and rock from about 22° of slope. Flattened areas
+  ground), bare soil from about 13° and rock from about 22° of slope. Flattened areas
   (`flattenedAreas`, up to 8) stay open farmland: no woods or scrub around targets. Hill shading draws the
   field's own normals 1.6 times steeper so gentle relief reads from altitude; heights, normals in the geometry,
-  LOS and masking are untouched. `detail` (default true) adds derivative-filtered albedo and normal detail at
+  LOS and masking are untouched. `detail` (default true on High) adds derivative-filtered albedo and normal detail at
   about 40 m, 18 m and 2.5 m for pod views. Pass `atmosphere: stage.env.atmosphere` so the terrain shares the
   Stage's haze, sun, cloud shadows and colours; without it the terrain makes its own (default sun, no clouds).
-  No vertex colours, textures or downloads.
+  While mounted, the terrain registers its half extents on that atmosphere so the flat surface skips pixels
+  under the tiles. It unregisters on disposal. Textures are owned by the Environment.
 - `dispose(): void` is idempotent, frees every cached geometry and the shared material, and
   detaches the group. The caller owns Stage, lighting, environment and frame subscriptions.
 

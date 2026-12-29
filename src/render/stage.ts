@@ -3,13 +3,14 @@
  * One Stage per 3D viewport. Everything in the scene is in render units (1 unit = 1 km).
  */
 import {
-  ACESFilmicToneMapping, AgXToneMapping, Material, Mesh, NeutralToneMapping, NoToneMapping, Object3D, PCFShadowMap, PerspectiveCamera, Plane,
+  BasicShadowMap, ACESFilmicToneMapping, AgXToneMapping, Material, Mesh, NeutralToneMapping, NoToneMapping, Object3D, PCFShadowMap, PerspectiveCamera, Plane,
   Raycaster, Scene, SRGBColorSpace, Texture, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { readTheme, type Theme } from '../ui/theme';
 import { Environment, type EnvironmentOptions } from './environment';
 import { paletteFromTheme, type Palette } from './palette';
+import { daylightToneMapping } from './daylight';
 import { ScreenBuffer } from './screenBuffer';
 import { Picture } from './picture';
 import { SunShadow } from './sunShadow';
@@ -37,8 +38,7 @@ export interface StageOptions {
   /** Device pixel ratio cap. Default 2. */
   maxDpr?: number;
   /**
-   * Default 'neutral' (Khronos PBR Neutral): keeps albedo and side colours true and only rolls off highlights
-   * (sun disc, glint, lit cloud tops). The world (sky, ground, clouds, terrain, models) is tone mapped;
+   * Defaults to the daylight curve in the world and Khronos PBR Neutral for plain views. The world is graded;
    * symbology is not, so it keeps its token colours.
    */
   toneMapping?: 'neutral' | 'aces' | 'agx' | 'none';
@@ -184,12 +184,12 @@ export class Stage {
     if (graphicsChoice() === 'auto') startLevel(renderer);
     this.picture = plain ? null : this.track(new Picture(renderer, this.fx, graphicsLevel()));
     if (this.picture) {
-      renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap;
-      this.cleanup.push(onGraphicsLevel(level => { this.picture!.setLevel(level); this.sunShadow?.setLevel(level); this.env?.setLevel(level); this.resize(true); }));
+      renderer.shadowMap.enabled = true; renderer.shadowMap.type = graphicsLevel() === 'low' ? BasicShadowMap : PCFShadowMap;
+      this.cleanup.push(onGraphicsLevel(level => { renderer.shadowMap.type = level === 'low' ? BasicShadowMap : PCFShadowMap; this.picture!.setLevel(level); this.sunShadow?.setLevel(level); this.env?.setLevel(level); this.resize(true); }));
     }
     renderer.outputColorSpace = SRGBColorSpace;
-    const tm = opts.toneMapping ?? 'neutral';
-    renderer.toneMapping = tm === 'aces' ? ACESFilmicToneMapping : tm === 'agx' ? AgXToneMapping : tm === 'none' ? NoToneMapping : NeutralToneMapping;
+    const tm = opts.toneMapping ?? (plain ? 'neutral' : 'daylight');
+    renderer.toneMapping = tm === 'daylight' ? daylightToneMapping() : tm === 'aces' ? ACESFilmicToneMapping : tm === 'agx' ? AgXToneMapping : tm === 'none' ? NoToneMapping : NeutralToneMapping;
     renderer.toneMappingExposure = opts.exposure ?? 1.0;
     renderer.setClearColor(this.palette.horizon, 1);
     this.canvas = renderer.domElement;

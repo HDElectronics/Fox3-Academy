@@ -2,6 +2,7 @@ import {
   BoxGeometry, BufferGeometry, ConeGeometry, CylinderGeometry, Group, InstancedMesh,
   Matrix4, MeshStandardMaterial, Object3D, PlaneGeometry,
 } from 'three';
+import { crownGeometry } from '../woods';
 import type { Palette } from '../palette';
 import { patchHaze, type AtmosphereUniforms } from '../atmosphere';
 import { heightAt, slopeAt, terrainRandom, type HeightField } from './heightmap';
@@ -110,7 +111,7 @@ export class TerrainProps extends Group {
     if (sites === 0) return;
     const geometry: Record<Kind, BufferGeometry> = {
       trunk: new CylinderGeometry(1, 1, 1, 5).translate(0, 0.5, 0),
-      tree: new ConeGeometry(1, 1, 5).translate(0, 0.5, 0),
+      tree: crownGeometry(1, 1, 0),
       building: new BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
       roof: new ConeGeometry(1, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0),
       road: new PlaneGeometry(1, 1).rotateX(-Math.PI / 2),

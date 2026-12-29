@@ -1,185 +1,169 @@
-/**
- * The cumulus deck: a slab of cloud CLOUD_THICK_KM high instead of a painted sheet. The pattern (atmosphere.ts
- * W_CLOUD) is baked once into a texture that the deck and every cloud shadow on the ground read. Each view ray walks
- * through the slab in a few steps, finds the cloud top below it and is lit there by the sun, so clouds have tops,
- * sides, flat undersides and shade each other. A drawing choice, not weather data.
- *
- * Weak graphics: fewer steps, then the flat sheet, picked by `CloudGovernor` from the frame rate; software
- * rendering starts with the flat sheet.
- */
+/** Sunlit cumulus in a shallow band. Integrate colour and opacity at reduced resolution;
+ * composite against full-resolution scene depth, never against an earlier frame. */
 import {
-  HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Mesh, MirroredRepeatWrapping, PlaneGeometry, Scene, ShaderMaterial,
-  WebGLRenderTarget, type Camera, type WebGLRenderer,
+  HalfFloatType, LinearFilter, Mesh, PlaneGeometry, RepeatWrapping, Scene, ShaderMaterial, WebGLRenderTarget,
+  type Camera, type WebGLRenderer, type Texture,
 } from 'three';
-import { CLOUD_MAP_KM, W_ATMOS, W_CLOUD, W_CLOUD_PATTERN, W_NOISE } from './atmosphere';
-import { FRAG_PRELUDE, VERT_END, VERT_PRELUDE } from './shared';
+import { CLOUD_MAP_KM, W_ATMOS, W_CLOUD, W_CLOUD_PATTERN, type AtmosphereUniforms } from './atmosphere';
 
-/** Height of the deck, base to the highest tops (km). */
 export const CLOUD_THICK_KM = 0.9;
-/** Cloud map size (px): 156 m per texel over CLOUD_MAP_KM. */
-const MAP_PX = 1024;
-
-/** 2: full steps; 1: half; 0: the flat sheet. */
 export type CloudLevel = 0 | 1 | 2;
-export const CLOUD_STEPS: Record<CloudLevel, number> = { 2: 20, 1: 9, 0: 0 };
+export const CLOUD_STEPS: Record<CloudLevel, number> = { 2: 40, 1: 20, 0: 0 };
 
 export const cloudVert = /* glsl */ `
-${VERT_PRELUDE}
-varying vec3 vWorld;
+varying vec3 ray;
+varying vec2 coord;
 void main() {
-  vec4 w = modelMatrix * vec4(position, 1.0);
-  vWorld = w.xyz;
-  gl_Position = projectionMatrix * viewMatrix * w;
-  ${VERT_END}
+  coord = uv;
+  vec2 xy = (position.xy + projectionMatrix[2].xy) / vec2(projectionMatrix[0][0], projectionMatrix[1][1]);
+  ray = vec3(xy, -1.) * mat3(viewMatrix);
+  gl_Position = vec4(position.xy, 0., 1.);
 }`;
 
 export const cloudFrag = /* glsl */ `
-${FRAG_PRELUDE}
-${W_NOISE}
 ${W_ATMOS}
 ${W_CLOUD}
-uniform vec3 uCloudLit;
-uniform vec3 uCloudDark;
-uniform float uCloudThick;
-varying vec3 vWorld;
+varying vec3 ray;
+varying vec2 coord;
+uniform highp sampler3D uVolume;
+uniform sampler2D uDeck;
+uniform float logDepthBufFC;
+uniform mat4 projectionMatrix;
+float sat(float x) { return clamp(x, 0., 1.); }
+float jitter(vec2 p) {
+  vec3 q = fract(p.xyx * .1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+float density(vec3 p, float detail) {
+  float h = p.y * 2.25;
+  vec3 q = p * vec3(.57, .74, .57);
+  float c = wCloudBase(p.xz) + wLift() - .123 * h * h;
+  if (c < .35) return 0.;
+  c += .23 * (texture(uVolume, q * .49).g - .5) + .132 * (texture(uVolume, q * 1.31).r - .5);
+  if (detail > 0.) c += detail * .055 * (texture(uVolume, q * 3.1).r - .5);
+  return sat((c - .575) * 8.);
+}
+// The band is centred at local y=0. Shorten grazing rays, including when the eye is inside it.
+vec4 cloud(vec3 eye, vec3 d, float start, float stop) {
 #if CLOUD_STEPS > 0
-/** Height of the cloud top over p, 0..1 of the slab; 0 = clear sky. fine: km-scale puffs fade out with distance. */
-float wCloudTop(vec2 p, float lod, float fine) {
-  vec2 q = wCloudQ(p);
-  float n = textureLod(uCloudMap, q / ${CLOUD_MAP_KM.toFixed(1)}, lod).r + CLOUD_LIFT;
-  n += (textureLod(uCloudMap, q / 23.0 + 0.37, lod + 2.8).r - 0.5) * 0.27;
-  if (fine > 0.0) n += (textureLod(uCloudMap, q / 5.1 + 0.11, lod + 5.0).r - 0.5) * 0.07 * fine;
-  float t = clamp((n - wCloudThr()) / 0.34, 0.0, 1.0);
-  return t * (1.9 - 0.9 * t);
+  float detail = 1. - smoothstep(8., 26., start);
+  float count = floor(float(CLOUD_STEPS) * mix(.32, 1., 1. - smoothstep(5., 36., start)));
+  float stride = (stop - start) / count;
+  float t = start + stride * (.09 + .82 * jitter(gl_FragCoord.xy));
+  float phase = pow(max(0., dot(d, uSunDir)), 8.);
+  vec4 result = vec4(0.);
+  for (int i = 0; i < CLOUD_STEPS; i++) {
+    if (float(i) >= count) break;
+    vec3 p = eye + d * t;
+    float den = density(p, detail);
+    if (den > .002) {
+      float a = 1. - exp(-den * min(stride, .18) * 13.);
+      float shade = .45 * den + density(p + uSunDir * .08, detail) + density(p + uSunDir * .211, 0.)
+                    + density(p + uSunDir * .39, 0.);
+      vec3 light = dayAmbient * (.53 + .43 * sat((p.y + .31) * 1.7)) + dayDirect * (1.14 * exp(-shade * 1.3) + .07 + phase);
+      result += (1. - result.a) * a * vec4(light, 1.);
+      if (result.a > .984) break;
+    }
+    t += stride;
+  }
+  return result;
+#else
+  vec3 p = eye + d * ((start + stop) * .5);
+  vec3 w = texture2D(uCloudMap, p.xz / ${CLOUD_MAP_KM}).rgb;
+  float c = smoothstep(.51, .659, w.r + wLift() + .16 * (w.g - .5));
+  float high = smoothstep(.56, .71, wCloudBase(p.xz - d.xz * .26) + wLift() + .24 * (w.b - .5));
+  float shade = wCloudBase(p.xz + uSunDir.xz * .482);
+  vec3 light = mix(vec3(.385, .473, .61), vec3(1.59, 1.66, 1.78), sat(.51 - d.y * .62 + 1.13 * high + .45 * c - 1.07 * shade));
+  return vec4(light, 1.) * max(c, high);
+#endif
 }
 void main() {
-  vec3 ro = cameraPosition, toFace = vWorld - ro;
-  float dFace = length(toFace);
-  vec3 rd = toFace / dFace;
-  float lo = uCloudAlt, hi = uCloudAlt + uCloudThick;
-  // Seen from outside only the nearer face draws; from inside the slab both do.
-  bool upper = vWorld.y > 0.5 * (lo + hi);
-  if ((ro.y > hi && !upper) || (ro.y < lo && upper)) discard;
-  float iy = 1.0 / (abs(rd.y) < 1e-4 ? 1e-4 : rd.y);
-  float ta = (lo - ro.y) * iy, tb = (hi - ro.y) * iy;
-  float t0 = max(min(ta, tb), 0.0), t1 = min(max(ta, tb), t0 + 14.0);
-  float fade = 1.0 - smoothstep(200.0, 290.0, t0);
-  if (t1 <= t0 || fade <= 0.0) discard;
-  // Mip level from the pixel's size across the ray; grazing rays get a little more.
-  float px = max(t0, 1.0) * 0.0011;
-  float lod = max(0.0, log2(px / ${(CLOUD_MAP_KM / MAP_PX).toFixed(5)}) + 0.35 * log2(1.0 / max(abs(rd.y), 0.03)));
-  float fine = 1.0 - smoothstep(12.0, 40.0, t0);
-  // Rays that only just miss a cloud still see its thin edge: how near they came decides how much.
-  float soft = 0.05 + 0.13 * fine, span = t1 - t0, hit = -1.0, clear = t0, least = 9.0, nearest = t0, cover = 1.0;
-  for (int i = 0; i < CLOUD_STEPS; i++) {
-    // Short steps first: they are the ones close to the eye.
-    float k = (float(i) + 0.5) / float(CLOUD_STEPS), t = t0 + span * k * (0.35 + 0.65 * k);
-    vec3 p = ro + rd * t;
-    float up = wCloudTop(p.xz, lod, fine), d = (p.y - lo) / uCloudThick - up;
-    if (d < 0.0) { hit = t; break; }
-    if (up > 0.02 && d < least) { least = d; nearest = t; }
-    clear = t;
+  vec3 eye = cameraPosition * (.001 / uMetre);
+  eye.xz = wCloudQ(eye.xz);
+  eye.y -= uCloudAlt + .45;
+  vec3 d = normalize(ray);
+  vec2 limits = (vec2(-.545, .545) - eye.y) / (abs(d.y) < .00001 ? .00001 : d.y);
+  float start = max(.18, min(limits.x, limits.y));
+  float stop = min(start + 11., max(limits.x, limits.y));
+  if (stop <= start || start > 90. || uCloudCover <= 0.) {
+#ifdef W_MARCH
+    gl_FragColor = vec4(0.); return;
+#else
+    discard;
+#endif
   }
-  if (hit < 0.0) {
-    float w = span / float(CLOUD_STEPS);
-    for (int i = 0; i < 4; i++) {
-      w *= 0.5;
-      for (int k = -1; k <= 1; k += 2) { float t = clamp(nearest + float(k) * w, t0, t1); vec3 p = ro + rd * t; float up = wCloudTop(p.xz, lod, fine), d = (p.y - lo) / uCloudThick - up; if (up > 0.02 && d < least) { least = d; nearest = t; } }
-    }
-    if (least > soft) discard;
-    cover = 1.0 - max(least, 0.0) / soft; cover *= cover; hit = clear = nearest;
-  }
-  for (int i = 0; i < 6; i++) {
-    float m = 0.5 * (clear + hit);
-    vec3 p = ro + rd * m;
-    if ((p.y - lo) / uCloudThick < wCloudTop(p.xz, lod, fine)) hit = m; else clear = m;
-  }
-  vec3 pos = ro + rd * hit;
-  float top = wCloudTop(pos.xz, lod, fine), h = clamp((pos.y - lo) / uCloudThick, 0.0, 1.0);
-  float e = max(0.09, px);
-  vec2 g = vec2(wCloudTop(pos.xz + vec2(e, 0.0), lod, fine) - wCloudTop(pos.xz - vec2(e, 0.0), lod, fine),
-    wCloudTop(pos.xz + vec2(0.0, e), lod, fine) - wCloudTop(pos.xz - vec2(0.0, e), lod, fine)) * uCloudThick / (2.0 * e);
-  vec3 nrm = normalize(vec3(-g.x, 1.0, -g.y));
-  // Sunlight walking in through the neighbours.
-  float shade = 0.0;
-  for (int i = 1; i <= 3; i++) {
-    vec3 s = pos + uSunDir * (0.2 * float(i));
-    shade += clamp(wCloudTop(s.xz, lod, fine) - (s.y - lo) / uCloudThick, 0.0, 1.0);
-  }
-  bool under = rd.y > 0.0 && h < 0.04;
-  float lit = clamp(dot(nrm, uSunDir) * 0.78 + 0.22, 0.0, 1.0) * exp(-shade * 1.3) * mix(0.5, 1.0, sqrt(h));
-  // Undersides are in shade, thin edges let the light through.
-  if (under) lit = mix(0.72, 0.14, smoothstep(0.03, 0.6, top));
-  vec3 col = mix(uCloudDark, uCloudLit, clamp(lit * 1.3, 0.0, 1.0));
-  float a = smoothstep(0.0, under ? 0.14 : 0.20, top) * cover * fade * smoothstep(0.15, 1.2, hit);
-  if (a < 0.02) discard;
-  col = atmoApply(col, cameraPosition, pos);
-  gl_FragColor = vec4(col, a);
-  // Depth of the cloud itself, not of the slab's face: a jet in front of the cloud stays in front.
+#ifdef W_MARCH
+  gl_FragColor = cloud(eye, d, start, stop);
+#else
+  #if CLOUD_STEPS > 0
+    vec4 c = texture2D(uDeck, coord);
+  #else
+    vec4 c = cloud(eye, d, start, stop);
+  #endif
+  if (c.a < .002) discard;
+  float dist = mix(start, stop, .32);
+  float opacity = exp(-dist * .026) * (1. - smoothstep(65., 90., start)) * smoothstep(.18, 1.2, dist);
+  gl_FragColor = vec4(c.rgb / c.a, c.a * opacity);
+  float z = dist * 1000. * uMetre / length(ray);
   #ifdef USE_LOGARITHMIC_DEPTH_BUFFER
-  gl_FragDepth = log2(1.0 + (vFragDepth - 1.0) * hit / dFace) * logDepthBufFC * 0.5;
+    gl_FragDepth = log2(z + 1.) * logDepthBufFC * .5;
+  #else
+    gl_FragDepth = .5 * (1. - projectionMatrix[2].z + projectionMatrix[3].z / z);
   #endif
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
-}
-#else
-void main() {
-  if (vWorld.y > uCloudAlt + 0.5 * uCloudThick) discard;
-  vec2 p = vWorld.xz;
-  float dist = length(cameraPosition - vWorld);
-  float fade = smoothstep(0.4, 2.0, dist) * (1.0 - smoothstep(200.0, 290.0, dist));
-  vec2 q = wCloudQ(p);
-  float cb = wCloudBase(q);
-  // Clear sky: the puff detail adds at most 0.2, so skip it early.
-  if (fade <= 0.0 || cb + 0.2 < wCloudThr()) discard;
-  float n = cb + wFbm3(q * 0.55 + 7.0) * 0.2;
-  // Crisper cauliflower edges on the near clouds.
-  float cNear = 1.0 - smoothstep(20.0, 45.0, dist);
-  if (cNear > 0.0) n += ((wNoise(q * 2.4 + 3.0) - 0.5) * 0.06 + (wNoise(q * 6.5 + 1.0) - 0.5) * 0.035) * cNear;
-  float th = wCloudThr();
-  float a = smoothstep(th, th + mix(0.06, 0.035, cNear), n) * fade;
-  if (a < 0.02) discard;
-  // Sun side of each puff brighter, lee side in the blue-grey shade; thick cores read white from above.
-  float ns = wCloudField(p + normalize(uSunDir.xz + 1e-4) * 0.7);
-  float lit = clamp(0.58 + (n - ns) * 8.0, 0.0, 1.0);
-  float thick = smoothstep(th, th + 0.2, n);
-  vec3 top = mix(uCloudDark, uCloudLit, clamp(lit * 0.75 + thick * 0.4, 0.0, 1.0));
-  vec3 under = mix(uCloudDark, uCloudLit * 0.7, (1.0 - thick) * 0.6 + lit * 0.15);
-  vec3 col = cameraPosition.y > vWorld.y ? top : under;
-  col = atmoApply(col, cameraPosition, vWorld);
-  gl_FragColor = vec4(col, a * 0.94);
-  #include <logdepthbuf_fragment>
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}
-#endif`;
+#endif
+}`;
 
-/** Bake the cloud pattern into a texture (one draw, at start and after a restored context). */
-export function bakeCloudMap(renderer: WebGLRenderer, camera: Camera): WebGLRenderTarget {
-  const rt = new WebGLRenderTarget(MAP_PX, MAP_PX, {
-    type: HalfFloatType, wrapS: MirroredRepeatWrapping, wrapT: MirroredRepeatWrapping, generateMipmaps: true,
-    minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, depthBuffer: false,
+/** R = weather shared with the ground, GB = fine detail for the one-pass Low deck. */
+export function bakeCloudMap(renderer: WebGLRenderer, camera: Camera, volume: Texture): WebGLRenderTarget {
+  const rt = new WebGLRenderTarget(1024, 1024, {
+    wrapS: RepeatWrapping, wrapT: RepeatWrapping, minFilter: LinearFilter, depthBuffer: false,
   });
-  rt.texture.name = 'cloud pattern';
   const material = new ShaderMaterial({
-    vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: `${W_NOISE}\n${W_CLOUD_PATTERN}\nvarying vec2 vUv;\nvoid main() { gl_FragColor = vec4(wCloudPattern(vUv * ${CLOUD_MAP_KM.toFixed(1)}), 0.0, 0.0, 1.0); }`,
+    uniforms: { uVolume: { value: volume } }, vertexShader: cloudVert,
+    fragmentShader: `${W_CLOUD_PATTERN}
+varying vec2 coord;
+void main() {
+  gl_FragColor = vec4(wCloudPattern(coord), texture(uVolume, vec3(coord * 39., .74)).r,
+                      texture(uVolume, vec3(coord * 28., .23)).g, 1.);
+}`,
     depthTest: false, depthWrite: false, toneMapped: false,
   });
   const quad = new Mesh(new PlaneGeometry(2, 2), material);
   quad.frustumCulled = false;
-  const scene = new Scene();
-  scene.add(quad);
+  const scene = new Scene(); scene.add(quad);
   const prev = renderer.getRenderTarget();
-  try {
-    renderer.setRenderTarget(rt);
-    renderer.render(scene, camera);
-  } finally {
-    renderer.setRenderTarget(prev);
-    quad.geometry.dispose();
-    material.dispose();
-  }
+  try { renderer.setRenderTarget(rt); renderer.render(scene, camera); }
+  finally { renderer.setRenderTarget(prev); quad.geometry.dispose(); material.dispose(); }
   return rt;
+}
+
+/** A fresh picture at half width and height. Nothing from previous frames can trail the jet. */
+export class CloudPicture {
+  private readonly target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
+  private readonly scene = new Scene();
+  private readonly quad: Mesh<PlaneGeometry, ShaderMaterial>;
+  constructor(atmosphere: AtmosphereUniforms) {
+    this.quad = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
+      uniforms: atmosphere, vertexShader: cloudVert, fragmentShader: cloudFrag,
+      defines: { W_MARCH: '', CLOUD_STEPS: CLOUD_STEPS[2] }, depthTest: false, depthWrite: false, toneMapped: false,
+    }));
+    this.quad.frustumCulled = false; this.scene.add(this.quad);
+  }
+  render(renderer: WebGLRenderer, camera: Camera, steps: number): Texture {
+    const m = this.quad.material;
+    if (m.defines.CLOUD_STEPS !== steps) { m.defines.CLOUD_STEPS = steps; m.needsUpdate = true; }
+    const { width, height } = renderer.domElement;
+    this.target.setSize(Math.ceil(width / 2), Math.ceil(height / 2));
+    const prev = renderer.getRenderTarget(), alpha = renderer.getClearAlpha();
+    try {
+      renderer.setClearAlpha(0); renderer.setRenderTarget(this.target); renderer.render(this.scene, camera);
+    } finally { renderer.setRenderTarget(prev); renderer.setClearAlpha(alpha); }
+    return this.target.texture;
+  }
+  dispose(): void { this.quad.geometry.dispose(); this.quad.material.dispose(); this.target.dispose(); }
 }
 
 /** Software renderers (no graphics card) start with the flat sheet. */

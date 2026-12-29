@@ -7,7 +7,8 @@
  * WebGL2 (it must compile under SwiftShader); identifiers carry a `w` / `atmo` prefix so they never collide with
  * three.js chunks. Scene units are kilometres (1 unit = 1 km).
  */
-import { Color, DataTexture, LinearFilter, RedFormat, RepeatWrapping, Vector3, Vector4, type MeshLambertMaterial, type MeshStandardMaterial, type Texture } from 'three';
+import { Color, DataTexture, LinearFilter, RedFormat, RepeatWrapping, Vector2, Vector3, Vector4, type MeshLambertMaterial, type MeshStandardMaterial, type Texture } from 'three';
+import { DAYLIGHT } from './daylight';
 import type { Palette } from './palette';
 
 type U<T> = { value: T };
@@ -30,12 +31,15 @@ export interface AtmosphereUniforms {
   uClock: U<number>;
   /** Baked cloud pattern (clouds.ts bakeCloudMap); null without an Environment (then uCloudCover is 0). */
   uCloudMap: U<Texture | null>;
+  uVolume: U<Texture | null>;
   /** Lattice values of the noise, one texel each (noiseTexture): fields, woods and cirrus read it instead of computing it. */
   uNoise: U<Texture>;
-  /** Six metres of close ground seen from above (assets/ground), and how much of it to use: 0 until loaded, and always on Low. */
-  uSoilMap: U<Texture | null>; uSoilRelief: U<Texture | null>; uSoilOn: U<number>;
+  /** Six metres of close ground seen from above (assets/ground), and how much of it to use: 0 until loaded. */
+  uValley: U<Texture | null>; uFields: U<number>;
+  uSoilMap: U<Texture | null>; uSoilOn: U<number>;
   /** Scene units per metre: 0.001, except in a scene built larger (the HARM vehicle gallery). */
   uMetre: U<number>;
+  uTerrainHalf: U<Vector2>;
   /** 0: sea with a coastline (BVR); 1: land with lakes (airfields, SAM ranges). */
   uLandMode: U<number>;
   uFieldA: U<Color>; uFieldB: U<Color>; uFieldC: U<Color>; uFieldD: U<Color>;
@@ -51,7 +55,7 @@ export function createAtmosphereUniforms(p: Palette, sunDir: Vector3, clock: U<n
     uZenith: c(p.zenith), uSkyMid: c(p.skyMid), uHorizon: c(p.horizon), uAirHaze: c(p.airHaze),
     uHazeKm: { value: hazeKm },
     uCloudAlt: { value: 2.2 }, uCloudCover: { value: 0 }, uCloudShadow: { value: 0.42 },
-    uClock: clock, uCloudMap: { value: null }, uNoise: { value: noiseTexture() }, uSoilMap: { value: null }, uSoilRelief: { value: null }, uSoilOn: { value: 0 }, uMetre: { value: 0.001 },
+    uClock: clock, uVolume: { value: null }, uCloudMap: { value: null }, uNoise: { value: noiseTexture() }, uValley: { value: null }, uFields: { value: 0 }, uSoilMap: { value: null }, uSoilOn: { value: 0 }, uMetre: { value: 0.001 }, uTerrainHalf: { value: new Vector2() },
     uLandMode: { value: 0 },
     uFieldA: c(p.fieldA), uFieldB: c(p.fieldB), uFieldC: c(p.fieldC), uFieldD: c(p.fieldD),
     uForest: c(p.forest), uScrub: c(p.scrub), uSoil: c(p.soil), uRock: c(p.rock), uSand: c(p.sand),
@@ -68,7 +72,7 @@ export function noiseTexture(): DataTexture {
   // Single precision, step by step, as a graphics card computes wHash.
   const f = Math.fround, fract = (x: number) => f(x - Math.floor(x)), d = new Uint8Array(NOISE_PX * NOISE_PX);
   for (let y = 0; y < NOISE_PX; y++) for (let x = 0; x < NOISE_PX; x++) {
-    let a = fract(f(x * f(0.1031))), b = fract(f(y * f(0.1031))), c = a;
+    let a = fract(f((x > 127 ? x - 256 : x) * f(0.1031))), b = fract(f((y > 127 ? y - 256 : y) * f(0.1031))), c = a;
     const o = f(33.33), k = f(f(f(a * f(b + o)) + f(b * f(c + o))) + f(c * f(a + o)));
     a = f(a + k); b = f(b + k); c = f(c + k);
     d[y * NOISE_PX + x] = Math.round(fract(f(f(a + b) * c)) * 255);
@@ -109,79 +113,44 @@ float wFbm5(vec2 p) {
   return s / 0.96875;
 }`;
 
-/** Atmosphere: sky colour toward a direction, haze colour, altitude-aware aerial perspective. */
+/** Air density thins above flying height so terrain still reads in the tactical overview. */
 export const W_ATMOS = /* glsl */ `
-uniform vec3 uSunDir;
-uniform vec3 uSunGlow;
-uniform vec3 uZenith;
-uniform vec3 uSkyMid;
-uniform vec3 uHorizon;
-uniform vec3 uAirHaze;
-uniform float uHazeKm;
-vec3 atmoGlow(vec3 d) {
-  float c = max(dot(d, uSunDir), 0.0);
-  return uSunGlow * (pow(c, 5.0) * 0.09 + pow(c, 40.0) * 0.16);
-}
-/** Colour of the haze seen along unit direction v (camera to point): the horizon band, bluer looking down. */
-vec3 atmoHaze(vec3 v) {
-  return mix(uHorizon, uAirHaze, smoothstep(0.0, 0.42, -v.y)) + atmoGlow(v);
-}
-/** Sky toward unit direction d, without the sun disc. Below the horizon it is the haze, so the far ground fades into it. */
-vec3 atmoSky(vec3 d) {
-  if (d.y < 0.0) return atmoHaze(d);
-  float g = sqrt(d.y);
-  vec3 col = mix(uHorizon, uSkyMid, smoothstep(0.0, 0.42, g));
-  col = mix(col, uZenith, smoothstep(0.38, 1.0, g));
-  return col + atmoGlow(d);
-}
-/** Air mass (km at sea-level density) between two points (km), exponential atmosphere, 8 km scale height. */
-float atmoPath(vec3 a, vec3 b) {
-  float dist = length(b - a);
-  float y0 = max(min(a.y, b.y), 0.0), y1 = max(max(a.y, b.y), 0.0);
-  float dy = y1 - y0, e0 = exp(-y0 / 8.0);
-  return dist * (dy < 0.02 ? e0 : 8.0 * (e0 - exp(-y1 / 8.0)) / dy);
-}
-/** Aerial perspective: a blue veil that grows with the air in between, then the horizon haze. */
+${DAYLIGHT}
+uniform vec3 uSunDir, uSkyMid;
+uniform float uHazeKm, uMetre;
+vec3 atmoSky(vec3 d) { return daySky(d, uSunDir, cameraPosition.y / uMetre); }
 vec3 atmoApply(vec3 col, vec3 cam, vec3 p) {
-  vec3 v = p - cam;
-  v /= max(length(v), 1e-6);
-  float od = atmoPath(cam, p);
-  float air = 1.0 - exp(-od / 28.0);
-  col = mix(col, uAirHaze, air * 0.4);
-  float fog = 1.0 - exp(-pow(od / uHazeKm, 1.2));
-  return mix(col, atmoHaze(v), fog);
+  vec3 ray = p - cam;
+  float dist = max(length(ray), 1e-6);
+  float altitude = max(cam.y, p.y) * .001 / uMetre;
+  float air = dist * .001 / uMetre / (1.0 + .098 * max(0.0, altitude - 7.0));
+  float haze = 1.0 - exp(-air * .026 * (130.0 / uHazeKm));
+  vec3 veil = mix(vec3(.205, .344, .53), dayHorizon(dot(ray / dist, uSunDir)), haze * haze * haze);
+  return mix(col, veil, haze);
 }`;
 
-/** Side of the baked cloud pattern (km); mirrored beyond it. */
-export const CLOUD_MAP_KM = 160;
-
-/** The cloud pattern as noise: groups and cells, no puff detail. Only the bake (clouds.ts) evaluates it. */
+/** Three broad weather banks and eight narrower ones across a repeating square. */
+export const CLOUD_MAP_KM = 57.6;
 export const W_CLOUD_PATTERN = /* glsl */ `
-float wCloudPattern(vec2 q) { return wFbm5(q * 0.1) * 0.62 + (wFbm3(q * 0.03 + 1.7) - 0.5) * 0.45 + 0.09; }`;
+uniform highp sampler3D uVolume;
+float wCloudPattern(vec2 uv) {
+  return .74 * texture(uVolume, vec3(uv * 3., .27)).r + .26 * texture(uVolume, vec3(uv * 8., .46)).r;
+}`;
 
-/** Broken cumulus deck: a 2D density field at one altitude, shared by the deck and its ground shadows. */
+/** The same bank supplies the visible billows and the moving shade below them. */
 export const W_CLOUD = /* glsl */ `
-uniform float uCloudAlt;
-uniform float uCloudCover;
-uniform float uCloudShadow;
-uniform float uClock;
-vec2 wCloudQ(vec2 p) { return p + vec2(uClock * 0.004, uClock * 0.0016); }
+uniform float uCloudAlt, uCloudCover, uCloudShadow, uClock;
 uniform sampler2D uCloudMap;
-/** Added to the pattern in the deck and in its shadows alike. */
-#define CLOUD_LIFT 0.05
-/** Cloud groups and cells (no puff detail): enough for shadows, and to skip clear sky early. */
-float wCloudBase(vec2 q) { return texture2D(uCloudMap, q / ${CLOUD_MAP_KM.toFixed(1)}).r; }
-float wCloudField(vec2 p) { vec2 q = wCloudQ(p); return wCloudBase(q) + wFbm3(q * 0.55 + 7.0) * 0.2; }
-float wCloudThr() { return mix(0.7, 0.4, uCloudCover); }
-float wCloudAlpha(float n) { float t = wCloudThr(); return smoothstep(t, t + 0.06, n); }
-/** 1 = full sun, lower under a cloud (soft: the puff detail is averaged out). */
+vec2 wCloudQ(vec2 p) { return p + vec2(.004, .0016) * uClock; }
+float wCloudBase(vec2 q) { return texture2D(uCloudMap, q / ${CLOUD_MAP_KM}).r; }
+float wLift() { return (uCloudCover - .3) * .46; }
 float wCloudShade(vec3 pos) {
-  if (uCloudCover <= 0.0) return 1.0;
-  float t = (uCloudAlt - pos.y) / max(uSunDir.y, 0.08);
-  if (t <= 0.0) return 1.0;
-  float n = wCloudBase(wCloudQ(pos.xz + uSunDir.xz * t)) + CLOUD_LIFT;
-  float th = wCloudThr();
-  return 1.0 - uCloudShadow * smoothstep(th - 0.03, th + 0.08, n);
+  if (uCloudCover <= 0.) return 1.;
+  vec3 km = pos * (.001 / uMetre);
+  float t = (uCloudAlt + .45 - km.y) / max(.08, uSunDir.y);
+  if (t <= 0.) return 1.;
+  float n = wCloudBase(wCloudQ(km.xz + uSunDir.xz * t)) + wLift();
+  return 1. - uCloudShadow * smoothstep(.46, .64, n);
 }`;
 
 /** Procedural land and sea albedo (p in km, px = pixel footprint in km for anti-aliasing). */
@@ -208,55 +177,60 @@ float wCoast(vec2 p) {
   n += (wFbm3(p * 0.075 + 11.0) - 0.5) * 0.2;
   n += dot(p, vec2(0.0011, -0.0009));
   n -= 0.22 * exp(-dot(p, p) / 1600.0);
+  if (abs(n - .03) < .012) n += .012 * (tFbm3(p * 1.3) - .5) * (1. - smoothstep(.004, .012, abs(n - .03)));
   return n - 0.03;
 }
-vec3 wWaterColour(float c) { return mix(uSeaShallow, uSeaDeep, smoothstep(0.0, 0.05, -c)); }
-vec3 wFieldTone(float h) { return h < 0.3 ? uFieldA : (h < 0.58 ? uFieldB : (h < 0.8 ? uFieldC : uFieldD)); }
-/**
- * Farmland patchwork with hedges, woods and dry scrub. slopeDeg and hN (0..1 height in the relief) let the
- * terrain push woods and scrub onto slopes and high ground; openG (0..1) keeps a target area open farmland.
- * The flat far ground passes zeros.
- */
-vec3 wLand(vec2 p, float px, float slopeDeg, float hN, float openG) {
-  float region = wFbm3(p * 0.045 + 5.0);
-  float woods = wFbm5(p * 0.3 + 2.0) + (region - 0.5) * 0.6 + slopeDeg * 0.006 + hN * 0.04 - openG * 0.5;
-  float fw = max(px * 0.8, 0.006);
-  if (px < 0.05) woods += (wNoise(p * 7.0) - 0.5) * 0.05;
-  float forest = smoothstep(0.64 - fw, 0.64 + fw, woods);
-  vec3 avg = (uFieldA + uFieldB + uFieldC + uFieldD) * 0.25;
-  // Seen from far, the patchwork averages out: keep its km-scale light and dark blocks.
-  vec3 lOpen = mix(avg, mix(uFieldA, uFieldC, wNoise(p * 0.35 + 4.0)), 0.45) * (0.8 + 0.4 * wFbm3(p * 0.7));
-  if (forest < 0.999) {
-    float lFar = smoothstep(0.1, 0.42, px);
-    if (lFar < 0.999) {
-      // Field patchwork: a rotated, gently warped grid; about half the cells split in two.
-      vec2 wp = p + (vec2(wNoise(p * 0.5), wNoise(p * 0.5 + 9.3)) - 0.5) * 0.25;
-      vec2 q = mat2(0.93, 0.37, -0.37, 0.93) * wp;
-      vec2 cs = vec2(0.64, 0.42);
-      vec2 g = q / cs;
-      vec2 id = floor(g), f = fract(g);
-      if (wHash(id + 0.71) > 0.45) { float s = step(0.5, f.x); id = id * 2.0 + vec2(s, 0.0); f.x = fract(f.x * 2.0); cs.x *= 0.5; }
-      float h = wHash(id);
-      vec3 field = wFieldTone(h) * (0.86 + 0.28 * wHash(id + 3.7));
-      // Uneven growth inside each field, rows when close, hedges and tracks along the edges.
-      if (px < 0.04) field *= 0.9 + 0.2 * mix(wFbm3(p * 14.0 + h * 40.0), 0.5, smoothstep(0.01, 0.04, px));
-      float fine = 1.0 - smoothstep(0.003, 0.01, px);
-      if (fine > 0.0) field *= 1.0 - (0.5 + 0.5 * sin((h > 0.5 ? f.x * cs.x : f.y * cs.y) * 520.0)) * 0.08 * fine;
-      vec2 e2 = min(f, 1.0 - f) * cs;
-      float hedge = (1.0 - smoothstep(0.005, 0.005 + px * 1.2, min(e2.x, e2.y))) * (1.0 - smoothstep(0.02, 0.07, px));
-      field = mix(field, uForest, hedge * 0.6);
-      lOpen = mix(field, lOpen, lFar);
+/** Long dark bands offshore, a lighter shelf, broken surf and short, wind-driven facets near the ship. */
+vec3 wOcean(vec2 p, float c, float px, out vec2 slope) {
+  float shelf = 1. - smoothstep(.001, .038, -c);
+  vec2 wind = mat2(.92, .39, -.39, .92) * p;
+  float gust = tNoise(wind * vec2(.6, 1.8)) * .65 + tNoise(wind * vec2(3., 11.)) * .35;
+  vec3 deep = uSeaDeep * (.71 + .53 * gust);
+  vec3 water = mix(deep, uSeaShallow * (.74 + .5 * gust), shelf);
+  slope = vec2(0.);
+  #ifdef W_CLOSE
+  if (px < .06) {
+    vec2 a = wind * vec2(26., 63.) + uClock * vec2(.03, .18);
+    vec2 b = wind * vec2(95., 213.) + uClock * vec2(-.27, .56);
+    vec2 ripple = vec2(tNoise(a), tNoise(a + 47.)) - .5;
+    ripple += (vec2(tNoise(b), tNoise(b - 17.)) - .5) * (1. - smoothstep(.001, .012, px));
+    if (px < .003) {
+      vec2 q = p * vec2(390., 870.) + uClock * vec2(.61, .87);
+      ripple += (vec2(tNoise(q), tNoise(q + 38.)) - .5) * (1. - smoothstep(.00025, .003, px));
     }
-    float dry = smoothstep(0.6, 0.78, region + hN * 0.12 + slopeDeg * 0.006) * (1.0 - openG);
-    if (dry > 0.0) lOpen = mix(lOpen, mix(uScrub, uFieldC, 0.4 * wNoise(p * 2.3)) * (0.9 + 0.2 * wNoise(p * 9.0)), dry * 0.55);
+    slope = ripple * (.08 + .09 * gust) * (1. - smoothstep(.007, .06, px));
+    water *= 1. + .26 * ripple.y;
   }
-  if (forest <= 0.001) return lOpen;
-  // Woods: stands of lighter and darker trees, then crowns when the eye is close enough.
-  float stands = wNoise(p * 4.0) * 0.6 + wNoise(p * 11.0) * 0.4;
-  float crowns = 0.5;
-  if (px < 0.01) crowns = mix(wNoise(p * 60.0) * 0.35 + wNoise(p * 190.0) * 0.65, 0.5, smoothstep(0.002, 0.01, px));
-  vec3 trees = uForest * (0.8 + 0.36 * stands) * (0.6 + 0.8 * crowns);
-  return mix(lOpen, trees, forest);
+  #else
+  if (px < .015) {
+    vec2 f = wind * vec2(47., 134.) + uClock * vec2(.16, .4);
+    slope = (vec2(tNoise(f), tNoise(f + 13.)) - .5) * .12 * (1. - smoothstep(.003, .015, px));
+    water *= 1. + 1.9 * slope.y;
+  }
+  #endif
+  float surf = 1. - smoothstep(.00015, .00083, abs(c));
+  return mix(water, vec3(.48, .63, .65), surf * (.35 + .65 * gust));
+}
+/** World-aligned mosaic on both sides of the terrain boundary. The long warp breaks up distant repeats. */
+uniform sampler2D uValley;
+uniform float uFields;
+vec3 wLand(vec2 p, float px, float slopeDeg, float hN, float openG) {
+  vec2 offset = vec2(tNoise(p * .041), tNoise(p * .041 + 31.)) - .5;
+  vec2 uv = mat2(.86, .51, -.51, .86) * (p + 3.2 * offset) / 20.4 + vec2(.44, .46);
+  vec3 field = texture2D(uValley, uv).rgb;
+  vec3 crop = mix(uFieldB, field * field, uFields) * (1. + offset.x * .24);
+  float thicket = smoothstep(4., 18., slopeDeg + 3. * hN + offset.y * 8.);
+  float pad = openG * (1. - smoothstep(.18, .55, field.r));
+  crop = mix(crop, uForest, thicket * .72);
+  crop = mix(crop, mix(uFieldC, uFieldB, .48), pad * .84);
+  #ifdef W_CLOSE
+  if (px < .015) {
+    float crown = tNoise(p * 96.) * .62 + tNoise(p * 210.) * .38;
+    float strength = mix(.11, .87, (1. - smoothstep(.18, .32, field.r)) * (1. - openG));
+    crop *= 1. + strength * (crown - .5) * (1. - smoothstep(.002, .015, px));
+  }
+  #endif
+  return crop;
 }`;
 
 /** Grid lines (spacing in km), anti-aliased, fading out where they would crowd. */
@@ -272,27 +246,30 @@ float wGridLine(vec2 p, float spacing) {
   return l * clamp(1.0 - max(fw.x, fw.y) * 3.0, 0.0, 1.0);
 }`;
 
-/** Side of the close-ground picture (m) and its mean colour (linear), which it is measured against so fields keep their own tone. */
-const SOIL_M = 6, SOIL_MEAN = '0.151, 0.139, 0.050';
-/**
- * Close ground: grass, bare earth and stones as a change of the colour underneath, two turns of one picture mixed by slow noise so it does
- * not repeat. Fades out where a pixel covers more than a few centimetres. Sets wAlb and wBump.
- */
+/** Three scales of chipped earth. Match the relief to both the camera footprint and the world metre. */
 const W_SOIL = /* glsl */ `
-#ifdef W_CLOSE
-if (uSoilOn > 0.5) {
-  float wClose = 1.0 - smoothstep(0.02, 0.30, wPx / uMetre);
-  if (wClose > 0.0) {
-    vec2 wM = wP / uMetre, wA = wM / ${SOIL_M}.0, wB = mat2(0.80, 0.60, -0.60, 0.80) * wM / ${(SOIL_M * 1.62).toFixed(2)} + 0.37; float wPick = smoothstep(0.42, 0.58, tFbm3(wM * 0.07));
-    vec3 wSoil = mix(texture2D(uSoilMap, wA).rgb, texture2D(uSoilMap, wB).rgb, wPick) / vec3(${SOIL_MEAN}); wSoil = mix(vec3(dot(wSoil, vec3(0.45, 0.45, 0.10))), wSoil, 0.55);
-    wAlb *= mix(vec3(1.0), clamp(wSoil, 0.25, 2.6), wClose * 0.85);
-    vec2 wE = vec2(1.0 / 1024.0, 0.0); vec4 wHt = mix(vec4(texture2D(uSoilRelief, wA - wE.xy).r, texture2D(uSoilRelief, wA + wE.xy).r, texture2D(uSoilRelief, wA - wE.yx).r, texture2D(uSoilRelief, wA + wE.yx).r),
-      vec4(texture2D(uSoilRelief, wB - wE.xy).r, texture2D(uSoilRelief, wB + wE.xy).r, texture2D(uSoilRelief, wB - wE.yx).r, texture2D(uSoilRelief, wB + wE.yx).r), wPick);
-    wBump += vec2(wHt.y - wHt.x, wHt.w - wHt.z) * 2.6 * wClose;
+if (uSoilOn > .5) {
+  float wClose = 1. - smoothstep(.04, .78, wPx / uMetre);
+  if (wClose > .001) {
+    vec2 wM = wP / uMetre;
+    vec2 uv = mat2(.82, .57, -.57, .82) * wM;
+    uv += .43 * vec2(tNoise(uv * .12), tNoise(uv * .12 + .61));
+    vec3 a = texture2D(uSoilMap, uv * .172).rgb;
+    vec3 b = texture2D(uSoilMap, uv * .039).rgb;
+    float patches = tFbm3(uv * .036);
+    float grass = smoothstep(.48, .69, patches * .7 + b.r * .45 + a.r * .24 - .16);
+    vec3 loam = mix(vec3(.27, .177, .094), vec3(.107, .108, .037), grass);
+    vec2 slope = (a.gb - .5) * 1.85 + (b.gb - .5) * .76;
+    #ifdef W_CLOSE
+    vec3 grit = texture2D(uSoilMap, uv * 1.17).rgb;
+    slope += grit.gb - .5;
+    a.r += .55 * (grit.r - .53);
+    #endif
+    float dust = max(.2, a.r * 1.26 + .52 * b.r + .46 * (patches - .5));
+    wAlb = mix(wAlb, loam * dust * dust, wClose);
+    wBump -= slope.yx * wClose;
   }
-}
-#endif
-`;
+}`;
 
 export interface SurfacePatch {
   /** 'ground': the Environment's far ground (sea or land, grid). 'terrain': the attack height-field mesh. */
@@ -309,9 +286,6 @@ export interface SurfacePatch {
 }
 
 export const MAX_PADS = 8;
-/** Coast and lakes keep the computed noise (their place matters to lessons); fields and woods read the texture. */
-const coastEnd = W_LAND.indexOf('vec3 wWaterColour'), landFast = W_LAND.slice(0, coastEnd) + fastNoise(W_LAND.slice(coastEnd));
-
 /** World position of the vertex (km), instance transform included (props are InstancedMeshes). */
 const WORLD_POS = /* glsl */ `{
   vec4 wLocal = vec4(transformed, 1.0);
@@ -343,7 +317,18 @@ varying vec3 vWorldPos;
 varying vec3 vTerrainN;
 varying float vTerrainH;
 #endif
+#ifdef W_GROUND
+uniform float uMetre;
+${W_NOISE_FAST}
+#endif
 ` + shader.vertexShader.replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
+#ifdef W_GROUND
+// The enlarged vehicle gallery has no terrain tiles. Keep its site level, with low hills beyond.
+if (uMetre > .002) {
+  vec2 metres = (modelMatrix * vec4(transformed, 1.)).xz / uMetre;
+  transformed.y = uMetre * smoothstep(140., 2600., length(metres)) * (35. + 380. * tFbm3(metres * .00068));
+}
+#endif
 ${WORLD_POS}
 #ifdef W_TERRAIN
 vTerrainN = normal;
@@ -361,12 +346,11 @@ ${W_NOISE}
 ${W_ATMOS}
 ${W_CLOUD}
 ${W_NOISE_FAST}
-#ifdef W_CLOSE
-uniform sampler2D uSoilMap, uSoilRelief; uniform float uSoilOn, uMetre;
-#endif
-${landFast}
+uniform sampler2D uSoilMap; uniform float uSoilOn;
+${(material as MeshStandardMaterial).isMeshStandardMaterial ? W_LAND : fastNoise(W_LAND)}
 #ifdef W_GROUND
 ${W_GRID}
+uniform vec2 uTerrainHalf;
 #endif
 /** Gradient of value noise at frequency f (per km), for normal detail. */
 vec2 wNoiseGrad(vec2 p, float f) {
@@ -384,20 +368,23 @@ float wWater = 0.0;
 vec2 wBump = vec2(0.0);
 #ifdef W_GROUND
 {
-  float wC = wCoast(wP);
+  // Solid, skirted height tiles completely cover this portion of the disc.
+  if (all(lessThan(abs(wP), uTerrainHalf))) discard;
+  float wC = wCoast(wP * (.001 / uMetre));
   float wCw = max(fwidth(wC), 1e-6);
   wWater = 1.0 - smoothstep(-wCw, wCw, wC);
   vec3 wAlb = uSand;
   if (wWater < 0.999) {
     // Land world: keep open farmland around the origin (the airfield) instead of woods.
-    wAlb = wLand(wP, wPx, 0.0, 0.0, uLandMode * exp(-dot(wP, wP) / 12.0));
+    wAlb = wLand(wP * (.001 / uMetre), wPx * (.001 / uMetre), 0., 0., uLandMode * exp(-dot(wP, wP) / 3.));
     wAlb = mix(wAlb, uSand, (1.0 - smoothstep(0.0, 0.002 + 1.5 * wCw, wC)) * 0.6);
     if (wWater < 0.001) { ${W_SOIL} }
   }
-  diffuseColor.rgb = mix(wAlb, wWaterColour(wC), wWater);
-  // Wind ripples near the eye; far away the roughness carries the glint.
-  float wRip = (1.0 - smoothstep(0.004, 0.03, wPx)) * wWater;
-  if (wRip > 0.0) wBump = (wNoiseGrad(wP, 38.0) * 0.6 + wNoiseGrad(wP, 13.0) * 0.4) * 0.05 * wRip;
+  vec2 waves = vec2(0.);
+  vec3 water = vec3(0.);
+  if (wWater > .001) water = wOcean(wP, wC, wPx, waves);
+  diffuseColor.rgb = mix(wAlb, water, wWater);
+  wBump = mix(wBump, waves, wWater);
 }
 #endif
 #ifdef W_TERRAIN
@@ -424,7 +411,7 @@ vec2 wBump = vec2(0.0);
 }
 #endif`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-roughnessFactor = mix(roughnessFactor, 0.3, wWater);`)
+roughnessFactor = mix(roughnessFactor, 0.24, wWater);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 #ifdef W_TERRAIN
 {
@@ -442,18 +429,29 @@ if (wBump.x != 0.0 || wBump.y != 0.0) normal = normalize(normal + (viewMatrix * 
   reflectedLight.directDiffuse *= wShade;
   reflectedLight.directSpecular *= wShade;
   // Models need light from all round in their shade; open land with as much of it would look milky.
-  reflectedLight.indirectDiffuse *= 0.62; reflectedLight.indirectSpecular *= mix(1.0, 0.7, wWater);
+  reflectedLight.indirectDiffuse *= 0.78; reflectedLight.indirectSpecular *= mix(1.0, 0.7, wWater);
 }`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
 #ifndef STANDARD
-// The plain material of the Low setting has no mirror picture: sky light on land, a simple sky mirror on water.
-{
-  vec3 wV = normalize(vWorldPos - cameraPosition);
-  gl_FragColor.rgb += diffuseColor.rgb * uSkyMid * 0.42;
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, atmoSky(vec3(wV.x, max(0.02, -wV.y), wV.z)), wWater * (0.03 + 0.97 * pow(1.0 - clamp(-wV.y, 0.0, 1.0), 5.0)) * 0.8);
-}
+// Replace the sky fill from the environment map on Lambert surfaces.
+gl_FragColor.rgb += diffuseColor.rgb * dayAmbient * .31;
 #endif
 #ifdef W_GROUND
+if (wWater > .001) {
+  vec3 wV = normalize(vWorldPos - cameraPosition);
+  vec3 wR = reflect(wV, normalize(vec3(-wBump.x, 1., -wBump.y)));
+  #ifdef W_CLOSE
+  vec3 wSky = min(atmoSky(wR), vec3(2.));
+  #else
+  vec3 wSky = mix(dayHorizon(dot(wR, uSunDir)), vec3(.1,.27,.54), min(1., 1.7 * sqrt(max(0., wR.y))));
+  #endif
+  float wFresnel = .045 + .78 * pow(1. - clamp(-wV.y, 0., 1.), 5.);
+  float wGlint = max(0., dot(wR, uSunDir));
+  float wLight = wCloudShade(vWorldPos);
+  vec3 wSea = mix(diffuseColor.rgb * (.36 + .9 * wLight), wSky, wFresnel);
+  wSea += dayDirect * (pow(wGlint, 65.) * .22 + pow(wGlint, 510.) * 3.8) * wLight;
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, wSea, wWater);
+}
 gl_FragColor.rgb = mix(gl_FragColor.rgb, uGridColor, (wGridLine(wP, uGridKm) * 0.45 + wGridLine(wP, uGridKm * 5.0) * 0.55) * uGridAlpha);
 #endif
 gl_FragColor.rgb = atmoApply(gl_FragColor.rgb, cameraPosition, vWorldPos);`);
@@ -466,6 +464,11 @@ gl_FragColor.rgb = atmoApply(gl_FragColor.rgb, cameraPosition, vWorldPos);`);
  * like the ground around it. `key` must be unique per distinct material setup.
  */
 export function patchHaze(material: MeshStandardMaterial, atmosphere: AtmosphereUniforms, key = 'haze'): void {
+  // Airfield and deck paints already carry the stencil used for long projected shadows.
+  // Also take the nearby sun map on the actual painted surface, including its markings.
+  material.onBeforeRender = (_renderer, _scene, _camera, _geometry, object) => {
+    if (material.stencilWrite) object.receiveShadow = true;
+  };
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, atmosphere);
     shader.vertexShader = 'varying vec3 vWorldPos;\n' + shader.vertexShader.replace('#include <begin_vertex>',
