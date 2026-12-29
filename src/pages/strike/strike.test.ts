@@ -4,7 +4,7 @@ import { jetAllowed, pickerJets } from '../../app/roleGate';
 import { LESSON_LINKS } from '../../app/navigation';
 import { PROCEDURES } from '../../data/procedures';
 import { parseChord, parseKeyList, splitAlternatives } from '../../ui/keys';
-import { nextTankHint, passSteps, LESSONS, LESSON_ORDER, MISS_TEXT, STRIKE_CAVEATS, strikeWeaponsResolved, progressKey, scoreBombs, scoreCcip, scoreSead, scoreThreat, scoreVikhr, type ShotRecord } from './lessons';
+import { bombPass, nextTankHint, passSteps, LESSONS, LESSON_ORDER, MISS_TEXT, STRIKE_CAVEATS, strikeWeaponsResolved, progressKey, scoreBombs, scoreCcip, scoreSead, scoreThreat, scoreVikhr, type ShotRecord } from './lessons';
 import { AG_CAVEATS, AG_WEAPONS } from '../../data/agWeapons';
 import { samRingM } from '../../sim/sam';
 import { D2R, relBearing } from '../../sim/math';
@@ -119,6 +119,13 @@ describe('strike scenario', () => {
 });
 
 describe('bombs, SEAD and SAM-threat lessons', () => {
+  it('does not pre-credit the truck pass for a manual drop on the tank leg', () => {
+    expect(bombPass('ccrp', false)).toBeNull();
+    expect(bombPass('ccrp', true)).toBe('ccrp');
+    expect(bombPass('ccip', true)).toBeNull();
+    expect(bombPass('ccip', false)).toBe('ccip');
+  });
+
   it('moves to the truck pass even after an automatic release off target', () => {
     const done = new Set(['mode', 'weapon', 'laser', 'hold', 'release']);
     const pending = (phase: 'ccrp' | 'ccip') => passSteps('bombs', phase).filter(s => !done.has(s.id)).map(s => s.id);

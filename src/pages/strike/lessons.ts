@@ -186,6 +186,11 @@ export const MISS_TEXT: Record<AgMissReason, string> = {
   timeout: 'Ran out of energy before the target: fire closer.',
 };
 
+/** Only a drop in the mode requested on this leg counts towards that pass. */
+export function bombPass(phase: 'ccrp' | 'ccip', automatic: boolean) {
+  return (phase === 'ccrp') === automatic ? phase : null;
+}
+
 /** The trainer changes targets even if the first designation missed the tanks. */
 export function passSteps(lesson: LessonId, phase: 'ccrp' | 'ccip'): LessonStep[] {
   const steps = LESSONS[lesson].steps;
@@ -196,12 +201,12 @@ export interface ShotRecord { weapon: string; rangeM: number | null; result: 'hi
 
 export interface Debrief { stars: 0 | 1 | 2 | 3; title: string; lines: string[]; coaching: string[]; passed: boolean }
 
-/** Vikhr drill: hits and kills against misses, laser time noted (S1 laser use limit is 20 min per flight). */
 export function nextTankHint(locked: boolean): string {
   return locked ? 'АС: check the tank. Fire at ПР, or press Enter to unlock and change targets.'
     : 'Slew to the next tank. Press Enter to lock, then fire at ПР.';
 }
 
+/** Vikhr drill: hits and kills against misses, laser time noted (S1 laser use limit is 20 min per flight). */
 export function scoreVikhr(o: { shots: ShotRecord[]; tanks: number; tanksKilled: number; laserS: number }): Debrief {
   const hits = o.shots.filter(s => s.result === 'hit').length;
   const misses = o.shots.filter(s => s.result === 'miss');

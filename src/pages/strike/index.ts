@@ -31,7 +31,7 @@ import {
 import { readTheme } from '../../ui/theme';
 import {
   LESSONS, LESSON_ORDER, MISS_TEXT, STRIKE_CAVEATS, strikeWeaponsResolved, progressKey, scoreBombs, scoreCcip, scoreSead, scoreThreat, scoreVikhr,
-  nextTankHint, passSteps, type Debrief, type LessonId, type ShotRecord, type StrikeSnap,
+  bombPass, nextTankHint, passSteps, type Debrief, type LessonId, type ShotRecord, type StrikeSnap,
 } from './lessons';
 import { createSu25tCockpit } from './cockpit';
 import { BUNKER_AT, START, TANKS_AT, TRUCKS_AT, buildScenario, centreOf, type Scenario } from './scenario';
@@ -89,9 +89,9 @@ const factory: PageFactory = (): Page => {
     let uiClock = 0;
     const sa11 = params.get('sa11') === '1';
     // Bombs lesson: CCRP pass then CCIP dive. SEAD / SAM threat: Kh-58 square, exposure, SAM cues.
-    let ccrpReleases = 0, ccrpPassesMissed = 0, ccrpMissM: number | null = null, ccipMissM: number | null = null, ccipBombs = 0;
+    let ccrpPassesMissed = 0, ccrpMissM: number | null = null, ccipMissM: number | null = null;
     let bombPhase: 'ccrp' | 'ccip' = 'ccrp', phaseAt: number | null = null;
-    let ccrpBombs = new Set<EntityId>();
+    const bombs = { ccrp: new Set<EntityId>(), ccip: new Set<EntityId>() };
     let armFired = 0, armLaunchRangeM: number | null = null, ringS = 0, samLaunches = 0, hitsTaken = 0;
     // Sortie: brief, flying, done; loadout; terrain-following height; the tracker and the debrief.
     let sortieState: 'brief' | 'flying' | 'done' = 'brief';
@@ -110,7 +110,7 @@ const factory: PageFactory = (): Page => {
       log: (text, opts) => log.push(text, opts),
       canFire: () => !ended,
       nose: d => nose(d),
-      onRelease: out => { salvos++; if (lesson === 'bombs' && out.some(x => x.type === 'fab250')) ccipBombs++; },
+      onRelease: () => { salvos++; },
       onLockFail: reason => {
         const aim = shkvalAimPoint(sc.world, me);
         if (/size/i.test(reason) && aim && Math.hypot(aim.x - BUNKER_AT.x, aim.z - BUNKER_AT.z) < 90) bunkerSizeFail = true;
@@ -263,8 +263,8 @@ const factory: PageFactory = (): Page => {
       evCursor = 0;
       bunkerSizeFail = false; laserRunS = 0; lasedLongEnough = false; laserS = 0;
       shots = new Map(); salvos = 0; bestMissM = null; done = new Set(); ended = false; endAt = null; dived = false; closestM = Infinity;
-      ccrpReleases = 0; ccrpPassesMissed = 0; ccrpMissM = null; ccipMissM = null; ccipBombs = 0; bombPhase = 'ccrp'; phaseAt = null;
-      ccrpBombs = new Set(); armFired = 0; armLaunchRangeM = null; ringS = 0; samLaunches = 0; hitsTaken = 0;
+      ccrpPassesMissed = 0; ccrpMissM = null; ccipMissM = null; bombPhase = 'ccrp'; phaseAt = null;
+      bombs.ccrp.clear(); bombs.ccip.clear(); armFired = 0; armLaunchRangeM = null; ringS = 0; samLaunches = 0; hitsTaken = 0;
       rwrBezel.el.hidden = !sc.sams.length;
       sortieState = 'brief'; aglSet = AGL_DEFAULT; scripted = false;
       const isSortie = lesson === 'sortie';
@@ -412,7 +412,7 @@ const factory: PageFactory = (): Page => {
         locked, aimToTanksM: aim ? Math.hypot(aim.x - tc.x, aim.z - tc.z) : null,
         aimToBunkerM: aim ? Math.hypot(aim.x - BUNKER_AT.x, aim.z - BUNKER_AT.z) : null,
         bunkerSizeFail, laserOn: sh.laserOn, laserRunS, lasedLongEnough, shots: shots.size + (lesson === 'ccip' ? salvos : 0), hits,
-        ccrpActive: ccrpSolution(w, me).active, ccrpHeld: ag.ccrpHeld, ccrpReleases, ccipBombs,
+        ccrpActive: ccrpSolution(w, me).active, ccrpHeld: ag.ccrpHeld, ccrpReleases: bombs.ccrp.size, ccipBombs: bombs.ccip.size,
         armDetecting: ag.arm.detecting, emittersInZone: armMarks().filter(m => m.code).length, emitterLocked: !!ag.arm.emitterId,
         pr: w.canAgLaunch(me.id).pr, armFired,
         samsKilled: sc.sams.filter(id => !w.samSites.get(id)?.alive).length,
@@ -502,8 +502,8 @@ const factory: PageFactory = (): Page => {
         if (bombPhase === 'ccrp') {
           const sol = ccrpSolution(w, me);
           const flying = [...w.agWeapons.values()].some(x => x.alive);
-          if (ccrpReleases > 0 && !flying) { phaseAt ??= w.t + 2; if (w.t >= phaseAt) { phaseAt = null; bombLeg('ccip'); } }
-          else if (ccrpReleases === 0 && (sol.passed || me.pos.z < TANKS_AT.z - 1500)) {
+          if (bombs.ccrp.size > 0 && !flying) { phaseAt ??= w.t + 2; if (w.t >= phaseAt) { phaseAt = null; bombLeg('ccip'); } }
+          else if (bombs.ccrp.size === 0 && (sol.passed || me.pos.z < TANKS_AT.z - 1500)) {
             ccrpPassesMissed++;
             log.push('Release point passed without a release', { t: w.t, tone: 'caution' });
             bombLeg('ccrp');
@@ -557,7 +557,11 @@ const factory: PageFactory = (): Page => {
           case 'ag-launch':
             if (e.shooterId !== me.id) break;
             shots.set(e.weaponId, { weapon: e.weapon, rangeM: e.range, result: 'flying', killed: false });
-            if (e.ccrp) { ccrpReleases++; ccrpBombs.add(e.weaponId); log.push('CCRP: bomb released automatically', { t: e.t, tone: 'ok' }); }
+            if (lesson === 'bombs' && e.weapon === 'fab250') {
+              const pass = bombPass(bombPhase, !!e.ccrp);
+              if (pass) bombs[pass].add(e.weaponId);
+              if (pass === 'ccrp') log.push('CCRP: bomb released automatically', { t: e.t, tone: 'ok' });
+            }
             if (e.weapon === 'kh58') { armFired++; armLaunchRangeM ??= e.range; }
             log.push(`${AG_WEAPONS[e.weapon].hudLabel} away${e.range ? ` at ${(e.range / 1000).toFixed(1)} km` : ''}`, { t: e.t });
             break;
@@ -572,10 +576,11 @@ const factory: PageFactory = (): Page => {
             const s = shots.get(e.weaponId);
             const hit = e.killed.length > 0 || e.targetId != null;
             if (s && s.result === 'flying') { s.result = hit ? 'hit' : 'miss'; s.reason = hit ? 'hit' : 'ground'; s.killed = e.killed.length > 0; }
-            if (lesson === 'bombs' && e.weapon === 'fab250') {
-              const d = ccrpBombs.has(e.weaponId) ? missTo(sc.tanks, e.pos) : missTo(sc.trucks, e.pos);
+            const automatic = bombs.ccrp.has(e.weaponId);
+            if (automatic || bombs.ccip.has(e.weaponId)) {
+              const d = automatic ? missTo(sc.tanks, e.pos) : missTo(sc.trucks, e.pos);
               if (d != null) {
-                if (ccrpBombs.has(e.weaponId)) ccrpMissM = ccrpMissM == null ? d : Math.min(ccrpMissM, d);
+                if (automatic) ccrpMissM = ccrpMissM == null ? d : Math.min(ccrpMissM, d);
                 else ccipMissM = ccipMissM == null ? d : Math.min(ccipMissM, d);
                 log.push(`Bomb impact ${Math.round(d)} m from the nearest target`, { t: e.t, tone: d <= 25 ? 'ok' : 'caution' });
               }
@@ -639,7 +644,7 @@ const factory: PageFactory = (): Page => {
       const d: Debrief = lesson === 'vikhr'
         ? scoreVikhr({ shots: [...shots.values()].filter(s => s.weapon === 'vikhr'), tanks: sc.tanks.length, tanksKilled: dead(sc.tanks), laserS })
         : lesson === 'bombs'
-          ? scoreBombs({ ccrpAuto: ccrpReleases > 0, ccrpMissM, ccrpPassesMissed, ccipMissM, kills: dead(sc.tanks) + dead(sc.trucks) })
+          ? scoreBombs({ ccrpAuto: bombs.ccrp.size > 0, ccrpMissM, ccrpPassesMissed, ccipMissM, kills: dead(sc.tanks) + dead(sc.trucks) })
           : lesson === 'sead'
             ? scoreSead({
               killed: samsKilled > 0, fired: armFired, launchRangeM: armLaunchRangeM, ringM: samRingM('sa15'),
