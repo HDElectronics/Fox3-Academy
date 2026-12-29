@@ -55,7 +55,25 @@ describe('production exterior files', () => {
     if (record.category === 'aircraft') expect(misShaded(scene)).toBeLessThan(0.08);
     let meshes = 0, triangles = 0;
     const painted = !!scene.userData.painted, limit = painted ? { aircraft: 48000, ground: 34000, missile: 3400, store: 3400 }[record.category]! : record.category === 'missile' || record.category === 'store' ? 1800 : 60000;
-    if (painted) for (const k of ['-color.webp', '-height.webp', '-orm.webp']) expect((await stat(new URL(`../assets/models/${record.id}${k}`, import.meta.url))).size).toBeGreaterThan(500);
+    if (painted) {
+      let bytes = data.byteLength;
+      for (const k of ['color', 'height', 'orm']) {
+        const size = (await stat(new URL(`../assets/models/${record.id}-${k}.webp`, import.meta.url))).size;
+        expect(size).toBeGreaterThan(500);
+        bytes += size;
+        if (k !== 'height') {
+          const small = (await stat(new URL(`../assets/models/small/${record.id}-${k}.webp`, import.meta.url))).size;
+          expect(small).toBeGreaterThan(0);
+          expect(small).toBeLessThan(size);
+        }
+      }
+      const kb = { aircraft: 2600, ground: 1600, missile: 240, store: 240 }[record.category]!;
+      expect(bytes).toBeLessThanOrEqual(kb * 1000);
+      const far = scene.getObjectByName('far') as Mesh;
+      expect(far).toBeInstanceOf(Mesh);
+      expect(far.geometry.index!.count / 3).toBeLessThanOrEqual({ aircraft: 3000, ground: 2400, missile: 400, store: 400 }[record.category]!);
+      expect(far.geometry.getAttribute('uv').normalized).toBe(true);
+    }
     const box = new Box3().setFromObject(scene, true), size = box.getSize(new Vector3());
     expect(size.toArray().every(x => Number.isFinite(x) && x > 0)).toBe(true);
     expect(Math.max(...size.toArray())).toBeLessThan(60);

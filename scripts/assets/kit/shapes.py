@@ -251,18 +251,23 @@ class Model:
                 n_ = np.linalg.norm(d); vote += f.normal.dot(Vector(d / n_)) * f.calc_area() if n_ > 1e-9 else 0
             if vote < 0:
                 for f in bm.faces: f.normal_flip()
-            me = bpy.data.meshes.new(part['name']); bm.to_mesh(me); bm.free(); me.set_sharp_from_angle(angle=math.radians(part['angle']))
+            me = bpy.data.meshes.new('GEO-' + part['name']); bm.to_mesh(me); bm.free(); me.set_sharp_from_angle(angle=math.radians(part['angle']))
             meshes.append(me)
             if part['solid'] and not part['on']: trees[k] = BVHTree.FromPolygons([v.co for v in me.vertices], [p.vertices for p in me.polygons])
         # Faces buried in another closed body cost texture and draw nothing.
         if cull:
             gone = 0
+            boxes = {k: np.array([v.co[:] for v in meshes[k].vertices]) for k in trees}
+            boxes = {k: (v.min(0), v.max(0)) for k, v in boxes.items()}
             for k, me in enumerate(meshes):
                 if self.parts[k]['name'] in hide or self.parts[k]['share'] or self.parts[k]['on']: continue
                 dead = []
+                v = np.array([v.co[:] for v in me.vertices]); low, high = v.min(0), v.max(0)
+                possible = [j for j, (a,b) in boxes.items() if (a < high).all() and (b > low).all()]
                 for p in me.polygons:
                     pts = [me.vertices[i].co for i in p.vertices] + [p.center]
-                    for j, t in trees.items():
+                    for j in possible:
+                        t = trees[j]
                         if j == k or self.parts[j]['mat'] == 'glass': continue
                         ok = True
                         for q in pts:
@@ -281,7 +286,7 @@ class Model:
         bpy.context.view_layer.objects.active = obs[0]; bpy.ops.object.join(); ob = bpy.context.object; ob.name = self.key; me = ob.data
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
         area0 = self.uv_area(ob)
-        bpy.ops.uv.pack_islands(udim_source='CLOSEST_UDIM', rotate=True, rotate_method='CARDINAL', scale=True, merge_overlap=True, margin_method='FRACTION', margin=margin, shape_method='CONCAVE')
+        bpy.ops.uv.pack_islands(udim_source='CLOSEST_UDIM', rotate=True, rotate_method='CARDINAL', scale=True, merge_overlap=True, margin_method='FRACTION', margin=margin, shape_method='AABB')
         bpy.ops.object.mode_set(mode='OBJECT')
         scale = math.sqrt(area0 / self.uv_area(ob)); print(self.key, 'metres across the texture', round(scale, 3), 'texel mm', round(scale / texels * 1000, 2), 'filled', round(self.uv_area(ob), 3), flush=True)
         # Contact shade, traced on the graphics card.
@@ -290,7 +295,7 @@ class Model:
         # Glass throws no contact shade; lowered gear must not shade the belly of a jet that flies with it up. Both step aside.
         sc = bpy.context.scene; sc.render.engine = 'CYCLES'; pr = bpy.context.preferences.addons['cycles'].preferences; pr.compute_device_type = 'OPTIX'; pr.get_devices()
         for d in pr.devices: d.use = d.type == 'OPTIX'
-        sc.cycles.device = 'GPU'; sc.cycles.samples = 192; w = bpy.data.worlds.new('w'); sc.world = w; w.light_settings.distance = ao_dist
+        sc.cycles.device = 'GPU' if any(d.use for d in pr.devices) else 'CPU'; sc.cycles.samples = 32; w = bpy.data.worlds.new('w'); sc.world = w; w.light_settings.distance = ao_dist
         if ground: bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, 0)); bpy.context.object.select_set(False); ob.select_set(True); bpy.context.view_layer.objects.active = ob
         gl = np.zeros(len(me.polygons), int); me.attributes['part'].data.foreach_get('value', gl)
         glass = {k for k, p in enumerate(self.parts) if p['mat'] == 'glass'}; geared = {k for k, p in enumerate(self.parts) if p['on'] and self.pivots[p['on']]['drive'] in ('gear', 'hook')}
@@ -299,7 +304,9 @@ class Model:
             for i in hid: me.vertices[i].co.z += 500
             bpy.ops.object.bake(type='AO', margin=6, use_clear=True)
             for i, c in save.items(): me.vertices[i].co = c
-            return np.array(img.pixels[:], 'f4').reshape(ao, ao, 4)[::-1, :, 0]
+            result = np.empty(ao*ao*4, np.float32)
+            img.pixels.foreach_get(result)
+            return result.reshape(ao, ao, 4)[::-1, :, 0].copy()
         shade = bake(glass | geared); shade_gear = bake(glass) if geared else shade
         me.calc_loop_triangles(); T = len(me.loop_triangles); tri = np.zeros(T * 3, int); me.loop_triangles.foreach_get('loops', tri)
         lv = np.zeros(len(me.loops), int); me.loops.foreach_get('vertex_index', lv); co = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)

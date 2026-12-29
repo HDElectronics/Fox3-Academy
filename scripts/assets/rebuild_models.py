@@ -1,12 +1,18 @@
 """Rebuild original source art and optimized assets from the repository's preferred sources.
 python3 scripts/assets/rebuild_models.py --blender /path/to/blender --work /tmp/fox3-models [--only r77]
 """
-import argparse,json,shutil,subprocess
+import argparse,json,shutil,subprocess,sys,os
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 p=argparse.ArgumentParser();p.add_argument('--blender',default='blender');p.add_argument('--work',type=Path,required=True);p.add_argument('--out',type=Path,default=ROOT/'src/assets/models');p.add_argument('--only',nargs='*');a=p.parse_args()
 catalog=json.loads((ROOT/'scripts/assets/catalog.json').read_text());selected={r['id'] for r in catalog} if not a.only else set(a.only)
 assert selected<=set(r['id'] for r in catalog),'Unknown asset ID'
+# A reviewed paint recipe supersedes its vertex-colour predecessor. Never overwrite it in a fleet rebuild.
+painted = sorted(i for i in selected if (ROOT/'scripts/assets/painted/notes'/f'{i}.json').exists())
+if painted:
+ subprocess.run([sys.executable,str(ROOT/'scripts/assets/build_painted.py'),'--work',str(a.work),'--out',str(a.out),'--only',*painted],env={**os.environ,'BLENDER':a.blender},check=True)
+ selected.difference_update(painted)
+ if not selected: sys.exit()
 # One generator per line: script under scripts/assets/source, then the ids it writes.
 groups=[(script,ids.split()) for script,ids in [
  ('aircraft/hornet/create_fa18c.py','fa18c'),

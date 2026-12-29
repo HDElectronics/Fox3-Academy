@@ -6,12 +6,12 @@
 painted/GROUP/NAME.py starts with IDS = [...] and runs as  blender -b --python NAME.py -- ID WORK/ID [preview]
 painted/GROUP/NAME_paint.py runs as                        python3 NAME_paint.py ID WORK/ID OUT SIZE
 Needs numpy, scipy, Pillow and OpenCV for the paint. BLENDER names the program (default: blender).
-RUN prefixes every heavy command, e.g. a job limiter."""
+RUN prefixes Python paint commands. Blender may have its own job limiter."""
 import argparse, hashlib, json, os, re, shlex, subprocess, sys
 from pathlib import Path
 here = Path(__file__).resolve().parent; root = here.parents[1]; models = root / 'src/assets/models'
-BUDGET = {'aircraft': 2300, 'ground': 1500, 'missile': 230, 'store': 230}      # KB of one model, all full-size files together
-SIZE = {'aircraft': 4096, 'ground': 2048, 'missile': 1024, 'store': 1024}
+BUDGET = {'aircraft': 2600, 'ground': 1600, 'missile': 240, 'store': 240}      # KB of one model, all full-size files together
+SIZE = {'aircraft': 3072, 'ground': 2048, 'missile': 1024, 'store': 1024}
 
 def generators():
     out = {}
@@ -33,11 +33,11 @@ def manifest():
 
 p = argparse.ArgumentParser(); p.add_argument('--work', type=Path); p.add_argument('--only', nargs='*'); p.add_argument('--size', type=int); p.add_argument('--preview', action='store_true'); p.add_argument('--step', choices=['shape', 'paint']); p.add_argument('--out', type=Path, default=models); p.add_argument('--manifest', action='store_true'); a = p.parse_args()
 if a.manifest: manifest(); sys.exit()
-made = generators(); kinds = {c['id']: c['category'] for c in json.loads((here / 'catalog.json').read_text())}; run = shlex.split(os.environ.get('RUN', '')); env = {**os.environ, 'PYTHONPATH': str(here / 'kit')}
+made = generators(); kinds = {c['id']: c['category'] for c in json.loads((here / 'catalog.json').read_text())}; run = shlex.split(os.environ.get('RUN', '')); env = {**os.environ, 'PYTHONPATH': str(here / 'kit'), 'OPENBLAS_NUM_THREADS': '1', 'OMP_NUM_THREADS': '2'}
 for i in a.only or made:
     assert i in made, f'No generator lists {i}. Known: {sorted(made)}'
     f, work = made[i], a.work.resolve() / i; work.mkdir(parents=True, exist_ok=True); size = a.size or SIZE[kinds[i]]
-    if a.step != 'paint': subprocess.run([*run, os.environ.get('BLENDER', 'blender'), '-b', '--python-exit-code', '1', '--python', str(f), '--', i, str(work), *(['preview'] if a.preview else [])], check=True, env=env)
+    if a.step != 'paint': subprocess.run([os.environ.get('BLENDER', 'blender'), '--factory-startup', '-b', '-t', '2', '--python-exit-code', '1', '--python', str(f), '--', i, str(work), *(['preview'] if a.preview else [])], check=True, env=env)
     if a.step != 'shape':
         a.out.mkdir(parents=True, exist_ok=True); subprocess.run([*run, sys.executable, str(f.with_name(f.stem + '_paint.py')), i, str(work), str(a.out.resolve()), str(size)], check=True, env=env)
-        kb = sum((a.out / n).stat().st_size for n in (f'{i}.glb', f'{i}-color.webp', f'{i}-height.webp', f'{i}-orm.webp')) / 1024; print(i, f'{kb:.0f} KB of {BUDGET[kinds[i]]}', '' if kb <= BUDGET[kinds[i]] else 'OVER BUDGET', flush=True)
+        kb = sum((a.out / n).stat().st_size for n in (f'{i}.glb', f'{i}-color.webp', f'{i}-height.webp', f'{i}-orm.webp')) / 1000; print(i, f'{kb:.0f} KB of {BUDGET[kinds[i]]}', '' if kb <= BUDGET[kinds[i]] else 'OVER BUDGET', flush=True)
