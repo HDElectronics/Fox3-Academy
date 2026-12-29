@@ -83,9 +83,9 @@
     "id": "su27",
     "category": "aircraft",
     "name": "Su-27S Flanker-B",
-    "source_sha256": "62e514c6a56f25f24b0e19b23d3391c382980d297db9605b5ce0a2188404f178",
-    "sha256": "29915928449394092649e57e4811f2a2d2843d9b081e97005e7c97c66fe4e56c",
-    "bytes": 258368,
+    "source_sha256": "3ac6cc92b65d742963554a4643d78ff0aff933a3425ad9a73b405f2c509b0dd8",
+    "sha256": "6938da457747ee96a5650757250640edbc89b601daa126eb7f77a6ad8c2378f9",
+    "bytes": 2057330,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-27_3-view_line_drawing.svg",
@@ -101,10 +101,8 @@
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; outlines follow a public Su-27 three-view fitted to the app length and 14.7 m span, not survey measurements.",
-      "Closed canopy with a plain pilot and seat outline, no cockpit detail, no stores, wingtip rails empty.",
-      "Camouflage, numbers and stars are generic, not a real aircraft. Panel lines are illustrative.",
-      "Gear, flaps and speedbrake move on single hinges to show their position; no real linkage or sequence."
+      "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+      "Single-seat Flanker silhouette with the long centre sting. The rounded intake lips, gear and dorsal brake are simplified."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -112,9 +110,9 @@
     "id": "su33",
     "category": "aircraft",
     "name": "Su-33 Flanker-D",
-    "source_sha256": "d122503a05ae47e06eb337df39c231a394ee6446609a104f541304fbc9d45a85",
-    "sha256": "2a5ec4d80e0f80fb4420cadbf40d1d3ed0bcaf6ecad674f5ee1b18852747c772",
-    "bytes": 272860,
+    "source_sha256": "3ac6cc92b65d742963554a4643d78ff0aff933a3425ad9a73b405f2c509b0dd8",
+    "sha256": "84c90864506a5a7673dfc170fe4f0ae9cda0b85e0e2e8912a32b4378112c2da1",
+    "bytes": 2148594,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-27_3-view_line_drawing.svg",
@@ -130,11 +128,8 @@
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; outlines follow a public Su-27 three-view fitted to the app length and 14.7 m span, not survey measurements.",
-      "Closed canopy with a plain pilot and seat outline, no cockpit detail, no stores, wingtip rails empty.",
-      "Camouflage, numbers and stars are generic, not a real aircraft. Panel lines are illustrative.",
-      "Gear, flaps and speedbrake move on single hinges to show their position; no real linkage or sequence.",
-      "Su-33 cues: canards, wing fold line, tailhook, twin nose wheels, shorter tail cone; the wing outline is the Su-27 one."
+      "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+      "Shortened sting, twin nose wheels, offset optical ball and hook. The outer wings are shown spread with a fixed fold joint; folding is not animated."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -142,9 +137,9 @@
     "id": "j11a",
     "category": "aircraft",
     "name": "J-11A",
-    "source_sha256": "1b7fa64b446bdb0252acda35f35e1763810f856a814408ea5ca7656ead244da0",
-    "sha256": "1df6d012f305c813772d28bd0599ddd3c97aafb1b07b0d0cf70d45e4843453a7",
-    "bytes": 257428,
+    "source_sha256": "3ac6cc92b65d742963554a4643d78ff0aff933a3425ad9a73b405f2c509b0dd8",
+    "sha256": "6938da457747ee96a5650757250640edbc89b601daa126eb7f77a6ad8c2378f9",
+    "bytes": 1969890,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-27_3-view_line_drawing.svg",
@@ -160,11 +155,8 @@
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; outlines follow a public Su-27 three-view fitted to the app length and 14.7 m span, not survey measurements.",
-      "Closed canopy with a plain pilot and seat outline, no cockpit detail, no stores, wingtip rails empty.",
-      "Camouflage, numbers and stars are generic, not a real aircraft. Panel lines are illustrative.",
-      "Gear, flaps and speedbrake move on single hinges to show their position; no real linkage or sequence.",
-      "The J-11A uses the Su-27 outer shape in its own greys; antenna and production differences are not verified."
+      "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+      "Shares the land-based Flanker outline, with its own grey finish, dark nose and national stars. Small aerials and panel positions are approximate."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -172,9 +164,9 @@
     "id": "mig29s",
     "category": "aircraft",
     "name": "MiG-29S Fulcrum-C",
-    "source_sha256": "005c7099e0ff00c9be8ca6cd9000cf690d2f924ba02258a3443df38905d0a5c6",
-    "sha256": "9680417a6f7d2e0a4b473082443bee1d0f6713bdf518ad7e83c27d0c958fd30e",
-    "bytes": 254448,
+    "source_sha256": "ae768d66b2ca2f2da873d60d152ee92319464a9a75ab39c5f86aee6998c576a1",
+    "sha256": "16898c92f867337aa168b4a7ab0ac23098594023fdae85bd465b0fd994e3a521",
+    "bytes": 1815502,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Mikoyan_MiG-29_3-view.svg",
@@ -190,11 +182,8 @@
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; outlines follow a public MiG-29 three-view fitted to the app length of 17.3 m (probe tip to tailplane tip) and 11.4 m span, not survey measurements.",
-      "The drawing shows the 9-12: the fuller 9-13 back is an estimate from a side photograph.",
-      "Closed canopy with a plain pilot and seat outline, no cockpit detail, no stores or pylons.",
-      "Camouflage, number and stars are generic, not a real aircraft. Panel lines are illustrative.",
-      "Gear, flaps and the split tail airbrake move on single hinges to show their position; no real linkage or sequence."
+      "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+      "Raised C-model back, root intakes and fin booms estimated from views of the family. Shoulder vents are painted relief."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -202,9 +191,9 @@
     "id": "jf17",
     "category": "aircraft",
     "name": "JF-17 Thunder",
-    "source_sha256": "afad09eb99a8d04a528c552e5d1af2524623ee50dc7cfce7aa3b755c14c2e35e",
-    "sha256": "4b2349066793744f6d7dccb4c84af8e612bb3b80e80efb70495afc4e77d0beed",
-    "bytes": 179844,
+    "source_sha256": "951a77c690283c1dd3fbc39a8848ac9e431e4267feaf4309a9999aeb41dd241a",
+    "sha256": "f357e9065e3fc3c45571e3229c69a417c3dacd092fa57aca3cbe873499c08a54",
+    "bytes": 1677508,
     "references": [
       {
         "url": "https://www.pac.org.pk/jf-17",
@@ -216,10 +205,8 @@
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial, fitted to 14.9 m length and 9.45 m span over the wingtip rails. No public three-view was measured: outlines are estimates.",
-      "Closed canopy with a plain pilot and seat outline, no cockpit detail, empty wingtip rails, no refuelling probe.",
-      "Two-tone grey paint and the number are generic, not a real aircraft; no national marking. Panel lines are illustrative.",
-      "Gear, flaps and speedbrakes move on single hinges to show their position; no real linkage or sequence."
+      "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+      "Short tail, side bumps and inlet outlines are visual estimates fitted to the game dimensions. The probe is fixed."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -251,9 +238,9 @@
     "id": "su25t",
     "category": "aircraft",
     "name": "Su-25T Frogfoot",
-    "source_sha256": "d4aa37dfd3bd351a2de44e5d06b44e76a633782ac9c78006b079bb4338c30748",
-    "sha256": "107642e5fab4eb3829e114e3163c5464fa40e64a562efb4141eb5aec8a5fc487",
-    "bytes": 236020,
+    "source_sha256": "8c67de5676acb7a43c18c4a223f0fa26361ef1005ef6cb33850f79c4f5a05dad",
+    "sha256": "72540e672bfbfdcb75bad447d1a82e91af7bbf4714e46e57ce3b4be930dc9173",
+    "bytes": 1929924,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Suchoi_Su-25.svg",
@@ -273,11 +260,8 @@
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; outlines follow a public three-view of the basic Su-25 fitted to 15.3 m length and 14.4 m span, not survey measurements.",
-      "No free three-view of the T was found: nose, back, fin height and tail pods are read off a side photograph and are good to about 10 cm.",
-      "Closed canopy with a plain pilot and seat outline, no cockpit detail; the nose window is a plain pane. Ten empty wing pylons, no stores.",
-      "Camouflage, number and stars are generic, not a real aircraft. Panel lines are illustrative.",
-      "The real jet stands slightly nose high; here it stands level. Gear, flaps and the split wingtip airbrakes move on single hinges to show their position; no real linkage or sequence."
+      "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+      "Single cockpit and raised spine, paired wingtip brake leaves and simplified chin glazing. Pylons are empty."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1537,9 +1521,9 @@
     "id": "il78m",
     "category": "aircraft",
     "name": "IL-78M tanker",
-    "source_sha256": "fc1d519ea9bbde2cbc03f845f1bafeef47c7b6f4f6ecabc3700af304d27044ac",
-    "sha256": "2d8963cbf59b7faa2db82e529bf7d53a1228f1c060f53fe2720ac6f450e7e483",
-    "bytes": 159652,
+    "source_sha256": "238183d9a001cba775d1e5a217b2e618de537e81fcce53e51b8ac69a8198ab35",
+    "sha256": "4e52af0a692d798b30092a8a88be3632f907f8be1b43e43849f8570c57cd9fa2",
+    "bytes": 1868342,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Ilyushin_Il-76.svg",
@@ -1559,10 +1543,8 @@
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; outlines are read off public drawings and photos and fitted to 46.59 m length and 50.5 m span.",
-      "The wing pods hang 14 m from the centreline, where the trainer puts the hose; photos show them about 17 m out. The pylons are drawn to reach that place.",
-      "Hose pod shape and paint are estimates from photos. Off-white and grey paint and markings are generic, not a real unit.",
-      "Panel lines, stains and window frames are illustrative. Gear doors closed; nothing moves on this file."
+      "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+      "High wing, T-tail and undercarriage fairings fitted to the existing flight-ops geometry. Only the two wing exits are rigged; the rear pod is static."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1570,9 +1552,9 @@
     "id": "kc135",
     "category": "aircraft",
     "name": "KC-135 tanker",
-    "source_sha256": "1fe08a960a2386ff9597368a860dfdb172a8ff6383b82358fae10aa50ea4b56f",
-    "sha256": "d15218a6150d6e35c7fb7cd910151f1715341188a09ebbb8ad80b6b85bb7e474",
-    "bytes": 158792,
+    "source_sha256": "4993970b7b9f4ace5ffe950ae8923cca99670f0cdc1c49991e3f58b4db37bef3",
+    "sha256": "708f4e369dee67791e5baaf971aaf0d934b0dbabd87b1e0213fd0c9153b07dd2",
+    "bytes": 1593730,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Boeing_KC-135A_Stratotanker_3-view_line_drawing.png",
@@ -1592,11 +1574,8 @@
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; outlines are read off public three-view drawings and photos and fitted to 41.15 m without the boom and 39.88 m span.",
-      "KC-135R look: the nacelles are drawn by eye from photos, the drawings show older engines. The fin height is between the drawings and the photos.",
-      "The wing pods are the MPRS fit: the app hides them for the boom KC-135. They hang where the trainer puts the hose, 17 m from the centreline.",
-      "The boom is authored stowed and shows position only. Director light strips on the belly are painted, not working lights.",
-      "Overall grey paint and markings are generic, not a real unit. Panel lines and stains are illustrative."
+      "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+      "Stowed boom and sliding tip use the lesson pivots. The MPRS wing pods are hidden for the boom variant. Director markings are paint only."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1604,9 +1583,9 @@
     "id": "kc130",
     "category": "aircraft",
     "name": "KC-130 tanker",
-    "source_sha256": "a41639679f066645d01973ff9cf6250a8b4abda28716e32ab9c5bf1e300c6b86",
-    "sha256": "bb2c8e5ab74fe37a0319c404dc208249b415bb444345dbba52a6f511f9ccf675",
-    "bytes": 147432,
+    "source_sha256": "eb13820d397090cbf0e3d97efd654fddcf481ed42d9ae351fccea9c58ce1a581",
+    "sha256": "51f230255e32520723305b80a5d31b55ee8459810d6b0c8f6f10c37128c81029",
+    "bytes": 1547756,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:C130H.JPG",
@@ -1626,10 +1605,8 @@
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; outlines are read off public drawings and photos and fitted to 29.79 m length and 40.41 m span.",
-      "An older four-blade KC-130 (F/R/H/T look), not the six-blade KC-130J.",
-      "Hose pods hang 12 m from the centreline, where the trainer puts the hose; that agrees with photos by eye.",
-      "Propellers are faint discs with blurred blades. Gear doors closed. Overall light grey paint and markings are generic, not a real unit; panel lines are illustrative."
+      "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+      "Four propeller groups use the trainer animation. Pod exits and spinner centres follow the previous model. Gear is closed."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   }

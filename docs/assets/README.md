@@ -75,6 +75,9 @@ from both sides. Keep bevels below half the plate thickness. End with `m.finish(
   `wing.swing.port/starboard` on the F-14 and `stays=True` on the A-10 main legs. Cut the moving part out of the wing with
   `foil(cut=(u0,u1))`. Align tyres to `-groundClearanceM - lift` in the drawing. Pass `length`, `span`, `lift` from the
   existing model contract; check `JET_DIMENSIONS`, `jets.ts`, `jetAssetRig.test.ts` and tanker tests, as applicable.
+  More shared parts: [airframe.py](../../scripts/assets/kit/airframe.py) (forebody with cockpit tub, swept intakes, hinged flaps, carrier gear) with
+  [livery.py](../../scripts/assets/kit/livery.py) paint, and [lofts.py](../../scripts/assets/kit/lofts.py) (offset shells, wings with flaps, flight decks) with
+  [sprays.py](../../scripts/assets/kit/sprays.py) camouflage. The Western jets use the first pair, the Eastern jets and tankers the second.
 - **Vehicles:** follow [tank.py](../../scripts/assets/painted/ground/tank.py). `running.tracks` takes **one** belt's signed x,
   road wheel stations, radius, width, and raised front/rear `(aft, up, radius)` triples. For trucks call `running.wheel` for
   each tyre. Repeated identical parts can share a chart: reset `m.share, m.slot = 'link', 0` for each copy and clear
