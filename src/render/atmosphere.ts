@@ -175,9 +175,32 @@ float wCoast(vec2 p) {
   n += (wFbm3(p * 0.075 + 11.0) - 0.5) * 0.2;
   n += dot(p, vec2(0.0011, -0.0009));
   n -= 0.22 * exp(-dot(p, p) / 1600.0);
+  if (abs(n - .03) < .012) n += .012 * (tFbm3(p * 1.3) - .5) * (1. - smoothstep(.004, .012, abs(n - .03)));
   return n - 0.03;
 }
-vec3 wWaterColour(float c) { return mix(uSeaShallow, uSeaDeep, smoothstep(0.0, 0.05, -c)); }
+/** Long dark bands offshore, a lighter shelf, broken surf and short, wind-driven facets near the ship. */
+vec3 wOcean(vec2 p, float c, float px, out vec2 slope) {
+  float shelf = 1. - smoothstep(.001, .038, -c);
+  vec2 wind = mat2(.92, .39, -.39, .92) * p;
+  float gust = tNoise(wind * vec2(.6, 1.8)) * .65 + tNoise(wind * vec2(3., 11.)) * .35;
+  vec3 deep = uSeaDeep * (.71 + .53 * gust);
+  vec3 water = mix(deep, uSeaShallow * (.74 + .5 * gust), shelf);
+  slope = vec2(0.);
+  if (px < .06) {
+    vec2 a = wind * vec2(26., 63.) + uClock * vec2(.03, .18);
+    vec2 b = wind * vec2(95., 213.) + uClock * vec2(-.27, .56);
+    vec2 ripple = vec2(tNoise(a), tNoise(a + 47.)) - .5;
+    ripple += (vec2(tNoise(b), tNoise(b - 17.)) - .5) * (1. - smoothstep(.001, .012, px));
+    if (px < .003) {
+      vec2 q = p * vec2(390., 870.) + uClock * vec2(.61, .87);
+      ripple += (vec2(tNoise(q), tNoise(q + 38.)) - .5) * (1. - smoothstep(.00025, .003, px));
+    }
+    slope = ripple * (.08 + .09 * gust) * (1. - smoothstep(.007, .06, px));
+    water *= 1. + .26 * ripple.y;
+  }
+  float surf = 1. - smoothstep(.00015, .00083, abs(c));
+  return mix(water, vec3(.48, .63, .65), surf * (.35 + .65 * gust));
+}
 vec3 wFieldTone(float h) { return h < 0.3 ? uFieldA : (h < 0.58 ? uFieldB : (h < 0.8 ? uFieldC : uFieldD)); }
 /**
  * Farmland patchwork with hedges, woods and dry scrub. slopeDeg and hN (0..1 height in the relief) let the
@@ -277,7 +300,7 @@ export interface SurfacePatch {
 
 export const MAX_PADS = 8;
 /** Coast and lakes keep the computed noise (their place matters to lessons); fields and woods read the texture. */
-const coastEnd = W_LAND.indexOf('vec3 wWaterColour'), landFast = W_LAND.slice(0, coastEnd) + fastNoise(W_LAND.slice(coastEnd));
+const coastEnd = W_LAND.indexOf('vec3 wOcean'), landFast = W_LAND.slice(0, coastEnd) + fastNoise(W_LAND.slice(coastEnd));
 
 /** World position of the vertex (km), instance transform included (props are InstancedMeshes). */
 const WORLD_POS = /* glsl */ `{
@@ -361,10 +384,11 @@ vec2 wBump = vec2(0.0);
     wAlb = mix(wAlb, uSand, (1.0 - smoothstep(0.0, 0.002 + 1.5 * wCw, wC)) * 0.6);
     if (wWater < 0.001) { ${W_SOIL} }
   }
-  diffuseColor.rgb = mix(wAlb, wWaterColour(wC), wWater);
-  // Wind ripples near the eye; far away the roughness carries the glint.
-  float wRip = (1.0 - smoothstep(0.004, 0.03, wPx)) * wWater;
-  if (wRip > 0.0) wBump = (wNoiseGrad(wP, 38.0) * 0.6 + wNoiseGrad(wP, 13.0) * 0.4) * 0.05 * wRip;
+  vec2 waves = vec2(0.);
+  vec3 water = vec3(0.);
+  if (wWater > .001) water = wOcean(wP, wC, wPx, waves);
+  diffuseColor.rgb = mix(wAlb, water, wWater);
+  wBump = mix(wBump, waves, wWater);
 }
 #endif
 #ifdef W_TERRAIN
@@ -391,7 +415,7 @@ vec2 wBump = vec2(0.0);
 }
 #endif`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-roughnessFactor = mix(roughnessFactor, 0.3, wWater);`)
+roughnessFactor = mix(roughnessFactor, 0.24, wWater);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 #ifdef W_TERRAIN
 {
@@ -415,12 +439,22 @@ if (wBump.x != 0.0 || wBump.y != 0.0) normal = normalize(normal + (viewMatrix * 
 #ifndef STANDARD
 // The plain material of the Low setting has no mirror picture: sky light on land, a simple sky mirror on water.
 {
-  vec3 wV = normalize(vWorldPos - cameraPosition);
+
   gl_FragColor.rgb += diffuseColor.rgb * uSkyMid * 0.42;
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, atmoSky(vec3(wV.x, max(0.02, -wV.y), wV.z)), wWater * (0.03 + 0.97 * pow(1.0 - clamp(-wV.y, 0.0, 1.0), 5.0)) * 0.8);
+
 }
 #endif
 #ifdef W_GROUND
+if (wWater > .001) {
+  vec3 wV = normalize(vWorldPos - cameraPosition);
+  vec3 wR = reflect(wV, normalize(vec3(-wBump.x, 1., -wBump.y)));
+  vec3 wSky = min(atmoSky(wR), vec3(2.));
+  float wFresnel = .045 + .78 * pow(1. - clamp(-wV.y, 0., 1.), 5.);
+  float wGlint = max(0., dot(wR, uSunDir));
+  vec3 wSea = mix(diffuseColor.rgb * (.36 + .9 * wCloudShade(vWorldPos)), wSky, wFresnel);
+  wSea += dayDirect * (pow(wGlint, 65.) * .22 + pow(wGlint, 510.) * 3.8) * wCloudShade(vWorldPos);
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, wSea, wWater);
+}
 gl_FragColor.rgb = mix(gl_FragColor.rgb, uGridColor, (wGridLine(wP, uGridKm) * 0.45 + wGridLine(wP, uGridKm * 5.0) * 0.55) * uGridAlpha);
 #endif
 gl_FragColor.rgb = atmoApply(gl_FragColor.rgb, cameraPosition, vWorldPos);`);
