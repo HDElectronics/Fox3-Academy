@@ -4,6 +4,7 @@
  */
 import { BufferGeometry, Color, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3, type Material, type Object3D } from 'three';
 import type { AircraftId } from '../../data/types';
+import { SHIPS } from '../../data/ships';
 import { JetMesh, JET_DIMENSIONS } from '../jets';
 import type { Palette } from '../palette';
 import { ORDER } from '../shared';
@@ -33,9 +34,10 @@ export class ParkedJets extends Group {
     this.name = 'flightOps:parked:' + aircraft;
     this.add(this.near, this.far);
     this.near.visible = false;
+    // Ship spots sit at deck height above the sea; airfield spots sit at apron level.
+    const onDeck = Object.values(SHIPS).some(ship => ship.deckHeightM === spots[0]?.y);
     const proto = this.proto = new JetMesh(aircraft, 'neutral', palette, { onReady: () => {
       if (this.gone) return;
-      proto.setConfig({ gear: 1 });
       const legs = proto.usingAsset;
       if (!legs) proto.setConfig({ gear: 0 }); // the detailed exterior has no gear of its own: plain struts below
       this.stamp(proto, this.near);
@@ -45,7 +47,8 @@ export class ParkedJets extends Group {
     } });
     const h = proto.groundClearanceM || 1.6;
     this.at = spots.map(s => new Matrix4().compose(new Vector3(s.x, s.y + h, s.z), new Quaternion().setFromAxisAngle(UP, -s.heading), new Vector3(1, 1, 1)));
-    proto.setConfig({ gear: 1 });
+    // Set once before loading. The same pose drives the light silhouette, shadow and arriving file.
+    proto.setConfig({ gear: 1, fold: onDeck ? 1 : 0 });
     this.stamp(proto, this.far);
     if (shadow) this.stamp(proto, this.shadows, shadow);
   }
