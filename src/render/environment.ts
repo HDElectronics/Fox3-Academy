@@ -9,8 +9,9 @@
  */
 import {
   BackSide, BufferGeometry, Color, DirectionalLight, DoubleSide, Float32BufferAttribute, HemisphereLight, Mesh, MeshLambertMaterial,
-  MeshStandardMaterial, PMREMGenerator, RepeatWrapping, Scene, ShaderMaterial, SphereGeometry, Vector3, type Object3D, type WebGLRenderer, type WebGLRenderTarget,
+  MeshStandardMaterial, PMREMGenerator, RepeatWrapping, Scene, ShaderMaterial, SphereGeometry, Vector3, type WebGLRenderer, type WebGLRenderTarget,
 } from 'three';
+import { DAY_SUN, DAY_SKY, DAYLIGHT } from './daylight';
 import type { Stage } from './stage';
 import { ORDER, type EffectUniforms } from './shared';
 import type { GraphicsLevel } from './graphics';
@@ -34,7 +35,7 @@ export interface EnvironmentOptions {
   cirrus?: boolean;
   /** Sun azimuth, degrees clockwise from north. Default 140. */
   sunAzimuthDeg?: number;
-  /** Sun elevation, degrees. Default 40. */
+  /** Sun elevation, degrees. Default 38. */
   sunElevationDeg?: number;
   /** Sea-level visibility scale (km) at which haze reaches ~63 %; thinner with altitude. Default 130. */
   hazeKm?: number;
@@ -104,7 +105,7 @@ const skyFrag = fastNoise(/* glsl */ `
 ${W_NOISE_FAST}
 ${W_ATMOS}
 uniform float uCirrus;
-uniform float uSunDisc;
+uniform float uEyeM;
 uniform vec3 uEnvGround;
 varying vec3 vDir;
 float wCirrus(vec3 d) {
@@ -117,17 +118,18 @@ float wCirrus(vec3 d) {
 }
 void main() {
   vec3 d = normalize(vDir);
-  vec3 col = atmoSky(d);
 #ifdef ENV_CAPTURE
+  vec3 col = min(daySky(d, uSunDir, uEyeM), vec3(2.0));
   // Lighting capture: the ground below (lit albedo) fading into the haze toward the horizon.
   if (d.y < 0.0) col = mix(uEnvGround, col, pow(1.0 - min(-d.y * 1.4, 1.0), 4.0));
 #else
+  vec3 col = atmoSky(d);
   if (uCirrus > 0.0) {
     float c = wCirrus(d) * uCirrus;
     col = mix(col, uHorizon * 1.04 + atmoGlow(d) * 1.5, c * 0.32);
   }
   float s = dot(d, uSunDir);
-  col += uSunGlow * (smoothstep(0.99990, 0.99995, s) * uSunDisc + pow(max(s, 0.0), 900.0) * 0.6);
+  col += uSunGlow * (smoothstep(0.99990, 0.99995, s) * 9.0 + pow(max(s, 0.0), 900.0) * 0.6);
 #endif
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
@@ -166,7 +168,7 @@ export class Environment {
     this.stage = stage;
     const p = stage.palette;
     const az = ((opts.sunAzimuthDeg ?? 140) * Math.PI) / 180;
-    const el = ((opts.sunElevationDeg ?? 40) * Math.PI) / 180;
+    const el = ((opts.sunElevationDeg ?? 38) * Math.PI) / 180;
     this.sunDirection.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).normalize();
     const atmo = this.atmosphere = createAtmosphereUniforms(p, this.sunDirection, stage.shared.uClock, opts.hazeKm ?? 130);
     this.surface = opts.surface ?? 'sea';
@@ -175,8 +177,8 @@ export class Environment {
 
     // Sky dome (follows the camera; drawn after the solid world, only where it shows).
     const skyMaterial = (capture: boolean) => new ShaderMaterial({
-      uniforms: { ...atmo, uCirrus: { value: opts.cirrus === false ? 0 : 1 }, uSunDisc: { value: 9 }, uEnvGround: { value: new Color() } },
-      vertexShader: skyVert, fragmentShader: skyFrag, defines: capture ? { ENV_CAPTURE: '' } : {},
+      uniforms: { ...atmo, uCirrus: { value: opts.cirrus === false ? 0 : 1 }, uEyeM: { value: 0 }, uEnvGround: { value: new Color() } },
+      vertexShader: skyVert, fragmentShader: DAYLIGHT + skyFrag, defines: capture ? { ENV_CAPTURE: '' } : {},
       side: BackSide, depthWrite: false, depthTest: true,
     });
     this.sky = new Mesh(new SphereGeometry(1500, 48, 24), skyMaterial(false));
@@ -220,8 +222,8 @@ export class Environment {
     this.setClouds(opts.clouds ?? true);
 
     // One sun plus a soft sky fill; the PMREM below adds the sky's light and reflections.
-    this.hemi = new HemisphereLight(p.skyMid.clone().lerp(p.horizon, 0.4), p.fieldB.clone().multiplyScalar(0.6), HEMI_INTENSITY);
-    this.sun = new DirectionalLight(p.sunlight.clone(), SUN_INTENSITY);
+    this.hemi = new HemisphereLight(new Color(...DAY_SKY), new Color(.16, .16, .19), Math.PI);
+    this.sun = new DirectionalLight(new Color(...DAY_SUN), Math.PI);
     this.sun.position.copy(this.sunDirection);
     stage.scene.add(this.hemi, this.sun, this.sun.target);
 
@@ -229,7 +231,6 @@ export class Environment {
     this.capture = new Scene();
     this.captureSky = new Mesh(new SphereGeometry(50, 32, 16), skyMaterial(true));
     this.capture.add(this.captureSky);
-    this.updateEnvMap();
     // A restored WebGL context comes back with an empty environment map: capture it again.
     stage.canvas.addEventListener('webglcontextrestored', this.onRestored);
 
@@ -243,7 +244,6 @@ export class Environment {
     this.envMap = null;
     this.cloudMap = null;
     this.bakeClouds();
-    this.updateEnvMap();
   };
 
   private bakeClouds(): void {
@@ -295,58 +295,33 @@ export class Environment {
 
   /** Light of this place for smoke (shaders multiply their smoke colour with it). */
   lightEffects(fx: EffectUniforms): void {
-    fx.uSunRgb.value.copy(this.sun.color).multiplyScalar(SUN_INTENSITY / Math.PI);
-    fx.uSkyRgb.value.setRGB(.30, .43, .66);
+    fx.uSunRgb.value.copy(this.sun.color);
+    fx.uSkyRgb.value.setRGB(...DAY_SKY);
     fx.uGroundRgb.value.copy(this.stage.palette.fieldB).multiplyScalar(this.surface === 'land' ? .9 : .5);
   }
 
-  /**
-   * Take the mirror picture from the real place: sky, clouds and the ground below at the eye's height, without anything else.
-   * Called before every draw; it only works when the eye has climbed or dropped a good deal, and at most every two seconds.
-   */
+  /** Isolated sky capture: never feed the scene's reflection back into itself or draw its shadow map six times. */
   refreshLight(eye: Vector3): void {
-    const y = Math.max(0.02, eye.y);
-    if (y < 1200 * this.atmosphere.uMetre.value && !this.soil) this.closeGround();
-    if (this.litAt !== null && Math.abs(y - this.litAt) < 0.4 + 0.35 * this.litAt) return;
-    if (this.litAt !== null && this.litWait-- > 0) return;
+    const metres = Math.max(0, eye.y / this.atmosphere.uMetre.value);
+    if (metres < 1200 && !this.soil) this.closeGround();
+    const y = Math.min(10, metres / 1000);
+    if (this.litAt !== null && (Math.abs(y - this.litAt) < 1.5 || this.litWait-- > 0)) return;
     this.litWait = 120; this.litAt = y;
-    const scene = this.stage.scene, own = new Set<Object3D>([this.sky, this.ground, this.clouds]), hidden = scene.children.filter(o => o.visible && !own.has(o)), a = this.atmosphere, deep = [a.uZenith.value, a.uSkyMid.value], kept = deep.map(c => c.clone()), disc = this.sky.material.uniforms.uSunDisc!, sun = disc.value as number;
-    hidden.forEach(o => { o.visible = false; });
-    // The sun is a light of its own; the deep zenith would tint every shaded surface navy.
-    disc.value = 0; deep.forEach(c => c.lerp(_air, .66));
-    const at = new Vector3(eye.x, y, eye.z), places = [this.sky, this.ground, this.clouds].map(o => o.position.clone());
-    this.sky.position.copy(at); this.ground.position.set(at.x, 0, at.z); this.clouds.position.x = at.x; this.clouds.position.z = at.z;
+    const u = this.captureSky.material.uniforms;
+    u.uEyeM!.value = y * 1000;
+    const land = this.surface === 'land';
+    const ground = (u.uEnvGround!.value as Color).copy(land ? _earth : _water).lerp(_air, y * .036);
     try {
       this.pmrem ??= new PMREMGenerator(this.stage.renderer);
-      const old = this.envMap, light = [this.sun.visible, this.hemi.visible]; this.sun.visible = this.hemi.visible = true;
-      this.envMap = this.pmrem.fromScene(scene, 0, 0.0004, 2000, { size: this.level === 'high' ? 256 : 64, position: at });
-      [this.sun.visible, this.hemi.visible] = light as [boolean, boolean];
-      old?.dispose(); scene.environment = this.envMap.texture; scene.environmentIntensity = 1.05;
-      // Air light from all round takes the edge off the shade.
-      this.hemi.color.setRGB(.86, .92, 1); this.hemi.groundColor.copy(this.stage.palette.fieldB).lerp(_glare, .35); this.hemi.intensity = y < 0.3 ? .75 : .95;
-      // The land lies open to the whole sky already: with the full mirror light on top it would look milky.
-      this.groundMats.high.envMapIntensity = LAND_MIRROR;
-    } catch (e) { console.warn('render: mirror picture unavailable', e); }
-    disc.value = sun; deep.forEach((c, i) => c.copy(kept[i]!)); hidden.forEach(o => { o.visible = true; });
-    [this.sky, this.ground, this.clouds].forEach((o, i) => o.position.copy(places[i]!));
-  }
-
-  /** Re-capture the sky (and the ground colour below it) into the scene's environment map. */
-  private updateEnvMap(): void {
-    const p = this.stage.palette;
-    const below = this.surface === 'land'
-      ? p.fieldB.clone().lerp(p.forest, 0.3)
-      : p.seaDeep.clone().lerp(p.fieldB, 0.3);
-    (this.captureSky.material.uniforms.uEnvGround.value as Color).copy(below).multiplyScalar(0.9).lerp(p.airHaze, 0.25);
-    try {
-      this.pmrem ??= new PMREMGenerator(this.stage.renderer);
-      const rt = this.pmrem.fromScene(this.capture, 0, 0.1, 100, { size: 64 });
-      this.envMap?.dispose();
-      this.envMap = rt;
+      const rt = this.pmrem.fromScene(this.capture, 0, 0.1, 100, { size: this.level === 'high' ? 128 : 32 });
+      this.envMap?.dispose(); this.envMap = rt;
       this.stage.scene.environment = rt.texture;
       this.stage.scene.environmentIntensity = ENV_INTENSITY;
+      // A rough surface sees both the blurred sky and the hemisphere. Fill just the remainder.
+      const high = Math.min(y / 6.5, 1.5);
+      this.hemi.color.setRGB(...DAY_SKY).sub(_sky.clone().lerp(_aloft, high).multiplyScalar(ENV_INTENSITY));
+      this.hemi.groundColor.setRGB(.16, .17, .20).sub(ground.multiplyScalar(ENV_INTENSITY));
     } catch (e) {
-      // No float render targets: models keep the sun and hemisphere light.
       console.warn('render: sky environment map unavailable', e);
     }
   }
@@ -356,7 +331,6 @@ export class Environment {
     this.surface = s;
     this.atmosphere.uLandMode.value = s === 'land' ? 1 : 0;
     this.litAt = null;
-    this.updateEnvMap();
   }
 
   setGrid(on: boolean): void { this.grid.uGridAlpha.value = on ? GRID_ALPHA : 0; }
@@ -403,8 +377,7 @@ function rendererName(r: WebGLRenderer): string {
 
 /** Share of the mirror light that far land and water take. */
 export const LAND_MIRROR = 0.45;
-const _air = new Color(.50, .57, .64), _glare = new Color(.8, .8, .75);
+const _air = new Color(.205, .344, .53), _earth = new Color(.17, .16, .10), _water = new Color(.06, .10, .14);
+const _sky = new Color(.27, .44, .72), _aloft = new Color(.23, .32, .47);
 const GRID_ALPHA = 0.16;
-const SUN_INTENSITY = 3.0;
-const HEMI_INTENSITY = 0.35;
-const ENV_INTENSITY = 0.9;
+export const ENV_INTENSITY = 0.55;

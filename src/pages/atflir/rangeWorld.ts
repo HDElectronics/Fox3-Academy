@@ -1,6 +1,6 @@
 /** The shared world (sky, sun, fields, haze, clouds, woods) around the depot in the range view of ATFLIR and JDAM. */
 import type { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
-import { Environment } from '../../render/environment';
+import { Environment, ENV_INTENSITY } from '../../render/environment';
 import { paletteFromTheme } from '../../render/palette';
 import { createSharedUniforms } from '../../render/shared';
 import { UNIT_PER_M } from '../../render/units';
@@ -59,13 +59,13 @@ export class RangeWorld {
   private apply(): void {
     const e = this.env;
     for (const o of [e.sky, e.ground, e.clouds, e.sun, e.hemi, this.woods]) o.visible = this.on;
-    this.scene.environmentIntensity = this.on ? 0.9 : 0;
+    this.scene.environmentIntensity = this.on ? ENV_INTENSITY : 0;
     this.camera.near = this.near; this.camera.far = this.on ? 2500 : this.far;
     this.camera.updateProjectionMatrix();
   }
 
   /** Follow the camera and drift the clouds; `dt` seconds. */
-  update(dt: number): void { this.shared.uClock.value += dt; this.env.update(); }
+  update(dt: number): void { this.shared.uClock.value += dt; this.env.update(); this.env.refreshLight(this.camera.position); }
 
   dispose(): void {
     this.woods.dispose();
