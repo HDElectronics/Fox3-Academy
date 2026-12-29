@@ -1,4 +1,4 @@
-"""A generic main battle tank of the Eastern pattern, outside only. Parts named 'T ...' sit on the hinge 'turret'."""
+"""A generic Eastern tank in the T-72 family, outside only. Parts named 'T ...' sit on the hinge 'turret'."""
 IDS = ['tank']
 import sys
 from math import cos, pi, sin, radians, atan2, hypot
@@ -7,7 +7,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'kit'))
 import random
 import numpy as np
 from shapes import Model, lerp
-ID, OUT = sys.argv[sys.argv.index('--') + 1:][:2]; out = Path(OUT); m = Model('tank', 9.55); rnd = random.Random(4)
+from running import tracks
+ID, OUT = sys.argv[sys.argv.index('--') + 1:][:2]; out = Path(OUT); m = Model('tank', 9.85); rnd = random.Random(4)
 m.pivot('turret', 'turn', (0, 5.95, 1.40), (0, 0, 1), 6.28319)
 _add = m.add
 def add(name, *a, **k): m.on = 'turret' if name.startswith('T ') else None; _add(name, *a, **k)
@@ -35,44 +36,26 @@ for s in (-1, 1):
         m.plate(f'Hem {s}', [(s * 1.783, a + .015, .765), (s * 1.783, b - .015, .765)] + hem[::-1], .014, (1, 0, 0), 'rubber', .003)
     for y in np.arange(4.1, 8.3, .52): m.box(f'Side brick {s}', (s * 1.815, y + .24, .93), (.075, .44, .27), 'skin', .014)
     # Bins and drums along the fender.
-    for a, b, h in ((4.62, 5.70, .26), (5.74, 6.80, .26), (6.84, 7.9, .24)): m.box(f'Bin {s}', (s * 1.42, (a + b) / 2, 1.105 + h / 2 + .30 * 0), (.60, b - a, h + .36), 'skin', .03)
+    for a, b, h in ((4.62, 5.70, .26), (5.74, 6.80, .26), (6.84, 7.9, .24)): m.box(f'Bin {s}', (s * 1.42, (a + b) / 2, 1.105 + h / 2), (.60, b - a, h + .36), 'skin', .03)
     m.box(f'Exhaust {s}', (s * 1.70, 8.35, 1.24), (.16, .82, .20), 'skin', .03) if s < 0 else m.box(f'Tool box {s}', (s * 1.42, 8.45, 1.24), (.56, .95, .26), 'skin', .025)
-    # Wheels
-    X = s * 1.42
-    def shared(word): m.share, m.slot = word, 0
-    for y in (3.98, 4.83, 5.68, 6.53, 7.38, 8.23):
-        for dx in (-.155, .155):
-            shared('tyre')
-            m.grid(f'Tyre {s}', [[(X + dx + o, y + r * cos(2 * pi * j / 40), .43 + r * sin(2 * pi * j / 40)) for j in range(40)] for o, r in ((-.085, .300), (-.085, .355), (-.070, .375), (.070, .375), (.085, .355), (.085, .300))], True, 'rubber', 40, False, outside='centre')
-        o = s * .245; shared('wheel')
-        disc = [(o - s * .015, .305), (o - s * .012, .285), (o - s * .075, .255), (o - s * .085, .150), (o - s * .045, .120), (o + s * .015, .105), (o + s * .030, .085), (o + s * .030, .012)]
-        m.grid(f'Wheel {s}', [[(X + dx, y + r * cos(2 * pi * j / 40), .43 + r * sin(2 * pi * j / 40)) for j in range(40)] for dx, r in disc], True, 'skin', 35, False, outside=lambda p, s=s: (s, 0, 0))
-        for k in range(8): a = 2 * pi * k / 8 + .2; m.box(f'Rib {s}', (X + o - s * .062, y + .20 * cos(a), .43 + .20 * sin(a)), (.05, .12, .022), 'skin', 0, RX(a))
-        m.share = None; m.rod(f'Arm {s}', (s * 1.05, y - .30, .60), (s * 1.18, y, .43), .07, .06, 10)
-    for y, z, r, teeth in ((3.24, .70, .27, 0), (8.96, .72, .29, 14)):
-        m.grid(f'End wheel {s}', [[(X + s * dx, y + q * cos(2 * pi * j / 28), z + q * sin(2 * pi * j / 28)) for j in range(28)] for dx, q in ((-.26, .05), (-.26, r), (-.19, r), (-.18, r * .72), (.18, r * .72), (.19, r), (.26, r), (.27, r * .85), (.22, r * .6), (.24, r * .35), (.30, r * .28), (.30, .01))], True, 'skin', 30, False, outside='centre')
-        for k in range(teeth):
-            a = 2 * pi * k / teeth
-            for dx in (-.22, .22): shared('tooth'); m.box(f'Tooth {s}', (X + dx, y + (r + .02) * cos(a), z + (r + .02) * sin(a)), (.05, .075, .06), 'steel', .01, RX(a)); m.share = None
-    # Track: every link round the loop.
-    def hull(pts):
-        pts = sorted(set(pts)); lo, hi = [], []
-        for seq, store in ((pts, lo), (pts[::-1], hi)):
-            for p in seq:
-                while len(store) > 1 and (store[-1][0] - store[-2][0]) * (p[1] - store[-2][1]) - (store[-1][1] - store[-2][1]) * (p[0] - store[-2][0]) <= 0: store.pop()
-                store.append(p)
-        return lo[:-1] + hi[:-1]
-    loop = hull([(cy + r * cos(2 * pi * j / 60), cz + r * sin(2 * pi * j / 60)) for cy, cz, r in ((3.98, .43, .402), (8.23, .43, .402), (3.24, .70, .315), (8.96, .72, .335)) for j in range(60)])
-    P = np.array(loop + loop[:1]); seg = np.hypot(*np.diff(P, axis=0).T); D = np.concatenate([[0], np.cumsum(seg)]); n = round(D[-1] / .137)
-    for k in range(n):
-        d = (k + .5) / n * D[-1]; y, z = (np.interp(d, D, P[:, i]) for i in (0, 1)); y2, z2 = (np.interp((d + .02) % D[-1], D, P[:, i]) for i in (0, 1)); a = atan2(z2 - z, y2 - y)
-        if z > .85: z -= .055 * sin(pi * np.clip((y - 3.3) / 5.6, 0, 1))
-        o = np.array([sin(a), -cos(a)])            # outward from the loop
-        shared('link' + str(k % 6)); m.box(f'Link {s}', (X, y + o[0] * .0, z + o[1] * .0), (.56, .118, .040), 'steel', .008, RX(a))
-        for dx in (-.15, .15): m.box(f'Pad {s}', (X + dx, y + o[0] * .024, z + o[1] * .024), (.24, .050, .024), 'pad', .006, RX(a))
-        m.box(f'Horn {s}', (X, y - o[0] * .045, z - o[1] * .045), (.045, .06, .07), 'steel', 0, RX(a))
-        for dx in (-.292, .292): m.box(f'Pin {s}', (X + dx, y, z), (.035, .045, .045), 'steel', 0, RX(a))
-        m.share = None
+    tracks(m, s*1.42, [3.98,4.83,5.68,6.53,7.38,8.23], .375, .575,
+           front=(3.24,.70,.27), rear=(8.96,.72,.29), pitch=.14)
+    for y in (3.98,4.83,5.68,6.53,7.38,8.23):
+        for k in range(8):
+            a = 2*pi*k/8
+            m.share, m.slot = 'spoke', 0
+            m.box('Rib', (s*1.575, y+.183*cos(a), .44+.183*sin(a)), (.032,.126,.026), rot=RX(a))
+            m.share = None
+    # Latches, skirt fittings and front grab handles.
+    for y in (4.73,5.52,5.83,6.61,6.99,7.79):
+        m.box('Latch', (s*1.73,y,1.52), (.034,.079,.119), 'steel')
+        m.box('Keeper', (s*1.747,y,1.565), (.028,.112,.038))
+    for y in np.arange(3.07,9.3,.519):
+        m.box('Strap', (s*1.801,y,1.092), (.036,.061,.118), 'steel')
+    for y in (3.14,3.82):
+        m.rod('Step', (s*1.55,y,1.129), (s*1.55,y+.34,1.129), .016,seg=6)
+        for t in (y,y+.34):
+            m.rod('Step foot', (s*1.55,t,1.09),(s*1.55,t,1.137), .016,seg=6)
 # Front plate: bricks, lamps, hooks, wave board.
 sl = atan2(1.40 - 1.02, 4.42 - 2.70); R = RX(sl)
 for row in range(5):
@@ -124,7 +107,7 @@ for s in (-1, 1):
     for k in range(3):
         for q in range(2): x = s * (.40 + .28 * q); m.box('T Roof brick', (x, 5.02 + .26 * k + .06 * q, 2.045 + .035 * k - .07 * q), (.26, .235, .06), 'skin', .012, RY(s * .22) @ RX(.18))
     # Smoke launchers
-    for k in range(4 if s < 0 else 3): a = pi / 2 - s * (.95 + k * .16); p = on_dome(a + pi if False else -pi / 2 + s * (1.62 + k * .13), 1.72, .10); d = np.array([s * (.45 + .08 * k), -.80, .42]); d /= np.linalg.norm(d); m.rod('T Smoke tube', p - d * .10, p + d * .16, .052, .052, 14); m.cap('T Smoke mouth', [tuple(p + d * .161 + (np.cross(d, [0, 0, 1]) * cos(2 * pi * j / 12) + np.cross(d, np.cross(d, [0, 0, 1])) * sin(2 * pi * j / 12)) * .042) for j in range(12)], 'dark', tuple(d))
+    for k in range(4 if s < 0 else 3): a = pi / 2 - s * (.95 + k * .16); p = on_dome(-pi / 2 + s * (1.62 + k * .13), 1.72, .10); d = np.array([s * (.45 + .08 * k), -.80, .42]); d /= np.linalg.norm(d); m.rod('T Smoke tube', p - d * .10, p + d * .16, .052, .052, 14); m.cap('T Smoke mouth', [tuple(p + d * .161 + (np.cross(d, [0, 0, 1]) * cos(2 * pi * j / 12) + np.cross(d, np.cross(d, [0, 0, 1])) * sin(2 * pi * j / 12)) * .042) for j in range(12)], 'dark', tuple(d))
     # Bins behind
     for k in range(2): a = pi / 2 - s * (.40 + k * .62); p = on_dome(a, 1.72, .20); t = on_dome(a + .02, 1.72) - on_dome(a - .02, 1.72); m.box('T Bin', p, (.80, .34, .40), 'skin', .03, RZ(atan2(t[1], t[0])))
 # Gun: mantlet, sleeve in sections, bore evacuator.
@@ -146,6 +129,10 @@ m.rod('T Snorkel', (-1.05, 7.32, 1.80), (1.02, 7.36, 1.80), .105, .105, 20); m.r
 for s in (-1, 1):
     for k in range(3): p0 = on_dome(-pi / 2 + s * (1.95 + k * .12), 1.60, .035); m.rod('T Grab rail', p0, on_dome(-pi / 2 + s * (1.95 + k * .12 + .11), 1.60, .035), .010, seg=6)
 cable('T Cable', [(-1.10, 7.0, 1.54), (-.6, 7.30, 1.53), (.1, 7.46, 1.52), (.7, 7.28, 1.53), (1.12, 6.95, 1.54)], .013)
-if 'dry' in sys.argv: sys.exit()
-m.finish(out, texels=2048, margin=.0022, ao_dist=.7, ground=True, far=2200)
-if 'preview' in sys.argv: m.preview(str(out / 'p'), [(146, 17, 15.5, (0, 5.2, 1.1), 36), (34, 24, 15.5, (0, 5.2, 1.0), 36), (90, 4, 15.5, (0, 5.0, 1.1), 36), (165, 30, 7.5, (0, 5, 1.6), 40)])
+for x,y,z in [(-.50,6.10,2.21),(.52,6.05,2.286)]:
+    for s in (-1,1):
+        m.box('T Lid hinge', (x+s*.19,y+.22,z-.036),(.086,.13,.065), 'steel', .009)
+        m.rod('T Rail', (x+s*.22,y-.13,z+.012), (x+s*.22,y+.13,z+.012),.016,seg=8)
+        for v in (-.13,.13): m.rod('T Foot', (x+s*.22,y+v,z+.012),(x+s*.22,y+v,z-.085),.013,seg=6)
+
+m.finish(out, texels=2048, margin=.0022, ao=1280, ao_dist=.7, ground=True, cull=False, far=0)

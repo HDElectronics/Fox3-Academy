@@ -94,6 +94,18 @@ describe('production exterior files', () => {
     if (record.category === 'missile' || record.category === 'store') expect(data.byteLength).toBeLessThan((painted ? 80 : 45) * 1024);
   });
 
+  it('keeps a solid belt under both sides of the distant tank', async () => {
+    const data = await readFile(new URL('../assets/models/tank.glb', import.meta.url));
+    const { scene } = await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), '');
+    scene.updateMatrixWorld(true);
+    const far = scene.getObjectByName('far')!;
+    // At a wheel centre the broadside should never look through to the landscape.
+    for (const side of [-1, 1]) for (let z = -.9; z < 3.4; z += .21) {
+      const ray = new Raycaster(new Vector3(side * 3, .38, z), new Vector3(-side, 0, 0), 0, 2);
+      expect(ray.intersectObject(far).length).toBeGreaterThan(0);
+    }
+  });
+
   // The world views stretch a missile to MISSILES' length: a file of another length would come out fat or thin.
   for (const id of Object.keys(MISSILES) as (keyof typeof MISSILES)[]) it(`${id} has the length and body diameter of its data record`, async () => {
     const data = await readFile(new URL(`../assets/models/${id}.glb`, import.meta.url));
