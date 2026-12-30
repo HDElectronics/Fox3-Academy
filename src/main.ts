@@ -17,8 +17,8 @@ if (isPhone(currentDevice())) {
   app.watchTabs();
   // Screenshot fixtures ('?progress=mid'), dev server only; saved progress is never touched.
   if (import.meta.env.DEV) applyProgressFixture(app);
-  const { outlet, setActive } = buildShell(root, app);
-  const router = new Router(outlet, app);
+  const { outlet, setActive } = buildShell(root, app, () => router.graphicsChanged());
+  const router: Router = new Router(outlet, app);
   router.onChange = setActive;
   router.resolve(true);
 }

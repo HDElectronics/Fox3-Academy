@@ -2,6 +2,7 @@
  * Missile Lab: pure setup logic (no DOM). Shot setups, launch-zone geometry, the jet's own cue names,
  * presets, key extraction from the jet's binds. Everything here is testable in node.
  */
+import { ZONE_MARKS, type ZoneMarks } from '../../data/zoneMarks';
 import { Vector3 } from 'three';
 import type { FighterId, MissileId } from '../../data/types';
 import { AIRCRAFT, FIGHTER_ORDER, MISSILES, PROCEDURES } from '../../data';
@@ -162,10 +163,7 @@ export function fmtDist(m: number, u: Units): string {
 
 // ------------------------------------------------------------------------------------------ cue names
 
-export interface CueNames {
-  rmax: string;
-  rne: string;
-  rmin: string;
+export interface CueNames extends ZoneMarks {
   /** Shoot cue as the cockpit shows it. */
   cue: string;
   /** FC3 Russian: ПР (and the auto-lock) only inside this fraction of Rmax. */
@@ -181,14 +179,14 @@ export interface CueNames {
 /** The jet's own words for the launch-zone marks (research: bvr-mechanics, f15c-fc3, ru-fc3, hornet-viper, tomcat-thunder-mirage). */
 export function cueNames(ac: FighterId, missile: MissileId): CueNames {
   const spec = AIRCRAFT[ac];
-  const base = { prFraction: null, cueInsideRne: false, cueSimplified: false };
+  const base = { ...ZONE_MARKS[ac], prFraction: null, cueInsideRne: false, cueSimplified: false };
   switch (ac) {
     case 'su27': case 'su33': case 'j11a': case 'mig29s': {
       const f = spec.radar.tws?.autoSttAtRmaxFraction ?? 0.85;
       return {
-        ...base, rmax: 'Rmax', rne: 'Rtr', rmin: 'Rmin', cue: 'ПР', prFraction: f,
+        ...base, cue: 'ПР', prFraction: f,
         lines: [
-          'HUD range scale on the left, three thick ticks: Rmax on top, Rtr (the no-escape range) in the middle, Rmin at the bottom. The caret is the target range.',
+          'HUD range scale on the left, three thick ticks: Rmax on top, Rtr (turn and run) in the middle, Rmin at the bottom. The caret is the target range.',
           `ПР (launch authorised) lights only inside ${Math.round(f * 100)} % of Rmax, and in СНП the radar locks by itself there. Hold Space at least 1 s to fire.`,
         ],
       };
@@ -196,7 +194,7 @@ export function cueNames(ac: FighterId, missile: MissileId): CueNames {
     case 'f15c': {
       const sk = MISSILES[missile].seeker;
       return {
-        ...base, rmax: 'Rpi', rne: 'Rtr', rmin: 'Rmin', cue: sk === 'sarh' ? 'flashing ▲' : sk === 'arh' ? 'flashing ★' : 'shoot',
+        ...base, cue: sk === 'sarh' ? 'flashing ▲' : sk === 'arh' ? 'flashing ★' : 'shoot',
         cueSimplified: sk === 'ir',
         lines: [
           'HUD and VSD scale on the right: Raero triangle on top, then Rpi (target keeps flying), Rtr (turn and run), Rmin. There is no SHOOT text.',
@@ -206,7 +204,7 @@ export function cueNames(ac: FighterId, missile: MissileId): CueNames {
     }
     case 'fa18c':
       return {
-        ...base, rmax: 'RMAX', rne: 'RNE', rmin: 'RMIN', cue: 'SHOOT',
+        ...base, cue: 'SHOOT',
         lines: [
           'HUD NIRD circle and DDI range scale: RMIN, RNE, RMAX, and the RAERO diamond outside (the missile can still pull 5 g).',
           'SHOOT above the TD box is steady inside RMAX and flashes inside RNE. After launch "xx ACT" counts to active, then "xx TTG".',
@@ -214,7 +212,7 @@ export function cueNames(ac: FighterId, missile: MissileId): CueNames {
       };
     case 'f16c':
       return {
-        ...base, rmax: 'RPI', rne: 'RTR', rmin: 'RMIN', cue: 'launch available', cueSimplified: true,
+        ...base, cue: 'launch available', cueSimplified: true,
         lines: [
           'HUD and FCR scale: RAERO (40° loft), ROPT (20° loft), RPI (target keeps flying), RTR (turn and run), RMIN.',
           'In DCS, place the ASC inside the ASEC at or below RPI; there is no SHOOT text. RTR down to RMIN is the manoeuvre zone. After launch A nn counts to active, then T nn to impact.',
@@ -222,7 +220,7 @@ export function cueNames(ac: FighterId, missile: MissileId): CueNames {
       };
     case 'f14b':
       return {
-        ...base, rmax: 'Rmax', rne: 'Rne', rmin: 'Rmin', cue: 'launch available', cueSimplified: true,
+        ...base, cue: 'launch available', cueSimplified: true,
         lines: [
           'Pilot HUD scale shows Rmax and Rmin. The TID launch-zone vector has TUMR / TUOR / TUIR ticks (time to minimum, optimum, in range).',
           'Heatblur computes its own Phoenix zone. Rne here is a trainer estimate. The classic TID uses launch-zone vectors and optimum-range blinking, not an IN RNG text cue. About 3 s from trigger to missile away.',
@@ -230,7 +228,7 @@ export function cueNames(ac: FighterId, missile: MissileId): CueNames {
       };
     case 'jf17':
       return {
-        ...base, rmax: 'RMAX', rne: 'NEZ', rmin: 'RMIN', cue: 'SHOOT', cueInsideRne: true,
+        ...base, cue: 'SHOOT', cueInsideRne: true,
         lines: [
           'Radar page scale: Weapon Max Range, the No Escape Zone (green bar), Weapon Min Range.',
           'HUD arrows round the TD box: ">" inside max range, "^" inside the NEZ. SHOOT shows only inside the NEZ. After launch TOF becomes TOA.',
@@ -238,7 +236,7 @@ export function cueNames(ac: FighterId, missile: MissileId): CueNames {
       };
     case 'm2000c':
       return {
-        ...base, rmax: 'Rmax', rne: 'Rne', rmin: 'Rmin', cue: 'TIR', cueInsideRne: true,
+        ...base, cue: 'TIR', cueInsideRne: true,
         lines: [
           'HUD scale: two long-limit marks (the thick one is against a target that does not manoeuvre) and a short-limit mark. A doubled director circle means you are inside the long limit.',
           'TIR (fire) appears only inside the most restrictive domain; this trainer takes that as its Rne. Hold the trigger (Space) at least 2 s for the 530.',

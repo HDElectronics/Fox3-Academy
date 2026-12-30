@@ -381,3 +381,8 @@ Exact petal wording varies by menu page; see Uncertain.
 19. FSElite, "RAZBAM Modules Removed from Eagle Dynamics Store" (8 Apr 2025): https://fselite.net/content/razbam-modules-removed-from-eagle-dynamics-store/
 20. Stormbirds, "Learn the DCS: F-15E Strike Eagle's APG-70 radar" (24 Jan 2023): https://stormbirds.blog/2023/01/24/learn-the-dcs-f-15e-strike-eagles-apg-70-radar/
 21. DCS SITREP #11 2026, Eurofighter progress (video): https://www.youtube.com/watch?v=M1Mw3_dfs2s ; FSElite DCS news (Eurofighter update): https://fselite.net/content/dcs-world-news-syria-map-eurofighter-typhoon-and-voice-chat-updates/
+
+[Chuck’s JF-17 guide, 2026-04-10, p. 150](https://assets.chucksguides.com/pdf/DCS%20JF-17%20Thunder%20Guide.pdf#page=150):
+High Priority Target and Secondary Priority Target are roles the pilot can swap. Page 385 repeats the spoken cue “Tracking”.
+The trainer draws four priority ticks; current DCS appearance is not verified. The Mirage distinction above
+(PSID vs. multi-target TWS) describes the guide, not a new in-game check (reviewed 2026-12-29).

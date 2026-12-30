@@ -13,12 +13,25 @@ displays and the lesson steps, which a phone screen cannot show together.
    turquoise for Flankers and Fulcrums, grey for Western jets. Change it later with **Change jet** beside the jet's
    name or in the **Jet** menu (top right); the whole app takes that jet's colour. A link that names a jet skips this.
 2. Set units with the button next to it (km and m, or nm and ft). Russian jets start metric.
+   In Pattern & landing, Merge and the air-to-ground lessons you can switch units during a run.
+   Cockpit instruments keep their aircraft units.
 3. Open **Learn** and follow the lesson path. A card with several lessons lists them by name; click one to open
    it directly. The big button says what is next: **Start** before your first
    lesson, **Continue** after it, **Fly a sortie** once every lesson is done. Each lesson remembers when you
    finish it for that jet (stored in your browser only).
-4. Open **Practice** for the manual TWS lab and the Radar, Missile and Defense practice labs.
+4. With a fighter selected, open **Practice** for Free TWS lab, Radar practice, Missile practice,
+   Defense practice, Free fight and Fly the pattern.
 5. Open **Fly** for a sortie, or **Reference** for bindings, procedures and aircraft facts.
+
+### Graphics and sound
+
+**Graphics** in the top bar is Auto, High or Low. Auto looks at your graphics card and steps down once if the picture
+stays slow. Choose Low on a laptop without its own graphics card: the same lessons with simpler clouds, smoke and
+shadows. The choice stays in your browser.
+
+The **speaker** beside it mutes everything or sets the volume of all sound, effects and radio. Browsers allow sound
+only after your first click or key. You hear engines, weapons and hits in the lessons and in replays up to 4×, and the
+JTAC and the carrier's landing signal officer speak. The RWR and seeker tones keep their own switches in the lessons.
 
 ### Finding your way
 
@@ -28,10 +41,10 @@ where you are (**Lesson 2/7**) and offers **Next**. When you finish the lesson, 
 lesson it hands you to **Fly a sortie**. In Practice, Reference and Fly the same row lists that area's pages and
 offers **Continue**, the way back to the next lesson on your path.
 
-The path is the same for every fighter: Radar, TWS, Missiles, Defense, RWR, Merge & guns, Pattern & landing.
+The path is the same for every fighter: Radar, TWS, Missiles, RWR, Defense, Merge & guns, Pattern & landing.
 The F/A-18C adds HARM & SEAD, ATFLIR and JDAM. The Su-25T starts with Shkval & Vikhr and the A-10C II with
 Targeting pod & Mavericks; both continue with CAS & JTAC. A page with several lessons (Pattern & landing,
-HARM & SEAD, CAS & JTAC...) counts as done when all of its lessons are. Learn and Practice are chosen in the
+HARM & SEAD, CAS & JTAC...) counts as done when you finish all its scored lessons. Learn and Practice are chosen in the
 top bar only: a lesson page and its practice lab are separate links.
 
 Inside such a page the lessons look the same, one level down: numbered, lit when done, the open one pressed in,
@@ -80,17 +93,19 @@ can home on the jam; a home-on-jam shot flies pure pursuit with no range and no 
 
 Exercise 7, **Friend or foe**, puts a friend and a bandit side by side. The F-15C and the Su-27 family identify
 friends by themselves (a circle on the VSD, a second row of dots on the HUD). The other jets show both as unknown
-until you interrogate: TMS Left (`RCtrl + Left`) on the Viper (a green circle with 4 for 2 s), a designate or lock
-on the Hornet, `I` on the JF-17 and F-14 (a trainer key for the RIO button there), `S` on the M-2000C. Then lock the
-one that did not answer. No reply never proves hostile.
+until you interrogate: TMS Left (`RCtrl + Left`) on the Viper (a green circle with 4 for 2 s), designate or press
+Interrogate on the Hornet (simplified), `I` on the JF-17 and F-14 (a trainer key for the RIO button there), `S` on the M-2000C. Once you find the
+one friend in this pair, lock the other contact. No reply alone does not prove hostile.
 
 Exercise 8, **Datalink picture**, puts a friendly AWACS behind you (and, on the Hornet, Viper, F-14 and JF-17, a
 wingman sharing his radar track). See the contact the datalink shows beyond your radar, bring your scan onto it
-until it correlates, then lock it with your own radar: a datalink track cannot be fired on. The Su-27 family
+until the trainer matches the reports, then lock it with your own radar to finish. In the DCS Viper a search
+hit alone does not count as a match. In the DCS Hornet you can also designate an AWACS surveillance track
+as L&S or DT2. Launch conditions for each source are not verified. The Su-27 family
 switches the radar on first (its AWACS picture then stays). The F-15C and M-2000C have no datalink picture in DCS.
 
 ### TWS
-Track-while-scan practice in 3D for every jet. Four bandits come at you. Switch between
+Track-while-scan practice in 3D for every fighter. Four bandits come at you. Switch between
 RWS, TWS and STT, build track files, designate and shoot. The current step and the coach stand under your scope; scan
 settings, layers, keys and notes are pages of one **More** panel. Its page **His RWR** shows the point of the lesson:
 in TWS a Fox 3 target hears only a search radar until the missile goes active. The checklist follows your jet's
@@ -120,22 +135,29 @@ module drills do not count as completed goals.
 
 ### Missiles
 Launch zones in five comparisons, one at a time: high and fast against low and slow, a hot against a cold target,
-what Rmax promises, what "no escape" really means, and loft. Each asks a question; fly the shots (your fire key),
-watch them in 3D with plots of missile Mach, altitude and range, and read the answer. All five finish the lesson.
+the steady-target and turn-away estimates, and loft. Predict each outcome, fly the shots (your fire key),
+then check the replay and plots. You can still miss inside the turn-away mark. Flying all five completes the lesson.
 **Set up your own shot** (or Practice, Free shots) lets you choose missile, altitudes, speeds, aspect and what the
-target does after launch (nothing, turn cold, beam, crank, notch with chaff). The slider shows Rmin, Rne and Rmax live.
+target does after launch (nothing, turn cold, beam, crank, notch with chaff). The range marks update live and use your jet’s lesson labels, such as Rpi and Rtr for the Eagle.
 IR launch requires acquisition. Opening, resetting or selecting an IR missile starts inside its simplified
 lock range at the standard geometry. Manual ranges and comparison presets can exceed it: if the lab says
 NO LAUNCH, move inside the displayed IR lock range or reduce the altitude gap. The support selector can use the shooter's radar to demonstrate loss of
 support; perfect support remains available for range comparisons. Phoenix mode controls demonstrate the
 DCS TWS, PD-STT, P-STT and PH ACT guidance differences.
 
+### RWR
+Study mode explains your jet's RWR part by part (the SPO-15 lamp panel, or the round scope on Western jets) with a
+sandbox where you drag threats around your jet and set them to search, lock, launch or active. Quiz mode asks you
+to read the display: who is locking you, where the launch is, and which jet is at 2 o'clock. Ten right in
+one quiz run finish the lesson; the top bar shows your best run. Questions about what to do now join once you have
+finished Defense, the next lesson; a switch beside the quiz brings them in earlier.
+
 ### Defense
 You are the target. Drills: break an R-27ER or AIM-7 by notching the shooter's radar, beat an active AIM-120 or
 R-77 with notch and chaff at pitbull, drag a long shot out of energy, and see what a late defense costs. Your RWR,
 a Doppler gate gauge ("keep the needle in the gate") and missile readouts guide you. Buttons or keys: notch left,
 notch right, drag cold, crank, hot, chaff, flare, plus fine steering. You get a score and coaching after each run.
-The moves are trainer keys, the same here and in the Sortie, and free in every jet: `X` notch left, `V` notch right, `G`
+The moves are trainer keys, the same here and in the Sortie, and free in every fighter: `X` notch left, `V` notch right, `G`
 cold, `J` crank, `H` hot, `B` burner, with `C` chaff and `F` flares beside the jet's own keys. Pitch works like the stick: Down
 (or `S`) pulls the nose up, Up (or `W`) pushes it down.
 **Change the shot** in the drill panel sets threat, shooter, range, aspect, altitude and skill; Free practice opens it.
@@ -149,19 +171,14 @@ or turn out of the ring (`G`). The debrief says why the track broke or held. Pic
 ridge in the brief. Ring sizes and altitude bands are community figures from the game files, not verified in
 the Mission Editor.
 
-### RWR
-Study mode explains your jet's RWR part by part (the SPO-15 lamp panel, or the round scope on Western jets) with a
-sandbox where you drag threats around your jet and set them to search, lock, launch or active. Quiz mode asks you
-to read the display: who is locking you, where the launch is, which jet is at 2 o'clock, and what to do now. Ten
-right in one quiz run finish the lesson; the top bar shows your best run.
-
 ### Pattern & landing
-All ten jets. Watch the demo fly the overhead pattern (initial, break, downwind, abeam, final turn,
+All ten fighters. Watch the demo fly the overhead pattern (initial, break, downwind, abeam, final turn,
 groove) or fly it yourself from the initial, downwind or final: arrows for the stick, Num+ / Num- for the throttle,
 G gear, F flaps, B speed brake (the M-2000C has no flap selector; the F-16C flaps follow the gear). The HUD, AoA
 indexer and a top-down trace guide you; the 3D gate rings sit where you actually passed each gate, green or red.
-The debrief grades each gate, the glide path, lineup, on-speed time and the touchdown zone. A score of 70 or more
-in Fly mode completes it.
+The debrief grades each gate, the glide path, lineup, on-speed time and the touchdown zone. To complete Pattern,
+choose Fly, start at Initial, reach every gate and score 70 or more. Downwind, Final and Return to base are
+scored practice. Choose **Fly from Initial** in the debrief to fly the full pattern.
 
 **Return to base** (Su-27, J-11A, Su-33, MiG-29S, F-15C): start 40 km out and navigate home. On the Russian jets
 press 1 to cycle МРШ, ВЗВ, ПОС: ВЗВ steers you to the glide-slope intercept point, then ПОС comes up and the tower
@@ -170,7 +187,7 @@ cue. The Nav (HSI) display shows the mode, steer point, bearing pointer, distanc
 landing mode, the glide-slope and localizer bars. On a wide screen the Pattern trace stays beside it; on a narrower
 one the Nav display takes its place. The HUD adds a steering caret. Units follow the km / nm switch.
 
-**Takeoff** (all ten jets): start on the runway. Hold W for the wheel brakes, set MIL (or full afterburner where
+**Takeoff** (all ten fighters): start on the runway. Hold W for the wheel brakes, set MIL (or full afterburner where
 the jet's takeoff uses it; PgUp sets it in one press: a trainer key on the F/A-18C, F-16C, F-14B, JF-17 and M-2000C,
 the FC3 default, not verified, on the others), release, steer with Left / Right, and pull with the Down
 arrow at the jet's rotation speed (the F-16C pulls 10 kt before Vr). Hold the nose in the pitch bracket below the
@@ -229,7 +246,7 @@ WIPE OUT, SALUTE, SPEC AB, AB) on the launch starts. On the tanker starts only t
 refuelling buttons (PROBE or DOOR, LIGHTS, CALL) show. On a desktop, turn them on with Show on-screen controls.
 
 ### Merge & guns
-Close-combat basics for all ten jets. You fly an arcade BFM mode:
+Close-combat basics for all ten fighters. You fly an arcade BFM mode:
 the arrow keys roll the lift vector (← →) and pull or unload (↓ ↑, as in DCS), Space holds the trigger, 1 / 2 / 3
 set idle, military or afterburner, B the speedbrake. Hands off the pitch keys, the jet holds a level turn at its
 bank (a trainer aid). On a tablet the view shows a touch pad (roll, pull, unload, gun, throttle).
@@ -368,9 +385,9 @@ This is a simplified TOO exercise with arbitrary approach/flight timing and rang
 programming and other release modes are not included; the UFC is inactive. Each lesson saves progress.
 
 ### HARM & SEAD (F/A-18C)
-The Hornet's AGM-88C HARM, as DCS presents it (the route takes only the F/A-18C). Eight lessons:
+The Hornet's AGM-88C HARM, as DCS presents it (the route takes only the F/A-18C). Eight scored lessons plus a separate **Missions** briefing. The briefing does not count toward progress:
 **Radars** (a 3D gallery of the SA-6, SA-8, SA-11, SA-15 and SA-10 batteries: which vehicle carries the radar, its
-RWR symbol, TOO class and PB code), **Homing** (seven films: a straight SP / TOO shot, the radar switching off
+RWR symbol, TOO class and PB code), **Homing** (four films: a straight SP / TOO shot, the radar switching off
 mid-flight so the HARM misses, a PB shot that lofts to the point and then listens, and an A/C pull-up),
 **SP** (Master Arm `M`, A/G `2`, HARM on the stores page, HUD on the EW page, weapon release RAlt + Space),
 **TOO** (TDC to the HARM display with RAlt + /, CLASS H2, box with `I`, hand off with `C`), **PB** (UFC, window 4 TGT,
@@ -403,8 +420,8 @@ mark, friendlies, egress), **Ready to copy remarks** (weapon, threats, final att
 **IP Inbound**. Inside 10 nm the JTAC puts white smoke down ("mark is on the deck"); **Contact the Mark** starts
 the talk-on from the smoke to the target. Turn onto the attack heading, call **In** and wait for **cleared hot**
 before you release; call **Off** after the attack for BDA and a re-attack or departure.
-Five lessons: **9-line** (type each line on the kneeboard card, then Check the card; IP, elevation, grid, mark and
-friendlies must be right), **Talk-on** (find the smoke, follow the talk-on and lock a tank with the Shkval; the
+Five lessons: **9-line** (type each line on the kneeboard card, check it after the nine lines and send the radio readback;
+IP, elevation, grid, mark and friendlies must be right), **Talk-on** (find the smoke, follow the talk-on and lock a tank with the Shkval; the
 smoke is a reference, not the target), **Cleared hot** (scored: release only when cleared, inside the briefed
 attack headings), **Danger close** (friendlies inside 500 m: any friendly hit fails) and **Sortie** (check-in at
 the holding point to egress, with the SA-15 and the ZSU-23-4). The Su-25T has no laser spot tracker, so a JTAC
@@ -460,7 +477,7 @@ your scan at a contact the datalink has and your radar does not, and a Link 16 w
 
 **IFF** works the same way in the Sortie: an IFF button on the jet's key, or a note on the jets where it is
 automatic. What your radar calls friendly comes from your IFF, not from the game's truth, so with an AI wingman you
-can fire at him if you never interrogated, as in DCS; once IFF says friend the jet refuses the shot. The coach asks
+can fire at him if you never interrogated, as in DCS; this trainer blocks the shot once IFF says friend. The coach asks
 you to interrogate before shooting an unidentified contact, and the debrief flags a shot at the wingman as blue on
 blue.
 
@@ -472,8 +489,8 @@ the whole fight using truth. This is a simplified sensor replay, without recorde
 
 ### Reference
 Your kneeboard: the jet's bindings (FC3 keyboard defaults, or HOTAS function names on full-fidelity modules),
-step-by-step procedures, radar numbers, a missile table for all seventeen missiles, a comparison of all ten
-jets, your RWR's symbols and the three SAM sites (ring and altitude band), a BVR glossary, and the research sources. The quick filter searches it all.
+step-by-step procedures, your RWR's symbols, SAM sites, a glossary and research links. Only fighters get the
+radar numbers, missile table and **All ten fighters** comparison. The quick filter searches the sections for your jet.
 The Sections list stays in reach while you scroll (beside the text in a wide window, a row under the top bar in a
 narrow one), marks the section you are reading and jumps to a section on click or Enter. While the filter is on it
 shows how many matches each section holds. The address follows the section you read (`#/reference?go=missiles`),
@@ -490,6 +507,7 @@ through all of them). It opens on the jet in the top bar. Each model stands at t
   camera slowly round the model.
 - **Shading:** **Paint** shows the model as the app draws it, **Clay** one matte grey with every facet visible (shape
   without the paint), **Wire** the triangle edges (**W** cycles).
+- **Wings** (Su-33 and F/A-18C) shows them spread or folded as on the carrier deck; the measured width follows.
 - **Compare with** puts a second model beside the first at the same scale, noses on one line, both named in the
   view. In the side view the second one sits above the first so neither hides the other. **Swap** puts it first.
 - **Facts:** the size measured from the file, in your units; for jets and air-to-air missiles the app's own figures

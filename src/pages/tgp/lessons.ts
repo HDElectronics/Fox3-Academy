@@ -72,10 +72,30 @@ export interface LessonDef {
 
 const n = (r: Partial<Record<AgWeaponId, number>>, ...w: AgWeaponId[]) => w.reduce((a, k) => a + (r[k] ?? 0), 0);
 
+/** Corrections depend on what the right display is showing as well as which sensor has control. */
+export function controlHint(step: string, s: TgpSnap): [string, string] | null {
+  if (['tgp', 'soi', 'pod', 'point', 'truck'].includes(step) && s.rightPage === 'mav') {
+    return ['Tap K to return to TGP, then hold K. Or press TGP in Controls.',
+      'A tap changes the right MFCD page. A hold gives that page control.'];
+  }
+  const profile = step === 'profile' || step === 'gbu' || (step === 'apkws' && s.selected !== 'apkws')
+    || (step === '65l' && s.selected !== 'agm65l');
+  if (profile && s.soi !== 'hud') return ['Tap U for HUD SOI, then use PageDown or Profile.',
+    `${s.soi.toUpperCase()} has control. Profile changes need HUD SOI.`];
+  if (profile && s.master === 'GUNS') return ['Press M for CCIP or CCRP.', 'PageDown cannot change profiles in GUNS.'];
+  return null;
+}
+
+export function maverickHint(s: TgpSnap, pending: number): string {
+  const hits = n(s.kills, 'agm65d', 'agm65h');
+  return pending ? `${hits} of 2 destroyed. Watch for impact: ${pending} in flight.`
+    : `${hits} of 2 destroyed. Choose another vehicle, lock and fire.`;
+}
+
 export const LESSONS: Record<TgpLessonId, LessonDef> = {
   soi: {
     id: 'soi', title: 'SOI and SPI', short: 'SOI & SPI',
-    goal: 'Two ideas run the A-10C II. The SOI is the one screen your HOTAS keys control right now. The SPI is one point on the ground that every sensor and weapon uses. Learn to move both.',
+    goal: 'The Sensor of Interest (SOI) takes your HOTAS commands. The Sensor Point of Interest (SPI) is a shared point in space. Switch control, set the point and find the diamond on the TAD.',
     steps: [
       { id: 'tgp', text: 'Make the pod screen (TGP, right MFCD) the SOI. Hold K, or press TGP in Controls. A green box now frames that screen.', keys: 'K (hold 1 s)', check: s => s.soiSeen.has('tgp') },
       { id: 'tad', text: 'Make the map (TAD, left MFCD) the SOI. Hold H, or press TAD. The green box moves to the left screen.', keys: 'H (hold 1 s)', check: s => s.soiSeen.has('tad') },
@@ -115,7 +135,7 @@ export const LESSONS: Record<TgpLessonId, LessonDef> = {
     id: 'mav', title: 'Maverick D / H', short: 'Maverick',
     goal: 'Fire two Mavericks at two vehicles. The pod finds the target, the Maverick is pointed at it, locks it with its own camera, and flies to it by itself.',
     steps: [
-      { id: 'profile', text: 'Choose the Maverick: tap PageDown (or press Profile) until 65D or 65H shows in the HUD.', keys: 'PageDown', check: s => s.selected === 'agm65d' || s.selected === 'agm65h' },
+      { id: 'profile', text: 'Tap U for HUD SOI, then tap PageDown (or press Profile) until 65D or 65H shows in the HUD.', keys: 'U, PageDown', check: s => s.selected === 'agm65d' || s.selected === 'agm65h' },
       { id: 'master', text: 'Tap M (or press M Master) until the HUD shows CCIP.', keys: 'M', check: s => (s.master === 'CCIP' || s.master === 'CCRP') && (s.selected === 'agm65d' || s.selected === 'agm65h') },
       { id: 'point', text: 'Make the pod the SOI (hold K) and lock it on a vehicle (tap LCtrl+Up).', keys: 'K (hold 1 s), ; . , /, LCtrl+Up', check: s => s.soi === 'tgp' && s.pointOnColumn },
       { id: 'spi', text: 'Make that vehicle the SPI: hold LCtrl+Up.', keys: 'LCtrl+Up (hold 1 s)', check: s => s.spiSource === 'tgp' && s.spiOnTarget },
@@ -124,7 +144,7 @@ export const LESSONS: Record<TgpLessonId, LessonDef> = {
       { id: 'lock', text: 'Lock the Maverick: tap LCtrl+Up. The corner brackets close into a small box. Lock inside about 7.5 nm.', keys: 'LCtrl+Up', check: s => s.mavLocked || n(s.fired, 'agm65d', 'agm65h') > 0 },
       { id: 'fire', text: 'When the range mark on the right-hand scale is filled (in range), fire: RAlt+Space, or press RELEASE.', keys: 'RAlt+Space', check: s => n(s.fired, 'agm65d', 'agm65h') >= 1 },
       { id: 'second', text: 'Second Maverick: move the box onto another vehicle with ; . , /, lock (tap LCtrl+Up) and fire.', keys: '; . , /, LCtrl+Up, RAlt+Space', check: s => n(s.fired, 'agm65d', 'agm65h') >= 2 },
-      { id: 'kills', text: 'Watch both hit: two vehicles destroyed.', check: s => n(s.kills, 'agm65d', 'agm65h') >= 2 },
+      { id: 'kills', text: 'Destroy two vehicles. A miss does not erase a hit.', check: s => n(s.kills, 'agm65d', 'agm65h') >= 2 },
     ],
   },
   lgb: {
@@ -133,16 +153,16 @@ export const LESSONS: Record<TgpLessonId, LessonDef> = {
     steps: [
       { id: 'point', text: 'Make the pod the SOI (hold K) and lock it on a vehicle (tap LCtrl+Up).', keys: 'K (hold 1 s), ; . , /, LCtrl+Up', check: s => s.pointOnColumn },
       { id: 'spi', text: 'Make it the SPI: hold LCtrl+Up.', keys: 'LCtrl+Up (hold 1 s)', check: s => s.spiSource === 'tgp' && s.spiOnTarget },
-      { id: 'gbu', text: 'Choose the GBU-12: tap PageDown (or press Profile) until GBU-12 shows in the HUD.', keys: 'PageDown', check: s => s.selected === 'gbu12' },
+      { id: 'gbu', text: 'Tap U for HUD SOI, then tap PageDown (or press Profile) until GBU-12 shows in the HUD.', keys: 'U, PageDown', check: s => s.selected === 'gbu12' },
       { id: 'ccrp', text: 'Tap M until the HUD shows CCRP: the HUD now steers you to the release point.', keys: 'M', check: s => s.selected === 'gbu12' && s.master === 'CCRP' },
       { id: 'release', text: 'Fly the steering line and hold release (RAlt+Space, or hold RELEASE) while the cue runs down to the reticle. The bomb drops by itself; let go early and nothing drops.', keys: 'RAlt+Space (hold)', check: s => n(s.fired, 'gbu12') >= 1 },
       { id: 'lase', text: 'While the bomb falls, fire the laser and keep it on: hold Insert, or press Laser.', keys: 'Insert (hold)', check: s => s.lasedWithWeapon || n(s.kills, 'gbu12') > 0 },
       { id: 'gbu-hit', text: 'The bomb follows your spot: a vehicle destroyed.', check: s => n(s.kills, 'gbu12') >= 1 },
-      { id: 'apkws', text: 'Choose APKWS (PageDown) and set CCIP (M).', keys: 'PageDown, M', check: s => s.selected === 'apkws' && (s.master === 'CCIP' || s.master === 'CCRP') },
-      { id: 'truck', text: 'Lock the pod on a truck (tap LCtrl+Up) and start lasing (Insert or Laser).', keys: 'LCtrl+Up, Insert', check: s => s.selected === 'apkws' && s.pointOnTruck && s.laserFiring },
+      { id: 'apkws', text: 'Tap U for HUD SOI, choose APKWS (PageDown) and set CCIP (M).', keys: 'U, PageDown, M', check: s => s.selected === 'apkws' && (s.master === 'CCIP' || s.master === 'CCRP') },
+      { id: 'truck', text: 'Hold K for TGP SOI. Lock the pod on a truck (tap LCtrl+Up) and start lasing (Insert or Laser).', keys: 'K (hold 1 s), LCtrl+Up, Insert', check: s => s.selected === 'apkws' && s.pointOnTruck && s.laserFiring },
       { id: 'rkt', text: 'At about 5 nm, fire (RAlt+Space) and keep lasing until it hits.', keys: 'RAlt+Space, Insert (hold)', check: s => n(s.fired, 'apkws') >= 1 },
       { id: 'rkt-hit', text: 'The rocket follows your spot to the truck.', check: s => n(s.kills, 'apkws') >= 1 },
-      { id: '65l', text: 'Choose the 65L (PageDown), lock the pod on a vehicle, lase it and fire. Keep lasing until it hits.', keys: 'PageDown, LCtrl+Up, Insert (hold), RAlt+Space', check: s => n(s.fired, 'agm65l') >= 1 },
+      { id: '65l', text: 'Tap U for HUD SOI and choose 65L (PageDown). Hold K for TGP SOI, lock a vehicle, lase and fire. Keep lasing until it hits.', keys: 'U, PageDown, K (hold 1 s), LCtrl+Up, Insert (hold), RAlt+Space', check: s => n(s.fired, 'agm65l') >= 1 },
       { id: '65l-hit', text: 'The AGM-65L hits your spot.', check: s => n(s.kills, 'agm65l') >= 1 },
     ],
   },

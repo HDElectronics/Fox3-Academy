@@ -1,11 +1,9 @@
-import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial, Color } from 'three';
-import { describe, expect, it } from 'vitest';
+import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial } from 'three';
+import { describe, expect, it, vi } from 'vitest';
 import { World } from '../sim/world';
-import { BurnerFlames, findNozzles, flameGeometry, FLAME_LENGTH_R } from './burner';
-import type { Palette } from './palette';
-import { createSharedUniforms } from './shared';
+import { BurnerFlames, findNozzles, FLAME_LENGTH_R } from './burner';
+import type { Effects } from './effects';
 
-const palette = new Proxy({}, { get: () => new Color().setScalar(0.5) }) as Palette;
 /** A jet of boxes, drawn at 1/1000 and turned, with `n` nozzles of radius `r` whose aft rim is at z. */
 function jet(n: 0 | 1 | 2, r = 0.5, z = 9, x = 0.9): Group {
   const g = new Group();
@@ -50,33 +48,24 @@ describe('findNozzles', () => {
 });
 
 describe('BurnerFlames', () => {
-  it('shows a flame only while the burner is lit, and fades it in and out', () => {
-    const j = jet(2), f = new BurnerFlames(createSharedUniforms(), palette);
+  it('lights both measured rims at the requested time even on a backward seek', () => {
+    const plume = vi.fn();
+    const j = jet(2), f = new BurnerFlames({ plume } as unknown as Effects);
     j.add(f);
-    f.update(false, 1 / 60); expect(f.visible).toBe(false);
-    f.update(true, 1 / 60); expect(f.lit).toBeGreaterThan(0); expect(f.lit).toBeLessThan(0.2);
-    for (let i = 0; i < 30; i++) f.update(true, 1 / 60);
-    expect(f.lit).toBe(1); expect(f.nozzles).toHaveLength(2);
-    for (let i = 0; i < 30; i++) f.update(false, 1 / 60);
-    expect(f.visible).toBe(false);
-    f.update(true, 0); expect(f.lit).toBe(1); // paused picture: the final state at once
+    f.update(false, 5); expect(f.visible).toBe(false);
+    f.update(true, 10); f.update(true, 3);
+    expect(plume).toHaveBeenCalledTimes(4);
+    const [owner,x,y,z,r,length,t] = plume.mock.calls[3];
+    expect(owner).toBe(j); expect(x).toBeCloseTo(.9); expect(y).toBeCloseTo(-.3);
+    expect(z).toBeCloseTo(9,1); expect(length).toBeCloseTo(r*FLAME_LENGTH_R); expect(t).toBe(3);
+    f.update(false, 3); expect(f.visible).toBe(false);
+    j.visible = false; f.update(true, 3); expect(plume).toHaveBeenCalledTimes(4);
     f.dispose();
   });
 
   it('draws nothing before the exterior has loaded', () => {
-    const j = jet(0), f = new BurnerFlames(createSharedUniforms(), palette);
-    j.add(f);
-    for (let i = 0; i < 60; i++) f.update(true, 1 / 60);
-    expect(f.visible).toBe(false);
-    f.dispose();
-  });
-
-  it('starts at the rim and ends a few nozzle radii behind it', () => {
-    const g = flameGeometry([{ x: 0, y: 0, z: 9, r: 0.5 }]);
-    g.computeBoundingBox();
-    expect(g.boundingBox!.min.z).toBeCloseTo(9, 1);
-    expect(g.boundingBox!.max.z).toBeCloseTo(9 + 0.5 * FLAME_LENGTH_R, 5);
-    g.dispose();
+    const j = jet(0), f = new BurnerFlames({ plume: vi.fn() } as unknown as Effects);
+    j.add(f); f.update(true, 2); expect(f.visible).toBe(false); f.dispose();
   });
 });
 

@@ -14,12 +14,15 @@ import { MISSILES } from '../data/missiles';
 import { ModelBuilder, S, Slot, SLOT_COUNT, type SlotId } from './modelBuilder';
 import { sideColor, type Palette, type VisualSide } from './palette';
 import { AssetVisual, TINT_FAR, TINT_NEAR, tintForSize } from './assets';
+import { BurnerFlames } from './burner';
 import { bindJetRig, type JetRig, type RigDrive } from './jetRig';
 
 export interface JetModel {
   id: AircraftId;
   /** Shared geometry (groups by material slot). */
   geometry: BufferGeometry;
+  /** One-piece parked silhouette for distant aircraft, deck shadows and loading. */
+  folded?: BufferGeometry;
   lengthM: number;
   spanM: number;
   /** Swing wing (F-14): right outer panel, pivot in model metres (centred frame), reference sweep. */
@@ -53,8 +56,10 @@ export interface JetParts {
   groundClearanceM: number;
 }
 
-/** Gear, flap, speedbrake and tailhook positions, each 0..1 (0 = gear up, flaps up, speedbrake in, hook stowed). */
-export interface JetConfig { gear: number; flaps: number; speedbrake: number; hook: number }
+/** Positions 0..1. Zero is clean with wings spread. */
+export interface JetConfig { gear: number; flaps: number; speedbrake: number; hook: number; fold: number }
+
+export function hasWingFold(id: string): boolean { return id === 'su33' || id === 'fa18c'; }
 
 /** Real overall lengths / spans (m) used for sizing and camera distances. */
 export const JET_DIMENSIONS: Record<AircraftId, { length: number; span: number }> = {
@@ -83,7 +88,7 @@ function navLights(b: ModelBuilder, x: number, z: number, y = 0.05): void {
   b.box(x, y, z, 0.16, 0.12, 0.3, Slot.navGreen);
 }
 
-function flanker(kind: 'su27' | 'su33' | 'j11a'): BufferGeometry {
+function flanker(kind: 'su27' | 'su33' | 'j11a', folded = false): BufferGeometry {
   const b = new ModelBuilder();
   const L = kind === 'su33' ? 21.2 : 21.9;
   const tailEnd = kind === 'su33' ? 20.9 : 21.9;
@@ -105,10 +110,17 @@ function flanker(kind: 'su27' | 'su33' | 'j11a'): BufferGeometry {
   // Tail booms carrying fins and stabilators outboard of the engines.
   b.loft([S(12.5, 0.08, 0.1, 0.1, -0.1), S(14, 0.26, 0.2, 0.2, -0.1), S(19.6, 0.24, 0.2, 0.18, -0.1), S(20.6, 0.1, 0.1, 0.1, -0.08)], { x: 2.18, mirror: true, seg: 6 });
   // Ogival LERX blending into the trapezoidal wing (42° LE sweep), wingtip rails.
-  b.plate([[0.55, 4.6], [0.95, 6.3], [1.55, 8.2], [2.3, 10.2], [7.35, 14.8], [7.35, 16.0], [2.5, 16.9], [0.55, 17.2]], { t: 0.3, y: 0.02 });
-  b.cyl(14.3, 17.1, 0.1, 0.1, { x: 7.43, y: 0.02 });
-  // All-moving stabilators on the booms.
-  b.plate([[2.1, 17.2], [4.95, 19.6], [4.95, 20.5], [2.1, 20.7]], { t: 0.16, y: -0.12 });
+  if (folded) {
+    b.plate([[0.55, 4.6], [0.95, 6.3], [1.55, 8.2], [2.3, 10.2], [3.6, 11.44], [3.6, 16.25], [0.55, 16]], { t: 0.24, y: 0 });
+    b.plate([[3.6, 11.44], [7.3, 14.91], [7.3, 16.94], [3.6, 16.25]], { t: 0.15, dihedral: 117 });
+    b.cyl(13.67, 17.01, 0.09, 0.09, { x: 1.92, y: 3.3 });
+    b.plate([[2.1, 17.2], [3.34, 18.2], [3.34, 20.27], [2.1, 20.1]], { t: 0.14, y: -0.12 });
+    b.plate([[3.34, 18.2], [4.79, 19.68], [4.27, 20.4], [3.34, 20.27]], { t: 0.1, y: -0.12, dihedral: 94 });
+  } else {
+    b.plate([[0.55, 4.6], [0.95, 6.3], [1.55, 8.2], [2.3, 10.2], [7.35, 14.8], [7.35, 16.0], [2.5, 16.9], [0.55, 17.2]], { t: 0.3, y: 0.02 });
+    b.cyl(14.3, 17.1, 0.1, 0.1, { x: 7.43, y: 0.02 });
+    b.plate([[2.1, 17.2], [4.95, 19.6], [4.95, 20.5], [2.1, 20.7]], { t: 0.16, y: -0.12 });
+  }
   // Twin vertical fins on the booms (not canted) + ventral fins.
   b.fin([[14.4, 0], [17.5, 3.45], [18.65, 3.45], [19.2, 0]], { x: 2.18, y: 0.08, t: 0.18 });
   b.fin([[15.4, 0], [16.8, -0.95], [17.7, -0.95], [18.0, 0]], { x: 2.18, y: -0.2, t: 0.12, slot: Slot.body });
@@ -117,7 +129,7 @@ function flanker(kind: 'su27' | 'su33' | 'j11a'): BufferGeometry {
     b.plate([[1.0, 6.2], [3.4, 7.7], [3.4, 8.35], [1.0, 8.65]], { t: 0.14, y: 0.18, slot: Slot.accent });
   }
   b.canopy(4.0, 7.6, 0.5, 0.62, 0.76);
-  navLights(b, 7.45, 16.0);
+  if (!folded) navLights(b, 7.45, 16.0);
   return b.build(L);
 }
 
@@ -166,7 +178,7 @@ function f15c(): BufferGeometry {
   return b.build(19.4);
 }
 
-function fa18c(): BufferGeometry {
+function fa18c(folded = false): BufferGeometry {
   const b = new ModelBuilder();
   b.loft([
     S(0, 0, 0, 0, 0.1), S(0.7, 0.25, 0.25, 0.25, 0.1), S(2.0, 0.45, 0.45, 0.45, 0.08), S(3.5, 0.6, 0.62, 0.55, 0.1),
@@ -177,13 +189,19 @@ function fa18c(): BufferGeometry {
   b.loft([S(7.0, 0.36, 0.38, 0.4, -0.58, 3), S(9.0, 0.45, 0.45, 0.46, -0.52, 3), S(11.2, 0.45, 0.42, 0.42, -0.4, 3)], { x: 0.98, mirror: true, frontCap: Slot.dark, seg: 8 });
   b.cyl(15.4, 17.07, 0.5, 0.45, { x: 0.56, y: 0 });
   // Long LEX running up to the canopy, moderately swept wing with forward-swept trailing edge.
-  b.plate([[0.42, 3.3], [0.7, 5.0], [1.2, 7.0], [1.9, 8.5], [5.72, 10.3], [5.72, 11.6], [1.9, 12.6], [0.42, 12.7]], { t: 0.22, y: 0.1 });
-  b.cyl(9.6, 12.6, 0.09, 0.09, { x: 5.8, y: 0.1 });
+  if (folded) {
+    b.plate([[0.42, 3.3], [0.7, 5.0], [1.2, 7.0], [1.9, 8.5], [4.11, 10.1], [4.11, 12.68], [0.42, 12.7]], { t: 0.18, y: 0.1 });
+    b.plate([[4.11, 10.1], [5.8, 11.04], [5.8, 12.66], [4.11, 12.68]], { t: 0.12, y: 0.1, dihedral: 98 });
+    b.cyl(9.29, 12.8, 0.09, 0.09, { x: 3.87, y: 1.88 });
+  } else {
+    b.plate([[0.42, 3.3], [0.7, 5.0], [1.2, 7.0], [1.9, 8.5], [5.72, 10.3], [5.72, 11.6], [1.9, 12.6], [0.42, 12.7]], { t: 0.22, y: 0.1 });
+    b.cyl(9.6, 12.6, 0.09, 0.09, { x: 5.8, y: 0.1 });
+    navLights(b, 5.72, 11.3, 0.1);
+  }
   b.plate([[1.0, 13.9], [3.35, 15.75], [3.35, 16.45], [1.0, 16.9]], { t: 0.14, y: -0.05 });
   // Twin fins canted out 20°, forward of the stabs.
   b.fin([[10.4, 0], [13.2, 3.05], [14.25, 3.05], [14.9, 0]], { x: 1.05, y: 0.3, cant: 20, t: 0.16 });
   b.canopy(3.6, 7.0, 0.45, 0.56, 0.66);
-  navLights(b, 5.72, 11.3, 0.1);
   return b.build(17.07);
 }
 
@@ -597,6 +615,8 @@ export function getJetModel(id: AircraftId): JetModel {
     case 'su25t': m = { id, geometry: su25t(), lengthM: dim.length, spanM: dim.span }; break;
     case 'a10c': m = { id, geometry: a10c(), lengthM: dim.length, spanM: dim.span }; break;
   }
+  if (id === 'su33') m.folded = flanker(id, true);
+  if (id === 'fa18c') m.folded = fa18c(true);
   const spec = PART_SPECS[id];
   if (spec) m.parts = buildParts(spec);
   cache.set(id, m);
@@ -652,6 +672,7 @@ export class JetMesh extends Group {
   readonly body: Mesh;
   private wings: [Mesh, Mesh] | null = null;
   private readonly asset: AssetVisual;
+  private flames: BurnerFlames | null = null;
   private assetWings: { node: Object3D; base: Quaternion; sign: number }[] = [];
   private rig: JetRig | null = null;
   private tint: Color | null = null;
@@ -660,7 +681,7 @@ export class JetMesh extends Group {
   private disposed = false;
   private sweep = 20;
   private partMeshes: { part: JetPart; mesh: Mesh; left: boolean }[] = [];
-  private cfg: JetConfig = { gear: 0, flaps: 0, speedbrake: 0, hook: 0 };
+  private cfg: JetConfig = { gear: 0, flaps: 0, speedbrake: 0, hook: 0, fold: 0 };
 
   constructor(id: AircraftId, side: VisualSide, palette: Palette, opts: { onReady?: () => void } = {}) {
     super();
@@ -718,7 +739,20 @@ export class JetMesh extends Group {
     this.asset.name = 'exterior:' + id;
     this.setTint(side, palette);
     this.add(this.asset);
+    // Both flight ops and tactical views attach their flames directly to the jet.
+    this.addEventListener('childadded', ({ child }) => {
+      if (child instanceof BurnerFlames) this.flames = child;
+    });
+    this.addEventListener('childremoved', ({ child }) => {
+      if (child === this.flames) { this.flames = null; this.setExhaustGlow(0); }
+    });
     this.applyConfig();
+  }
+
+  override updateMatrixWorld(force?: boolean): void {
+    // Sample the visible flame after the lesson's update, including paused and rewound frames.
+    if (this.flames) this.setExhaustGlow(this.flames.lit);
+    super.updateMatrixWorld(force);
   }
 
   get lengthM(): number { return this.model.lengthM; }
@@ -746,9 +780,9 @@ export class JetMesh extends Group {
   }
 
   /** Which configurable parts this model has (setConfig is a no-op for the others). */
-  get configParts(): { gear: boolean; flaps: boolean; speedbrake: boolean; hook: boolean } {
+  get configParts(): Record<RigDrive, boolean> {
     const has = (d: JetPartDrive) => this.partMeshes.some(p => p.part.drive === d);
-    return { gear: has('gearLeg'), flaps: has('flaps'), speedbrake: has('brake'), hook: has('hook') };
+    return { gear: has('gearLeg'), flaps: has('flaps'), speedbrake: has('brake'), hook: has('hook'), fold: hasWingFold(this.aircraft) };
   }
 
   /** Current configuration (0..1 each). Default: gear up, flaps up, speedbrake in, hook stowed. */
@@ -758,22 +792,24 @@ export class JetMesh extends Group {
   get groundClearanceM(): number { return this.model.parts?.groundClearanceM ?? 0; }
 
   /**
-   * Gear, flap, speedbrake and hook positions, 0..1 each (clamped; missing or non-finite values keep the
-   * previous one). Parts at 0 are hidden, so a clean jet is exactly the BVR model. No-op without parts.
+   * Gear, flap, speedbrake, hook and fold positions, 0..1 each (clamped; missing or non-finite values
+   * keep the previous one). No-op without parts.
    */
   setConfig(c: Partial<JetConfig>): void {
     const clamp = (v: number | undefined, old: number) => (v === undefined || !Number.isFinite(v) ? old : Math.max(0, Math.min(1, v)));
     this.cfg = {
       gear: clamp(c.gear, this.cfg.gear), flaps: clamp(c.flaps, this.cfg.flaps), speedbrake: clamp(c.speedbrake, this.cfg.speedbrake),
-      hook: clamp(c.hook, this.cfg.hook),
+      hook: clamp(c.hook, this.cfg.hook), fold: this.model.folded ? clamp(c.fold, this.cfg.fold) : 0,
     };
     this.applyConfig();
   }
 
   private applyConfig(): void {
-    const { gear, flaps, speedbrake, hook } = this.cfg;
+    const { gear, flaps, speedbrake, hook, fold } = this.cfg;
     const useAsset = !this.disposed && this.asset.ready && (!this.hasSwingWing || this.assetWings.length === 2);
     this.rig?.apply(this.cfg);
+    this.asset.setFar(gear + flaps + speedbrake + hook + fold > 0 || (this.hasSwingWing && this.sweep > 24) ? false : null);
+    if (!useAsset && this.model.folded) this.body.geometry = fold >= .5 ? this.model.folded : this.model.geometry;
     this.asset.visible = useAsset;
     this.body.visible = !useAsset;
     for (const wing of this.wings ?? []) wing.visible = !useAsset;
@@ -798,6 +834,7 @@ export class JetMesh extends Group {
     const mats = jetMaterials(palette, side);
     this.proceduralMaterials(mats);
     this.asset.setMaterial(null);
+    this.asset.setWreck(null);
     this.setTint(side, palette);
   }
 
@@ -806,6 +843,12 @@ export class JetMesh extends Group {
     this.lift = -1;
     this.asset.setTint(this.tint);
   }
+
+  /** Explicit power for previews; in lessons the attached flame drives it. */
+  setExhaustGlow(power: number): void { this.asset.setExhaustGlow(power); }
+  setBurn(k: number): boolean { return this.asset.setBurn(k); }
+  /** Shot down: a painted exterior chars and keeps its texture, anything older takes the given material. `null` never restores: use setSide. */
+  setWreck(m: Material): void { this.proceduralMaterials(m); this.asset.setWreck(m); }
 
   /** Tell the jet how long it is on screen (px): a small jet wears its side colour, a large one its own paint. */
   setScreenSize(px: number): void {

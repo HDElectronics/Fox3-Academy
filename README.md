@@ -42,8 +42,9 @@ energy bleed off, without loading a mission or spending an evening getting shot 
   Mavericks, and close air support with the DCS JTAC: the 9-line, the talk-on, the laser hand-off and the
   digital 9-line.
 
-Twelve jets, each with its own radar rules, RWR and key bindings: ten fighters (**Su-27, Su-33, J-11A, MiG-29S,
-F-15C, F/A-18C, F-16C, F-14B, JF-17, M-2000C**) and two attack jets (**Su-25T, A-10C II**). Russian jets get a
+Ten fighters have air-to-air radar lessons (**Su-27, Su-33, J-11A, MiG-29S,
+F-15C, F/A-18C, F-16C, F-14B, JF-17, M-2000C**). Two attack jets have their own cockpit lessons
+(**Su-25T, A-10C II**). Russian jets get a
 metric, Russian-labelled cockpit skin.
 
 ## Screenshots

@@ -6,7 +6,7 @@ import { LOST_HOLD_S } from './threat';
 function state(p: Partial<HintState> = {}): HintState {
   return {
     units: 'metric', alive: true,
-    jet: { short: 'F-15C', hasTws: true, twsLaunch: true, autoStt: 0, gimbalDeg: 60 },
+    jet: { id: 'f15c', hasTws: true, twsLaunch: true, autoStt: 0, gimbalDeg: 60 },
     keys: { designate: 'Enter', launch: 'RAlt + Space', mode: 'RAlt + I', chaff: 'Insert' },
     radarMode: 'tws', weapon: { name: 'AIM-120C', seeker: 'arh', count: 6 }, missilesLeft: 8,
     shootCue: false, cueLabel: '*', blocked: '', contacts: 0, primary: null, rwr: null, own: [],
@@ -82,7 +82,7 @@ describe('flightHint', () => {
   });
 
   test('FC3 СНП: the radar locks by itself at 85 % of Rmax', () => {
-    const h = flightHint(state({ jet: { short: 'Su-27', hasTws: true, twsLaunch: false, autoStt: 0.85, gimbalDeg: 60 }, primary: { label: 'Bandit-1', range: 70000, rmax: 60000, rne: 25000 } }));
+    const h = flightHint(state({ jet: { id: 'su27', hasTws: true, twsLaunch: false, autoStt: 0.85, gimbalDeg: 60 }, primary: { label: 'Bandit-1', range: 70000, rmax: 60000, rne: 25000 } }));
     expect(h.text).toMatch(/locks him by itself at 85 % of Rmax \(about 51 km\)/);
   });
 
@@ -90,20 +90,26 @@ describe('flightHint', () => {
     expect(flightHint(state()).text).toMatch(/^GCI \(trainer picture\): Bandit-1 on the nose, 90 km/);
   });
 
+  test('a valid Eagle shot uses the same estimates as Missiles', () => {
+    const primary = { label: 'Bandit-1', range: 15000, rmax: 40000, rne: 18000 };
+    const h = flightHint(state({ primary, shootCue: true }));
+    expect(h.why).toMatch(/Rpi 40 km, Rtr 18 km.*still miss/);
+  });
+
   test('dead', () => {
     expect(flightHint(state({ alive: false })).tone).toBe('warning');
   });
 
   test('FC3 Russian contacts: the auto-lock fraction comes from the jet', () => {
-    const h = flightHint(state({ jet: { short: 'Su-27', hasTws: true, twsLaunch: false, autoStt: 0.85, gimbalDeg: 60 }, contacts: 1, primary: null }));
+    const h = flightHint(state({ jet: { id: 'su27', hasTws: true, twsLaunch: false, autoStt: 0.85, gimbalDeg: 60 }, contacts: 1, primary: null }));
     expect(h.text).toMatch(/locks by itself at 85 % of Rmax/);
-    const h2 = flightHint(state({ jet: { short: 'Su-27', hasTws: true, twsLaunch: false, autoStt: 0.8, gimbalDeg: 60 }, contacts: 1, primary: null }));
+    const h2 = flightHint(state({ jet: { id: 'su27', hasTws: true, twsLaunch: false, autoStt: 0.8, gimbalDeg: 60 }, contacts: 1, primary: null }));
     expect(h2.text).toMatch(/at 80 % of Rmax/);
   });
 
   test('M-2000C / JF-17: in range before the cue lights says you can fire', () => {
     const h = flightHint(state({
-      jet: { short: 'M-2000C', hasTws: false, twsLaunch: false, autoStt: 0, gimbalDeg: 60 },
+      jet: { id: 'm2000c', hasTws: false, twsLaunch: false, autoStt: 0, gimbalDeg: 60 },
       keys: { designate: 'Enter', launch: 'Space', mode: null, chaff: null, launchHoldS: 2 },
       radarMode: 'stt', weapon: { name: 'Super 530D', seeker: 'sarh', count: 2 }, cueLabel: 'TIR', inRange: true,
       contacts: 1, primary: { label: 'Bandit-1', range: 33000, rmax: 45000, rne: 22000 },

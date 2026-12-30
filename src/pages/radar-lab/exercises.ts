@@ -858,7 +858,7 @@ const iff: ExerciseDef = {
   },
   steps(ac, _u, k) {
     const f = iffFacts(ac);
-    const lock = { id: 'lock', text: f.auto ? 'Lock the one that is not friendly: click it on the scope' : 'Lock the hostile: click it on the scope', keys: k.lock ?? undefined, cursor: k.lock ? k.cursor ?? undefined : undefined };
+    const lock = { id: 'lock', text: 'Once you identify the friend, click the other contact to lock it', keys: k.lock ?? undefined, cursor: k.lock ? k.cursor ?? undefined : undefined };
     if (f.auto) return [{ id: 'cue', text: `See the friend marked by itself: ${f.cue.charAt(0).toLowerCase()}${f.cue.slice(1)}` }, lock];
     return [
       { id: 'unknown', text: 'Both look the same: unknown' },
@@ -890,7 +890,7 @@ const iff: ExerciseDef = {
     if (done) {
       text = f.auto
         ? `Locked the contact without the friend cue. Your ${spec.radar.name} told them apart by itself.`
-        : 'Locked the contact that did not answer. No reply is still not proof: in a real fight you confirm with GCI, AWACS or your eyes.';
+        : 'You identified the one friend in this pair and locked the other contact. No reply alone does not prove hostile.';
       why = f.shoot;
       tone = 'ok';
     } else if (x.stt === 'friend' && identified) {
@@ -909,14 +909,14 @@ const iff: ExerciseDef = {
       tone = 'caution';
     } else if (!x.friendSeen && !x.hostileSeen) {
       text = `Two contacts ahead, close together, same altitude, both hot. One is a friend. Wait for the paint.`;
-      why = f.auto ? f.how : `The ${spec.short} does not interrogate by itself. ${f.how}`;
+      why = f.how;
     } else if (f.auto && !identified) {
       text = `Watch the two contacts. Your radar asks both by itself; the friend shows: ${f.cue}.`;
       why = f.noReply;
       tone = 'hi';
     } else if (!f.auto && !steps[0]) {
       text = 'One contact on the scope: wait for the second. Both will look the same.';
-      why = `The ${spec.short} does not interrogate by itself. ${f.how}`;
+      why = f.how;
     } else if (!f.auto && !identified) {
       text = `Both contacts look the same: unknown. ${f.ask}`;
       why = `${f.how} ${f.noReply}`;
@@ -925,11 +925,11 @@ const iff: ExerciseDef = {
       const answered = x.friendReply
         ? `The ${side(x.friendAz)} contact answered: ${f.cue.charAt(0).toLowerCase()}${f.cue.slice(1)}.`
         : `The ${side(x.friendAz)} contact answered ${x.replyAge !== null ? `${Math.round(x.replyAge)} s ago` : ''}; the reply is gone. Remember him, or interrogate again.`;
-      text = `${answered} Lock the ${side(x.hostileAz)} one: ${f.auto ? 'no friend cue' : 'no reply'}.`;
+      text = `${answered} That’s the only friend in this drill. Lock the ${side(x.hostileAz)} one.`;
       why = `${f.noReply} ${f.show}`;
       tone = 'hi';
     }
-    if (!done && mem.phase === 'blind' && x.stt !== 'friend') why = `Earlier you locked the friend before he was identified: in DCS nothing stops that shot. ${why}`;
+    if (!done && mem.phase === 'blind' && x.stt !== 'friend') why = `Earlier you locked the friend before he was identified: here you could have fired. ${why}`;
     return { steps, current: done ? null : firstOpen(steps), text, why, tone, done };
   },
 };
@@ -948,7 +948,7 @@ export function dlCue(tracks: readonly DlTrackSnap[]): DlTrackSnap | null {
 
 const dl: ExerciseDef = {
   id: 'dl', num: 8, title: 'Datalink picture',
-  short: 'AWACS and other fighters show you tracks beyond your radar: find them with your own radar before you shoot',
+  short: 'Find a reported contact with your own radar',
   unavailable(ac) {
     const rs = r(ac);
     return rs.modes.includes('stt') ? null : `The ${rs.name} has no single-target track, so there is nothing to lock.`;
@@ -998,7 +998,7 @@ const dl: ExerciseDef = {
     if (f.radarOnFirst) out.push({ id: 'on', text: 'Switch the radar on: the AWACS picture appears', keys: f.radarKey ?? undefined });
     out.push({ id: 'awacs', text: 'See the AWACS track beyond your radar' });
     if (f.wingType) out.push({ id: 'donor', text: 'See your wingman\'s track' });
-    out.push({ id: 'corr', text: 'Bring your radar onto it: it correlates', keys: k.zone ?? undefined });
+    out.push({ id: 'corr', text: 'Find the same contact on your radar (trainer match)', keys: k.zone ?? undefined });
     out.push({ id: 'lock', text: 'Lock it with your own radar: click it on the scope', keys: k.lock ?? undefined, cursor: k.lock ? k.cursor ?? undefined : undefined });
     return out;
   },
@@ -1045,7 +1045,7 @@ const dl: ExerciseDef = {
     };
     let text: string, why: string, tone: Tone | undefined;
     if (done) {
-      text = 'Locked with your own radar. The datalink showed him first; only your own radar gives you a lock and a launch zone.';
+      text = 'You locked the reported contact with your own radar.';
       why = `${f.fire} ${f.coast}`;
       tone = 'ok';
     } else if (x.lock === 'ppli') {
@@ -1053,7 +1053,7 @@ const dl: ExerciseDef = {
       why = f.ppli || f.fire;
       tone = 'warning';
     } else if (hidden && !steps[iCorr]) {
-      text = `In RWS the Hornet shows only datalink tracks that match a radar return: the rest are hidden. Go back to ${r(s.ac).modeLabels.tws ?? 'TWS'}.`;
+      text = `In this drill RWS hides unmatched reports (simplified). Go back to ${r(s.ac).modeLabels.tws ?? 'TWS'}.`;
       why = f.where;
       tone = 'caution';
     } else if (f.radarOnFirst && !steps[0]) {
@@ -1083,7 +1083,7 @@ const dl: ExerciseDef = {
       why = f.fire;
       tone = 'caution';
     } else {
-      text = 'Your radar holds him too: the track correlates, own radar and datalink on the same contact. Lock him with your own radar.';
+      text = 'The trainer matched your return to the datalink report. Lock the contact.';
       why = `${f.coast} ${f.fire}`;
       tone = 'hi';
     }

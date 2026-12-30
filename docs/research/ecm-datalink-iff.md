@@ -147,7 +147,7 @@ switched to a nearby jammer that was not the locked target (Nov 2021) [18]. **co
 | Sources | Flight/Team members (up to 8 incl. ownship), **up to 4 Donors**, C2 platforms (AWACS), other participants. Flight members send PPLI, air target tracks with **lock and shot lines**, markpoints, SEAD targets; donors send PPLI, air tracks, markpoints; plain participants send PPLI only. AWACS **Air Surveillance tracks** come on the Mission channel. | verified (pp. 452–455) | 2 |
 | Setup | INS aligned; **MIDS LVT knob ON**; DED LIST → ENTR (NET status) and DLNK pages. STNs come from the ME; "Donor STNs must be configured prior to the mission and cannot be configured from within the cockpit." GPS needed for sync (mission date and coalition rules apply). RF switch QUIET = low power, SILENT = receive only. | verified (pp. 458–459; RF switch in the cockpit chapter) | 2 |
 | Where it shows | **FCR** and **HSD** MFD formats. Surveillance tracks are extrapolated **20 s** after the last update, then dropped. On the FCR, a number above an air target = bugged by that flight member; a donor's 4-character callsign = bugged by that donor; "M" = bugged by several. Lock lines on the HSD only for flight members 1–4. | verified (pp. 457, 475) | 2 |
-| Colours | Blue = your own flight, green = friendly donors from other flights (Chuck's). Sovereignty classes are Friendly / Unknown / Suspect / Hostile (shapes are drawn as images in the ED guide; not transcribed here). | community (colours); verified (classes) | 11, 2 |
+| Colours | PPLI: blue = flight/team, green = other friendlies. Sovereignty classes are Friendly / Unknown / Suspect / Hostile (shapes are drawn as images in the ED guide; not transcribed here). | verified (PPLI p. 468) | 2 |
 | Sovereignty | With the ROE factors off, the jet uses the sovereignty sent over the datalink (e.g. by AWACS). The Viper always transmits its own bugged target as "Unknown". | verified (pp. 310–311, 470) | 2 |
 
 ### 2.3 Other jets
@@ -169,10 +169,10 @@ switched to a nearby jammer that was not the locked target (Nov 2021) [18]. **co
 |---|---|---|---|---|
 | F-15C | Automatic: "the radar will also interrogate friend or foe (IFF) all the targets automatically." | VSD: friendly = circle, hostile = rectangle (brick). Unknown is drawn as hostile. | verified (p. 66) | 3 |
 | Su-27 family | Automatic | HUD: a friendly return is a **double row** of dots; HDD: circle marks = friendly | verified (pp. 51–52) | 4 |
-| F/A-18C | Power: UFC **IFF**, hold ON until "XP". Interrogate: TDC on the contact, **Sensor Control Switch depress (<1 s), then SCS toward the radar DDI** (Chuck's). An interrogation is also sent automatically on a "target under cursor" action. Most AZ/EL CIT options are not implemented. | Friendly reply = green hemisphere. **Hostile needs two factors** (no Mode 4 reply **and** NCTR print, or a donor/AWACS calling it hostile); one factor = unknown (yellow bracket). Without an AWACS or NCTR, enemies stay yellow. | verified (ID rules, pp. 209–210); community (key) | 1, 10 |
+| F/A-18C | Power: UFC **IFF**, hold ON until "XP". Interrogate: TDC on the contact, **Sensor Control Switch depress (<1 s), then SCS toward the radar DDI** (Chuck's). AUTO and L&S options determine automatic interrogation (ED [1], 2024-03-24, p. 181). The trainer uses designation or lock. Keyboard default not verified. | Friendly reply = green hemisphere. **Hostile needs two factors** (no Mode 4 reply **and** NCTR print, or a donor/AWACS calling it hostile); one factor = unknown (yellow bracket). Without an AWACS or NCTR, enemies stay yellow. | verified (ID rules, pp. 209–210); community (switch sequence, p. 627) | 1, 10 |
 | F-16C | IFF MASTER on (STBY is enough to interrogate). FCR as SOI, **TMS Left**: short (<0.5 s) = **SCAN** (±60° az/el around the nose), long (>0.5 s) = **LOS** (±15° around the cursor). Only Mode 4 is simulated. | Correct reply = **green circle with "4"**, shown for **2 s**, may be offset from the radar return. The IFF result is not written into the track file; sovereignty colours come from the datalink. | verified (pp. 433–435, 470) | 2 |
 | F-14B | **RIO**: IFF button on the DDD panel, held (up to 10 s). APX-76 Mode 4 capable. | Friendly = **two bars**, one above and one below the radar return on the DDD. Can show replies the AWG-9 does not see. | verified (developer doc) | 7 |
-| JF-17 | Power IFF on the AAP, set interrogation mode on the UFCP; MMS to INTC; **T4 press = "I" key**. Against non-JF-17 aircraft the result depends only on coalition and transponder on; codes matter only JF-17 vs JF-17. | Green = friendly, red = no valid reply | community (Chuck's) | 12 |
+| JF-17 | Power IFF on the AAP, set interrogation mode on the UFCP; MMS to INTC; **T4 press = "I" key**. Against non-JF-17 aircraft the result depends only on coalition and transponder on; codes matter only JF-17 vs JF-17. | Mode 3 mismatch: red (p. 408); Mode 6: friendly green, unknown yellow (p. 411, 2026-04-10). Red for no reply is a trainer convention; current DCS colors not verified. | community (Chuck's) | 12 |
 | M-2000C | **S** = NWS / IFF interrogate (gear up) | STT data block shows **"A"** (ami) for a friendly reply | community (Chuck's) | 13, 19 |
 
 **AI and default behaviour.** The Hornet's Mode 4 transponder does not answer an interrogator whose key it
@@ -201,7 +201,7 @@ Label **"simplified"** in the UI:
 - A single burn-through range for all jets (for example 20 nm / 37 km). DCS values cluster between 13 and 29 nm.
 - HOJ missile flight as pure pursuit with reduced kill chance for every missile (stated only for the F-15C and Su-27).
 - Russian FC3 datalink and ECM behaviour applied to the Su-33, J-11A and MiG-29S.
-- Viper and JF-17 datalink colours (from Chuck's, not the ED text).
+- JF-17 datalink colours (from Chuck's). Viper PPLI colours are documented in ED [2], p. 468; do not extend them to target reports.
 
 Label **"not verified"**:
 - Hornet IFF key sequence (SCS depress then SCS toward the radar DDI) and the Hornet dugout-lock HOJ procedure.
@@ -238,7 +238,7 @@ Label **"not verified"**:
 7. Heatblur, *F-14 manual*, "Identification Systems" (mirror). https://officialdsplayer.github.io/f-14-manual/systems/identification_systems.html (accessed 2026-09-27)
 8. Heatblur, *F-14 manual*, "Electronic Countermeasures". https://f14.manuals.heatblur.se/f14ab/systems/defensive_systems/ecm.html (accessed 2026-09-27)
 9. Heatblur, "F-14 v2.8 – Jamming, JESTER, and Headless Bodies" (dev blog). https://store.heatblur.com/blogs/news/f-14-v2-8-jamming-jester-and-headless-bodies (accessed 2026-09-27)
-10. Chuck's Guides, *DCS F/A-18C Hornet* (PDF, Dec 2025), Part 12 "Datalink & IFF". https://assets.chucksguides.com/pdf/DCS%20FA-18C%20Hornet%20Guide.pdf (accessed 2026-09-27)
+10. Chuck's Guides, *DCS F/A-18C Hornet* (PDF cover: 25 Apr 2025), Part 12 "Datalink & IFF". https://assets.chucksguides.com/pdf/DCS%20FA-18C%20Hornet%20Guide.pdf (accessed 2026-12-29)
 11. Chuck's Guides, *DCS F-16C Viper* (PDF), Part 13 "Datalink & IFF" and ECM pod section. https://assets.chucksguides.com/pdf/DCS%20F-16C%20Viper%20Guide.pdf (accessed 2026-09-27)
 12. Chuck's Guides, *DCS JF-17 Thunder* (PDF, 10/04/2026), Part 13 (KG-600 SPJ) and Part 14 (Datalink & IFF). https://assets.chucksguides.com/pdf/DCS%20JF-17%20Thunder%20Guide.pdf (accessed 2026-09-27)
 13. Chuck's Guides, *DCS Mirage 2000C* (PDF, 14/08/2024): controls table (S = IFF, E = jammer), TAF section 3.6.2. https://assets.chucksguides.com/pdf/DCS%20Mirage%202000C%20Guide.pdf (accessed 2026-09-27)
@@ -248,3 +248,18 @@ Label **"not verified"**:
 17. DCS Lua datamine (Quaggles), unit files `F-15C`, `FA-18C_hornet`, `F-16C_50`, `F-14B`, `JF-17`, `M-2000C`, `MiG-29S`, `Su-27`, `Su-33`, `J-11A` (Countermeasures.ECM, pylon pod entries, AddPropAircraft DATALINK/STN, datalinks). https://github.com/Quaggles/dcs-lua-datamine/tree/master/_G/db/Units/Planes/Plane (accessed 2026-09-27)
 18. ED Forums threads, read as search-result snippets only (pages return 403): "questions about F-16 jamming target/DL" (Feb 2025) https://forum.dcs.world/topic/356548-questions-about-f-16-jamming-targetdl/ ; "Question: Locking on jamming targets" (Apr 2024) https://forum.dcs.world/topic/346882-question-locking-on-jamming-targets/ ; "F-16 and AIM-120 HOJ?" (Mar 2023) https://forum.dcs.world/topic/320595-f-16-and-aim-120-hoj/ ; "AIM-7MH enters HOJ even if target that is locked and fired on isn't jamming" (Nov 2021) https://forum.dcs.world/topic/286767-aim-7mh-enters-hoj-even-if-target-that-is-locked-and-fired-on-isnt-jamming/ (accessed 2026-09-27)
 19. Existing repo research: `docs/research/missiles.md` (HOJ flags), `ru-fc3.md` (FC3 Russian ECM, AOJ), `f15c-fc3.md`, `hornet-viper.md`, `tomcat-thunder-mirage.md` (M-2000C Serval, JF-17 RWR, TID symbols).
+
+## Datalink display updates (reviewed 2026-12-29)
+
+- Hornet: [ED 2.9.19.13478, 2025-08-13](https://www.digitalcombatsimulator.com/en/news/changelog/release/2.9.19.13478/)
+  added L&S/DT2 designation of AWACS SURV reports. [ED 2.9.27.24969, 2026-06-12](https://www.digitalcombatsimulator.com/en/news/changelog/release/2.9.27.24969/)
+  extends ranking and track controls across sources. Exact launch conditions by source are not verified.
+  The exercise requires a radar lock and omits the LTWS exception above.
+- Viper: [ED 2.9.29.27278, 2026-08-26](https://www.digitalcombatsimulator.com/en/news/changelog/release/2.9.29.27278/)
+  removed Search Target correlation with offboard air tracks. The trainer counts a search return as a match.
+  ED guide [2] (2026-08-16), pp. 468, 473, 475: 13 s for PPLI and Fighter Air Target reports,
+  20 s for Air Surveillance. The trainer uses 20 s for all three.
+
+IFF: ED Viper [2] (2026-08-16), p. 435: silence alone does not establish hostile.
+The drill supplies one known friend in a pair. Blocking a shot after a friendly reply is a trainer rule;
+a universal DCS block is not verified.

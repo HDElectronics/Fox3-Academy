@@ -3,6 +3,7 @@
  * what each bandit's RWR means, and the end-of-run summary. Everything reads a TwsLesson (no DOM).
  */
 import { AIRCRAFT, AIRCRAFT_CAVEATS } from '../../data/aircraft';
+import { EAGLE_DESIGNATIONS } from '../../data/terms';
 import { MISSILES } from '../../data/missiles';
 import { RWRS, rwrSymbol } from '../../data/rwr';
 import type { FighterId, MissileId } from '../../data/types';
@@ -76,7 +77,7 @@ export function stepsFor(ac: FighterId, b: JetBinds): LessonStep[] {
   const k = (act: PageAct) => stepKeys(b, act, fc3);
   const lbl = spec.radar.modeLabels;
   const cur = b.cursor ? `${b.cursor.up} ${b.cursor.left} ${b.cursor.down} ${b.cursor.right}` : undefined;
-  const snap = { keys: cur ?? k('designate').keys, note: `Or click it. ${keyText(b, 'designate')} on the designated track locks him early (Su-27 manual).` };
+  const snap = { keys: cur ?? k('designate').keys, note: `Or click it. In this trainer, ${keyText(b, 'designate')} on the designated track locks early. DCS behavior not verified.` };
   switch (ac) {
     case 'su27':
     case 'su33':
@@ -108,7 +109,7 @@ export function stepsFor(ac: FighterId, b: JetBinds): LessonStep[] {
       return [
         { id: 'tws', text: 'Switch to TWS: the scan becomes a ±30° window', ...k('mode'), done: L => L.flags.tws },
         { id: 'firm', text: 'Wait for two firm track files', done: L => L.flags.firm2 },
-        { id: 'des', text: 'Designate two or more: first Enter = PDT, next ones = SDTs', ...k('designate'), done: L => L.flags.des2 },
+        { id: 'des', text: `Press Enter on one track, then on another. ${EAGLE_DESIGNATIONS}`, ...k('designate'), done: L => L.flags.des2 },
         { id: 'fire', text: 'Fire one AIM-120 per designated track: they ripple PDT, SDT…', ...k('fire'), done: L => twsTargets(L) >= 2 },
         { id: 'support', text: 'Keep them in the window until every missile goes active. Never lock anyone', done: L => twsActiveTargets(L) >= 2 },
       ];
@@ -123,9 +124,9 @@ export function stepsFor(ac: FighterId, b: JetBinds): LessonStep[] {
     case 'f16c':
       return [
         { id: 'tws', text: 'TMS Right held 1 s: TWS', ...k('mode'), done: L => L.flags.tws },
-        { id: 'bug', text: 'TMS Up on a firm track: bug it. The radar then tightens its own scan around him (±25°, 3 bars: you cannot set those yourself)', ...k('designate'), auto: true, done: L => L.flags.des1 },
+        { id: 'bug', text: 'Here one TMS Up bugs a firm track (simplified). In DCS, press once to upgrade a Track Target to a System Track, then again to bug it.', ...k('designate'), auto: true, done: L => L.flags.des1 },
         { id: 'fire', text: 'Fire at the bug', ...k('fire'), done: L => twsShots(L).length >= 1 },
-        { id: 'step', text: 'Short TMS Right: the bug steps to the next track. Fire again', ...k('cycle'), done: L => twsTargets(L) >= 2 },
+        { id: 'step', text: 'Short TMS Right: step the bug to the next System Track. Fire again', ...k('cycle'), done: L => twsTargets(L) >= 2 },
         { id: 'support', text: 'Keep the tracks in the scan until A counts out', done: L => twsActiveTargets(L) >= 2 },
       ];
     case 'f14b':
@@ -139,8 +140,8 @@ export function stepsFor(ac: FighterId, b: JetBinds): LessonStep[] {
     case 'jf17':
       return [
         { id: 'tws', text: 'TWS: the INTC default; S2 Left cycles RWS / TWS / VS', ...k('mode'), done: L => L.flags.tws },
-        { id: 'hpt', text: 'TDC press on a track: HPT. A bug, not a lock', ...k('designate'), done: L => L.flags.des1 },
-        { id: 'spt', text: 'TDC press on a second track: SPT', ...k('designate'), done: L => L.flags.des2 },
+        { id: 'hpt', text: 'Press the TDC on a track to mark the High Priority Target (HPT). This is a bug, not a lock.', ...k('designate'), done: L => L.flags.des1 },
+        { id: 'spt', text: 'Press the TDC on another track for the Secondary Priority Target (SPT)', ...k('designate'), done: L => L.flags.des2 },
         { id: 'fire', text: 'Fire the SD-10 at the HPT on SHOOT', ...k('fire'), done: L => twsShots(L).length >= 1 },
         { id: 'swap', text: 'S2 Left swaps HPT and SPT. Fire again', ...k('cycle'), done: L => twsTargets(L) >= 2 },
         { id: 'support', text: 'Keep both tracks until TOA reaches 0', done: L => twsActiveTargets(L) >= 2 },
@@ -193,11 +194,12 @@ export function introFor(ac: FighterId): JetIntro {
     'A missile that reaches its target always kills: no Pk roll.',
     'Detection is a range test with a soft edge (DCS AI sensor tables), no PRF or ECM effects.',
   ];
-  if (spec.radar.tws?.autoSttAtRmaxFraction) simplified.push(`Enter on the designated track locks him before 85 % Rmax here, as the Su-27 manual says. The MiG-29 and Su-33 manuals say that early lock "will not take place"; which one DCS does today is not verified.`);
+  if (spec.radar.tws?.autoSttAtRmaxFraction) simplified.push(`СНП locks automatically at 85 % Rmax. Here Enter can lock earlier. The Su-27 manual says yes on p. 60 and no on p. 128. Early lock in DCS is not verified.`);
   if (ac === 'mig29s') simplified.push('СНП2 uses the shared radar and launch rules. What the two targets\' RWRs show in СНП2 is not documented; here they hear search until pitbull. The bandits fly a tighter wall so a pair fits in the 8° strobe.');
   if (ac === 'j11a' || ac === 'mig29s') simplified.push('A launch warning for an R-77 fired from STT is not verified in DCS; here the target hears a lock until the seeker goes active.');
   if (ac === 'f14b') simplified.push('Jester\'s menu is replaced by the mode buttons, and the 3 s from trigger to missile away is not modelled. This run carries six Phoenix. A PD-STT Phoenix stays semi-active to impact; TWS uses datalink then active, while close shots launch active.');
-  if (ac === 'f16c') simplified.push('System Tracks, SAM and DTT are folded into TWS bugging and STT.');
+  if (ac === 'f15c') simplified.push('The 16-track limit here comes from LRS. The DCS TWS limit is not verified.');
+  if (ac === 'f16c') simplified.push('System Tracks, SAM and DTT are folded into TWS bugging and STT. In DCS, a Cursor Target can also narrow the scan to A2/3B. Check for the bug circle.');
   if (ac === 'fa18c') simplified.push('RAID, EXP and LTWS are not modelled.');
   if (ac === 'm2000c') simplified.push('PSID (single-target track-while-scan) is not modelled.');
   const yellow = highlightNote(ac);
@@ -326,7 +328,7 @@ export function coachFor(L: TwsLesson, b: JetBinds): Coach {
     const m = L.missileOn(id), since = L.notchedAt.get(id);
     const guided = !!m && m.guidance !== 'active' && MISSILES[m.type].seeker !== 'ir';
     if (since !== undefined && (guided || st.stt.targetId === id || w.t - since < 12)) {
-      return { text: `${bd.callsign} is beaming you: inside your ${spec.radar.notchKts} kt notch your radar loses him${m ? `, and ${L.label(m.id)} loses its guidance` : ''}.`, why: 'Zero closing speed looks like the ground to a Doppler radar. His RWR still hears you: the notch hides him from your radar, not you from him.', tone: 'caution' };
+      return { text: `${bd.callsign} is beaming you: inside your ${spec.radar.notchKts} kt notch your radar loses him${m ? `, and ${L.label(m.id)} loses its guidance` : ''}.`, why: 'He’s crossing your view. In this simplified exercise you can still be closing when the track drops. His RWR can still show your search.', tone: 'caution' };
     }
   }
 
@@ -383,7 +385,7 @@ export function coachFor(L: TwsLesson, b: JetBinds): Coach {
   const n = L.contacts().length;
   if (!spec.radar.tws) {
     return n
-      ? { text: `RECH: ${n} contact${n > 1 ? 's' : ''}. No TWS in the ${spec.short}: to shoot, lock one (${key('designate')}). He hears that lock until impact.`, why: `Lock late, close to the zone (${nm(mainMissile(L.ac))} Rmax), to keep his warning short.`, tone: null }
+      ? { text: `RECH: ${n} contact${n > 1 ? 's' : ''}. No multi-target TWS. This trainer omits single-target PSID. To shoot, lock one (${key('designate')}). He hears that lock until impact.`, why: `Lock late, close to the zone (${nm(mainMissile(L.ac))} Rmax), to keep his warning short.`, tone: null }
       : { text: `Searching. ${detectLine(L)}`, why: 'Bricks appear where the beam found him.', tone: 'dim' };
   }
   const brick = spec.display === 'ru-hud' ? 'mark' : 'brick';

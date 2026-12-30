@@ -1,0 +1,37 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:%D0%9F%D1%80%D0%BE%D0%B5%D0%BA%D1%86%D0%B8%D0%B8_F_A_18_hornet.gif",
+      "use": "Three-view line drawing: plan, side and front outlines measured as a size reference; no lines or geometry imported"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:F-18_HARV_3_view.gif",
+      "use": "NASA line drawing (public domain): second check of the outlines and the wheel positions"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:McDonnell_Douglas_F-A-18_Hornet_3-view_line_drawing.png",
+      "use": "NASA line drawing (public domain): fin and wing outlines"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:121016-N-XL102-391_(8103021195).jpg",
+      "use": "US Navy, forward view on deck: slight inward lean, rails and tip stores raised together."
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Category:F/A-18C_Hornet_on_flight_decks",
+      "use": "Kitty Hawk VFA-195 taxi photo (DPLA 1225560b2c96b1312aea205587852a3b): spread joint line and position relative to the outer pylon and tip rail."
+    },
+    {
+      "url": "https://www.globalsecurity.org/military/systems/aircraft/f-18-specs.htm",
+      "use": "F/A-18C/D dimensions: approximately 8.38 m folded, 12.31 m across tip stores."
+    },
+    {
+      "url": "https://www.navair.navy.mil/product/FA-18-D-Hornet",
+      "use": "variant identification only"
+    }
+  ],
+  "caveats": [
+    "Original artist approximation for a game tutorial; outlines follow a public three-view fitted to 17.1 m length and 12.3 m span over the wingtip missiles, not survey measurements.",
+    "Wingtip stores fold with the outer panels. The extension fences, panels, walkways, cockpit and carrier fittings are representative. FX and fleet digits are invented.",
+    "Gear, launch bar, hook, dorsal brake, trailing edge flaps and outer wings use simplified visual hinges. Fold angles and exposed joint finishes are approximate."
+  ]
+}

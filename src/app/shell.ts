@@ -18,10 +18,13 @@ import type { AppStore } from './store';
 import { h, $$ } from '../ui/dom';
 import { clearLessonPosition, lessonPosition, positionText, watchLessonPosition, type LessonPosition } from '../ui/lessonPicker';
 import { focusedByKeyboard, releasePointerFocus } from '../ui/keys';
+import { speaker } from '../ui/sound/controls';
+import { graphicsChoice, graphicsLevel, onGraphicsLevel, setGraphicsChoice, type GraphicsChoice } from '../render/graphics';
 
 type ProgressModel = typeof import('../pages/progress/model');
 
-export function buildShell(root: HTMLElement, app: AppStore) {
+/** `onGraphicsChoice`: called after the viewer picked High, Low or Auto (the router remounts pages that can start again). */
+export function buildShell(root: HTMLElement, app: AppStore, onGraphicsChoice?: () => void) {
   const select = h('select', { id: 'jetSelect', class: 'jet-select', 'aria-label': 'Aircraft' });
   // The picker lists the jets the current route accepts (fighters on BVR pages), plus the selected jet.
   let route = routeFor(location.hash.replace(/^#\/?/, '').split('?')[0] ?? '');
@@ -38,6 +41,17 @@ export function buildShell(root: HTMLElement, app: AppStore) {
   const unitsBtn = h('button', { class: 'units-btn', id: 'unitsBtn', type: 'button', title: 'Switch units' });
   unitsBtn.addEventListener('click', () => { releasePointerFocus(unitsBtn); app.setUnits(app.units === 'metric' ? 'imperial' : 'metric'); });
 
+  // Graphics: the choice is kept in this browser. The tooltip says what Auto settled on.
+  const gfx = h('select', { id: 'gfxSelect', class: 'jet-select gfx-select', });
+  const fillGraphics = () => {
+    gfx.replaceChildren(...(['auto', 'high', 'low'] as const).map(c => h('option', { value: c }, c === 'auto' ? 'Auto' : c === 'high' ? 'High' : 'Low')));
+    gfx.value = graphicsChoice();
+    gfx.title = `Graphics: High for a real graphics card, Low for weak laptops. Now drawing in ${graphicsLevel() === 'high' ? 'High' : 'Low'}.`;
+  };
+  fillGraphics();
+  gfx.addEventListener('change', () => { releasePointerFocus(gfx); setGraphicsChoice(gfx.value as GraphicsChoice); fillGraphics(); onGraphicsChoice?.(); });
+  onGraphicsLevel(fillGraphics);
+
   const nav = h('nav', { class: 'modnav', 'aria-label': 'Main navigation' },
     DESTINATIONS.map(r => h('a', { href: '#/' + r.path, dataset: { destination: r.id } }, r.label)));
   const track = h('div', { class: 'context-nav__track' });
@@ -48,7 +62,8 @@ export function buildShell(root: HTMLElement, app: AppStore) {
     h('a', { class: 'brand', href: '#/learn' }, h('span', { class: 'brand-mark' }, 'F3A'), h('span', { class: 'brand-name' }, 'Fox3 Academy')),
     nav,
     h('div', { class: 'topbar-right' },
-      h('label', { class: 'jet-label', for: 'jetSelect' }, 'Jet'), select, unitsBtn),
+      h('label', { class: 'jet-label', for: 'jetSelect' }, 'Jet'), select, unitsBtn,
+      h('label', { class: 'jet-label gfx-label', for: 'gfxSelect' }, 'Graphics'), gfx, speaker()),
   );
   const outlet = h('main', { class: 'outlet', id: 'outlet' });
   // First Tab stop on every page: past the bars (up to 18 stops) to the page itself.

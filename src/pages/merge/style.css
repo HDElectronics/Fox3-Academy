@@ -57,7 +57,15 @@
 .mrg-stat dd { margin: 0; font-family: var(--font-mono); font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(--s-ink); }
 .mrg-coaching { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 4px; line-height: 1.5; }
 
-/* Phones: the camera selector drops below the status pill. */
+@media (min-width: 901px) { #mrg-display-coach { display: none; } }
+@media (max-width: 900px) {
+  .mrg-lab .ui-lab__strip { align-content: flex-start; }
+  #mrg-display-coach { flex: 1 0 100%; }
+  .mrg-actions { display: flex; align-items: center; gap: var(--gap-2); }
+  .mrg-actions .mrg-pill { white-space: normal; }
+}
+
+/* Compact camera selector. */
 @media (max-width: 600px) {
   .mrg-lab .ui-lab__hud--tr { top: 48px; }
   .mrg-pill { font-size: 0.64rem; }

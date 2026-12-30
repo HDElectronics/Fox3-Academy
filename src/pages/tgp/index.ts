@@ -10,6 +10,7 @@
  * URL params: ?lesson=soi|pod|laser|mav|lgb|gun, ?shot=soi|pod|lss|mav-page|mav-lock|ccrp|gbu|gun|debrief (scripted
  * pre-rolls for screenshots, never saved as progress), ?cam=chase|target|tv, ?touch=1.
  */
+import { FlightSound } from '../../ui/sound/flight';
 import '../strike/style.css';
 import '../cas/style.css';
 import './style.css';
@@ -26,7 +27,7 @@ import {
   bindKeys, disclosure, modal, lessonPicker, lessonHref, onlyChanged, type ModalHandle, type Tone,
 } from '../../ui';
 import { createA10cCockpit } from '../cas/a10cCockpit';
-import { LESSONS, TGP_CAVEATS, TGP_LESSON_ORDER, debriefLines, progressKey, type TgpLessonId } from './lessons';
+import { controlHint, maverickHint, LESSONS, TGP_CAVEATS, TGP_LESSON_ORDER, debriefLines, progressKey, type TgpLessonId } from './lessons';
 import { BUDDY_CODE, buildTgpScenario, centreOf, type TgpScenario } from './scenario';
 import { TgpSession } from './session';
 import { flyScript, type Pilot } from './script';
@@ -102,6 +103,7 @@ const factory: PageFactory = (): Page => {
       return true;
     };
     const coach = coachBox({ id: 'tgp-coach' });
+    coach.el.tabIndex = -1;
     let steps = checklist({ steps: LESSONS[lesson].steps.map(s => ({ id: s.id, text: s.text, keys: s.keys })) });
     const stepsHost = h('div', null, steps.el);
     const restartBtn = button({ label: 'Restart', size: 's', onClick: () => restart() });
@@ -117,10 +119,16 @@ const factory: PageFactory = (): Page => {
         const code = Number(input.value.trim());
         const ok = validLaserCode(code) && sc.world.tgpCode(me.id, which, code).ok;
         status.textContent = ok ? '' : 'INPUT ERROR';
-        if (ok) { log.push(`${which === 'laser' ? 'L' : 'LSS'} code ${code}`, { t: sc.world.t }); input.value = ''; }
+        if (!ok) { input.focus(); input.select(); return; }
+        log.push(`${which === 'laser' ? 'L' : 'LSS'} code ${code}`, { t: sc.world.t });
+        input.value = '';
         updateUi(true);
+        coach.el.focus({ preventScroll: true });
+        coach.el.scrollIntoView({ block: 'center' });
       };
-      bag.on(input, 'keydown', (e: Event) => { if ((e as KeyboardEvent).key === 'Enter') enter(); });
+      bag.on<KeyboardEvent>(input, 'keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); enter(); }
+      });
       const btn = button({ label: 'Enter', size: 's', onClick: enter });
       return { el: h('div', { class: 'tgp-code' }, h('label', { class: 'tgp-code__label', for: input.id }, label), input, btn.el, status), input, status };
     };
@@ -146,7 +154,7 @@ const factory: PageFactory = (): Page => {
       id: 'tgp-lab', class: 'strk-lab cas-lab cas-lab--a10c tgp-lab',
       header: {
         title: 'Targeting pod & Mavericks',
-        lede: 'Move the SOI, set the SPI, track and lase with the pod, find a laser spot, then fire Mavericks and laser weapons.',
+        lede: 'Switch control between the HUD and the displays. Set a shared point, track with the pod and find a laser spot.',
         meta: 'A-10C II · Litening pod · AGM-65D / H / L · GBU-12 · APKWS',
       },
       viewport,
@@ -236,17 +244,21 @@ const factory: PageFactory = (): Page => {
       lCode.status.textContent = ''; lssCode.status.textContent = '';
       cntl.el.hidden = lesson !== 'laser' && lesson !== 'lgb';
       log.clear();
-      log.push(def.goal, { t: 0 });
+      log.push(`SOI: ${ho.soi.toUpperCase()} · SPI: steerpoint ${sc.steerpoint.name}`, { t: 0 });
       if (lesson === 'laser') log.push(`Ranger 2 is lasing a truck on code ${BUDDY_CODE}`, { t: 0 });
       setCam(cam);
       updateUi(true);
     }
 
+    const flightSound = new FlightSound();
     function tick(dt: number): void {
       const w = sc.world;
-      if (ended || !session) return;
+      if (ended || !session) { flightSound.finish(); return; }
       w.step(dt);
+      const previousSoi = session.snapshot.soi;
       ck.step(dt);
+      flightSound.live(w, me, stage?.camera ?? null, 1, cam === 'tv');
+      if (previousSoi !== ho.soi) log.push(`SOI: ${ho.soi.toUpperCase()}`, { t: w.t });
       for (const id of session.update(dt)) steps.setDone(id);
       readEvents();
       if (session.complete) complete();
@@ -316,8 +328,21 @@ const factory: PageFactory = (): Page => {
       if (guided) { why = t.laserFiring ? 'Laser weapon in flight: keep the spot on the target until impact.' : 'Laser weapon in flight: fire the laser now (Insert) and hold it to impact.'; tone = t.laserFiring ? 'ok' : 'caution'; }
       if (lesson === 'gun' && !ended && me.pos.y - w.groundHeight(me.pos.x, me.pos.z) < 350 && me.vel.y < -5) { text = 'Pull up: Down arrow.'; why = 'Below about 1100 ft and descending.'; tone = 'warning'; }
       if (s.soi === 'mav' && !ag.mav) { why = 'No AGM-65D / H on this loadout: the MAV page has nothing to lock.'; }
+      if (curId === 'kills' && lesson === 'mav') {
+        text = maverickHint(s, session.pendingMavericks);
+        why = session.pendingMavericks ? 'Check Events for the result.' : 'Use the MAV page. The trainer rearms you if you run out.';
+        tone = undefined;
+      }
+      const hint = cur && controlHint(cur.id, s);
+      if (hint && !guided && tone !== 'warning') { [text, why] = hint; tone = 'caution'; }
       if (force || text) coach.set(text, why, tone);
     }
+
+    bag.add(ctx.app.subscribe((app, what) => {
+      if (what !== 'units') return;
+      view?.setUnits(app.units);
+      updateUi(true);
+    }));
 
     // ------------------------------------------------------------------ start, pre-rolls
     restart();

@@ -3,9 +3,9 @@
     "id": "fa18c",
     "category": "aircraft",
     "name": "F/A-18C Hornet",
-    "source_sha256": "97c6b3bc9c1a98876bc2a3bfc480d7b79c222cf9ea01bd9cd2162b1b54ebdcf8",
-    "sha256": "60c6e8fac128ff5d2907006e4c36de99ec376f51a896451b4d8e76ec8962adb9",
-    "bytes": 215848,
+    "source_sha256": "98b48c1846db8cbe15ba9f95f4a5cd0f28f7d7b45c1b9f0bf3ff17a5d38e056d",
+    "sha256": "6dd384e0ea40f13162deadd578563fb7f2b75bb3e5838e428a7eba301e94636e",
+    "bytes": 1949500,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:%D0%9F%D1%80%D0%BE%D0%B5%D0%BA%D1%86%D0%B8%D0%B8_F_A_18_hornet.gif",
@@ -20,15 +20,26 @@
         "use": "NASA line drawing (public domain): fin and wing outlines"
       },
       {
+        "url": "https://commons.wikimedia.org/wiki/File:121016-N-XL102-391_(8103021195).jpg",
+        "use": "US Navy, forward view on deck: slight inward lean, rails and tip stores raised together."
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/Category:F/A-18C_Hornet_on_flight_decks",
+        "use": "Kitty Hawk VFA-195 taxi photo (DPLA 1225560b2c96b1312aea205587852a3b): spread joint line and position relative to the outer pylon and tip rail."
+      },
+      {
+        "url": "https://www.globalsecurity.org/military/systems/aircraft/f-18-specs.htm",
+        "use": "F/A-18C/D dimensions: approximately 8.38 m folded, 12.31 m across tip stores."
+      },
+      {
         "url": "https://www.navair.navy.mil/product/FA-18-D-Hornet",
         "use": "variant identification only"
       }
     ],
     "source_caveats": [
       "Original artist approximation for a game tutorial; outlines follow a public three-view fitted to 17.1 m length and 12.3 m span over the wingtip missiles, not survey measurements.",
-      "Closed canopy with a plain pilot and seat outline, no cockpit detail. Wingtip Sidewinder shapes are part of the airframe file; no other stores.",
-      "Two-tone grey paint and markings are generic, not a real unit. Panel lines are illustrative.",
-      "Gear, flaps, speedbrake and hook move on single hinges to show their position; no real linkage or sequence."
+      "Wingtip stores fold with the outer panels. The extension fences, panels, walkways, cockpit and carrier fittings are representative. FX and fleet digits are invented.",
+      "Gear, launch bar, hook, dorsal brake, trailing edge flaps and outer wings use simplified visual hinges. Fold angles and exposed joint finishes are approximate."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -36,9 +47,9 @@
     "id": "f15c",
     "category": "aircraft",
     "name": "F-15C Eagle",
-    "source_sha256": "5060ea63000e7c3aeae05830fc0b95eae1cbe74c0002f62c499f4a88c2e0eb54",
-    "sha256": "4e1349bd9b185a1a5d39c0fd11afbcea857d63efcb5f4550bbdd7c31d82ede05",
-    "bytes": 218508,
+    "source_sha256": "2b8d8febbb6c82c6318c17016114a46008dd21ee981f49669b94819897056c16",
+    "sha256": "76335563ba5f8ef71c5290d4c472fc77853c9fccde29b9e5bba9ed952877fef7",
+    "bytes": 2150162,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:McDonnell_Douglas_F-15_Eagle_3-view.svg",
@@ -51,9 +62,8 @@
     ],
     "source_caveats": [
       "Original artist approximation for a game tutorial; outlines follow a public three-view fitted to 19.4 m length and 13.1 m span, not survey measurements.",
-      "Closed canopy with a plain pilot and seat outline, no cockpit detail, no stores.",
-      "Two-tone grey paint and markings are generic, not a real unit. Panel lines are illustrative.",
-      "Gear, flaps and speedbrake move on single hinges to show their position; no real linkage or sequence."
+      "Single-seat canopy estimated from the reference views. Shoulder intakes, exposed metal, tip fairings, panel breaks and bay doors are illustrations.",
+      "Two-grey camouflage, FX and digits do not depict a particular aircraft. Gear, flaps and dorsal brake show positions only."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -61,9 +71,9 @@
     "id": "f16c",
     "category": "aircraft",
     "name": "F-16C Fighting Falcon",
-    "source_sha256": "2f7edaa9143777c1f89fdff2af266363e00ec0de9f812b81af15ab99232b94d4",
-    "sha256": "4c964a79bd92ab3469fd969dc70395ce1b0a1b0de9759a9bfc13585e29d68124",
-    "bytes": 197540,
+    "source_sha256": "518e80e1f26add203a31e819de4b7b1cf605d8494483b2727bfb6837b4b7f114",
+    "sha256": "b8ad32a1d99587b325b7fe6438cb5cc51104604c486e295f4ea7e1c1feacbc8f",
+    "bytes": 1867468,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:An_air-to-air_right_side_view_of,_from_foreground-_an_F-16C_Fighting_Falcon_aircraft_armed_with_AIM-9_Sidewinder_missiles,_an_F-111A_aircraft,_an_F-15C_Eagle_aircraft_and_an_A-10A_Thunderbolt_II_aircraft_armed_DF-ST-89-04163.jpg",
@@ -75,10 +85,9 @@
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; outlines are read off a public side photo and the published size, fitted to 15.1 m length and 9.96 m span over the wingtip missiles.",
-      "Closed canopy with a plain pilot and seat outline, no cockpit detail. Wingtip Sidewinder shapes are part of the airframe file; no other stores.",
-      "Two-tone grey paint and markings are generic, not a real unit. Panel lines are illustrative; block-specific fittings are not shown.",
-      "Gear, flaps and speedbrakes move on single hinges to show their position; no real linkage or sequence."
+      "Original outside illustration fitted to the repository\u2019s sourced outline and published overall size. Stencils, joint positions and wear are illustrative.",
+      "FX is fictional. Wingtip stores, seated pilot and painted fittings are representative, not a specific airframe.",
+      "Gear and doors, flaperons, stabilators and split brakes use simplified visual hinges."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -86,9 +95,9 @@
     "id": "su27",
     "category": "aircraft",
     "name": "Su-27S Flanker-B",
-    "source_sha256": "62e514c6a56f25f24b0e19b23d3391c382980d297db9605b5ce0a2188404f178",
-    "sha256": "29915928449394092649e57e4811f2a2d2843d9b081e97005e7c97c66fe4e56c",
-    "bytes": 258368,
+    "source_sha256": "93d187700d27bfe51333f3cfe9ffa0d5a525f880308b673c13e9982377c38822",
+    "sha256": "62e9113036398aa322fc34ad29469d5db408d69d34d7b08b7440f81cb05a2c4e",
+    "bytes": 2057330,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-27_3-view_line_drawing.svg",
@@ -104,10 +113,8 @@
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; outlines follow a public Su-27 three-view fitted to the app length and 14.7 m span, not survey measurements.",
-      "Closed canopy with a plain pilot and seat outline, no cockpit detail, no stores, wingtip rails empty.",
-      "Camouflage, numbers and stars are generic, not a real aircraft. Panel lines are illustrative.",
-      "Gear, flaps and speedbrake move on single hinges to show their position; no real linkage or sequence."
+      "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+      "Single-seat Flanker silhouette with the long centre sting. The rounded intake lips, gear and dorsal brake are simplified."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -115,9 +122,9 @@
     "id": "su33",
     "category": "aircraft",
     "name": "Su-33 Flanker-D",
-    "source_sha256": "d122503a05ae47e06eb337df39c231a394ee6446609a104f541304fbc9d45a85",
-    "sha256": "2a5ec4d80e0f80fb4420cadbf40d1d3ed0bcaf6ecad674f5ee1b18852747c772",
-    "bytes": 272860,
+    "source_sha256": "93d187700d27bfe51333f3cfe9ffa0d5a525f880308b673c13e9982377c38822",
+    "sha256": "2b8f3886f630c427015c7871ccc23bafd56e376fe4ed1a992855c3b876c14a7f",
+    "bytes": 2194852,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-27_3-view_line_drawing.svg",
@@ -128,16 +135,25 @@
         "use": "US Department of Defense photo (public domain): fin, hump and marking placement"
       },
       {
+        "url": "https://www.airwar.ru/enc/fighter/su33.html",
+        "use": "Su-33 gallery (photos 9 and 11 and three-view drawing): deck posture, inward wing cant and separate raised stabilator tips. Approximate folded width reference: 7.4 m."
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:MAKS-2007-Su-33-1.jpg",
+        "use": "Rear view: folded wing relative to the fins, tip rails and tailplane ends."
+      },
+      {
+        "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-33_folded_wing.JPG",
+        "use": "Outer wing underside: pylons move with the panel; exposed edge colours and hinge placement."
+      },
+      {
         "url": "https://www.digitalcombatsimulator.com/en/products/flaming_cliffs/",
         "use": "DCS variant identity"
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; outlines follow a public Su-27 three-view fitted to the app length and 14.7 m span, not survey measurements.",
-      "Closed canopy with a plain pilot and seat outline, no cockpit detail, no stores, wingtip rails empty.",
-      "Camouflage, numbers and stars are generic, not a real aircraft. Panel lines are illustrative.",
-      "Gear, flaps and speedbrake move on single hinges to show their position; no real linkage or sequence.",
-      "Su-33 cues: canards, wing fold line, tailhook, twin nose wheels, shorter tail cone; the wing outline is the Su-27 one."
+      "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+      "Shortened sting, twin nose wheels, offset optical ball and hook. Wings and tailplane tips fold for deck parking. Joint faces are simplified and angles are estimated from photographs."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -145,9 +161,9 @@
     "id": "j11a",
     "category": "aircraft",
     "name": "J-11A",
-    "source_sha256": "1b7fa64b446bdb0252acda35f35e1763810f856a814408ea5ca7656ead244da0",
-    "sha256": "1df6d012f305c813772d28bd0599ddd3c97aafb1b07b0d0cf70d45e4843453a7",
-    "bytes": 257428,
+    "source_sha256": "93d187700d27bfe51333f3cfe9ffa0d5a525f880308b673c13e9982377c38822",
+    "sha256": "62e9113036398aa322fc34ad29469d5db408d69d34d7b08b7440f81cb05a2c4e",
+    "bytes": 1969890,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-27_3-view_line_drawing.svg",
@@ -163,11 +179,8 @@
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; outlines follow a public Su-27 three-view fitted to the app length and 14.7 m span, not survey measurements.",
-      "Closed canopy with a plain pilot and seat outline, no cockpit detail, no stores, wingtip rails empty.",
-      "Camouflage, numbers and stars are generic, not a real aircraft. Panel lines are illustrative.",
-      "Gear, flaps and speedbrake move on single hinges to show their position; no real linkage or sequence.",
-      "The J-11A uses the Su-27 outer shape in its own greys; antenna and production differences are not verified."
+      "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+      "Shares the land-based Flanker outline, with its own grey finish, dark nose and national stars. Small aerials and panel positions are approximate."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -175,9 +188,9 @@
     "id": "mig29s",
     "category": "aircraft",
     "name": "MiG-29S Fulcrum-C",
-    "source_sha256": "005c7099e0ff00c9be8ca6cd9000cf690d2f924ba02258a3443df38905d0a5c6",
-    "sha256": "9680417a6f7d2e0a4b473082443bee1d0f6713bdf518ad7e83c27d0c958fd30e",
-    "bytes": 254448,
+    "source_sha256": "ae768d66b2ca2f2da873d60d152ee92319464a9a75ab39c5f86aee6998c576a1",
+    "sha256": "e137cf6a26c0958a04fbe20faa5cbd4075fa1c20eb91b475462a73f0132140a9",
+    "bytes": 1815502,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Mikoyan_MiG-29_3-view.svg",
@@ -193,11 +206,8 @@
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; outlines follow a public MiG-29 three-view fitted to the app length of 17.3 m (probe tip to tailplane tip) and 11.4 m span, not survey measurements.",
-      "The drawing shows the 9-12: the fuller 9-13 back is an estimate from a side photograph.",
-      "Closed canopy with a plain pilot and seat outline, no cockpit detail, no stores or pylons.",
-      "Camouflage, number and stars are generic, not a real aircraft. Panel lines are illustrative.",
-      "Gear, flaps and the split tail airbrake move on single hinges to show their position; no real linkage or sequence."
+      "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+      "Raised C-model back, root intakes and fin booms estimated from views of the family. Shoulder vents are painted relief."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -205,9 +215,9 @@
     "id": "jf17",
     "category": "aircraft",
     "name": "JF-17 Thunder",
-    "source_sha256": "afad09eb99a8d04a528c552e5d1af2524623ee50dc7cfce7aa3b755c14c2e35e",
-    "sha256": "4b2349066793744f6d7dccb4c84af8e612bb3b80e80efb70495afc4e77d0beed",
-    "bytes": 179844,
+    "source_sha256": "951a77c690283c1dd3fbc39a8848ac9e431e4267feaf4309a9999aeb41dd241a",
+    "sha256": "54b953caf4b0200783b47e5caa0fdbdb73c1c92294223b53a94089c4d1bf681b",
+    "bytes": 1677508,
     "references": [
       {
         "url": "https://www.pac.org.pk/jf-17",
@@ -219,10 +229,8 @@
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial, fitted to 14.9 m length and 9.45 m span over the wingtip rails. No public three-view was measured: outlines are estimates.",
-      "Closed canopy with a plain pilot and seat outline, no cockpit detail, empty wingtip rails, no refuelling probe.",
-      "Two-tone grey paint and the number are generic, not a real aircraft; no national marking. Panel lines are illustrative.",
-      "Gear, flaps and speedbrakes move on single hinges to show their position; no real linkage or sequence."
+      "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+      "Short tail, side bumps and inlet outlines are visual estimates fitted to the game dimensions. The probe is fixed."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -230,9 +238,9 @@
     "id": "m2000c",
     "category": "aircraft",
     "name": "Mirage 2000C",
-    "source_sha256": "4a36545f6275468fdf05a7dbb485285f23a0602bdcf0df4a0bb20331a213fb69",
-    "sha256": "be0b8ea66371b1b94aaac27b91611ff2a6faa7adb14fad2fbd2f792c30014baa",
-    "bytes": 172572,
+    "source_sha256": "4550ccacb0fbb9743e4399bbb8c13faff845a80cf0913d432562947841c6b615",
+    "sha256": "32e30da12fe54a221af2f499ee250e3f25a096322e611d55e4427eea36dcc623",
+    "bytes": 1694674,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Dassault_Mirage_2000C_3-view_line_drawing.gif",
@@ -245,9 +253,8 @@
     ],
     "source_caveats": [
       "Original artist approximation for a game tutorial; outlines follow a public three-view fitted to 14.4 m length and 9.13 m span, not survey measurements.",
-      "Closed canopy with a plain pilot and seat outline, no cockpit detail, no stores, no refuelling probe on the file.",
-      "Two-tone blue-grey paint and roundels are generic, not a real unit. Panel lines are illustrative.",
-      "Gear and airbrakes move on single hinges to show their position; no real linkage or sequence. No flaps: the delta has elevons."
+      "The probe, intake cones, pilot, panel breaks and blue-grey camouflage are representative. Plain national roundels only.",
+      "Gear and upper and lower brakes show positions on simplified hinges. No separate flaps."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -255,9 +262,9 @@
     "id": "su25t",
     "category": "aircraft",
     "name": "Su-25T Frogfoot",
-    "source_sha256": "d4aa37dfd3bd351a2de44e5d06b44e76a633782ac9c78006b079bb4338c30748",
-    "sha256": "107642e5fab4eb3829e114e3163c5464fa40e64a562efb4141eb5aec8a5fc487",
-    "bytes": 236020,
+    "source_sha256": "8c67de5676acb7a43c18c4a223f0fa26361ef1005ef6cb33850f79c4f5a05dad",
+    "sha256": "4b54bc186f57c9296ed53da01eaf146fed44f522549e60f15512f7d191f23541",
+    "bytes": 1929924,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Suchoi_Su-25.svg",
@@ -277,11 +284,8 @@
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; outlines follow a public three-view of the basic Su-25 fitted to 15.3 m length and 14.4 m span, not survey measurements.",
-      "No free three-view of the T was found: nose, back, fin height and tail pods are read off a side photograph and are good to about 10 cm.",
-      "Closed canopy with a plain pilot and seat outline, no cockpit detail; the nose window is a plain pane. Ten empty wing pylons, no stores.",
-      "Camouflage, number and stars are generic, not a real aircraft. Panel lines are illustrative.",
-      "The real jet stands slightly nose high; here it stands level. Gear, flaps and the split wingtip airbrakes move on single hinges to show their position; no real linkage or sequence."
+      "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+      "Single cockpit and raised spine, paired wingtip brake leaves and simplified chin glazing. Pylons are empty."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -289,9 +293,9 @@
     "id": "r27r",
     "category": "missile",
     "name": "R-27R",
-    "source_sha256": "6ce11a869c62757457b366f874fba340e9fad9ecd19edf9aef31e5ef7bb6e2e6",
-    "sha256": "2a963c392a48d14967cad4456f69306b9f98eb5ef1f82b07ec9d4dafa641834d",
-    "bytes": 40392,
+    "source_sha256": "02faf1f84aff88d975d07e605f077d13059e63c75e3f5f2fe373d8d3e180aae2",
+    "sha256": "c1d18e35e4b37cdd15abc55fa81fc677976df43b3d04bb71a9d820aa281cf0f3",
+    "bytes": 180354,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:AA-10-Alamo.png",
@@ -307,8 +311,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -316,9 +319,9 @@
     "id": "r27er",
     "category": "missile",
     "name": "R-27ER",
-    "source_sha256": "2215845fe801b0781ab14cc39f477865cb6d74f3c72b052a74b0faf87e1bb315",
-    "sha256": "7c75e526fc03fa992b7808b73b589b071cbf7b7fcfed1ca879ed52412481aff2",
-    "bytes": 41824,
+    "source_sha256": "02faf1f84aff88d975d07e605f077d13059e63c75e3f5f2fe373d8d3e180aae2",
+    "sha256": "22d975bcbd51f9f464c4144e96005bc7e3e4cd9023603a645a2a7a72233248e9",
+    "bytes": 174564,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:AA-10-Alamo.png",
@@ -334,8 +337,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -343,9 +345,9 @@
     "id": "r27t",
     "category": "missile",
     "name": "R-27T",
-    "source_sha256": "15e9b8967baf54d6f2285321f0fc01bd34124274264ac2d637559024c4f529a0",
-    "sha256": "8a11a155dcc8d33f51e4fe04590b8e0a243dfb79d39ff78cddb5906322495bf0",
-    "bytes": 37368,
+    "source_sha256": "02faf1f84aff88d975d07e605f077d13059e63c75e3f5f2fe373d8d3e180aae2",
+    "sha256": "4847fea47e20c9844e9982fb02c0257427d2f644042ab6e34fe38a53fc76f86c",
+    "bytes": 181092,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:AA-10-Alamo.png",
@@ -361,8 +363,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -370,9 +371,9 @@
     "id": "r27et",
     "category": "missile",
     "name": "R-27ET",
-    "source_sha256": "03e37c7a9c730b79af19ca08a08e7def73c2e2fe2168e405762cd7c16a4b75da",
-    "sha256": "063f74786075067f6e17488369812bec88d165f256e187f833ca98ee0d9f53f8",
-    "bytes": 38756,
+    "source_sha256": "02faf1f84aff88d975d07e605f077d13059e63c75e3f5f2fe373d8d3e180aae2",
+    "sha256": "0f82de5f7c0a44231296ca4662331dc4e7d61d98d256a6403929ff86bf3ed2da",
+    "bytes": 179918,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:AA-10-Alamo.png",
@@ -388,8 +389,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -397,9 +397,9 @@
     "id": "r77",
     "category": "missile",
     "name": "R-77",
-    "source_sha256": "c253de0735ac6188867f47555f14d6a885a44c91f9eae320dd863570068deda8",
-    "sha256": "f3d4f8bcc0fa8f185b498b906a9139cb4ba6437c009063bec54120f027fc1cfd",
-    "bytes": 44684,
+    "source_sha256": "02faf1f84aff88d975d07e605f077d13059e63c75e3f5f2fe373d8d3e180aae2",
+    "sha256": "4d7622132fa95444a17b255ebac5c449a4b881d324efb05c37270b4d133eda7a",
+    "bytes": 197554,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:RVV-AE_profile_view_drawing.svg",
@@ -411,8 +411,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -420,9 +419,9 @@
     "id": "r73",
     "category": "missile",
     "name": "R-73",
-    "source_sha256": "d46d2b89d9940f0664bd567860faab6a144268013de24511a0efda02615fdd30",
-    "sha256": "f43b49cf52d24d316892801bfcafdee4c6a56d3b64ea419e19d4c902459bc8ce",
-    "bytes": 43200,
+    "source_sha256": "02faf1f84aff88d975d07e605f077d13059e63c75e3f5f2fe373d8d3e180aae2",
+    "sha256": "fec885b7422ca67015e866ab76d065435748ff06aadc404de3d005cdcf2fb37d",
+    "bytes": 182118,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:AA-11_Archer_missile.PNG",
@@ -434,8 +433,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -443,9 +441,9 @@
     "id": "aim120b",
     "category": "missile",
     "name": "AIM-120B AMRAAM",
-    "source_sha256": "c03099b37e17151802f042874f0dbcfe3f50b85f297b5b3ff1f0904894b6dc86",
-    "sha256": "879cf448553577852344ce6125197c666ddd30070f71b894e0d9a58ab047746f",
-    "bytes": 41616,
+    "source_sha256": "60307c28bec2bf8a47549efe14f898d1f8a1b2bc1229bcfa4b6fbd5427a45a85",
+    "sha256": "6e6d211e3e17fe6f200be24ab8f4ef34de3049937fe0329fd3859902ed1055fa",
+    "bytes": 171418,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:AIM-120C5.svg",
@@ -457,8 +455,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -466,9 +463,9 @@
     "id": "aim120c",
     "category": "missile",
     "name": "AIM-120C AMRAAM",
-    "source_sha256": "4e123b319283e0d4899aa2a71252d5b8766c908b537b6df774e7dacfc9f3941c",
-    "sha256": "ac93681a2fb20764095411e5225896aa3a066aa037b69d6d130b59f2fe5e6ac3",
-    "bytes": 41360,
+    "source_sha256": "ad691e455f698856e674ab5690cb14f926451f8ebebeca7a0031d37b353098e8",
+    "sha256": "c7009b8eb2d7a32a0e4e3a2d24799ac1b11b253c76f72e66333ea73b22802bdd",
+    "bytes": 169750,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:AIM-120C5.svg",
@@ -480,8 +477,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Original outside illustration fitted to the repository\u2019s sourced outline and published overall size. Stencils, joint positions and wear are illustrative."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -489,9 +485,9 @@
     "id": "aim7m",
     "category": "missile",
     "name": "AIM-7M Sparrow",
-    "source_sha256": "12b42be7fa435d49fda5e3a44a5422dd083b47289eda392a5f5a275929600bb3",
-    "sha256": "391732b0d5aa09985986cee5daa484a81dd59bce16f569319fa2ad7cfe9605e4",
-    "bytes": 39548,
+    "source_sha256": "60307c28bec2bf8a47549efe14f898d1f8a1b2bc1229bcfa4b6fbd5427a45a85",
+    "sha256": "340394898f2b481cf1b69adf94cee790c77afadc0a60cc61014dcfb060e39e99",
+    "bytes": 181782,
     "references": [
       {
         "url": "https://designation-systems.net/dusrm/m-7.html",
@@ -503,8 +499,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -512,9 +507,9 @@
     "id": "aim9m",
     "category": "missile",
     "name": "AIM-9M Sidewinder",
-    "source_sha256": "cd6f7074c6478cc343c7c790b8351856165e5552a721f69d84c3fccfea1b5167",
-    "sha256": "33bec903a43c4df2ec5607caf6ebed7783b42156a3135d702bffc18dffc405e5",
-    "bytes": 36576,
+    "source_sha256": "60307c28bec2bf8a47549efe14f898d1f8a1b2bc1229bcfa4b6fbd5427a45a85",
+    "sha256": "f33d6d350d60df84595eea091f131a9ae229ab1e7d71da21e5d99bd7a0320f8c",
+    "bytes": 185370,
     "references": [
       {
         "url": "https://designation-systems.net/dusrm/m-9.html",
@@ -526,8 +521,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -535,9 +529,9 @@
     "id": "aim9x",
     "category": "missile",
     "name": "AIM-9X Sidewinder",
-    "source_sha256": "55cee881678faef9018edafdc39699bcaaea2e43fbd8a3f5aa03fdc06c2b4b7a",
-    "sha256": "27fd5c5ea585d908e78be3094ef5fd175354354e27497cbffef5eed669b4e1e0",
-    "bytes": 44048,
+    "source_sha256": "60307c28bec2bf8a47549efe14f898d1f8a1b2bc1229bcfa4b6fbd5427a45a85",
+    "sha256": "0ed6860dfe3dcaf86bb2e6d0f509ba32e74fd37bd40c46e6ea3b43b7f357865c",
+    "bytes": 153626,
     "references": [
       {
         "url": "https://designation-systems.net/dusrm/m-9.html",
@@ -549,8 +543,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -558,9 +551,9 @@
     "id": "aim54a",
     "category": "missile",
     "name": "AIM-54A Phoenix",
-    "source_sha256": "50a1b186c0c7371833a42329fdb06a5f7aa01ae29ef327c68f328b606d46102f",
-    "sha256": "97c5a1c688dd6b51c7ea2f99c2a5ec3b753859cd8d29b02691dd0768207b60eb",
-    "bytes": 40452,
+    "source_sha256": "60307c28bec2bf8a47549efe14f898d1f8a1b2bc1229bcfa4b6fbd5427a45a85",
+    "sha256": "c8fc0549d01e8724c88a45a245accfcb5312457f5ea44adf83db3e9615ef3348",
+    "bytes": 148492,
     "references": [
       {
         "url": "https://designation-systems.net/dusrm/m-54.html",
@@ -576,8 +569,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -585,9 +577,9 @@
     "id": "aim54c",
     "category": "missile",
     "name": "AIM-54C Phoenix",
-    "source_sha256": "6c6214e090a210e3b163cbd4be15860d21fcfa3c723bfa985647df0570654598",
-    "sha256": "ea7f315ae24d5b279b927a140fc020bdbe8699a4f99f54830dff7f132095bc0d",
-    "bytes": 41252,
+    "source_sha256": "60307c28bec2bf8a47549efe14f898d1f8a1b2bc1229bcfa4b6fbd5427a45a85",
+    "sha256": "bb09a73f183f27e8dcdb05a26573bb3619402b6de9000576571ba1da3d960094",
+    "bytes": 150504,
     "references": [
       {
         "url": "https://designation-systems.net/dusrm/m-54.html",
@@ -603,8 +595,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -612,9 +603,9 @@
     "id": "sd10",
     "category": "missile",
     "name": "SD-10",
-    "source_sha256": "4f31beebc0698b40d0d9ef0555a7712849ac656fddecce0a6649ced8711c7fee",
-    "sha256": "572fd0254a6196c6f3dbdee6bab29093dd537654d3777bfe592cdaeaedb029b8",
-    "bytes": 38104,
+    "source_sha256": "8ac7a43a7d5738039e667be2426104612c6b5f0fa30dcfabdfa49fae2f04ffa2",
+    "sha256": "574f360817a0bc3044a3f72685dfab521c62eee78b10aa265801a6d6c47037a8",
+    "bytes": 167950,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:JF17-10-113-1736.jpg",
@@ -622,8 +613,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -631,9 +621,9 @@
     "id": "pl5e",
     "category": "missile",
     "name": "PL-5EII family",
-    "source_sha256": "e91bba557b27cf1875313525d6e2d59536f285ca6b9a5aef0dce74b0c70ef281",
-    "sha256": "121ccd875237b820ee22be5d2e363f9c6e4a5bc043043566e58e983a464d5d49",
-    "bytes": 30420,
+    "source_sha256": "8ac7a43a7d5738039e667be2426104612c6b5f0fa30dcfabdfa49fae2f04ffa2",
+    "sha256": "6c54ad24fe6ac85e135c0a214b5ae46401d194acb20f64d2a0e310dff87b65cd",
+    "bytes": 178522,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:JF17-10-113-1736.jpg",
@@ -646,8 +636,7 @@
     ],
     "source_caveats": [
       "Drawn from PL-5E photographs; outside differences of the EII are not verified.",
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -655,9 +644,9 @@
     "id": "s530d",
     "category": "missile",
     "name": "Super 530D",
-    "source_sha256": "649dab35d2376f39cc559c66d2c03341762312a9ec49725ad43ce3e17a4514d4",
-    "sha256": "bb2b47c6f7fb6d09a93b29cc7240717d30f0ba85cd85e66b8b52f930b3bb47e3",
-    "bytes": 42568,
+    "source_sha256": "8ac7a43a7d5738039e667be2426104612c6b5f0fa30dcfabdfa49fae2f04ffa2",
+    "sha256": "ddc6fb8352c77911a62361c6f3f3812e3983ea58e54e1a3b71bcb4577c9395b8",
+    "bytes": 166056,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Super_530-plan.png",
@@ -669,8 +658,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -678,9 +666,9 @@
     "id": "magic2",
     "category": "missile",
     "name": "R.550 Magic 2",
-    "source_sha256": "d3c2931e8003d919c5189255d57611c15a8ec2a39152231ca7ee982998cc7326",
-    "sha256": "afe1a4ebbaae3ff7e18ddadf6b2f3062007f0c1d2ca6d371c0e65ec13c89ffc7",
-    "bytes": 40176,
+    "source_sha256": "8ac7a43a7d5738039e667be2426104612c6b5f0fa30dcfabdfa49fae2f04ffa2",
+    "sha256": "db17f92aeee805d0dda06a13fda7ece82d594cbb2735a1b56834889a74503bc8",
+    "bytes": 170692,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Magic_II_and_Super_530D.jpg",
@@ -692,8 +680,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -701,9 +688,9 @@
     "id": "vikhr",
     "category": "missile",
     "name": "Vikhr",
-    "source_sha256": "e8f90f5e74b6b83ff5794cabb182dea6023df60aaafe492c4558dfb22ceeaa82",
-    "sha256": "f4cb63b3ea4b7067087caea89e693efe14743f314a838bf8a4b841fb9c7e5411",
-    "bytes": 29924,
+    "source_sha256": "903c209deac66157c94aad0bf002cb676ee7de4e2ba3cc876f557da0878beb16",
+    "sha256": "528a2b3ac0399ccf72fb72bc9914955f8017954d1cbb22fd649957914bd53a72",
+    "bytes": 133892,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Vikhr-1_mockup_at_ARMY-2022b.JPG",
@@ -712,8 +699,7 @@
     ],
     "source_caveats": [
       "The nose colour under the red cover of the photographed one is a guess.",
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -721,9 +707,9 @@
     "id": "kh25ml",
     "category": "missile",
     "name": "Kh-25ML",
-    "source_sha256": "e821764e80d1e46e48d901c489268b811c9b7542da40711d9af1d77819374f96",
-    "sha256": "9f4597de64b44dddf34ba580d392602eea47662ec6029a62af986f6cce6dfa2d",
-    "bytes": 39064,
+    "source_sha256": "903c209deac66157c94aad0bf002cb676ee7de4e2ba3cc876f557da0878beb16",
+    "sha256": "b2b4aa00072bf0f39876f38c842ee63bdcda4804f13d041e4b6a493d61ed1a95",
+    "bytes": 171386,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:KH-25MP_profile_view_drawing.svg",
@@ -735,8 +721,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -744,9 +729,9 @@
     "id": "kh29l",
     "category": "missile",
     "name": "Kh-29L",
-    "source_sha256": "0263155cff09b5c3198777194913ee7b7786bcebcf3a84b91f8e657aa54d9f77",
-    "sha256": "20ee2b373ca92ff384720482088e0e88efa111d9769cfd00f39ef8d487f1b1a3",
-    "bytes": 40064,
+    "source_sha256": "903c209deac66157c94aad0bf002cb676ee7de4e2ba3cc876f557da0878beb16",
+    "sha256": "90b28c9465ba8f96a6f5e3c7e969afce3a3b552f8e226aadcc08849ee09f1304",
+    "bytes": 175332,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Kh-29L_profile_view_drawing.svg",
@@ -754,8 +739,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -763,9 +747,9 @@
     "id": "kh29t",
     "category": "missile",
     "name": "Kh-29T",
-    "source_sha256": "e9a616056854e988c861ff932528fe12ef24d5c2d461ec4cf9a433dbc2b6a62f",
-    "sha256": "6f349915691d9d34e0d937eae05a28807f58b95f34ca963472811e79e6fb7ab3",
-    "bytes": 40760,
+    "source_sha256": "903c209deac66157c94aad0bf002cb676ee7de4e2ba3cc876f557da0878beb16",
+    "sha256": "5d73dd79783250af6c48d0604b4b9adeddc41da20d8abc3f8a13af6926138838",
+    "bytes": 170432,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Kh-29T_profile_view_drawing.svg",
@@ -777,8 +761,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -786,9 +769,9 @@
     "id": "kh58",
     "category": "missile",
     "name": "Kh-58",
-    "source_sha256": "5c3eb74b4a6dd696c22c7cf189b1b63e0df5ddf8cc8810876cb26af0df044964",
-    "sha256": "6a2fd76767cd10afda3b135c8a2ecddd76590b7f70c48fc793bccafca26f5575",
-    "bytes": 39916,
+    "source_sha256": "903c209deac66157c94aad0bf002cb676ee7de4e2ba3cc876f557da0878beb16",
+    "sha256": "afba24693593679fd9e93f30e90429eed59d492124871ca8fe57e0d7c2d57335",
+    "bytes": 149670,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Kh-58U_anti-radiation_missile_in_Park_Patriot_01.jpg",
@@ -800,8 +783,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -809,9 +791,9 @@
     "id": "sa10-missile",
     "category": "missile",
     "name": "SA-10 family missile",
-    "source_sha256": "1aac843ab123e55a67d76add9c15ca10ebdd99f3887c47063c7a51d5858f68f7",
-    "sha256": "11b4716f4ec14901c9a2dce302113aa296590f3c2ba28205b14153b98ad10099",
-    "bytes": 39112,
+    "source_sha256": "19677f26ccbc9cf4dccfcf49bc696934adcd48acd22d58a0f076c9ec142d83d6",
+    "sha256": "48f7b7e3bef5375f9df21ca835da15735d37fc22a9557e3956c10c462225535c",
+    "bytes": 142512,
     "references": [
       {
         "url": "https://en.wikipedia.org/wiki/S-300_missile_system",
@@ -821,8 +803,7 @@
     "source_caveats": [
       "No side view of the bare missile was found: nose length, fins and paint are an estimate.",
       "Drawn at the length the lessons use.",
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -830,9 +811,9 @@
     "id": "sa11-missile",
     "category": "missile",
     "name": "SA-11 family missile",
-    "source_sha256": "9c2b3c6d4af6408551e892ae15963d47948d5c5541126e7debd84dc0a78e5cf6",
-    "sha256": "73d23366ecb3efabc682528169b1dcd58b3fa09cce35727aec921ea421f5563f",
-    "bytes": 37060,
+    "source_sha256": "19677f26ccbc9cf4dccfcf49bc696934adcd48acd22d58a0f076c9ec142d83d6",
+    "sha256": "9e596635343296bb39ad3da1f915cadf23ad078f2183ee566a7f069ce345dc1a",
+    "bytes": 153264,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:9M38M1_9M317_profile_view_drawing.svg",
@@ -845,8 +826,7 @@
     ],
     "source_caveats": [
       "Drawn at the length the lessons use.",
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -854,9 +834,9 @@
     "id": "sa15-missile",
     "category": "missile",
     "name": "SA-15 family missile",
-    "source_sha256": "b3dcc09d6891300fc5575a166642af4a7fa153f1836fd307909021b6053f67a4",
-    "sha256": "a6b07e191955a5c14074bb93c9e8acf50357f0f6b7354a3027127a5a6d54b946",
-    "bytes": 34720,
+    "source_sha256": "19677f26ccbc9cf4dccfcf49bc696934adcd48acd22d58a0f076c9ec142d83d6",
+    "sha256": "6885ba6a8ecf07d1fa7f15ccdac0fb6a86f46f5dc37e6f48a0ef756df168f907",
+    "bytes": 146606,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:9M330_surface-to-air_missile_of_Tor_system.jpg",
@@ -869,8 +849,7 @@
     ],
     "source_caveats": [
       "Drawn at the length the lessons use.",
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -878,9 +857,9 @@
     "id": "r60",
     "category": "missile",
     "name": "R-60 family",
-    "source_sha256": "4383bb79a50251f715d9842e54f5fa343d9f1545869aee360913431409d816af",
-    "sha256": "8d55ab49d5e904ee7aaf003b484c0e51e46818a9b8b2e9a9d850c5d4907b6e20",
-    "bytes": 35980,
+    "source_sha256": "02faf1f84aff88d975d07e605f077d13059e63c75e3f5f2fe373d8d3e180aae2",
+    "sha256": "1527991ff80bb595bbbba7898c510c6d0efcd74df002a2fca0177a98488d82e0",
+    "bytes": 168956,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:AA-8_Aphid_profile_view_drawing.png",
@@ -888,8 +867,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -897,9 +875,9 @@
     "id": "s8",
     "category": "store",
     "name": "S-8 family rocket",
-    "source_sha256": "2f7910e8567386829f1a361fa5758e21cef1448ec4fbd2630c961a6fdd13a182",
-    "sha256": "4d05770a51d99a2f9932d1cab27aa40c3fece21149e03436e9b6634a46472af7",
-    "bytes": 15780,
+    "source_sha256": "53f61e752800c7fac10989a8b30a76718de4f254d92171174edcf144ba536391",
+    "sha256": "a9b9342501df818d73008dda0173dfca914a77a0235cf45da8206d373dd958ee",
+    "bytes": 132228,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:S-8_KOM.jpg",
@@ -907,8 +885,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -916,9 +893,9 @@
     "id": "s13",
     "category": "store",
     "name": "S-13 family rocket",
-    "source_sha256": "81d287e9188d7b50e14dd9c6d81705a3c446f6f12ff9a10b4e7b71c379611161",
-    "sha256": "52b7bcf7c22796046cf7e26b66e0eb572c7da960d7e28d7b13cf1dcd4c6dbbfd",
-    "bytes": 14972,
+    "source_sha256": "53f61e752800c7fac10989a8b30a76718de4f254d92171174edcf144ba536391",
+    "sha256": "404c467115556c545185db70b2b61470582e3a058dfac99bad9df9c7f82da995",
+    "bytes": 114538,
     "references": [
       {
         "url": "https://en.wikipedia.org/wiki/S-13_rocket",
@@ -927,8 +904,7 @@
     ],
     "source_caveats": [
       "The outline follows the S-8 at the published S-13 length and body diameter; nose and blades are an estimate.",
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -936,9 +912,9 @@
     "id": "kab500kr",
     "category": "store",
     "name": "KAB-500Kr",
-    "source_sha256": "a49fea01482ab9a65a46275c3e49786a39c900956f47e8fde8028b5736a425ea",
-    "sha256": "5c197261f0e8872d6a295902a7f68e107cc4b9a4311292a62847d2f85e3b8de4",
-    "bytes": 43140,
+    "source_sha256": "c9082d691ab0e799a4443598fd5b06ee38c0a273acc9b49f5ee66059a3f20701",
+    "sha256": "f5d49693ec065129492efd136918d96b56ad7cd87916673e333332f9f23c3b7f",
+    "bytes": 148710,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:KAB-500Kr_aerial_bomb_in_Park_Patriot_01.jpg",
@@ -950,8 +926,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -959,9 +934,9 @@
     "id": "fab250",
     "category": "store",
     "name": "FAB-250 family bomb",
-    "source_sha256": "6fa371c31adaaea7f8eff337d0743fcf008c64890b50a4f252ba4e5b59b8ab56",
-    "sha256": "e608d94ec6769e8635146cc48ac87fe775a7a5fc8e8707ac073e417883d99f19",
-    "bytes": 35252,
+    "source_sha256": "c9082d691ab0e799a4443598fd5b06ee38c0a273acc9b49f5ee66059a3f20701",
+    "sha256": "7ac68e7d68e4acadd864d9fc7ac88af22e604d98168646d932d062afb068ce18",
+    "bytes": 115924,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:FAB-250-M62.JPG",
@@ -970,8 +945,7 @@
     ],
     "source_caveats": [
       "Drawn as the slim M62; which FAB-250 the DCS stores list means is not verified.",
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -979,14 +953,13 @@
     "id": "tank",
     "category": "ground",
     "name": "Generic main battle tank",
-    "source_sha256": "42e600939dea5c9705883d45613688805a8cbaf3ff61f6190589c33a1cb293b8",
-    "sha256": "d98769699a39ffb8c75880def662d8034a507083621c005a9ecb8df550071a03",
-    "bytes": 142936,
+    "source_sha256": "510aaecc6bb57aff0b5fe6625aef7d101973ce23d0a47e78efbc49207b674907",
+    "sha256": "f7c4555033bf5d775a6f23b86a2220a6bd3c956c44ee2974e91aed672d9a2b0c",
+    "bytes": 1421506,
     "references": [],
     "source_caveats": [
-      "Explicitly generic game target; not a named real vehicle.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "No moving wheels, tracks, turret or radar; no damage state."
+      "Generic Eastern main battle tank in the T-72/T-80 family. The cast turret, six road wheels, skirts and external fittings are illustrative, not a named variant or a verified three-view match.",
+      "Static game target with invented markings and a separate simplified distant silhouette. Scorching and collapse are visual wreck cues."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -994,14 +967,13 @@
     "id": "apc",
     "category": "ground",
     "name": "Generic 8-wheel APC",
-    "source_sha256": "0176e9f93eecb48e47841b334624e01942034de7637d80fd855a9fe08a3d0054",
-    "sha256": "4025c0e34bea34e3311fefa57035f6ab9054d953c17f899713edf5f981545a39",
-    "bytes": 103408,
+    "source_sha256": "4184b69473ce29aa234790aa02eb98abab865cee18acd354a31af400a28a3253",
+    "sha256": "4687ee28d8e9e03cfd0573997071544ee1836e24916dd8de7115a19321db6ff0",
+    "bytes": 1108070,
     "references": [],
     "source_caveats": [
-      "Explicitly generic game target; not a named real vehicle.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "No moving wheels, tracks, turret or radar; no damage state."
+      "Generic eight-wheel carrier with a pointed bow, split side entrances and a small conical turret. The wheel spacing, roof and underside are illustrative.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1009,14 +981,13 @@
     "id": "truck",
     "category": "ground",
     "name": "Generic 6-wheel cargo truck",
-    "source_sha256": "2c781e7f01a39bcdd6f3c9b3f932f97d8c2d1238680a6cb2730eac17ee30126a",
-    "sha256": "fc0c76a271a04debdb1278163a2626e6537f9375c462c5e6600c5c8c48dcff1d",
-    "bytes": 86664,
+    "source_sha256": "a7a863eb7cdb48d317b0f408ccbef009ceeac363d8861d9b46d5ae7dcfbffb65",
+    "sha256": "82462c0521a1645f447baa7d01b9553504fc17412929e20f283b954f07e71c4c",
+    "bytes": 1081204,
     "references": [],
     "source_caveats": [
-      "Explicitly generic game target; not a named real vehicle.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "No moving wheels, tracks, turret or radar; no damage state."
+      "Generic bonnet-cab cargo truck with a five-bow canvas cover. Cab, tie-downs and bed are drawn by eye, not a specific production variant.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1024,14 +995,13 @@
     "id": "bunker",
     "category": "ground",
     "name": "Generic concrete bunker",
-    "source_sha256": "61d7ff1e8236542c92487fda66db2b3d3ef57317fe2d1305f0a9e7d8e0a22764",
-    "sha256": "5cadfe74ee7cbae06714f22fa759d02e3de5ec1575e477114de86431b6f4ea90",
-    "bytes": 13248,
+    "source_sha256": "6b791a47359982263b497aec7fc5da8f39d8bbaca011fc42351732da666bb7e0",
+    "sha256": "eee84c1787a1ef578a76357a297c1fc389cdc043a8eb345da24814e82503e1ff",
+    "bytes": 1418472,
     "references": [],
     "source_caveats": [
-      "Explicitly generic game target; not a named real vehicle.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "No moving wheels, tracks, turret or radar; no damage state."
+      "Fictional low concrete shelter. The steps, recessed openings and roof vents are illustrative. Broken slabs indicate a wreck.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1039,14 +1009,13 @@
     "id": "building",
     "category": "ground",
     "name": "Generic industrial building",
-    "source_sha256": "e22e198ce0dd1e742fbc0a9e642d5382ba2c26f8a54221bfe3988af17ea07c4c",
-    "sha256": "a8e87af73aed2763267de57bd4c499793d976c37d22abe6b3652c11654fbeff2",
-    "bytes": 84556,
+    "source_sha256": "1c1b8ba011a32757398700de00a2d7a3bee10c16b84c4b8e333fa9844c716042",
+    "sha256": "ca0856f3dea0fb42c0627f84cf7f4359505f9d5e88c4a834c5c353ce14ea2ccd",
+    "bytes": 1068610,
     "references": [],
     "source_caveats": [
-      "Explicitly generic game target; not a named real vehicle.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "No moving wheels, tracks, turret or radar; no damage state."
+      "Fictional factory with a pitched standing-seam roof and two rows of windows. The collapse is a visual cue, not a structural simulation.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1054,14 +1023,13 @@
     "id": "sam-site",
     "category": "ground",
     "name": "Generic mobile SAM launcher",
-    "source_sha256": "3390a78c39ca1933d1d3f41d8dd019bfb1a79a2f41e53d6a4481d25b409daf9b",
-    "sha256": "1eba11a6fa9e4947dca06b88e25e3bbf9b623dd2811c26cf1a6944e22f82b749",
-    "bytes": 93196,
+    "source_sha256": "5d9e1d2a8ecdfd9688e92d7be4ebb551228b0b0ba641d971a7c7b188904d5969",
+    "sha256": "740aed78c0d465d9a7edce3b7cd58b9e876c07c9375828df0f5f9f69a92b6072",
+    "bytes": 1001440,
     "references": [],
     "source_caveats": [
-      "Explicitly generic game target; not a named real vehicle.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "No moving wheels, tracks, turret or radar; no damage state."
+      "Generic game target on a lengthened six-wheel chassis. The raised twin tubes and stabilisers are illustrative, not a named system.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1069,9 +1037,9 @@
     "id": "aaa",
     "category": "ground",
     "name": "Generic tracked anti-aircraft vehicle",
-    "source_sha256": "d065f5618349f2771ade8cd657cd52ef57f66ed4e03e8042f23e464d4eff11b5",
-    "sha256": "34ee734024e0b2d342649b26cb80c7632f1fe09bee347f526d836ca961368807",
-    "bytes": 123208,
+    "source_sha256": "f9c972af4c92768d1332eeb260d8761f3dc90fe594c629c781b43b1ef70ff453",
+    "sha256": "8539c9c41bee9010d034f443a36f8055f864141544a79d3c3b4a210c53cded9f",
+    "bytes": 1147096,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/Category:ZSU-23-4",
@@ -1079,9 +1047,8 @@
       }
     ],
     "source_caveats": [
-      "Explicitly generic game target; not a named real vehicle.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "No moving wheels, tracks, turret or radar; no damage state."
+      "Generic tracked vehicle with four raised barrels and a folding dish shown upright. Roof fittings, bins and dish supports are simplified.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1089,19 +1056,22 @@
     "id": "sa10",
     "category": "ground",
     "name": "SA-10 / S-300PS-family launcher",
-    "source_sha256": "e35bd9171946ac3a02ed3563ec87ac6cedea939a43121545cd6348e1f083943e",
-    "sha256": "2e12e5d40bf8a926a4bcea8a4a92fcee32432a6d0f06986c2f8bc35bc9c6744f",
-    "bytes": 145788,
+    "source_sha256": "8e8882932703a3bca38873d0b4d2d0fb670d7f9d61b5ed23a46a23318aac3650",
+    "sha256": "cbda29e47ce5e666b26547986945e570f830b1a466e098dde059b47dc0930407",
+    "bytes": 1144132,
     "references": [
       {
         "url": "https://kpopov.ru/travel/avtovaz_pvo_12.htm",
         "use": "exterior photograph: launcher family layout"
+      },
+      {
+        "url": "https://www.ausairpower.net/APA-Grumble-Gargoyle.html",
+        "use": "Exterior photo comparison: vehicle silhouette and raised equipment."
       }
     ],
     "source_caveats": [
-      "One launcher with its canisters raised, not a complete battery and not a precise subvariant.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "No moving wheels, tracks, turret or radar; no damage state."
+      "Truck launcher with four upright canisters. Cab details, clamps, stabilisers and proportions are estimates.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1109,19 +1079,22 @@
     "id": "sa11",
     "category": "ground",
     "name": "SA-11 / Buk-M1-family TELAR",
-    "source_sha256": "c1d46d2080d395a2a6513b5fa8a23ff4992aa32a0d8dae1a50d8aae184a197ff",
-    "sha256": "6dbbea51eb698e48179deca5aca19313403a59b164763e89fbc22886ab703aac",
-    "bytes": 154936,
+    "source_sha256": "ece61585a541226b1f473f5109783311adcd5dc59b5a6549ef41547d3d84477b",
+    "sha256": "54c872dc71636a6c16c7a2b5b58cd3d75f480e8bd4ea7087431f291d29173d56",
+    "bytes": 1268338,
     "references": [
       {
         "url": "https://en.wikipedia.org/wiki/Buk_missile_system",
         "use": "layout: the launcher vehicle is a turret with the radar at the front and four missiles on top"
+      },
+      {
+        "url": "https://www.ausairpower.net/APA-9K37-Buk.html",
+        "use": "Exterior photo comparison: vehicle silhouette and raised equipment."
       }
     ],
     "source_caveats": [
-      "Radar on the turret nose with four missiles above it; radome curve, rails and fittings are simplified.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "The turret or antenna turns; no moving wheels or tracks, no damage state."
+      "Tracked four-rail vehicle with a rounded front cover. The rail angles, rack and rear platform are estimates.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1129,19 +1102,22 @@
     "id": "sa15",
     "category": "ground",
     "name": "SA-15 / Tor-family vehicle",
-    "source_sha256": "455a29944548a7a745937fe2237179b42f8fb17a1d30680399acbdd90b2988d1",
-    "sha256": "38d5f1cbc384e83ad16cc4bb7f0fc1be7c151750bc952122bc8ba77dd75d4abd",
-    "bytes": 130756,
+    "source_sha256": "b5918698f3d8e8ae83c97be87bddcc63a88d502d956c6780527499fd6c63b28f",
+    "sha256": "c5f8767e46afe03c8115d7f1187ec9efd3074e0bf88334b3af60e244e89924f4",
+    "bytes": 1228274,
     "references": [
       {
         "url": "https://pvo.guns.ru/expo/mvsv2008.htm",
         "use": "exterior photograph: turret, tracking array and search radar layout"
+      },
+      {
+        "url": "https://www.ausairpower.net/APA-9K331-Tor.html",
+        "use": "Exterior photographs: rising roof frame, tracked silhouette and face of the turret."
       }
     ],
     "source_caveats": [
-      "Tracking array and search radar outlines are simplified.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "The turret or antenna turns; no moving wheels or tracks, no damage state."
+      "Roof antenna shown deployed above the revolving turret. Frame and front panel are simplified to fit the lesson silhouette.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1149,9 +1125,9 @@
     "id": "f14b",
     "category": "aircraft",
     "name": "F-14B Tomcat",
-    "source_sha256": "259adc34b948ff451b5ea11a1ff98dd4bd54f875f2f4dc83bca8a3b4dc5852ca",
-    "sha256": "562b46d66b39eb38ac9caa78cdc6bf6ac6a611b6957dac77787d7453137c4754",
-    "bytes": 233236,
+    "source_sha256": "cbb6b84b2b6fed85c83b6bfe6ac51c6e1dea97e312e4d85ef726543ed654bead",
+    "sha256": "f62f61531b51a1bc3d5bc3fe862508a0a9c8cf8e79f7103fbf038ff03a43b7ce",
+    "bytes": 2165878,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:F-14D.jpg",
@@ -1168,9 +1144,8 @@
     ],
     "source_caveats": [
       "Original artist approximation for a game tutorial; outlines follow public drawings fitted to 19.1 m length and 19.55 m spread span, not survey measurements.",
-      "Closed two-seat canopy with plain crew and seat outlines, no cockpit detail, no stores.",
-      "Two-tone grey paint and markings are generic, not a real unit. Panel lines are illustrative.",
-      "Wings turn on an estimated pivot (shown 20 to 68 degrees). Gear, flaps, speedbrakes and hook move on single hinges to show their position."
+      "Representative B exterior using A and D outline references. Seats, panel breaks, grey paint, FX and fleet digits are illustrative.",
+      "Overlapping glove and wing panels approximate the joint during sweep. Gear, hook, flaps and brakes show positions only."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1178,9 +1153,9 @@
     "id": "gbu12",
     "category": "store",
     "name": "GBU-12 Paveway II",
-    "source_sha256": "ab27958ed871fb37b4f461c6dbc4f4710fb86223b2a4312b75d2cbede316ab3c",
-    "sha256": "e2d2902403be60d5fd01e38fb93e868feee059cdf68da7c9742a431c9520c0d8",
-    "bytes": 42444,
+    "source_sha256": "c9082d691ab0e799a4443598fd5b06ee38c0a273acc9b49f5ee66059a3f20701",
+    "sha256": "a06a03fb12b52abdef73ff189e63589b585799a3fb11c50f031164b069d17da8",
+    "bytes": 163368,
     "references": [
       {
         "url": "https://designation-systems.net/dusrm/app5/paveway-2.html",
@@ -1188,8 +1163,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1197,9 +1171,9 @@
     "id": "agm65",
     "category": "store",
     "name": "AGM-65 Maverick family (D/H/L shared exterior)",
-    "source_sha256": "4a63c7c9b65a4037ca1b47c3f6ff0d480533090b6c51a8070ab409f316cd365b",
-    "sha256": "e94b602c2178a2b5b7408bbc7e6ef3985f1dd57293473c67ab0ff77d2b270f4e",
-    "bytes": 37904,
+    "source_sha256": "903c209deac66157c94aad0bf002cb676ee7de4e2ba3cc876f557da0878beb16",
+    "sha256": "12017b6bfae4b170442572d7707b22b9e16839da9718bef7eeda552c017f758d",
+    "bytes": 142460,
     "references": [
       {
         "url": "https://designation-systems.net/dusrm/m-65.html",
@@ -1216,8 +1190,7 @@
     ],
     "source_caveats": [
       "One file for the D, H and L, in the green of the D.",
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1225,9 +1198,9 @@
     "id": "apkws",
     "category": "store",
     "name": "LAU-131 seven-tube APKWS carriage pod",
-    "source_sha256": "58acef8a3a40ee5bec2eae882f1179d98d4c8bb28495d686614b7682b1c40f5b",
-    "sha256": "8bfc24a55bb3b99434f3a0ecf53505abd345df9bd5823769004c913702dd46d2",
-    "bytes": 36540,
+    "source_sha256": "4d6161416a0aa4db1a6fd00262cfbc66dd608c3a280ce3c97df150447af05ff5",
+    "sha256": "58da70b9d8e087fbfc55d700dd9173056df4a35cab046ac83dbbe42fed52f911",
+    "bytes": 133034,
     "references": [
       {
         "url": "https://arnolddefense.com/product/lau-131-a/",
@@ -1239,8 +1212,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1248,9 +1220,9 @@
     "id": "mk82",
     "category": "store",
     "name": "Mk 82 low-drag bomb",
-    "source_sha256": "4334c4db39d3cbfe2aa0702ba90393756ca19cfb1c4f8d182db48c40acb45a20",
-    "sha256": "94c302e09ebc91b9dc319dfb9052a6940c88f4e00c366a892f892e9e11ff90a9",
-    "bytes": 32140,
+    "source_sha256": "c9082d691ab0e799a4443598fd5b06ee38c0a273acc9b49f5ee66059a3f20701",
+    "sha256": "2138411d488eaa43cf98b179b55689ceda1951c9e6724ed083ec9d30f1001007",
+    "bytes": 118782,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:500LB.jpg",
@@ -1262,8 +1234,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1271,9 +1242,9 @@
     "id": "cbu97",
     "category": "store",
     "name": "CBU-97 closed canister",
-    "source_sha256": "c554a2c94c80c5c59bed6388c3a598366715fcaf90a81f1a40f1869962280005",
-    "sha256": "19dd3a7bc9bd7ffb93acb70e8c645ab6fb0877fa5ff8a70112537dfc5ed61968",
-    "bytes": 31164,
+    "source_sha256": "c9082d691ab0e799a4443598fd5b06ee38c0a273acc9b49f5ee66059a3f20701",
+    "sha256": "77981fb4ddd1f41eaa3a0c368113716e5de9ded6e580506d5b54cd41bf1901bd",
+    "bytes": 130720,
     "references": [
       {
         "url": "https://designation-systems.net/dusrm/app5/wcmd.html",
@@ -1281,8 +1252,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1290,9 +1260,9 @@
     "id": "tgp",
     "category": "store",
     "name": "Litening targeting pod",
-    "source_sha256": "aada2cda30c000d15db9dad4e588dbc363b677e8d13148cd40bcb0b121c43115",
-    "sha256": "81e3436e9223a00f3ccd1dfa6150c249535fa42b2803087ff6f80d96a29e7677",
-    "bytes": 37248,
+    "source_sha256": "4d6161416a0aa4db1a6fd00262cfbc66dd608c3a280ce3c97df150447af05ff5",
+    "sha256": "368e651ff77137b9c42831201967424c617e18dd73ab97d34ff093c41f567804",
+    "bytes": 145608,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:A-10_Warthog_-_Litening_(Balikatan_2016).JPG",
@@ -1305,8 +1275,7 @@
     ],
     "source_caveats": [
       "The window is an estimate: in the photographs the head is turned away and hides it.",
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1314,9 +1283,9 @@
     "id": "a10c",
     "category": "aircraft",
     "name": "A-10C II Tank Killer",
-    "source_sha256": "f05e871fdae06af094f736cc5684e98662c0a510b27fb6ee0730d8918692a146",
-    "sha256": "d5a2feb0bc4f282beec02a3d90787d04adf0cd5048f5714cf52ab235cf7a9b1b",
-    "bytes": 259684,
+    "source_sha256": "e7a313b4b8f4eefd56f1beccfa7e0b4745eae9a834d3f0cd4d81676b3237c25f",
+    "sha256": "4fa4ca512e1bf995ce244d29d9a319d413a9cd04a4a73474903bb6092ef9f54e",
+    "bytes": 1874612,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Fairchild_Republic_A-10_Thunderbolt_II_3-view.svg",
@@ -1337,10 +1306,8 @@
     ],
     "source_caveats": [
       "Original artist approximation for a game tutorial; outlines follow a public A-10 three-view fitted to 16.26 m length and 17.53 m span, not survey measurements.",
-      "Closed canopy with a plain pilot and seat outline, no cockpit detail. The gun is a plain muzzle outline; the engines show a plain fan face.",
-      "Eleven empty pylons, no stores, no targeting pod.",
-      "Two-tone grey paint, number, tail code and insignia are generic, not a real unit. Panel lines are illustrative.",
-      "Gear, flaps and the split ailerons that serve as speedbrakes move on single hinges to show their position; no real linkage or sequence."
+      "Representative canopy, nacelles, panel breaks, pylon profiles and light grey camouflage. FX and digits are fictional.",
+      "Main tyres remain partly visible in the pods. Gear, flaps and split brakes show game positions on simplified hinges."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1348,9 +1315,9 @@
     "id": "gbu38",
     "category": "store",
     "name": "GBU-38 JDAM",
-    "source_sha256": "c50d02f55987e6d0c6ff0a63209b47998d8c2e6afabeaf24a761a4bed38f6a7c",
-    "sha256": "3a8adbc7b52bf110d14964f56f7c686b451ced044b6f343bfa6f14c01804d5af",
-    "bytes": 36600,
+    "source_sha256": "c9082d691ab0e799a4443598fd5b06ee38c0a273acc9b49f5ee66059a3f20701",
+    "sha256": "064602005294b8e4fd268a0545dd04ab3716966604904929c21fa51ba8c20d8d",
+    "bytes": 147764,
     "references": [
       {
         "url": "https://designation-systems.net/dusrm/app5/jdam.html",
@@ -1362,8 +1329,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1371,9 +1337,9 @@
     "id": "agm88c",
     "category": "store",
     "name": "AGM-88C HARM",
-    "source_sha256": "5fc465c2ff1b61ea3f1f13f531b132acd0dde7e9bcb657e7e60529acdb355218",
-    "sha256": "865c7aad49d3e94bcb2a403d0e7d52a7843a0afd95559e8cd2a062d6ecd1e168",
-    "bytes": 41600,
+    "source_sha256": "903c209deac66157c94aad0bf002cb676ee7de4e2ba3cc876f557da0878beb16",
+    "sha256": "55b917d20ab95ce5703b47d5db2be2c167cc1b25c6eef02ebeb8f5872f76643d",
+    "bytes": 168920,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:AGM-88B_HARM_(USN).png",
@@ -1389,8 +1355,7 @@
       }
     ],
     "source_caveats": [
-      "Outside shape and paint are artist approximations from public photographs and published overall sizes; nothing inside, no engineering data.",
-      "One static shape with the fins open: no folding, launch or damage state. Markings are generic, not a real round."
+      "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1398,9 +1363,9 @@
     "id": "sa6-str",
     "category": "ground",
     "name": "SA-6 / 1S91 Straight Flush radar vehicle",
-    "source_sha256": "dd30d9b01b3319357da496152de530597e1038f59d1d57695f60dac12ba09353",
-    "sha256": "99fc4b9b379c92ad8f901e6e3a972ee783b2df83191909a7941b48eaaee0b62b",
-    "bytes": 157012,
+    "source_sha256": "a4f17518c15f7a147be26c24344f1b43a83738233e3541d50487c8c920c78c7e",
+    "sha256": "fd5c09687bd304bb5a6bfedf60682dea7d5063446d97881458c0de5c5c3268c1",
+    "bytes": 1181978,
     "references": [
       {
         "url": "https://www.ausairpower.net/APA-Engagement-Fire-Control.html",
@@ -1412,9 +1377,8 @@
       }
     ],
     "source_caveats": [
-      "Both antennas turn together here; fittings and rails are simplified.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "The turret or antenna turns; no moving wheels or tracks, no damage state."
+      "The two curved antenna faces share the turret pivot. Stays, openwork and cable runs are simplified.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1422,9 +1386,9 @@
     "id": "sa6-tel",
     "category": "ground",
     "name": "SA-6 / 2P25 launcher",
-    "source_sha256": "3cd7623fb8caa6ce8f9e6b1557745c54753909ebd7f89ab9650a4f637587a459",
-    "sha256": "3e61c27f8c70f67cecfd86b05a2840ee1289329b101939727e92f037ad2bfecc",
-    "bytes": 158384,
+    "source_sha256": "0eb6ea87ad20320b8182a7c72dbbe31991fa726ce9b4ea6506d57711fbb7e951",
+    "sha256": "839169e4d79ca0d3ee409addda8dae7d9611fd4d58a424198d5a1c2a3c548ac9",
+    "bytes": 1096672,
     "references": [
       {
         "url": "https://www.ausairpower.net/APA-Legacy-SAM-TEL-TL.html",
@@ -1436,9 +1400,8 @@
       }
     ],
     "source_caveats": [
-      "Missiles sit a little further back than in photographs, so the vehicle keeps its published overall length.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "The turret or antenna turns; no moving wheels or tracks, no damage state."
+      "The three raised shapes and their rails are fitted within the game footprint. Roof details and elevation are approximate.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1446,9 +1409,9 @@
     "id": "sa8",
     "category": "ground",
     "name": "SA-8 / 9A33 Osa",
-    "source_sha256": "5dab1c748a1ceb27e614a59eaafa5e283f8a34c85e4048bf5077cba79d4572f4",
-    "sha256": "52ea9342f406cb656e56591045810c8101fcc8af89b81bbc0daea794a59ebb22",
-    "bytes": 149848,
+    "source_sha256": "c60e2d612d6403db1e2fd4de74dc90362864a52210635ef23f48ec7bf4ea1d97",
+    "sha256": "e78a77147d26935bfe4f6b0f05fe7b4f17fe334720be04fe2a31f4b10220ab87",
+    "bytes": 1061066,
     "references": [
       {
         "url": "https://www.ausairpower.net/APA-9K33-Osa.html",
@@ -1456,9 +1419,8 @@
       }
     ],
     "source_caveats": [
-      "Drawn with the search antenna raised; its open lattice is a closed shell here.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "The turret or antenna turns; no moving wheels or tracks, no damage state."
+      "Raised search head on a separate pivot over the turret. The open frame, side banks and boat hull are simplified.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1466,9 +1428,9 @@
     "id": "sa11-sr",
     "category": "ground",
     "name": "SA-11 / 9S18M1 Snow Drift radar vehicle",
-    "source_sha256": "303b48172df04960215a3baecb4fe9d89e95ef77c17cf93840c5042b080f92c4",
-    "sha256": "6048769815fdff5bc5fb49b40a7cf198b819ac04a2a0ecc6fdf1dc09213ffab8",
-    "bytes": 155672,
+    "source_sha256": "cda2b23eefc7db25e8842e25bc1cdfb632297751410b39ec5821efc2ef42cbc8",
+    "sha256": "a1a45d44620b667d20ec7c8e8b01dda6fec89f5df4f59cacbaf367da81fae797",
+    "bytes": 1282516,
     "references": [
       {
         "url": "https://www.ausairpower.net/APA-9K37-Buk.html",
@@ -1476,9 +1438,8 @@
       }
     ],
     "source_caveats": [
-      "Drawn from photographs of the front and one side; the rear deck and the height of the raised antenna are estimates.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "The turret or antenna turns; no moving wheels or tracks, no damage state."
+      "Raised antenna on the rear turntable. Tilt, braces, height and rear deck are estimated from oblique photographs.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1486,9 +1447,9 @@
     "id": "sa11-cp",
     "category": "ground",
     "name": "SA-11 / 9S470M1 command post",
-    "source_sha256": "189bda9194a46046d43979b3ab08f1adb7f726643dbdd610ccd2583b8ccf0c3c",
-    "sha256": "42720055075557f942566cf998804c63f67cb4c73b72211f853f35103a4b99db",
-    "bytes": 139468,
+    "source_sha256": "0a738969e58191a5ef8e18a58a0138f1152ccffd34c493c69fe9c6f01c74e1e9",
+    "sha256": "7002f96b36c30a6db9653e9bbb9a671bf8136157768ac0b29e4bf3374b8bdea5",
+    "bytes": 1170792,
     "references": [
       {
         "url": "https://www.ausairpower.net/APA-9K37-Buk.html",
@@ -1496,9 +1457,8 @@
       }
     ],
     "source_caveats": [
-      "Radio mast shortened; the rear deck is an estimate.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "No moving wheels, tracks, turret or radar; no damage state."
+      "Box-bodied command vehicle with shortened aerials. The equipment boxes, roof hatches and rear steps are approximate.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1506,9 +1466,9 @@
     "id": "sa10-sr",
     "category": "ground",
     "name": "SA-10 / 64N6E Big Bird radar vehicle",
-    "source_sha256": "2e8fca5011d793753fe47cf246b5915470e3f8c7779a9925ced7d2b0cc846505",
-    "sha256": "1678ec85be46fc1caebe2f8c578662c73ebd74e609efb6a698bb777a6d959005",
-    "bytes": 157396,
+    "source_sha256": "fb150b48755f7e064f61303449db01f4dbcb950744c7051d3f5c8f09a0ce9533",
+    "sha256": "5fb63774ec7e7629d13989107614fecf25ca9233c53d8c8bfbe3d6ababd0489c",
+    "bytes": 1288720,
     "references": [
       {
         "url": "https://www.ausairpower.net/APA-Grumble-Gargoyle.html",
@@ -1516,9 +1476,8 @@
       }
     ],
     "source_caveats": [
-      "Antenna raised for use. Tractor and trailer proportions are read off one outline drawing and fitted to the published overall size.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "The turret or antenna turns; no moving wheels or tracks, no damage state."
+      "Deployed twin face array on an articulated trailer. The bracing, pivot, walkways and tractor are approximations.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1526,9 +1485,9 @@
     "id": "sa10-tr",
     "category": "ground",
     "name": "SA-10 / 30N6 Flap Lid radar vehicle",
-    "source_sha256": "3ed18439ca6896c422d0824420adde53bae3dce48cc665c3466756f6d4bbaa3c",
-    "sha256": "153886ae3038255a442dbf79460072354b3c53227776fc870966cf1f5dca74c8",
-    "bytes": 129980,
+    "source_sha256": "c7f4dc80db6e65d854f14feb67511bb0657b9c7049e75de1766385d2ffb21f9a",
+    "sha256": "6319ffb1ed94d4536889cb053ffa0399274e3877aad1aa9ef748ce85483eb317",
+    "bytes": 1164060,
     "references": [
       {
         "url": "https://www.ausairpower.net/APA-Grumble-Gargoyle.html",
@@ -1536,9 +1495,8 @@
       }
     ],
     "source_caveats": [
-      "The truck-mounted version, not the one on a tall mast. Only the antenna turns here; overall length is an estimate from photographs.",
-      "Exterior proportions and details are artist approximations from photographs and published overall sizes; no internals, no engineering data.",
-      "The turret or antenna turns; no moving wheels or tracks, no damage state."
+      "Vehicle-mounted panel shown raised. Overall length and rear body are estimated; only the head turns in the lesson.",
+      "Original exterior illustration with invented markings and a simplified distant silhouette."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1546,9 +1504,9 @@
     "id": "il78m",
     "category": "aircraft",
     "name": "IL-78M tanker",
-    "source_sha256": "fc1d519ea9bbde2cbc03f845f1bafeef47c7b6f4f6ecabc3700af304d27044ac",
-    "sha256": "2d8963cbf59b7faa2db82e529bf7d53a1228f1c060f53fe2720ac6f450e7e483",
-    "bytes": 159652,
+    "source_sha256": "238183d9a001cba775d1e5a217b2e618de537e81fcce53e51b8ac69a8198ab35",
+    "sha256": "43c4bab3b965aef0d93830d929587882418f790d8789daa8d65e0d1a65ca1292",
+    "bytes": 1868342,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Ilyushin_Il-76.svg",
@@ -1568,10 +1526,8 @@
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; outlines are read off public drawings and photos and fitted to 46.59 m length and 50.5 m span.",
-      "The wing pods hang 14 m from the centreline, where the trainer puts the hose; photos show them about 17 m out. The pylons are drawn to reach that place.",
-      "Hose pod shape and paint are estimates from photos. Off-white and grey paint and markings are generic, not a real unit.",
-      "Panel lines, stains and window frames are illustrative. Gear doors closed; nothing moves on this file."
+      "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+      "High wing, T-tail and undercarriage fairings fitted to the existing flight-ops geometry. Only the two wing exits are rigged; the rear pod is static."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1579,9 +1535,9 @@
     "id": "kc135",
     "category": "aircraft",
     "name": "KC-135 tanker",
-    "source_sha256": "1fe08a960a2386ff9597368a860dfdb172a8ff6383b82358fae10aa50ea4b56f",
-    "sha256": "d15218a6150d6e35c7fb7cd910151f1715341188a09ebbb8ad80b6b85bb7e474",
-    "bytes": 158792,
+    "source_sha256": "4993970b7b9f4ace5ffe950ae8923cca99670f0cdc1c49991e3f58b4db37bef3",
+    "sha256": "9dfc9114836639ed25e5d0483b9278afd7dfaee82f4671eb07a245054d242c2c",
+    "bytes": 1593730,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:Boeing_KC-135A_Stratotanker_3-view_line_drawing.png",
@@ -1601,11 +1557,8 @@
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; outlines are read off public three-view drawings and photos and fitted to 41.15 m without the boom and 39.88 m span.",
-      "KC-135R look: the nacelles are drawn by eye from photos, the drawings show older engines. The fin height is between the drawings and the photos.",
-      "The wing pods are the MPRS fit: the app hides them for the boom KC-135. They hang where the trainer puts the hose, 17 m from the centreline.",
-      "The boom is authored stowed and shows position only. Director light strips on the belly are painted, not working lights.",
-      "Overall grey paint and markings are generic, not a real unit. Panel lines and stains are illustrative."
+      "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+      "Stowed boom and sliding tip use the lesson pivots. The MPRS wing pods are hidden for the boom variant. Director markings are paint only."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   },
@@ -1613,9 +1566,9 @@
     "id": "kc130",
     "category": "aircraft",
     "name": "KC-130 tanker",
-    "source_sha256": "a41639679f066645d01973ff9cf6250a8b4abda28716e32ab9c5bf1e300c6b86",
-    "sha256": "bb2c8e5ab74fe37a0319c404dc208249b415bb444345dbba52a6f511f9ccf675",
-    "bytes": 147432,
+    "source_sha256": "eb13820d397090cbf0e3d97efd654fddcf481ed42d9ae351fccea9c58ce1a581",
+    "sha256": "184c241c5c8598fd3e074cb82dbdfab4c1ba144502fc8bbd21ccc6bf9bdd3ed2",
+    "bytes": 1547756,
     "references": [
       {
         "url": "https://commons.wikimedia.org/wiki/File:C130H.JPG",
@@ -1635,10 +1588,8 @@
       }
     ],
     "source_caveats": [
-      "Original artist approximation for a game tutorial; outlines are read off public drawings and photos and fitted to 29.79 m length and 40.41 m span.",
-      "An older four-blade KC-130 (F/R/H/T look), not the six-blade KC-130J.",
-      "Hose pods hang 12 m from the centreline, where the trainer puts the hose; that agrees with photos by eye.",
-      "Propellers are faint discs with blurred blades. Gear doors closed. Overall light grey paint and markings are generic, not a real unit; panel lines are illustrative."
+      "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+      "Four propeller groups use the trainer animation. Pod exits and spinner centres follow the previous model. Gear is closed."
     ],
     "authorship": "Original Fox3 scripted exterior art; no third-party meshes or textures. Distributed under the repository MIT license."
   }

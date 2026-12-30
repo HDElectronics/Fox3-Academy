@@ -218,7 +218,7 @@ export class TankerMesh extends Group {
         if (top > p.up + 0.6) this.part(new CylinderGeometry(0.12, 0.12, top - p.up - 0.4, 6).translate(p.right, (top + p.up + 0.4) / 2, p.aft - 2.5), dark);
       }
       // Hose and basket (open ribs with a fabric ring).
-      this.hose = new LineBatch(shared, { capacity: 64 });
+      this.hose = new LineBatch(shared, { capacity: 64, world: true });
       this.hose.name = 'flightOps:hose';
       this.hose.frustumCulled = false;
       this.tube = new HoseTube(HOSE_SEGMENTS);
@@ -259,6 +259,8 @@ export class TankerMesh extends Group {
       this.model = visual.content && bindTankerModel(visual.content, this.tanker);
       // A file without the expected nodes would hang the hose in the air: keep the stand-in.
       if (!this.model) { visual.visible = false; return; }
+      // The one-piece distant copy cannot turn the props, deploy a boom or hide the MPRS pods.
+      if (id !== 'il78m') visual.setFar(false);
       visual.position.copy(this.model.offset);
       this.standIn.visible = false;
       if (this.boom) this.boom.visible = false;

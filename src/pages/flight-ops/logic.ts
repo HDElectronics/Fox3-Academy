@@ -337,9 +337,19 @@ export const progressKey = (ac: FlightOpsJetId, kind: LessonKind) => (kind === '
   : kind === 'launch' ? `flight-ops:${ac}:launch`
   : isCarrierKind(kind) ? `flight-ops:${ac}:carrier` : `flight-ops:${ac}:done`);
 
-/** Progress threshold: a scored landing at or above this marks the lesson done. */
+/** Minimum score for lesson credit. */
 export const PASS_SCORE = 70;
 export const lessonPassed = (total: number | null) => total !== null && total >= PASS_SCORE;
+
+// The trace combines Downwind and Abeam into one ring. The evaluator grades both.
+const PATTERN_GATES = ['initial', 'break', 'downwind', 'abeam', 'ninety', 'groove', 'touchdown'] as const satisfies readonly GateId[];
+
+/** A partial pass gets its own score, but cannot complete the overhead pattern. */
+export function patternGrade(start: string, score: { gates: readonly GateResult[]; total: number | null }) {
+  const skipped = PATTERN_GATES.filter(id => !score.gates.some(g => g.id === id));
+  const full = start === 'initial' && skipped.length === 0;
+  return { skipped, full, passed: full && lessonPassed(score.total) };
+}
 
 // ------------------------------------------------------------------ formatting
 
@@ -347,6 +357,11 @@ export const kt = (ms: number) => Math.round(ms / MPS_PER_KT);
 export const ftOf = (m: number) => Math.round(m / M_PER_FT);
 /** Pattern numbers from the data (feet, knots) in the app's units. */
 export const altFtText = (ft: number, u: Units) => (u === 'metric' ? `${Math.round((ft * M_PER_FT) / 10) * 10} m` : `${ft} ft`);
+/** Distances in the pattern: preserve source fractions in nm, round km to the nearest tenth. */
+export function nmText(nm: number | readonly [number, number], u: Units): string {
+  const values = typeof nm === 'number' ? [nm] : nm;
+  return u === 'metric' ? `${values.map(n => (n * M_PER_NM / 1000).toFixed(1)).join('–')} km` : `${values.join('–')} nm`;
+}
 /** Sink rate for the pilot: "890 ft/min" or "4.5 m/s". */
 export const sinkText = (ms: number, u: Units) => (u === 'metric' ? `${Math.abs(ms).toFixed(1)} m/s` : `${Math.round((Math.abs(ms) * 196.85) / 10) * 10} ft/min`);
 export const ktText = (k: number, u: Units) => (u === 'metric' ? `${Math.round((k * MPS_PER_KT * 3.6) / 10) * 10} km/h` : `${k} kt`);

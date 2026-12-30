@@ -1,0 +1,16 @@
+{
+  "references": [
+    {
+      "url": "https://www.pac.org.pk/jf-17",
+      "use": "manufacturer page: length and span; outlines are artist estimates, no drawing was measured"
+    },
+    {
+      "url": "https://www.digitalcombatsimulator.com/en/products/planes/jf-17/",
+      "use": "DCS variant identity"
+    }
+  ],
+  "caveats": [
+    "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+    "Short tail, side bumps and inlet outlines are visual estimates fitted to the game dimensions. The probe is fixed."
+  ]
+}

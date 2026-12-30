@@ -90,6 +90,8 @@ export const RELEASE_GAP_S = 0.3;
 
 export class JtacController {
   state: JtacState = 'idle';
+  briefReceived = false;
+  readbackSent = false;
   readonly calls: JtacCall[] = [];
   readonly violations: { t: number; why: Violation; weaponId: EntityId }[] = [];
   /** Clearance at each release (a single store, a gun burst or a salvo), by the id of its first weapon. */
@@ -164,6 +166,17 @@ export class JtacController {
     return walk(buildCommsMenu(this.callsign, ms, this.nineLine.mark));
   }
 
+  /** Follow the primary call through the same menu tree the pilot sees. */
+  radioHint(path: readonly string[]): string | null {
+    const root = this.menu();
+    const branch = root.find(n => n.children);
+    const station = branch?.children?.find(n => n.label === this.callsign);
+    const call = station?.children?.find(n => n.fkey === 1);
+    if (!call || call.disabled || call.action === 'repeat-brief') return null;
+    const row = [branch, station, call][path.length];
+    return row ? `F${row.fkey} ${row.label}` : null;
+  }
+
   /** A radio-menu action from the pilot. Returns false when the item is not valid in this state. */
   act(a: JtacAction): boolean {
     const nl = this.nineLine;
@@ -178,7 +191,7 @@ export class JtacController {
         say('Ready to copy.');
         this.state = 'nine-line';
         NINE_LINE_ORDER.forEach(f => this.jtac(lineText(nl, f), false));
-        this.jtac('Advise when ready for remarks.', false, () => { this.state = 'remarks-ready'; });
+        this.jtac('Advise when ready for remarks.', false, () => { this.briefReceived = true; this.state = 'remarks-ready'; });
         break;
       case 'ready-remarks':
         say('Ready to copy remarks.');
@@ -187,6 +200,7 @@ export class JtacController {
         this.jtac('Read back.', false, () => { this.state = 'readback'; });
         break;
       case 'readback':
+        this.readbackSent = true;
         say(`${lineText(nl, 'location')}, ${lineText(nl, 'elevation')}, final attack heading ${nl.remarks.find(r => r.startsWith('Final'))?.replace('Final attack heading ', '') ?? 'none'}${nl.dangerClose ? ', danger close' : ''}.`);
         if (this.opts.datalink) {
           // ED A-10C II manual: "Standby for data", then the digital 9-line arrives on the MSG page and the TAD.

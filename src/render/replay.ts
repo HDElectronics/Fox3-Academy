@@ -6,6 +6,10 @@
  * A roster supplies callsigns and exact lifecycle times (rosterFromWorld(world) builds one).
  * SAM sites (RecordFrame.sams) draw with their threat rings; recorded SAMs join the missile tracks (samSites.ts).
  */
+import { burst, effectsFor, Kind } from './effects';
+import { velocityAt } from './effects/wreck';
+import { gunSparks } from './effects/sparks';
+import { AG_WEAPONS } from '../data/agWeapons';
 import { Vector3 } from 'three';
 import type { AircraftId, MissileId, RadarModeId, SamId } from '../data/types';
 import { MISSILES } from '../data/missiles';
@@ -101,6 +105,7 @@ export class ReplayView extends TacticalScene {
   private acs: AcTrack[] = [];
   private acById = new Map<EntityId, AcTrack>();
   private msls: MslTrack[] = [];
+  private gunEvents: Extract<SimEvent,{type:'gun-hit' | 'tracer'}>[] = [];
   private cmEvents: CmEvent[] = [];
   private cmPool: CountermeasureLike[] = [];
   private cmOut: CountermeasureLike[] = [];
@@ -237,19 +242,34 @@ export class ReplayView extends TacticalScene {
       };
       this.msls.push({ id, info, t: Float64Array.from(r.t), p: Float32Array.from(r.p), g: r.g, alive: Uint8Array.from(r.alive), launchT: r.t[0], deathT, burn: SAM_SMOKE_S[r.type], like, present: false, filled: false });
     }
-    // Explosions: kills (big, at the aircraft) and missile hits (small, at the missile's last position).
+    // Index events independently of the draw budget. A seek into the first
+    // minute of a long recording must still show the earliest hits.
     this.acById.clear();
-    for (const a of this.acs) this.acById.set(a.id, a);
-    for (const a of this.acs) if (a.diedAt !== null) {
-      // Velocity at the hit from the two samples before it.
-      const k = Math.max(0, Math.min(a.t.length - 2, sampleIndex(a.t, a.diedAt) - 1)), dt = a.t.length > 1 ? Math.max(1e-6, a.t[k + 1] - a.t[k]) : Infinity;
-      const v = (i: number) => (Number.isFinite(dt) ? (a.p[(k + 1) * 3 + i] - a.p[k * 3 + i]) / dt : 0);
-      this.posAt(a.t, a.p, a.diedAt, this.tmp);
-      this.addExplosion(this.tmp, a.diedAt, true, { x: v(0), y: v(1), z: v(2) });
+    for (const a of this.acs) {
+      this.acById.set(a.id, a);
+      if (a.diedAt === null) continue;
+      this.posAt(a.t,a.p,a.diedAt,this.tmp);
+      if (this.tmp.y>0) this.addExplosion(this.tmp,a.diedAt,true);
     }
     for (const m of this.msls) {
-      const hit = m.info.result?.kind === 'hit' || events.some(e => e.type === 'hit' && e.missileId === m.id);
-      if (hit && m.deathT !== null) { this.posAt(m.t, m.p, m.deathT, this.tmp); this.addExplosion(this.tmp, m.deathT, false); }
+      if (m.deathT === null) continue;
+      const kill = m.info.targetId && this.acById.get(m.info.targetId)?.diedAt;
+      if (typeof kill === 'number' && Math.abs(kill-m.deathT)<.26 && m.info.result?.kind !== 'miss') continue;
+      this.posAt(m.t,m.p,m.deathT,this.tmp);
+      this.addExplosion(this.tmp,m.deathT,false);
+    }
+    this.gunEvents = [];
+    for (const e of events) {
+      if (e.type === 'gun-hit' || e.type === 'tracer') this.gunEvents.push(e);
+      if (e.type === 'ag-impact') {
+        const k = AG_WEAPONS[e.weapon].kind;
+        this.blasts.push(burst(k === 'rocket' || k === 'gun' ? k : 'bomb',this.tmp.fromArray(e.pos),e.t));
+      }
+      if (e.type === 'ground-kill') {
+        const frame = frames.find(f => f.t>=e.t) ?? frames.at(-1);
+        const target = frame?.groundUnits?.find(u => u.id===e.targetId) ?? frame?.sams?.find(u => u.id===e.targetId);
+        if (target) this.blasts.push(burst('fire',this.tmp.fromArray(target.pos),e.t));
+      }
     }
     this.cmEvents = [];
     for (const e of events) if (e.type === 'cm') this.cmEvents.push({ t: e.t, ownerId: e.ownerId, what: e.what, id: e.ownerId + ':' + e.t.toFixed(3) + e.what });
@@ -284,16 +304,14 @@ export class ReplayView extends TacticalScene {
       a.present = k >= 0;
       if (!a.present) continue;
       const L = a.like, n = a.t.length;
-      this.posAt(a.t, a.p, x, L.pos);
+      this.posAt(a.t, a.p, Math.min(x,a.diedAt ?? Infinity), L.pos);
       const k1 = Math.min(n - 1, k + 1);
       const f = k1 > k ? (x - a.t[k]) / Math.max(1e-6, a.t[k1] - a.t[k]) : 0;
       L.heading = lerpAngle(a.h[k], a.h[k1], f);
       L.pitch = a.pi[k] + (a.pi[k1] - a.pi[k]) * f;
       L.roll = lerpAngle(a.ro[k], a.ro[k1], f);
-      if (n >= 2) {
-        const s0 = Math.min(k, n - 2), s1 = s0 + 1;
-        L.vel.set(a.p[s1 * 3] - a.p[s0 * 3], a.p[s1 * 3 + 1] - a.p[s0 * 3 + 1], a.p[s1 * 3 + 2] - a.p[s0 * 3 + 2]).divideScalar(Math.max(1e-6, a.t[s1] - a.t[s0]));
-      } else L.vel.set(0, 0, 0);
+      const dead = a.diedAt !== null && x >= a.diedAt;
+      velocityAt(L.vel,a.t,a.p,dead ? sampleIndex(a.t,a.diedAt!)-1 : k);
       L.alive = a.diedAt === null || x < a.diedAt;
       L.diedAt = L.alive ? null : a.diedAt;
       L.burner = a.burner[k] === 1;
@@ -306,10 +324,7 @@ export class ReplayView extends TacticalScene {
       if (!m.present) continue;
       const L = m.like, n = m.t.length;
       this.posAt(m.t, m.p, x, L.pos);
-      const k0 = Math.min(k, n - 2), k1 = k0 + 1;
-      if (k1 < n && k0 >= 0) {
-        L.vel.set(m.p[k1 * 3] - m.p[k0 * 3], m.p[k1 * 3 + 1] - m.p[k0 * 3 + 1], m.p[k1 * 3 + 2] - m.p[k0 * 3 + 2]).divideScalar(Math.max(1e-6, m.t[k1] - m.t[k0]));
-      }
+      velocityAt(L.vel,m.t,m.p,k);
       L.guidance = m.g[k];
       L.alive = m.deathT === null || x < m.deathT;
       L.motorLeft = L.alive ? Math.max(0, m.burn - (x - m.launchT)) : 0;
@@ -377,8 +392,7 @@ export class ReplayView extends TacticalScene {
       this.posAt(owner.t, owner.p, e.t, c.pos);
       // Owner velocity at release.
       const k = Math.max(0, Math.min(owner.t.length - 2, sampleIndex(owner.t, e.t)));
-      c.vel.set(owner.p[k * 3 + 3] - owner.p[k * 3], owner.p[k * 3 + 4] - owner.p[k * 3 + 1], owner.p[k * 3 + 5] - owner.p[k * 3 + 2])
-        .divideScalar(Math.max(1e-6, owner.t[k + 1] - owner.t[k])).multiplyScalar(e.what === 'chaff' ? 0.2 : 0.5);
+      velocityAt(c.vel,owner.t,owner.p,k).multiplyScalar(e.what === 'chaff' ? .2 : .5);
       c.pos.addScaledVector(c.vel, x - e.t);
       this.cmOut.push(c);
     }
@@ -387,6 +401,18 @@ export class ReplayView extends TacticalScene {
 
   protected override drawExtra(): void {
     if (this.radarObserver !== null) { this.drawRadar(); return; }
+    if (this.layers.effects) for (const e of this.gunEvents) {
+      const age = this.tNow-e.t;
+      if (age<0 || age>1.4) continue;
+      const cloud = effectsFor(this.stage).cloud;
+      if (e.type === 'gun-hit') {
+        const target = this.acById.get(e.targetId);
+        if (target && age<.6) gunSparks(this.stage,cloud,target.like.pos,age,1-age/.6,e.t,e.hits);
+      } else {
+        const [x,y,z] = e.pos, [dx,dy,dz] = e.vel;
+        cloud.put(Kind.Spark,x+dx*age,y+dy*age,z+dz*age,.33,1-age/1.4,1,0,dx*.012,dy*.012,dz*.012);
+      }
+    }
     if (!this.layers.illumination) return;
     // STT lock lines: who was locking whom at this moment.
     const x = this.tNow, P = this.palette;

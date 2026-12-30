@@ -56,13 +56,13 @@ export function iffFacts(ac: FighterId): IffFacts {
     how = `Interrogate: ${f.key}${ac === 'f16c' ? ' (TMS Left short, SCAN ±60° around the nose)' : ''}${extra}.`;
     howShort = f.key;
   } else {
-    how = `No keyboard key in DCS: the ${spec.short} interrogates the contact you designate or lock ("target under cursor"). The cockpit switch sequence is not on the keyboard${nv}. The Interrogate button here is a trainer control.`;
+    how = `In this drill, designate a contact or press Interrogate. ${f.note}.`;
     howShort = 'designate or lock';
   }
   const noReply = ac === 'fa18c'
     ? 'No reply is one factor, and one factor leaves him unknown (yellow). Hostile needs two: no IFF reply plus an NCTR print, or AWACS or a donor calling him hostile.'
     : f.noReplyCue
-      ? `No reply shows ${f.noReplyCue.toLowerCase()}${nv}. It still does not prove hostile: his transponder may be off.`
+      ? `No reply: ${f.noReplyCue}. No reply alone does not prove hostile.`
       : ac === 'f15c'
         ? 'An unknown is drawn like a hostile, a rectangle: a rectangle never proves hostile.'
         : 'No reply shows nothing: the contact stays unknown. That never proves hostile.';
@@ -77,7 +77,7 @@ export function iffFacts(ac: FighterId): IffFacts {
     key: f.key, chord, trainerKey: f.trainerKey,
     buttonTitle: auto
       ? `The ${spec.short} radar interrogates by itself`
-      : f.key ? `Interrogate (${f.key}${f.trainerKey ? ', trainer key' : ''})` : `Trainer control: the ${spec.short} has no IFF key in DCS, it interrogates on designate or lock`,
+      : f.key ? `Interrogate (${f.key}${f.trainerKey ? ', trainer key' : ''})` : 'Trainer control: interrogate now. DCS keyboard default not verified.',
     cue: `${f.friendCue}${nv}`,
     noReply,
     show,

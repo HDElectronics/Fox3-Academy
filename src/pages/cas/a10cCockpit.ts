@@ -13,6 +13,7 @@
  * verified keyboard default, so they are buttons; typing on the computer keyboard into the scratchpad is a trainer
  * shortcut (click the screen). Without `host.cdu` (the Targeting pod & Mavericks page) there is no CDU.
  */
+import { sound } from '../../ui/sound/mixer';
 import { Quaternion, Vector3 } from 'three';
 import { AG_WEAPONS } from '../../data/agWeapons';
 import { PROCEDURES } from '../../data/procedures';
@@ -56,6 +57,7 @@ export interface A10cCockpitHost {
   friendlies(): { id: EntityId; label: string }[];
   log(text: string, opts?: { t?: number; tone?: 'ok' | 'caution' | 'warning' }): void;
   canFire(): boolean;
+  onReleaseRejected?(reason: string): void;
   /** Leave out the MSG page buttons (WILCO / CNTCO) on pages without a datalink tasking. */
   noMsg?: boolean;
   /**
@@ -111,7 +113,7 @@ export function createA10cCockpit(host: A10cCockpitHost): A10cCockpit {
   };
   const hotasHost: HotasHost = {
     world, me, jtac: host.jtac, steerpoint, targets: host.targets, friendlies: host.friendlies,
-    log, canFire: host.canFire,
+    log, canFire: host.canFire, onReleaseRejected: host.onReleaseRejected,
     marked: m => cdu?.onMark(m),
     // Long presses use the wall clock: the page caps the sim dt, so at a low frame rate sim time runs slow.
     now: () => performance.now() / 1000,
@@ -159,7 +161,7 @@ export function createA10cCockpit(host: A10cCockpitHost): A10cCockpit {
 
   // ------------------------------------------------------------------ buttons
   const cap = (label: string, aria: string, fn: () => void, keys?: string, lamp = false) =>
-    button({ label, size: 's', ariaLabel: aria, onClick: fn, keepCase: true, lamp, ...(keys ? { keys } : {}) });
+    button({ label, size: 's', ariaLabel: aria, onClick: () => { sound.switchClick(); fn(); }, keepCase: true, lamp, ...(keys ? { keys } : {}) });
   const holdPad = (label: string, aria: string, set: (v: number) => void) => {
     const b = h('button', { type: 'button', class: 'ui-btn strk-pad__btn', 'aria-label': aria }, label);
     const on = () => { set(1); applySlew(); }, off = () => { set(0); applySlew(); };
@@ -246,7 +248,7 @@ export function createA10cCockpit(host: A10cCockpitHost): A10cCockpit {
     bag.add(() => screen.dispose());
     const bezel = screenBezel({ id: 'cas-a10-cdu', label: 'CDU', aspect: String(CDU_ASPECT), content: canvas, class: 'cas-cdu__bezel' });
     const key = (label: string, aria: string, fn: () => void, cls?: string) =>
-      button({ label, size: 's', keepCase: true, ariaLabel: aria, onClick: fn, ...(cls ? { class: cls } : {}) }).el;
+      button({ label, size: 's', keepCase: true, ariaLabel: aria, onClick: () => { sound.switchClick(); fn(); }, ...(cls ? { class: cls } : {}) }).el;
     const lskCol = (side: 'L' | 'R') => {
       const col = h('div', { class: `cas-cdu__lsks cas-cdu__lsks--${side.toLowerCase()}` });
       for (const r of [3, 5, 7, 9] as const) {
@@ -332,7 +334,7 @@ export function createA10cCockpit(host: A10cCockpitHost): A10cCockpit {
 
   // ------------------------------------------------------------------ keys
   // bindKeys calls up() without an event when the window loses focus: drop the press rather than finish it.
-  const hold = (sw: HotasSwitch) => ({ down: () => hotas.press(sw), up: (e?: KeyboardEvent) => (e ? hotas.release(sw) : hotas.cancel(sw)) });
+  const hold = (sw: HotasSwitch) => ({ down: () => { sound.switchClick(); hotas.press(sw); }, up: (e?: KeyboardEvent) => (e ? hotas.release(sw) : hotas.cancel(sw)) });
   const slewKey = (k: keyof typeof slew) => ({ down: () => { slew[k] = 1; applySlew(); }, up: () => { slew[k] = 0; applySlew(); } });
   const keys: KeyMap = {
     'LCtrl+Up': hold('tmsF'), 'LCtrl+Down': hold('tmsA'), 'LCtrl+Left': hold('tmsL'), 'LCtrl+Right': hold('tmsR'),
@@ -341,7 +343,7 @@ export function createA10cCockpit(host: A10cCockpitHost): A10cCockpit {
     'U': hold('coolieU'), 'J': hold('coolieD'), 'H': hold('coolieL'), 'K': hold('coolieR'),
     ';': slewKey('up'), '.': slewKey('down'), ',': slewKey('left'), '/': slewKey('right'),
     'Insert': { down: () => hotas.setLaserHeld(true), up: () => hotas.setLaserHeld(false) },
-    'M': () => log(`Master mode ${hotas.cycleMaster()}`),
+    'M': () => { sound.switchClick(); log(`Master mode ${hotas.cycleMaster()}`); },
     'RAlt+Space': { down: () => { hotas.pressRelease(); }, up: () => hotas.letGoRelease(), inModal: false },
     'Space': { down: () => hotas.setTrigger(true), up: () => hotas.setTrigger(false), inModal: false },
     'Left': { down: () => steer(-2), repeat: true },

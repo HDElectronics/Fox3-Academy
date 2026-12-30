@@ -111,7 +111,7 @@ export const LESSONS: Record<LessonId, LessonDef> = {
       { id: 'lock', text: 'Find the platoon, stabilise, zoom and lock a tank (10 m).', keys: '; , . /, Enter, =', check: s => s.locked === 'tank' },
       { id: 'laser', text: 'Laser on. Wait for ПР: inside the launch range.', keys: 'RShift+O', check: s => s.laserOn },
       { id: 'fire', text: 'Fire. Keep the lock and the laser on until the IT-23M time of flight reaches 0.', keys: 'Space', check: s => s.shots > 0 },
-      { id: 'next', text: 'Unlock, move to the next tank, lock and fire again.', check: s => s.hits >= 2 },
+      { id: 'next', text: 'After impact, lock the next tank and fire again.', check: s => s.hits >= 2 },
     ],
   },
   ccip: {
@@ -134,7 +134,7 @@ export const LESSONS: Record<LessonId, LessonDef> = {
       { id: 'laser', text: 'Laser on for the range: the director circle and the time scale appear on the HUD.', keys: 'RShift+O', check: s => s.ccrpActive || s.ccrpReleases > 0 },
       { id: 'hold', text: 'Hold release and fly the keel of the aircraft symbol into the director circle.', keys: 'Space, Left / Right', check: s => s.ccrpHeld || s.ccrpReleases > 0 },
       { id: 'release', text: 'Keep holding: the arrow runs down the last 10 s and the bomb releases itself.', check: s => s.ccrpReleases > 0 },
-      { id: 'ccip', text: 'CCIP dive on the trucks: Shkval off, walk the pipper onto a truck and release.', keys: 'O, Space', check: s => s.ccipBombs > 0 },
+      { id: 'ccip', text: 'CCIP: leave the Shkval off. Dive on the trucks, put the pipper on a truck and release.', keys: 'Up, Space', check: s => s.ccipBombs > 0 },
     ],
   },
   sead: {
@@ -186,9 +186,25 @@ export const MISS_TEXT: Record<AgMissReason, string> = {
   timeout: 'Ran out of energy before the target: fire closer.',
 };
 
+/** Only a drop in the mode requested on this leg counts towards that pass. */
+export function bombPass(phase: 'ccrp' | 'ccip', automatic: boolean) {
+  return (phase === 'ccrp') === automatic ? phase : null;
+}
+
+/** The trainer changes targets even if the first designation missed the tanks. */
+export function passSteps(lesson: LessonId, phase: 'ccrp' | 'ccip'): LessonStep[] {
+  const steps = LESSONS[lesson].steps;
+  return lesson !== 'bombs' ? steps : steps.filter(step => (step.id === 'ccip') === (phase === 'ccip'));
+}
+
 export interface ShotRecord { weapon: string; rangeM: number | null; result: 'hit' | 'miss' | 'flying'; reason?: AgMissReason | 'hit'; killed: boolean }
 
 export interface Debrief { stars: 0 | 1 | 2 | 3; title: string; lines: string[]; coaching: string[]; passed: boolean }
+
+export function nextTankHint(locked: boolean): string {
+  return locked ? 'АС: check the tank. Fire at ПР, or press Enter to unlock and change targets.'
+    : 'Slew to the next tank. Press Enter to lock, then fire at ПР.';
+}
 
 /** Vikhr drill: hits and kills against misses, laser time noted (S1 laser use limit is 20 min per flight). */
 export function scoreVikhr(o: { shots: ShotRecord[]; tanks: number; tanksKilled: number; laserS: number }): Debrief {
@@ -205,7 +221,7 @@ export function scoreVikhr(o: { shots: ShotRecord[]; tanks: number; tanksKilled:
   for (const m of misses) if (m.reason && m.reason !== 'hit') reasons.set(m.reason, (reasons.get(m.reason) ?? 0) + 1);
   for (const [r, n] of reasons) coaching.push(`${n} × ${MISS_TEXT[r as AgMissReason]}`);
   if (o.shots.length === 0) coaching.push('No Vikhr fired. Lock a tank, laser on, wait for ПР inside 10 km, then Space.');
-  if (o.tanksKilled < o.tanks && o.shots.length > 0 && !misses.length) coaching.push('Keep a steady rhythm: after each hit unlock, slew to the next tank and lock again.');
+  if (o.tanksKilled < o.tanks && o.shots.length > 0 && !misses.length) coaching.push('After each hit, check the TV. In КС, slew to the next tank and lock it.');
   if (stars === 3) coaching.push('Clean attack: every Vikhr guided to impact.');
   return { stars, title: ['No kills', 'Some kills', 'Good attack', 'Platoon destroyed'][stars]!, lines, coaching, passed: stars >= 2 };
 }
@@ -219,7 +235,7 @@ export function scoreCcip(o: { salvos: number; kills: number; bestMissM: number 
   if (o.salvos === 0) coaching.push('Nothing fired. Fire when the pipper sits on a truck and ПР is lit.');
   else if (o.kills === 0) coaching.push('Put the pipper on the truck before you fire: the rockets land where the pipper is, with some spread.');
   if (stars >= 2) coaching.push('The pipper shows where the rockets will land: fly it onto the target, then fire.');
-  return { stars, title: ['No hits', 'Close', 'Hit', 'Column destroyed'][stars]!, lines, coaching, passed: stars >= 2 };
+  return { stars, title: ['No hits', 'Close', 'Hit', o.kills === 2 ? 'Two trucks destroyed' : 'Column destroyed'][stars]!, lines, coaching, passed: stars >= 2 };
 }
 
 /** A bomb impact that counts as a hit (m from the nearest target). Trainer value. */

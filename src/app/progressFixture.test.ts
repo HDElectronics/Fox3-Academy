@@ -12,7 +12,7 @@ describe('dev progress fixtures', () => {
   it('mid: three fighter steps done, the attack jets\' cockpit page done', () => {
     const mid = fixtureReader('mid')!;
     expect(pathProgress('su27', mid).status).toMatchObject({ doneCount: 3, complete: false });
-    expect(pathProgress('su27', mid).status.next.label).toBe('Defense');
+    expect(pathProgress('su27', mid).status.next.label).toBe('RWR');
     expect(pathProgress('su25t', mid).status).toMatchObject({ doneCount: 1, total: 2 });
     expect(pathProgress('a10c', mid).status).toMatchObject({ doneCount: 1, total: 2 });
     expect(mid('sortie:su27:setup')).toBeUndefined();

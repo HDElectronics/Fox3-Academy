@@ -10,7 +10,7 @@
 import {
   AdditiveBlending, ConeGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, SphereGeometry,
 } from 'three';
-import { CameraRig, Stage, isWebGLAvailable, Tag } from '../../render';
+import { asSymbology, CameraRig, Stage, isWebGLAvailable, Tag } from '../../render';
 import { VEHICLE_INFO, VEHICLE_SIZE, animateVehicle, buildVehicle, disposeVehicle, radarPose } from './models';
 import type { SystemId, VehicleId } from './types';
 
@@ -83,8 +83,9 @@ export function mountGallery(host: HTMLElement, opts: GalleryOptions): GalleryHa
       autoStart: !opts.reducedMotion,
       fov: 40,
       ariaLabel: label,
-      environment: { surface: 'land', grid: false, hazeKm: 60, sunAzimuthDeg: 150, sunElevationDeg: 36 },
+      environment: { surface: 'land', grid: false, hazeKm: 60, sunAzimuthDeg: 150, sunElevationDeg: 36, unitsPerM: GAL_UNIT_PER_M },
     });
+    if (stage.env) stage.env.ground.receiveShadow = true; // the vehicles' sun shadows
   } catch {
     host.append(fallback('3D view unavailable: WebGL failed to start. The vehicle list below still applies.'));
     return { ok: false, show() {}, setEmitting() {}, dispose() {} };
@@ -152,13 +153,14 @@ export function mountGallery(host: HTMLElement, opts: GalleryOptions): GalleryHa
           color: P.caution.clone(), transparent: true, opacity: 0.15, depthWrite: false, side: DoubleSide, toneMapped: false,
         }));
         pulse.name = 'pulse';
+        asSymbology(pulse);
         pulse.position.set(slot.x, 0.05, slot.z);
         root.add(pulse);
         beam = new Group();
         beam.name = 'beam';
         beam.rotation.order = 'YXZ'; // tilt up, then yaw with the antenna
         beam.rotation.x = 0.1;
-        beam.add(new Mesh(beamGeo, beamMat));
+        beam.add(asSymbology(new Mesh(beamGeo, beamMat)));
         group.add(beam);
       }
       items.push({ slot, group, tag, pulse, beam, phase: i * 0.37 });

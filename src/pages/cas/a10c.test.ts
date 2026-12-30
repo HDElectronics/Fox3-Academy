@@ -225,6 +225,15 @@ describe('digital 9-line', () => {
     expect(hotas.slaveCount).toBe(1);
   });
 
+  it('waits for WILCO after the voice readback in Sortie', () => {
+    const { j, act, wait, snap, done } = setup('sortie');
+    j.state = 'readback';
+    act('readback'); wait('await-ip');
+    expect([...stepsDone('sortie', snap(), done)]).toEqual(['checkin']);
+    j.wilco();
+    expect([...stepsDone('sortie', snap(), done)]).toEqual(['checkin', 'wilco']);
+  });
+
   it('completes the digital lesson steps from sim snapshots and kills a tank with a GBU-12 on the own laser', () => {
     const { sc, j, hotas, act, run, snap, done } = setup('digital');
     const w = sc.world, id = sc.me.id;

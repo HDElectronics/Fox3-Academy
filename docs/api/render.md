@@ -68,9 +68,10 @@ first with `isWebGLAvailable()` if you want your own fallback.
 
 | Option | Default | |
 |---|---|---|
-| `antialias` | `true` | 4 samples per pixel in the Stage's own buffer (`ScreenBuffer`, below), never the canvas's own smoothing |
+| `antialias` | `true` | smooth edges in the Stage's own buffers (see "The picture"), never the canvas's own smoothing |
+| `picture` | `'world'` with an environment, else `'plain'` | `'world'`: the High / Low picture below. `'plain'`: one buffer without glow or smoke layer (3D models page, small previews) |
 | `maxDpr` | `2` | device pixel ratio cap |
-| `toneMapping` | `'neutral'` | `'neutral' \| 'aces' \| 'agx' \| 'none'`. Khronos PBR Neutral keeps albedo and side colours true and only rolls off highlights (sun disc, glint, lit cloud tops). The world (sky, ground, clouds, terrain, models) is tone mapped; symbology is not, so it keeps token colours. Render-target passes (Shkval TV, forward views) are never tone mapped, by three.js design |
+| `toneMapping` | daylight in the world, `'neutral'` in plain views | Optional override for screen targets: `'neutral' \| 'aces' \| 'agx' \| 'none'`. The High world has its own final grade. Shkval TV reads linear light. HUD backgrounds use the screen transform. |
 | `exposure` | `1` | |
 | `fov` | `50` | vertical, degrees. Camera near 0.01 (10 m), far 2000 (2000 km), logarithmic depth buffer. Narrowed on viewports wider than `maxViewAspect` (see "Wide viewports") |
 | `maxViewAspect` | `MAX_VIEW_ASPECT` (2.4) | widest viewport shape (width / height) that still widens the picture; `Infinity` turns the cap off |
@@ -86,6 +87,7 @@ first with `isWebGLAvailable()` if you want your own fallback.
 | `labels: Scene` | root for `CSS2DObject`s, rendered by the label renderer only (positions in km units) |
 | `palette: Palette`, `theme: Theme` | token colours as `THREE.Color` (linear) / raw strings, read once at construction |
 | `env: Environment \| null` | |
+| `effects: Scene`, `fx` | the smoke and fire layer and the light uniforms its materials share |
 | `shared` | uniforms shared by the kit's shaders (viewport, DPR, px scale, clock) |
 | `width`, `height`, `dpr` | CSS px |
 | `onFrame(fn(dt, t), { priority?, always? } \| priority) → off()` | `dt` real seconds (≤ 0.1), `t` running real time. Lower priority runs first: `FramePriority = { sim: 0, view: 100, camera: 200, late: 300, env: 400 }`. Step your sim at 0 (default) so views see this frame's state. |
@@ -110,15 +112,54 @@ callback (subscribers registered with `always` run with `dt = 0`): a window drag
 headless screenshot taken right after the final viewport resize shows the scene. WebGL context loss: the loop
 pauses and a status message shows ("3D view paused … Restoring…"); on restore it resizes and resumes by itself.
 
-### The picture buffer (`screenBuffer.ts`)
+### Graphics level (`graphics.ts`)
 
-The Stage draws the scene into its own 4x smoothed buffer and copies it to the canvas with one triangle; the WebGL
-context is created with `antialias: false`. With the canvas's own smoothing, Chrome's OpenGL path on an NVIDIA
-driver (580, Linux) lost whole draw calls: the sky, the ground or a jet's body was missing for single frames, about
-once a second. The buffer is marked so that three.js gives materials the canvas's tone mapping and colours, so
-the picture and all blending are the same as before, and `renderer.info` still counts the scene only. Extra passes
-(`ForwardView`, Shkval TV) keep using their own targets. Do not call `renderer.render()` on the canvas from a page:
-use `stage.requestRender()`, or the picture has no smooth edges and no depth buffer.
+One setting for the whole app: **Auto**, **High** or **Low**, chosen in the top bar and kept in this browser
+(`localStorage`, key `fox3academy:graphics`). `graphicsLevel()` is the level in force, `graphicsChoice()` the choice,
+`onGraphicsLevel(fn)` tells a scene that it changed. Auto starts on Low when the graphics card's name says it is weak
+or missing (`weakCard`), and steps down to Low once if the picture stays under 40 frames a second for 4 s
+(`SlowWatch`); it never steps up again in that session. Changing the setting mounts the page again (`Router.graphicsChanged`),
+except on pages listed as `liveUnits`. The dev server accepts `?gfx=high` or `?gfx=low` before the `#`.
+
+| | High | Low |
+|---|---|---|
+| Painted models | colour, relief and roughness pictures at full size | colour and roughness at small size |
+| Sun shadow | 3072 px, filtered | 768 px, single comparison |
+| Smoke and fire | full size, soft where they meet the ground | half size |
+| Glow | yes | none |
+| Ground | soil relief and dense tufts | two scales of soil and sparse tufts |
+| Edges | 4 samples per pixel | single sample |
+| Most pixels drawn (`MOST_PIXELS`) | higher | lower; the picture is enlarged on big screens |
+
+### The picture (`picture.ts`, `screenBuffer.ts`)
+
+The Stage never draws straight to the canvas; the WebGL context has `antialias: false`. (With the canvas's own smoothing,
+Chrome's OpenGL path on an NVIDIA driver (580, Linux) lost whole draw calls for single frames, about once a second.)
+
+- **High:** the world goes into a floating-point buffer with 4 samples and a depth picture. The smoke layer
+  (`stage.effects`) is cut softly against that depth. Six successive reductions isolate bright light above 1.72;
+  the last five add a soft halo before the vignette, `dayGrade` and fine grain. Lines, symbols and
+  markers come last, in exact token colours, so glow and tone mapping never change them.
+- **Low:** the world is drawn in screen colours (`RGBA8`), with smoke at half size, also `RGBA8`.
+  `daylightToneMapping()` installs the three.js custom operator. It decodes the result of `dayGrade` back
+  to linear for three's sRGB output step. Symbology is drawn last without a subsequent filter.
+- **`picture: 'plain'`** uses `ScreenBuffer`: one 4-sample buffer copied to the canvas.
+
+Two rules for anything you add to a scene:
+
+- **Symbology goes on its own layer:** wrap it in `asSymbology(object)` (`shared.ts`). `LineBatch`, `SymbolLayer`,
+  `RadarVolume` and the kit's markers already are; a line that belongs to the world (a cable, a wake) passes `world: true`.
+- **Smoke, fire and flashes go into `stage.effects`**, not `stage.scene`, with premultiplied colours.
+
+Second views (`ForwardView`, Shkval TV) use `SideView`, which draws the same world into their own target.
+Do not call `renderer.render()` on the canvas from a page: use `stage.requestRender()`.
+
+### Sun shadow (`sunShadow.ts`)
+
+One shadow map follows the largest visible exterior and neighbours that fit (`coverCasters`). Bias scales with
+texel size. The sun skips updates for distant models. Land, terrain, models, runway paint and deck receive it.
+Pattern & landing also projects silhouettes onto stencil-marked surfaces, including when the aircraft is high
+above them. Those flattened copies do not compete with the real aircraft for the shadow camera.
 
 ### Wide viewports (`viewFov.ts`)
 
@@ -148,51 +189,63 @@ The ATFLIR and JDAM pod views have their own renderer and apply `wideViewZoom` t
 
 ## Environment (`environment.ts`, `atmosphere.ts`)
 
-Created by the Stage (`stage.env`). A clear high-altitude day for a tactical trainer, not a weather model:
+`Stage` creates `stage.env`. Hosts with their own camera loop (the ATFLIR and JDAM range) call `update()`
+and `refreshLight(camera.position)` after placing the camera, before drawing the scene. Dispose the Environment
+with its host. `onChange` requests a fresh picture when a texture arrives in a paused view.
 
-- **Sky dome:** deep-blue zenith (`WORLD.zenith`) through a clear mid blue to a bright warm-white horizon band,
-  a sun disc with a soft glow on the sun direction, high cirrus streaks painted on the dome.
-- **Surface at altitude 0:** a `MeshStandardMaterial` lit like every model, with procedural albedo
-  (`patchSurface`, `atmosphere.ts`). `'sea'`: open water with a noise coastline (land to the north-east, open
-  water within about 40 km of the origin for carrier work), shallow water and a thin beach at the coast, wind
-  ripples and a rougher-than-mirror surface for the sun glint. `'land'`: a field patchwork (rotated, warped
-  grid with hedges and crop rows near the eye), woods, dry scrub and lakes; open farmland within about 3 km of
-  the origin (airfields). The faint km grid (every 5th line a bit stronger) is drawn on top, quiet.
-- **Cumulus deck** (`clouds.ts`): a slab `CLOUD_THICK_KM` (0.9 km) high with its base at `altitudeM`. Each view ray
-  walks through the slab in up to 20 steps against one pattern, finds the cloud top and is lit there by the sun:
-  clouds have tops, sides, flat shaded undersides and shade each other. The pattern is baked once into a 1024 px
-  texture (`uCloudMap`, 160 km, mirrored) that the deck and the ground shadows (`shadow`) both read. The deck
-  writes no depth, so symbology always draws over it, but it is depth-tested at the cloud itself, so a jet in front
-  of a cloud stays in front. The pages hide it from the Shkval TV and HUD passes.
-  **Weak graphics:** `CloudGovernor` counts frames; below 40 a second for 3 s in a row it halves the steps, then goes
-  back to a flat sheet at the base, never up again, and the next pages of the session start at that level.
-  Software renderers (SwiftShader, llvmpipe; so also `scripts/shot.sh`) start with the flat sheet.
-- **Aerial perspective:** altitude-aware (8 km scale height): a blue veil that grows with the air between the
-  eye and the point, then the horizon haze (`hazeKm`). At the horizon the ground and clouds fade into exactly
-  the sky's colour in that direction, sun glow included.
-- **Light:** one `DirectionalLight` on the sun direction (warm white), a soft `HemisphereLight`, and a small PMREM
-  (64 px) of the same sky plus the ground below as `scene.environment`, so jets and vehicles have a sky to
-  reflect. Re-captured on `setSurface` and after a restored WebGL context. If float render targets are missing
-  the models keep sun and hemisphere.
+- **Light and sky.** `daylight.ts` supplies `DAY_SUN`, `DAY_SKY` (linear RGB reflected by a diffuse white
+  surface), and GLSL `DAYLIGHT`: `daySky(direction, sunDirection, altitudeM)`, `dayHorizon(mu)` and
+  `dayGrade(linearRGB)` (already display encoded). The sun is a `DirectionalLight` with intensity π. A
+  `HemisphereLight` fills in the light not already supplied by `scene.environment`. This is a PMREM of a
+  separate sky dome over earth or water (128 px High, 32 Low). The capture limits the sun disc to avoid
+  lighting models twice. It refreshes on a change of surface, graphics level, context restore or large height
+  change. The visible sky adds wispy cirrus and the full sun. `atmoApply` veils the ground in blue air, then
+  the horizon colour. Above 7 km the veil grows more slowly so the tactical overview stays readable.
+- **Clouds.** `noiseVolume()` unpacks a periodic 96³ RGB volume; the decoded bytes are shared, the texture
+  belongs to its caller. `bakeCloudMap` uses it to draw a 1024² weather map spanning 57.6 km. The cloud
+  layer and ground shade use the same pattern and drift. `CloudPicture` integrates density and sun visibility
+  in a band centred 450 m above `altitudeM`, at half width and height, up to 40 steps near the eye and
+  fewer in the distance. There is no frame history. The full-size pass blends the result at an approximate
+  depth in the band without writing depth. HUDs and the Shkval TV hide `env.clouds`.
+  `CloudGovernor` halves the steps after three consecutive slow seconds below 40 fps, then falls back to
+  the single-pass deck. Low and software renderers start with the single pass (two weather layers with
+  sun-facing edges). `setClouds(false)` disables both the deck and its shadow.
+- **Ground.** `polarDisc(radius, inner, rings, segments)` builds the far surface. The disc and attack height
+  field both use `patchSurface` with `W_LANDSCAPE` from `terrain/landscape.ts`. One world-aligned map
+  covers about 197 km: dry plains, old strips, wooded slopes, bare ridges, river meadows, towns and roads.
+  These are colours only. They don't change elevations, line of sight, target pads or the carrier sea.
+  Both levels load the regional guide (`uDistricts`) and fine mosaic (`uValley`) together, including in
+  coastal replays. The guide chooses the size, direction and tint of the plots. It marks woods in dark
+  green, towns with extra blue and rivers and road crests on opposite sides of mid-grey in alpha.
+  `districts.webp` is data: load without premultiplication or colour conversion. Soil, hedges, crowns,
+  banks and roofs follow world coordinates. Distant cloud shadows soften over land.
+  The ground covered by a screen pixel controls detail, including when zoomed. The fine mosaic yields
+  to the filtered regional painting around two pixels per plot (roughly 70–150 m per pixel in valley
+  strips, 100–205 m on the plains). High filters along both ground derivatives, taken before the coast
+  and field layout branches. Low selects mip levels from the same pixel footprint. Until the pictures
+  arrive, the land uses whichever is available, or the shared pasture colour.
+  The sea has a shallow shelf, surf, wind ripples and sun glint. Land mode keeps lakes away from the
+  airfield and closes their shores before the edges of elevated tiles. The enlarged HARM gallery has a
+  level site with low hills outside it. The optional grid is in km.
+- **Near the ground.** Below 1200 m in land mode the Environment loads loam (grain and two slope channels).
+  Several scales of this texture add grass, bare earth and pebbles where the pixel footprint is small enough.
+  `terrain/groundCover.ts` adds deterministic clusters of gravel and grass near true-size vehicles, on the
+  height field when present. Geometry is released as the viewer moves away. Regenerate the original pictures
+  in `src/assets/ground/` by running `python3 weather.py`, `python3 districts.py`, `python3 valley.py` and `python3 soil.py`
+  from `scripts/assets/ground/` (NumPy, SciPy, Pillow, OpenCV).
 
 `EnvironmentOptions`: `surface: 'sea' | 'land'`, `grid = true`, `gridKm = 10`, `clouds: true (default: 2200 m,
-coverage 0.3) | false | { altitudeM, coverage, shadow = 0.42 }`, `cirrus = true`, `sunAzimuthDeg = 140`,
-`sunElevationDeg = 40`, `hazeKm = 130`. Runtime: `setSurface()`, `setGrid(on)`, `setClouds(opts | false)`,
-`sunDirection`, `atmosphere` (the shared world uniforms: pass it to `TerrainMesh`, `TerrainProps` and
-`RunwayMesh` so they match the sky), `sky`, `ground`, `clouds`, `sun`, `hemi`.
+coverage 0.3) | false | { altitudeM, coverage, shadow = 0.62 }`, `cirrus = true`, `sunAzimuthDeg = 140`,
+`sunElevationDeg = 38`, `hazeKm = 130` (relative visibility control), `unitsPerM = 0.001` (the HARM gallery
+is built ten times larger). Runtime: `setSurface()`, `setGrid(on)`, `setClouds(opts | false)`, `sunDirection`,
+`atmosphere`, `sky`, `ground`, `clouds`, `sun`, `hemi`.
 
-`atmosphere.ts` (shared world shading): `createAtmosphereUniforms(palette, sunDir, clock, hazeKm)`, the GLSL
-chunks (`W_NOISE`, `W_ATMOS`: `atmoSky`, `atmoHaze`, `atmoApply`; `W_CLOUD`; `W_CLOUD_PATTERN` for the bake; `W_LAND`; `W_GRID`),
-`patchSurface(material, { kind: 'ground' | 'terrain', atmosphere, grid?, detail?, pads?, reliefM? })` and
-`patchHaze(material, atmosphere, key)` (aerial perspective only, for plain lit meshes). World colours are the
-`WORLD` constants in `palette.ts` (flat `Palette` fields `zenith`, `skyMid`, `horizon`, `airHaze`, `sunlight`,
-`cloudLit`, `cloudShade`, `seaDeep`, `seaShallow`, `fieldA..D`, `forest`, `scrub`, `soil`, `rock`, `sand`); both
-cockpit skins share them. `polarDisc(radius, inner, rings, segments)` is the camera-centred ground/cloud mesh.
-
-**Cost:** three draw calls (sky, ground, clouds) as before, plus a one-off PMREM capture. The ground fragment
-shader evaluates about 15 to 25 value-noise samples where land is near (fields, woods, cloud shadow) and fewer
-over open water or far away (detail is skipped once a pixel covers more than it can show). The clouds read a
-texture two or three times a step and evaluate no noise. Not yet profiled on an integrated GPU.
+`createAtmosphereUniforms(palette, sunDir, clock, hazeKm)` creates the shared uniforms. Pass the same
+`stage.env.atmosphere` to `TerrainMesh`, `TerrainProps` and `RunwayMesh`. `patchSurface(material,
+{ kind: 'ground' | 'terrain', atmosphere, grid?, detail?, pads?, reliefM? })` uses `W_ATMOS`, `W_CLOUD`,
+`W_LAND` and `W_GRID`. `patchHaze(material, atmosphere, key)` adds aerial perspective to plain lit meshes
+and enables shadow reception on surfaces marked by `takesShadows`. `WORLD` in `palette.ts` supplies the
+land, water and prop colours for both cockpit skins.
 
 ---
 
@@ -201,6 +254,20 @@ texture two or three times a step and evaluate no noise. Not yet profiled on an 
 See [asset library](../assets/README.md) for provenance, source, budgets and configuration limits.
 `AssetId` covers current aircraft, missiles, non-gun A-G stores, ground units, SAM sites and SAM missiles,
 plus the loadout-only R-60 and Litening pod (`tgp`). Maverick `agm65d/h/l` resolve to the single `agm65` file through `assetFileId`. `assetUrl(id)` resolves a bundled URL; no external service is required.
+
+Development and audits read ordinary GLBs. Production `assetUrl` values are for `AssetVisual`, not direct input to
+`GLTFLoader`. Vite stores each painted model separately: for each vertex or triangle it groups the low and high
+bytes of integer differences into columns and gzips the result. `unpackModel(response)` uses `DecompressionStream`
+and restores the exact GLB before `parseAsync`. The web build serves hashed `.mesh` files as opaque bytes; no
+server compression, WASM or extra CSP permissions are needed. Only a requested exterior is unpacked, once per
+live cache entry. The fleet test compares each round trip against the original bytes. Paint and geometry load
+in parallel; if either fails, the other releases its resources and the consumer keeps its fallback.
+
+**Single file.** `npm run build` stores the app, CSS, models, small pictures, ground and MP3s in separate inert
+script elements in `dist/index.html`. Preserve its UTF-16LE byte order mark when copying it. Each text character
+carries 15 bits, with an explicit byte length per block. Startup inflates the JS and CSS only. The app module's
+local `fetch` resolves `fox3:` references to `Response` objects as needed, including for sound and ground; it
+does not patch `window.fetch`. The web build uses normal URLs, and preloads the shared progress data with the shell.
 
 `new AssetVisual(id, { onReady?, onFail? })` extends `Group`. `ready`, `content` and intrinsic metre `bounds`
 become available after loading. Each consumer owns its fallback and fitting transform. `setTint(Color | null)`
@@ -214,6 +281,31 @@ so paused scenes refresh. Register standalone consumers for cleanup or dispose t
 fails to load, never after disposal and never in Node; consumers that only keep their fallback can ignore it (the
 3D models page uses it to say the file failed).
 
+**Painted exteriors** (`skin.ts`). A file whose scene carries `painted` in `userData` has no colours of its own: the
+registry (`skinUrls`) finds its pictures next to it, `ID-color.webp`, `ID-height.webp` (grey relief) and `ID-orm.webp`
+(shade, roughness, metal), and `small/` holds the set for Low and for the offline file. `paintedMaterial()` turns
+the relief picture into surface shape at the scale given by `heightM` and `textureM`. Glass is a separate material.
+
+**Low markings.** `paintedMaterial()` recognizes the rectangular colour WebP by its height, including when High is
+selected offline. Its top square covers the whole model. An 8-texel guard row separates it from a strip of 32 × 32
+tiles. Each tile holds an 8 × 8 block of the base at three times the resolution, with four texels of neighbouring
+paint on each edge. The top-left alpha texels index the tiles in row order (one per block, starting at 1; 255 means
+base only). Preserve the lossless alpha and decode without premultiplication. The shader uses the original UV
+gradients for filtering, fades to the base with distance and skips the lookup past two base texels per pixel.
+The square High colour map and the ORM map use the original UVs. No extra request, material pass or texture to dispose.
+See [rebuilding Low paint](../assets/README.md#rebuild-low-paint).
+
+The shared daylight sky reflects in glass and bare metal; standard lights, sun shadows and the pod view's
+emissive thermal override still apply. `setBurn(0..1)` chars this instance (including its glass); `setWreck(mat | null)`
+uses that on painted models and borrows the dead material on old ones. `JetMesh` follows the attached `BurnerFlames.lit`
+automatically; use `setExhaustGlow(0..1)` for pictures without a flame.
+Both burn and glow can be set before loading, also through `JetMesh`. The nozzle rims are in `content.userData.nozzles`.
+Every painted file holds a mesh named `far`. An LOD chooses per camera, including pod zoom, by projected size
+relative to view height. Low switches sooner. `setFar(true | false | null)` forces far, near or automatic;
+JetMesh forces near with deployed parts. Geometry and pictures are shared within a graphics level.
+`setTint` does nothing on a painted model: it wears its own paint at every distance, and sides are shown by markers and tags.
+How they are made: [asset library](../assets/README.md).
+
 `bundledAssetIds()` (`assetRegistry.ts`) lists the ids of the bundled files, sorted (aliases such as `agm65d` are not
 files). `meshStats(root)` (`assetStats.ts`) measures loaded geometry: exact bounds of every shown mesh vertex in `root`'s own
 frame (`bounds`, `size`: x span, y height, z length for nose-to-−z models), `triangles`, `vertices`, `meshes`; lines
@@ -222,15 +314,17 @@ and points are skipped. Unlike `AssetVisual.bounds` (the template's node boxes) 
 **3D models page** (`src/pages/models`, route `#/models`): every bundled file at true size on its own metre-scale
 stage (`viewer.ts`: a Stage without the sky, `autoPause: true`, render on demand, OrbitControls, a token-coloured studio
 light probe, a metric grid and length / width / height brackets), with a compare slot, clay and wire shadings and the
-app's procedural fallbacks (`src=fallback`). Use it to review an asset before and after a rebuild:
+app's procedural fallbacks (`src=fallback`). On a folding aircraft the Wings control (`#/models?id=su33&fold=1`)
+changes the primary model only. Brackets and measured width follow its pose; the reference span stays spread.
+Use it to review an asset before and after a rebuild:
 `#/models?id=su25t&compare=fa18c&view=top`. `usage.ts` lists every `new AssetVisual(` consumer; its test fails when a
 new consumer is added without an entry there.
 
 `JetMesh(id, side, palette, { onReady? })` retains its existing API and adds `usingAsset` and `dispose()`.
 `setScreenSize(px)` drives that mix (WorldView calls it each frame); Pattern & landing uses side `neutral`.
 A loaded exterior stays on screen in every configuration. `jetRig.ts` (`bindJetRig(content)`) moves the hinges a
-file carries: nodes with `fox3_drive` (`gear`, `flaps`, `speedbrake`, `hook`), `fox3_axis` and `fox3_travel` in
-`userData`, authored by `scripts/assets/source/aircraft/jetkit.py`; stowed gear is hidden, except a leg with
+file carries: nodes with `fox3_drive` (`gear`, `flaps`, `speedbrake`, `hook`, `fold`), `fox3_axis` and `fox3_travel` in
+`userData`, authored by `scripts/assets/kit/shapes.py` for painted files; stowed gear is hidden, except a leg with
 `fox3_stays` (the A-10's main wheels stay half out of their pods). For a drive the file does not carry the simple
 procedural parts are added to the exterior; the whole procedural airframe is only for loading and failure.
 `groundClearanceM` is read off the same drawings
@@ -253,23 +347,55 @@ never changes it.
 Per aircraft: jet mesh (side colour, F-14 wing sweep follows Mach), Tacview-style visibility scale
 (a jet is never shorter than `minJetPx` on screen; relative sizes are kept), faint side-coloured halo
 when small, tag (callsign, type, altitude, speed in `units`), drop line with a foot ring, ground
-shadow, recent-path trail, afterburner flames while `burner` is set, death: explosion, burning fall and fade,
+shadow, recent-path trail, afterburner flames while `burner` is set, death: explosion and a burning fall to the surface,
 `SPLASH` tag.
 Per missile: white mesh (fattened when boosted) with a coloured head dot, path line in side colour,
 motor smoke while `motorLeft > 0` (AIM-54C reduced-smoke motor), motor plume, tag (name + `DL · ACT
 12s` / `INERTIAL` / `ACTIVE` / `SARH` / `IR`, `HIT` / `MISS · NOTCHED`), datalink line shooter →
 missile (dashed, flowing, `--datalink`) while `guidance === 'datalink'`, illumination line shooter →
 target (flowing, side colour) while `'sarh'`, seeker cone (half-angle `seekerGimbalDeg`, length
-`seekerRangeKm` trimmed to the target) while `'active'`, explosion on hit.
+`seekerRangeKm` trimmed to the target) while `'active'`, a small burst on a miss or a larger one on a kill.
 Countermeasures: chaff blooms (tens of metres, glint), flares (hot core + smoke streak).
-Explosions (`addExplosion(pos, t0, big?, vel?)`): flash, a fireball that cools from yellow to soot and runs on with
-`vel` for a moment, swelling smoke, and for a jet falling burning pieces. About 60 m of fire at real size; far away
-the cluster keeps a minimum size on screen.
+`addExplosion(pos, t0, big?, vel?)` queues a jet or small air burst. The burst stays at the hit; the wreck and its
+trail follow the aircraft's last position and velocity. The optional legacy velocity argument is accepted for compatibility.
 Flames (`burner.ts`, `BurnerFlames`): one at each nozzle, only while the burner is lit (`Aircraft.burner` from the
 sim, recorded as `RecordFrame.aircraft[].burner`; `FlightOpsState.afterburner` in flight ops). `findNozzles(jet)`
-measures the nozzles in the loaded model: the parts whose **material name contains "nozzle" or "exhaust"**, so name
-that metal so in a new model. The A-10C and Su-25T have no afterburner and get no flames.
+reads `userData.nozzles` in model metres or measures parts whose names or materials contain `nozzle` or `exhaust`.
+`BurnerFlames` attaches to the jet and submits those points at sim time to the Stage's effect layer. The A-10C
+and Su-25T have no afterburner and get no flames.
 STT locks draw as a dashed line shooter → target (layer `illumination`).
+
+### Shared effects (`effects/`)
+
+`effectsFor(stage)` returns the Stage's single pool. Acquire it when mounting the scene. In a view or late frame
+callback, call `fx.show(burst(kind, posM, t0), t)` for each event still of interest. `posM` is an unscaled world
+position in metres, `t0` and `t` are simulation seconds. The event snapshots its position and has a stable seed.
+The caller owns event history. The pool collects one picture at priority 350, after camera placement and before
+the pod pass; submit the same events again when paused. `Stage.dispose()` releases the pool, including the
+quality listener. The final owner of the shared 64³ procedural texture releases it.
+
+| Per Stage, per frame | High | Low |
+|---|---:|---:|
+| Bursts including continuing fires | 48 | 24 |
+| Ray-marched smoke boxes | 3 | 0 |
+| Billows, glints, fragments and streaks in one instanced batch | 2048 | 512 |
+| Flame boxes | 40 | 16 |
+| Ground stains or water rings in one instanced batch | 64 | 64 |
+
+- Main-camera visibility, projected radius and age determine priority. High blends to a moving density field
+  over 24–48 CSS px of nominal radius (48 steps, 84 above 100 px). Small effects, overflow and Low use
+  sunlit billows. The main view chooses detail for both cameras. Off-axis bursts can still appear in the TV.
+  Individual fragments use the remaining particle budget. Effects use premultiplied light and `stage.fx` depth;
+  `dayDirect`, `dayAmbient` and the Environment sun direction light the smoke. Tactical lines and labels stay separate.
+- `air`, `miss`, `bomb`, `rocket`, `gun`, `launch`, `water` and `fire` are drawing presets. Fire continues while
+  submitted. `wreckContact` checks the displayed four-second fall against the attack terrain or the flat surface.
+  Every wreck keeps burning until it meets land or water, live and in replays. The volume and particle dimensions are artwork only.
+- `fx.exhaust(model, lengthM, t)` and `fx.plume(...)` use the model's current transform, including any tactical
+  size boost. `smokeMaterial(stage, density, life?)` uses `RibbonGeometry` sample times for the white trail;
+  `FlightSmoke` owns short paths for HARM and attack stores. The separate lesson path stays on the symbol layer.
+  HARM uses `SceneView.harms`, `blasts` and dead vehicles; that snapshot omits incoming SAM tracks.
+
+### WorldView options and controls
 
 `WorldViewOptions` = `TacticalOptions` +
 `observer?: EntityId` (whose radar/RWR feeds the radar layers; its side is "ours" for `truth`),
@@ -400,6 +526,10 @@ stage.onFrame(dt => { if (playing) replay.setTime(replay.currentTime + dt * spee
   type, side, callsign, diedAt? } }, missiles: { [id]: { type, side, shooterId, targetId, launchedAt?,
   result? } } }`).
 - `setTime(t)` (clamped to `start … end`), `currentTime`, `start`, `end`, `setData(frames, roster, events?)`.
+- Replaying time does not advance a particle clock. The hit position and last flying velocity anchor both the
+  tumbling jet and its trail, even when later frames freeze or continue the track. Replaying hit and miss events,
+  countermeasures, gun hits, tracers and `ag-impact`/`ground-kill` uses the recorded times. The frame budget
+  never truncates the recording's event list. Countermeasure paths are approximated from owner samples.
 - `setRadarObserver(id)` selects one aircraft’s recorded radar picture; `setRadarObserver(null)` returns
   to truth (the default). `observer`, `hasRadarRecording(id)` and `radarSampleTime` expose selection and
   availability. This is an exclusive picture selection, not the live WorldView radar-layer switches.
@@ -501,7 +631,7 @@ offset from a centre inside the view).
 
 A second camera at the pilot's eye along the HUD boresight, rendered into a small render target (192 × 192 by
 default, every 3rd call), read back and copied in colour into `image`, a 2D canvas a HUD display draws under its
-symbology. Same pipeline as the Shkval TV, in colour. The page gives the pose in the frame its HUD draws in, the
+symbology. It uses `SideView` in screen colours, while the Shkval TV takes linear values. The page gives the pose in the frame its HUD draws in, the
 HUD's vertical field of view and where the boresight sits on the glass; `placeBoresight` puts it there with the
 camera's view offset, exact at any bank.
 
@@ -538,7 +668,7 @@ The Merge Cockpit camera still draws its overlay sight over the main 3D view.
   anhedral stabs), F-14B (swing wings, glove, beaver tail, wide nacelles), JF-17 (side intakes, single
   tall fin), M-2000C (tailless delta, shock cones). Materials per side: body (side colour lightened),
   fins (side colour), canopy tint, dark nozzles/intakes, red/green nav lights.
-- `jet.setConfig({ gear?, flaps?, speedbrake?, hook? })`: configurable parts, each position 0..1 (clamped;
+- `jet.setConfig({ gear?, flaps?, speedbrake?, hook?, fold? })`: configurable parts, each position 0..1 (clamped;
   missing or non-finite values keep the previous one). Every jet has landing gear (nose + two mains,
   strut and wheel, a door beside each bay; the nose leg swings forward, the mains aft) and a
   speedbrake; all but the M-2000C have trailing-edge flaps (up to 25-40°; F-16C and Flankers:
@@ -553,6 +683,12 @@ The Merge Cockpit camera still draws its overlay sight over the main 3D view.
   wing. Default config is gear up, flaps up, speedbrake in, hook stowed, and parts at 0 are hidden, so BVR pages
   see the unchanged clean jet. Read back with `jet.config`, `jet.configParts` (which parts exist)
   and `jet.groundClearanceM` (model origin above the wheel contact line with the gear down, metres).
+- `fold`: 0 spread (default), 1 parked. `hasWingFold(id)` / `jet.configParts.fold` indicate support.
+  The Su-33 raises its outer wings, their pylons, tip rails and lights, and the outer tailplanes. The canards,
+  inner pylons and fins stay fixed. The F/A-18C raises the panels outboard of its pylons with the rails and tip
+  stores attached. Approximate deck widths: [Su-33, 7.4 m](../../scripts/assets/painted/notes/su33.json) and
+  [F/A-18C, 8.38 m](../../scripts/assets/painted/notes/fa18c.json); see the linked photo and dimension references.
+  The file interpolates hinge rotation, the lightweight `model.folded` silhouette switches at 0.5.
 - `getJetModel(id)` (`model.parts` holds the part list), `JET_DIMENSIONS`, `jetMaterials(palette, side)`,
   `f14SweepForMach(mach)`.
 - `createMissileMesh(missileId, palette)`: sized from `MISSILES[id].lengthM/diameterM` (AIM-54 is
@@ -575,7 +711,8 @@ metres, origin at the landing threshold centreline, x east, y up, z south, landi
   Budget at the ship or airfield: about 120 draw calls and 180 000 triangles with parked jets close by.
   - `update(state: FlightOpsState)`: places the jet (`pos.y` = wheel height above the runway, 0 = on
     the runway gear down), applies heading / pitch / bank and `setConfig(gearPos, flapPos,
-    speedbrakePos, hookPos ?? 0)`; swaps the jet if `state.aircraft` changed.
+    speedbrakePos, hookPos ?? 0)`; swaps the jet if `state.aircraft` changed. Catapult steam follows the ship;
+    touchdown smoke uses `touchdown.t`. A crash stops the clock and holds a representative impact or splash.
   - `setCamera('chase' | 'side' | 'tower' | 'lso' | 'cockpit' | 'deck' | 'wing' | 'receiver')`: chase = behind the jet on its heading, 9 m
     high and 7 m left, looking between the jet and the aim point while the runway is ahead (so the
     jet sits low right and the runway stays visible on final) and along the heading otherwise;
@@ -677,7 +814,9 @@ metres, origin at the landing threshold centreline, x east, y up, z south, landi
   of the runway, off the side camera's view and the approach (tested). `FlightOpsScene` adds it to the runway.
 - `ParkedJets(aircraft, spots, palette, shadowMaterial | null, onReady?)`: one fleet jet drawn many times (instanced),
   gear down. `setNear(on)`: the detailed exterior within `PARKED_DETAIL_M`, else (and for the shadows) the procedural
-  airframe.
+  airframe. At ship deck height, folding types are parked folded at both distances and in the shadow.
+  The detailed deck instances are grouped by row so a launch camera can cull the row behind it.
+  Airfield parking and the lesson aircraft, including at the launch station, stay spread.
 - `castShadow.ts`: hard sun shadows on one flat surface without a shadow map. `takesShadows(material, 'ground' | 'deck')`
   marks a surface (stencil), `shadowMaterial(color, on)` draws only there and never twice, and
   `flattenAlongSun(sun, y, lift)` is the matrix that presses a shape onto it. `FlightOpsScene` draws the lesson's jet a
@@ -708,7 +847,7 @@ to a WorldView). Reads the sim, never changes it; disposed with the Stage (or `d
 
 `setLayer(k, on)`, `setLayers({...})`, `layers`, `setWorld(world, { me, bandit }?)` (retry: clears tracers and
 sparks), `tracerCount`. Pure helper: `turnCircle(ac) → { centre, radius, n, u } | null` (null when nearly
-straight, radius over 25 km). Symbology only: no ballistics; tracers fly straight at the sim's bullet speed.
+straight, radius over 25 km). Tracer lines stay on the teaching layer; hot tips and hit sparks use the effect batch.
 
 ## Low-level pieces (for page-specific symbology)
 
@@ -724,7 +863,9 @@ straight, radius over 25 km). Symbology only: no ballistics; tracers fly straigh
   shapes (`Shape.ring | ringDash | box | boxFill | diamond | dot | cross | brackets | triangle | glow |
   puff`). `reset()`, `put(x, y, z, shape, sizePx, color, alpha, worldSizeUnits?)`, `commit()`.
 - `Tag`, `Note`: CSS2D labels (add to `stage.labels`).
-- `RibbonGeometry` + `createRibbonMaterial` + `Trail`: time-stamped camera-facing ribbons.
+- `RibbonGeometry` + `createRibbonMaterial` + `Trail`: time-stamped camera-facing ribbons. Live `track()`
+  ignores a repeated timestamp at buffer precision and clears on rewind. For replay, `push()` the recording
+  once, then call `setVisible()` with the sample index and interpolated head at the requested time.
 - Custom `ShaderMaterial`s must support the logarithmic depth buffer: start shaders with
   `VERT_PRELUDE` / `FRAG_PRELUDE` and end `main()` with `VERT_END` / `FRAG_END` (built-in three
   materials need nothing).
@@ -815,20 +956,22 @@ x east / y up / z south. Seeded layered value noise combines broad valleys and f
 
 - `chunkCells` defaults to 64 (positive multiple of 4). Partial chunks cover non-divisible grids.
   Three LODs sample every 1, 2 or 4 grid nodes; `lodDistancesM` defaults to `[3000, 10000]`,
-  measured from focus to the nearest edge of each chunk. `setFocus(x, z): void` switches LODs,
+  measured from focus to the nearest edge of each chunk (Low scales them by 0.53 and 0.6).
+  `setFocus(x, z): void` switches LODs,
   building each needed geometry once and caching it. It does not own a loop or camera.
 - `chunks: readonly TerrainChunk[]` exposes `xM`, `zM`, `widthM`, `depthM`, `mesh`, and
   `level` (0 = finest, 2 = coarsest) for diagnostics. Normals sampled from the common field
   keep shared edges lit consistently; perimeter skirts conceal gaps between different LODs.
-- Shading is procedural (`patchSurface`, kind `'terrain'`), the same land as the Environment's far ground
+- Shading uses `patchSurface` (kind `'terrain'`), the same land as the Environment's far ground
   so the map edge blends: field patchwork with hedges and crop rows, woods (more likely on slopes and high
-  ground), dry scrub, bare soil from about 13° and rock from about 22° of slope. Flattened areas
+  ground), bare soil from about 13° and rock from about 22° of slope. Flattened areas
   (`flattenedAreas`, up to 8) stay open farmland: no woods or scrub around targets. Hill shading draws the
   field's own normals 1.6 times steeper so gentle relief reads from altitude; heights, normals in the geometry,
-  LOS and masking are untouched. `detail` (default true) adds derivative-filtered albedo and normal detail at
+  LOS and masking are untouched. `detail` (default true on High) adds derivative-filtered albedo and normal detail at
   about 40 m, 18 m and 2.5 m for pod views. Pass `atmosphere: stage.env.atmosphere` so the terrain shares the
   Stage's haze, sun, cloud shadows and colours; without it the terrain makes its own (default sun, no clouds).
-  No vertex colours, textures or downloads.
+  While mounted, the terrain registers its half extents on that atmosphere so the flat surface skips pixels
+  under the tiles. It unregisters on disposal. Textures are owned by the Environment.
 - `dispose(): void` is idempotent, frees every cached geometry and the shared material, and
   detaches the group. The caller owns Stage, lighting, environment and frame subscriptions.
 
@@ -895,7 +1038,8 @@ itDisplay.draw(state, tv.image);
   pure helper `contactShadow(unit, sun)`), `GroundUnitLayer` (low-poly tank, APC, truck, bunker, building,
   SAM launcher, AAA; scale follows `sizeM`, charred when dead), A-G weapons in flight (missile, rocket and bomb
   bodies, Vikhr and rocket smoke, gun tracers, a glow at each head), impacts from `ag-impact` events
-  (`view.addExplosion` plus a smoke column), and, for the shooter: the laser line jet → aim point while ЛД is on,
+  (bursts, dust, up to 64 surface stains for 45 seconds, continuing fire on destroyed units), and, for the shooter:
+  the laser line jet → aim point while ЛД is on,
   the Shkval field-of-view cone and footprint, and the lock gimbal shell (±35°, +15..−85°, 5 km). Layers
   (`setLayer`): `laser`, `fov`, `gimbal` (off by default), `markers` (screen-size unit diamonds, lock brackets,
   stabilised point cross; unit diamonds take the side colour, `sideColor(palette, side)`), `smoke`, `marks` (the
@@ -908,13 +1052,14 @@ itDisplay.draw(state, tv.image);
   from 400 m to `WEDGE_LENGTH_M` = 8 km and an arc; headings clockwise from `fromDeg` to `toDeg`, so `[330, 30]`
   crosses north). Ground heights are sampled once per call. `approachBearingsDeg(from, to, step)` is the pure
   helper (a jet on heading h comes from bearing h + 180).
-- `MarkLayer(shared, palette, show?)` (a `Group`, owned by `AttackScene` as `scene.markLayer`, also usable alone):
+- `MarkLayer(shared, palette, show?, stage?)` (a `Group`, owned by `AttackScene` as `scene.markLayer`, also usable alone):
   draws `world.marks` with `sync(world)` or a recorded frame's `marks` with `syncFrame(frame)` (age counts from the
   first frame that showed the mark; seeking back resets). Game-level look only:
   - Smoke: a column of `SMOKE_PUFFS` (28) camera-facing puffs in one instanced draw call, rising to `SMOKE_TOP_M`
     (95 m) over `SMOKE_RISE_S` (14 s), widening from 7 to 37 m and leaning downwind (direction from the mark id).
     The column builds up over the first 14 s. Colours come from tokens (`smokeColours`: white from `--missile`,
-    orange `--caution`, red `--warning`, green `--ok`). It is a real scene object with no screen-size uniform, so
+    orange `--caution`, red `--warning`, green `--ok`). AttackScene passes the Stage for soft depth and sunlight.
+    Standalone layers without a Stage draw in their parent. There is no screen-size floor, so
     the Shkval TV shows it at any zoom; white smoke reads bright against the ground in the grey picture.
   - Laser spot: a glow, ring and dot in `--warning`, drawn over the terrain, in `truth` (hidden in the TV: the
     Su-25T has no laser spot tracker).
@@ -958,7 +1103,9 @@ with a procedural fallback and a four-times visibility scale. It follows the pag
 phase/countdown, draws an illustrative trail, and places hit/miss effects at distinct scripted points.
 These visuals do not determine the lesson result or model ballistics/damage. Each pod/range view owns
 and disposes its effect geometry/materials and asset handle. The upper view follows the bomb by default;
-Range camera restores orbit controls. Reset removes both flight and impact visuals.
+Range camera restores orbit controls. Reset removes both flight and impact visuals. ATFLIR and JDAM have
+no Stage depth texture: their local scene draws the shared billow batch with ordinary depth testing. After the
+countdown ends, impact age uses the view delta (zero holds, camera snap and resize do not advance it).
 
 The shared `DeliveryVisualState` is structural and does not import page logic. GBU-38 visuals use the
 released-target snapshot, independent of the current FLIR or laser state. `PodView` accepts the exterior

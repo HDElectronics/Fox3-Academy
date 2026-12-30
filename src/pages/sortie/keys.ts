@@ -17,7 +17,7 @@ export type ActionId =
 
 export interface JetKey {
   action: ActionId;
-  /** Keyboard chord in DCS spelling ('RAlt + I'), or null when DCS has no default key for it. */
+  /** Keyboard chord in DCS spelling ('RAlt + I'), or null when unavailable here. */
   keys: string | null;
   /** The DCS name: controls-menu action (FC3) or HOTAS / cockpit function (full fidelity). */
   dcsName: string;
@@ -30,6 +30,13 @@ export interface JetKey {
   note?: string;
   /** DCS key used by another trainer action; keep its identity without parsing prose. */
   sharedKeys?: string;
+}
+
+/** Describe a click without inferring a missing DCS binding from a trainer shortcut. */
+export function clickNote(k?: JetKey): string {
+  if (k?.sharedKeys) return `${k.dcsName} · in DCS: ${k.sharedKeys}; click it here`;
+  if (k?.keys) return `${k.dcsName} · in DCS: ${k.keys}`;
+  return `${k ? `${k.dcsName} · ` : ''}DCS default not verified · check Controls`;
 }
 
 export interface WeaponSelectKey {

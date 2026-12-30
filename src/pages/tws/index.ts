@@ -6,6 +6,8 @@
  * drill with the demo pilot (screenshots; a demo-flown checklist is never saved, a reset hands the drill back);
  * &pause=1 starts paused; &cam=top|chase picks the camera.
  */
+import { sound } from '../../ui/sound/mixer';
+import { FlightSound } from '../../ui/sound/flight';
 import './style.css';
 import type { Page, PageContext, PageFactory } from '../../app/page';
 import type { AircraftId, FighterId, MissileId } from '../../data/types';
@@ -188,7 +190,7 @@ function mountTws(ctx: PageContext, bag: ReturnType<typeof cleanup>): void {
 
   const modeSeg = segmented<PageMode>({
     id: 'tws-mode', label: 'Radar mode', value: L.mode, fill: true, options: modeOptions(),
-    onChange: v => { flash(L.setMode(v)); syncControls(true); },
+    onChange: v => { sound.switchClick(); flash(L.setMode(v)); syncControls(true); },
   });
   const scanRow = h('div', { class: 'tws-scanrow' });
   let azSeg: ReturnType<typeof segmented<number>> | null = null;
@@ -518,7 +520,7 @@ function mountTws(ctx: PageContext, bag: ReturnType<typeof cleanup>): void {
     o.push({ value: 'rws', label: short(lbl.rws) || 'RWS', sub: sub('rws', lbl.rws) });
     const mb = binds.acts.mode;
     if (r.tws) o.push({ value: 'tws', label: short(lbl.tws) || 'TWS', sub: sub('tws', lbl.tws), keys: mb?.keys ?? undefined, title: mb ? `${mb.name}${mb.holdS && !/hold/i.test(mb.name) ? ` (hold ${mb.holdS} s)` : ''}` : undefined });
-    else o.push({ value: 'tws', label: 'TWS', sub: 'none', disabled: true, title: `No TWS in the ${spec.short}: PSID tracks one target for awareness and cannot guide the Super 530D` });
+    else o.push({ value: 'tws', label: 'TWS', sub: 'none', disabled: true, title: `No multi-target TWS in the ${spec.short}. This trainer omits single-target PSID.` });
     const mk = binds.acts.mode?.keys;
     if (ac === 'mig29s') o.push({ value: 'snp2', label: 'СНП2', sub: 'TWS ×2', title: `Two R-77s at two targets within 8°${mk ? ` (${mk} twice from ОБЗ)` : ''}` });
     o.push({ value: 'stt', label: short(lbl.stt) || 'STT', sub: sub('stt', lbl.stt), keys: binds.acts.stt?.keys ?? undefined });
@@ -776,6 +778,7 @@ function mountTws(ctx: PageContext, bag: ReturnType<typeof cleanup>): void {
   const rank = (s: string) => ['dead', 'quiet', 'search', 'lock', 'launch', 'missile'].indexOf(s);
 
   // ------------------------------------------------------------------ loop
+  const flightSound = new FlightSound();
   const frame = (dt: number) => {
     labInput.step(L, Math.min(dt, 0.1), paused || !!L.ended);
     if (dt > 0 && !paused && !L.ended) {
@@ -783,6 +786,7 @@ function mountTws(ctx: PageContext, bag: ReturnType<typeof cleanup>): void {
       if (autoplay && !L.freeLab) autopilotTick(L, ap);
       L.step(d);
     }
+    flightSound.live(L.world, L.me, stage?.camera ?? null, paused && !L.ended ? 0 : speed, false, undefined, !!L.ended);
     pic = L.picture();
     radar.draw(pic, { ownHeading: L.me.heading });
     rwr.draw(hisRwrId ? L.banditContacts(hisRwrId) : [], L.world.t);

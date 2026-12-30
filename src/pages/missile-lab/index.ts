@@ -10,6 +10,8 @@
  * never saved), ?cmp=<preset id> (the open comparison),
  * &t=<seconds> (pause the playback there), &cam=side|orbit|missile|top, &man=<manoeuvre>, &aspect=hot|flank|beam|cold.
  */
+import { FlightSound } from '../../ui/sound/flight';
+import { sound } from '../../ui/sound/mixer';
 import './style.css';
 import { mobileAction } from '../../ui/mobileAction';
 import type { Page, PageContext, PageFactory } from '../../app/page';
@@ -32,7 +34,7 @@ import {
 } from './model';
 import { lessonHref, lessonPicker, onlyChanged } from '../../ui/lessonPicker';
 import { presetTakeaway, reasonHeadline, summarize, type ShotSummary } from './lessons';
-import { shotRecording, type ShotRecording } from './frames';
+import { SHOOTER_ID, shotRecording, type ShotRecording } from './frames';
 import { rangeSearch, runChunked, type ChunkRun } from './exact';
 import { DlzChart, EnergyChart, TimePlot, type PlotLine, type PlotMark, type TimePlotData } from './plots';
 import { ShotScene, type CamMode, type SceneShot } from './scene';
@@ -111,6 +113,7 @@ const factory: PageFactory = (): Page => {
       const kept: Kept[] = [];
       let nextId = 1;
       let selected: number | null = null;
+      const flightSound = new FlightSound();
       let playing = false;
       let speed = 4;
       let t = 0;
@@ -237,7 +240,7 @@ const factory: PageFactory = (): Page => {
       const rangeSl = slider(rOpts);
       const zoneText = h('p', { class: 'ml-zone-text', 'aria-live': 'polite' });
       const exactBtn = button({ id: 'ml-exact', label: 'Compute exactly', size: 's', onClick: () => computeExact(),
-        title: 'Fly the missile many times at these exact conditions and bisect for Rmax and Rne' });
+        title: `Fly repeated shots at these settings to estimate ${jetCues.rmax} and ${jetCues.rne}` });
       const exactOut = h('p', { class: 'ml-small ml-exact-out', 'aria-live': 'polite' });
       const fireBtn = button({ id: 'ml-fire', label: 'Fire', variant: 'primary', size: 'l', block: true, keys: fireKey, onClick: () => fireCurrent() });
 
@@ -334,7 +337,7 @@ const factory: PageFactory = (): Page => {
         header: {
           title: free ? 'Missile practice' : 'Missile lab',
           meta: `${spec.short} · launch zones`,
-          lede: free ? 'Set up a shot. Fly it in 3D. Compare the outcome.' : 'Five questions about range. Fly the shots and see the answer.',
+          lede: free ? 'Set up a shot. Fly it in 3D. Compare the outcome.' : 'Before each of the five comparisons, predict the outcome. Check your prediction in the replay.',
         },
         viewport: view3d,
         strip: [pMach.bz.el, pAlt.bz.el, pRange.bz.el, pEnergy.bz.el],
@@ -416,7 +419,7 @@ const factory: PageFactory = (): Page => {
         const p = zonePlace(setup.range, { ...dlz, rne: z.rne, rmax: z.rmax });
         const where = {
           'inside-rmin': `inside ${cues.rmin}: too close`,
-          nez: `inside ${cues.rne}: no escape by running`,
+          nez: `inside ${cues.rne}: turn-and-run estimate`,
           'rne-rmax': `between ${cues.rne} and ${cues.rmax}: hits only if he does not run`,
           'beyond-rmax': `beyond ${cues.rmax}: it will not get there`,
         }[p];
@@ -654,11 +657,12 @@ const factory: PageFactory = (): Page => {
         flown = true;
         runPreset(lesson, false);
         if (!scripted && !flownKey(lesson)) {
+          sound.done();
           ctx.app.setProgress(presetKey(ac, lesson), true);
           if (PRESET_IDS.every(flownKey)) {
             complete = true;
             ctx.app.setProgress(doneKey, true);
-            toast(`Missile lesson done for the ${spec.short}. Progress saved.`, { tone: 'ok', within: lab.view });
+            toast(`Five comparisons flown in the ${spec.short}. Progress saved.`, { tone: 'ok', within: lab.view });
           }
         }
         syncLesson();
@@ -911,7 +915,7 @@ const factory: PageFactory = (): Page => {
         });
         const offTxt = Math.abs(off) < 150 ? 'at your altitude' : `${fmtAltU(Math.abs(off), u)} ${off > 0 ? 'above' : 'below'} you`;
         const other = dlzAxis === 'alt' ? `you at M${setup.shooterMach.toFixed(2)}` : `you at ${fmtAltU(setup.shooterAlt, u)}`;
-        setText(dlzCaption, `${MISSILES[setup.missile].name}, ${other}, target ${ASPECT_LABEL[setup.aspect].toLowerCase()} ${offTxt} at M${setup.targetMach.toFixed(2)}. The shaded band is the no-escape zone. From the game's launch-zone table.`);
+        setText(dlzCaption, `${MISSILES[setup.missile].name}, ${other}, target ${ASPECT_LABEL[setup.aspect].toLowerCase()} ${offTxt} at M${setup.targetMach.toFixed(2)}. The shaded band shows the estimated no-escape zone (simplified).`);
       }
       const dlzChart = new DlzChart(dlzCanvas);
       plots.push(dlzChart);
@@ -932,8 +936,8 @@ const factory: PageFactory = (): Page => {
         cueBody.replaceChildren();
         append(cueBody, [
           h('dl', { class: 'ml-defs' },
-            def(c.rmax, 'Longest shot if he keeps flying as he is. A shot here makes him defend; a turn away beats it.'),
-            def(c.rne, 'He cannot escape even if he turns cold at launch and runs in afterburner. Shoot here to kill.'),
+            def(c.rmax, 'Estimated limit if he keeps flying as he is. A turn away can beat the shot.'),
+            def(c.rne, 'Estimated limit if he turns away as you fire. You can still miss inside this mark.'),
             def(c.rmin, 'Closer than this the missile cannot arm and turn in time.'),
             def(c.cue, c.prFraction !== null ? `Shoot cue, only inside ${Math.round(c.prFraction * 100)} % of Rmax.`
               : c.cueInsideRne ? `Shoot cue, only inside ${c.rne}.`
@@ -945,7 +949,7 @@ const factory: PageFactory = (): Page => {
           h('ul', { class: 'ml-loftlist' }, loftList.map(([ids, text]) => h('li', {
             class: ids.includes(setup.missile) ? 'is-cur' : ids.some(x => spec.missiles.includes(x)) ? 'is-own' : '',
           }, text))),
-          h('p', { class: 'ml-small' }, `High and fast: climbing about 20,000 ft roughly doubles max range (ED FC3 manual). From behind a target, range drops to a third or a half of head-on. ${m.name}: ${guidanceRuleFor(setup.missile, ac)}`),
+          h('p', { class: 'ml-small' }, `Compare High or low to see how altitude and speed change the range. Use Hot or cold to check the effect of target aspect. ${m.name}: ${guidanceRuleFor(setup.missile, ac)}`),
         ]);
       }
 
@@ -970,6 +974,7 @@ const factory: PageFactory = (): Page => {
         const cur = current();
         if (p && cur && t >= cur.rec.last - 0.05) t = 0;
         playing = p && !!cur;
+        sound.time(playing ? speed : 0);
         playBtn.setLabel(playing ? 'Pause' : 'Play');
         playBtn.setLit(playing);
       }
@@ -1001,7 +1006,9 @@ const factory: PageFactory = (): Page => {
         if (!playing) return;
         const cur = current();
         if (!cur) { setPlaying(false); return; }
+        const from = t;
         t += dt * speed;
+        flightSound.replay(cur.rec.frames, cur.rec.events, SHOOTER_ID, scene?.stage?.camera, from, t, speed);
         if (t >= cur.rec.last) { t = cur.rec.last; setPlaying(false); }
         scene?.setTime(t);
         uiTick(!playing);

@@ -4,7 +4,10 @@
  * The shader fades by age (uTime − sample time), so trails behave the same live and in replay.
  */
 import { BufferAttribute, BufferGeometry, Color, Mesh, NormalBlending, ShaderMaterial } from 'three';
-import { FRAG_END, FRAG_PRELUDE, ORDER, type SharedUniforms, VERT_END, VERT_PRELUDE } from './shared';
+import { effectsFor } from './effects';
+import { FIELD } from './effects/field';
+import type { Stage } from './stage';
+import { FRAG_END, FRAG_PRELUDE, LAYER, ORDER, type SharedUniforms, VERT_END, VERT_PRELUDE } from './shared';
 
 const vert = /* glsl */ `
 ${VERT_PRELUDE}
@@ -14,6 +17,7 @@ uniform float uWidthPx;
 uniform float uWidthWorld;
 uniform float uGrow;
 uniform float uGrowPx;
+uniform vec3 sun;
 attribute vec3 aTan;
 attribute float aSide;
 attribute float aT;
@@ -22,6 +26,9 @@ varying float vAge;
 varying float vSide;
 varying float vSmoke;
 varying float vT;
+#ifdef PLUME
+varying float vDepth, vWidth, vLight, vAngle;
+#endif
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   vec3 tv = normalize((modelViewMatrix * vec4(aTan, 0.0)).xyz + vec3(1e-6));
@@ -33,6 +40,11 @@ void main() {
   float depth = max(-mv.z, 1e-5);
   float ageC = max(age, 0.0);
   float w = max(uWidthWorld + ageC * uGrow, (uWidthPx + min(ageC * uGrowPx, uWidthPx * 3.0)) * uPxScale * depth);
+  #ifdef PLUME
+    vDepth = depth; vWidth = w;
+    vLight = dot(n, mat3(viewMatrix)*sun);
+    vAngle = nl;
+  #endif
   mv.xyz += n * aSide * w * 0.5;
   gl_Position = projectionMatrix * mv;
   vAge = age;
@@ -70,6 +82,34 @@ void main() {
   gl_FragColor = vec4(uColor, a);
   ${FRAG_END}
 }`;
+
+const smokeFrag = FIELD + /* glsl */ `
+uniform float uAlpha, uFade, uTime, uDeathT, uDeathFade;
+varying float vAge, vSide, vSmoke, vT, vDepth, vWidth, vLight, vAngle;
+void main() {
+  float a = uAlpha*vSmoke*smoothstep(.0015,.0045,vAge)*(1.-smoothstep(.2*uFade,uFade,vAge));
+  if (uDeathFade>0.) a*=sat(1.-(uTime-uDeathT)/uDeathFade);
+  a*=sat((sceneDepth()-vDepth)/max(.00001,vWidth)+.5);
+  a*=smoothstep(.018,.23,vAngle);
+  if(a<.003) discard;
+  vec3 n=noise3d(vec3(vSide*.38,vT*2.,vAge*.36));
+  float edge=abs(vSide+(n.r-.5)*.46);
+  a*=(1.-smoothstep(.1,1.,edge))*(1.-sq(vSide))*(.7+.55*n.r);
+  vec3 c=mix(dayAmbient,dayDirect+dayAmbient,sat(.56+.35*vSide*vLight+n.g-.5));
+  gl_FragColor=vec4(c,1.)*a;
+}`;
+
+/** Both live and recorded smoke use the path's timestamps, in the world pass of the effect layer. */
+export function smokeMaterial(stage: Stage, density: number, life = 22): ShaderMaterial {
+  const m = createRibbonMaterial(stage.shared,{ color: stage.palette.smoke, alpha: .89*density, widthPx: 3,
+    widthWorld: .00038, grow: .011, growPx: 1.2, fade: life, smoke: true });
+  Object.assign(m.uniforms,effectsFor(stage).uniforms);
+  m.defines = { PLUME: 1 };
+  m.fragmentShader = smokeFrag;
+  m.premultipliedAlpha = true;
+  m.depthTest = false;
+  return m;
+}
 
 export interface RibbonStyle {
   color: Color;
@@ -212,7 +252,10 @@ export class RibbonGeometry {
    * `minInterval` sim seconds passed since the previous one. Time going backwards clears the trail.
    */
   track(x: number, y: number, z: number, t: number, smoke = 0): void {
-    if (this.n > 0 && t < this.lastTime - 1e-6) this.clear();
+    // Compare at the buffer's precision: a rounded-up head is not a rewind on pause.
+    const sampleTime = Math.fround(t);
+    if (sampleTime === this.lastTime) return;
+    if (sampleTime < this.lastTime) this.clear();
     if (this.n - this.first < 2) { this.push(x, y, z, t, smoke); return; }
     const prevT = this.tt[(this.n - 2) * 2];
     if (t - prevT >= this.minInterval) {
@@ -324,6 +367,7 @@ export class Trail {
       const mesh = new Mesh(ribbon.geometry, m);
       mesh.frustumCulled = false;
       mesh.renderOrder = renderOrder;
+      mesh.layers.set(m.defines?.PLUME ? LAYER.world : LAYER.symbology);
       this.meshes.push(mesh);
     }
   }

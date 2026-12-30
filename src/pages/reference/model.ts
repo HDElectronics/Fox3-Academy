@@ -188,6 +188,13 @@ export function fox3Of(spec: AircraftSpec): MissileId[] {
 /** True when the trainer uses a stand-in for an unpublished DCS target cap. */
 export const capUnpublished = (spec: AircraftSpec) => spec.radar.tws?.capConfidence === 'unpublished';
 
+/** Track capacity is separate from the number of targets a jet can engage. */
+export function trackCount(spec: AircraftSpec): string {
+  const { tws, singleTargetTws } = spec.radar;
+  if (!tws) return singleTargetTws ? `1 (${singleTargetTws.label})` : 'None';
+  return spec.id === 'f15c' ? `${tws.maxTracks} here` : String(tws.maxTracks);
+}
+
 /** Targets you can have missiles guiding on at once, in plain words. */
 export function simultaneousText(spec: AircraftSpec): string {
   const tws = spec.radar.tws;
@@ -201,7 +208,7 @@ export function aircraftHaystack(spec: AircraftSpec, rwrName: string): string {
   return [
     spec.name, spec.short, spec.module === 'fc3' ? 'fc3 flaming cliffs' : 'full fidelity', spec.developer,
     spec.radar.name, rwrName, ...spec.missiles.map(id => MISSILES[id].name),
-    spec.radar.tws ? 'tws' : 'no tws', fox3Of(spec).length ? 'fox 3' : 'no fox 3',
+    spec.radar.tws ? 'tws' : `no multi-target tws ${spec.radar.singleTargetTws?.label ?? ''}`, fox3Of(spec).length ? 'fox 3' : 'no fox 3',
   ].join(' • ');
 }
 

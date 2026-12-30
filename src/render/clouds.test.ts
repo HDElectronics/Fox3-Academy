@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { W_CLOUD, W_CLOUD_PATTERN } from './atmosphere';
-import { CLOUD_STEPS, CLOUD_THICK_KM, cloudFrag, CloudGovernor, startCloudLevel } from './clouds';
-import { slabFaces } from './environment';
+import { CLOUD_STEPS, cloudFrag, CloudGovernor, startCloudLevel } from './clouds';
 
 /** Feed `seconds` of frames at `fps`. */
 const run = (g: CloudGovernor, fps: number, seconds: number) => { for (let t = 0; t < seconds; t += 1 / fps) g.frame(1 / fps); return g.level; };
@@ -52,14 +51,6 @@ describe('cloud deck', () => {
   it('reads the baked pattern in the deck and in the ground shadows; only the bake evaluates the noise', () => {
     expect(W_CLOUD).toContain('texture2D(uCloudMap');
     expect(W_CLOUD).not.toContain('wFbm5');
-    expect(W_CLOUD_PATTERN).toContain('wFbm5');
-  });
-
-  it('draws both faces of the slab', () => {
-    const g = slabFaces(300, 0.05, 20, 48, CLOUD_THICK_KM), p = g.getAttribute('position');
-    const heights = new Set(Array.from({ length: p.count }, (_, i) => +p.getY(i).toFixed(3)));
-    expect([...heights].sort()).toEqual([0, CLOUD_THICK_KM]);
-    expect(Math.max(...Array.from(g.index!.array))).toBe(p.count - 1);
-    g.dispose();
+    expect(W_CLOUD_PATTERN).toContain('texture(uVolume');
   });
 });

@@ -3,6 +3,7 @@
  * all derived from data: loadouts, missile seekers and pitbull distances, the radar's TWS rules, the
  * in-game launch zone (dlzFor) at the chosen altitudes, and the AI skill table.
  */
+import { ZONE_MARKS } from '../../data/zoneMarks';
 import { Vector3 } from 'three';
 import type { FighterId, MissileId, SamId } from '../../data/types';
 import { SAMS, SAM_ORDER } from '../../data/sams';
@@ -17,7 +18,7 @@ import { speedFromMach } from '../../sim/atmosphere';
 import { AI_SKILLS, configureAi } from '../../sim/ai';
 import { BURN_THROUGH_M, ECM_USING, HOJ_MISSILES, JAM_CUE, OWN_JAMMER, type EcmUsing } from '../../data/ecm';
 import { IFF } from '../../data/iff';
-import { AWACS_UPDATE_S, DATALINK, DATALINK_CAVEATS, DL_COAST_S, DONOR_UPDATE_S } from '../../data/datalink';
+import { AWACS_UPDATE_S, DATALINK, DATALINK_CAVEATS, coastNote, HORNET_SURV, VIPER_MATCH, DONOR_UPDATE_S } from '../../data/datalink';
 import { fmtAlt, fmtAltFine, fmtRange, type Units } from '../../app/format';
 import { iffKey, jetKeyMap } from './keys';
 import type { ScenarioId, SortieResult } from './coach';
@@ -123,7 +124,7 @@ export function buildSortie(world: World, ac: FighterId, s: SortieSetup, units: 
 
 /**
  * Brief lines for the datalink picture (data/datalink.ts): what your jet gets and where it shows, the symbols
- * (labelled when not verified), the AWACS update and coast times, that a datalink track cannot be fired on, and in
+ * (labelled when not verified), the AWACS update and coast times, the trainer radar rule, and in
  * 2v2 whether your wingman shares his tracks.
  */
 export function datalinkBriefLines(ac: FighterId, s: Pick<SortieSetup, 'awacs' | 'scenario'>): string[] {
@@ -139,10 +140,12 @@ export function datalinkBriefLines(ac: FighterId, s: Pick<SortieSetup, 'awacs' |
   out.push(`${dl.symbol}${nv}.`);
   if (dl.awacs) {
     out.push(s.awacs
-      ? `AWACS on: it calls every bandit hostile and updates every ${AWACS_UPDATE_S} s (trainer value); a track coasts ${DL_COAST_S} s after its last update, then drops (Viper manual).`
+      ? `AWACS on: it calls every bandit hostile and updates every ${AWACS_UPDATE_S} s (trainer value).`
       : 'AWACS off: no surveillance tracks. Set AWACS On in the mission to get them.');
   }
-  out.push(DATALINK_CAVEATS[2]);
+  out.push(coastNote(ac), DATALINK_CAVEATS[2]);
+  if (ac === 'fa18c') out.push(HORNET_SURV);
+  if (ac === 'f16c') out.push(VIPER_MATCH);
   if (s.scenario === '2v2') {
     out.push(dl.donors.includes(ac)
       ? `Your wingman is on the same ${dl.name} network: his radar tracks${dl.ppli ? ' and his position' : ''} show on your picture every ${DONOR_UPDATE_S} s (trainer value).`
@@ -208,15 +211,15 @@ export function iffBriefLines(ac: FighterId, scenario: ScenarioId, key: string |
       ? `${key}${spec.trainerKey ? ', trainer key' : ''}${spec.verified ? '' : ', not verified'}, or the IFF button`
       : 'the IFF button here';
     const tail = spec.trainerKey && spec.note ? ` ${spec.note}.` : '';
-    if (spec.onDesignate) out.push(`The ${me.short} interrogates the contact you designate or lock (not verified). ${how[0].toUpperCase() + how.slice(1)} asks everything within ±${spec.scanHalfDeg}° of the nose.`);
+    if (spec.onDesignate) out.push(`Here, designating or locking a contact interrogates it. ${spec.note}. ${how[0].toUpperCase() + how.slice(1)} asks everything within ±${spec.scanHalfDeg}° of the nose.`);
     else out.push(`Interrogate (${how}): it asks every contact within ±${spec.scanHalfDeg}° of the nose.${tail}`);
-    out.push(`Friendly reply: ${spec.friendCue}${Number.isFinite(spec.showS) ? `, then it is gone: interrogate again right before the shot` : ''}.${spec.noReplyCue ? ` No reply shows ${spec.noReplyCue.toLowerCase()}.` : ''}`);
+    out.push(`Friendly reply: ${spec.friendCue}${Number.isFinite(spec.showS) ? `, then it is gone: interrogate again right before the shot` : ''}.${spec.noReplyCue ? ` No reply: ${spec.noReplyCue}.` : ''}`);
   }
-  out.push('No reply never proves hostile: only a friendly reply identifies a contact.');
+  out.push('A valid friendly reply identifies a friend. No reply alone does not prove hostile.');
   if (scenario === '2v2') {
     out.push(spec.mode === 'auto'
-      ? 'Your wingman answers: once the radar has him as a friend, it refuses the shot on him.'
-      : 'Your wingman answers IFF. Until you interrogate, any contact may be him: the jet lets you shoot an unidentified friend, and refuses the shot once IFF says friend.');
+      ? 'Your wingman answers automatically. This trainer blocks the shot once IFF says friend.'
+      : 'Your wingman answers IFF. You can fire on an unidentified friend. This trainer blocks the shot once IFF says friend.');
   }
   return out;
 }
@@ -288,15 +291,15 @@ function threatLine(m: MissileId, shooter: FighterId, units: Units): string {
   const pit = spec.pitbullKm ? fmtRange(spec.pitbullKm * 1000, units, 0) : null;
   if (spec.seeker === 'sarh') return `${spec.name} (Fox 1): you get his lock, then a launch warning, and it needs his lock to impact. Notch his radar: beam him low, his lock breaks and it goes dumb.`;
   if (spec.seeker === 'ir') return `${spec.name} (Fox 2, IR): the RWR never shows it. Inside ${fmtRange(spec.ref.lowHeadOnKm * 1000, units, 0)} or so, flare early and stay out of his nose.`;
-  if (radar.tws?.launchFromTws) return `${spec.name} (Fox 3) from TWS: no lock, no launch warning, nothing until it goes active${pit ? ` about ${pit} from you` : ''}. Keep your own timeline.`;
+  if (radar.tws?.launchFromTws) return `${spec.name} (Fox 3) from TWS: no lock, no launch warning until it goes active${pit ? ` about ${pit} from you` : ''}. Keep your own timeline.`;
   if (radar.sttArhLaunchWarning) return `${spec.name} (Fox 3) from STT: you see his lock and a launch warning, then it goes active${pit ? ` about ${pit} out` : ''}.`;
   // DCS most likely shows only the lock until pitbull for a Fox 3 fired from STT (not re-verified): say so.
   return `${spec.name} (Fox 3) from STT: you see his lock; here, no launch warning until it goes active${pit ? ` about ${pit} out` : ''} (DCS most likely does the same; not verified).`;
 }
 
-/** 'an F-16C', 'an Su-27', 'an M-2000C', 'a J-11A', 'a MiG-29S' (said "mig"): the article by the spoken first sound. */
+/** 'an F-16C', 'a Su-27', 'an M-2000C', 'a J-11A', 'a MiG-29S' (said "mig"): the article by the spoken first sound. */
 export function article(short: string): 'a' | 'an' {
-  if (/^Mi[G-]/.test(short)) return 'a';
+  if (/^(Mi[G-]|Su-)/.test(short)) return 'a';
   return /^[AEFHILMNORSX]/.test(short) ? 'an' : 'a';
 }
 
@@ -321,14 +324,14 @@ export function briefFacts(ac: FighterId, s: SortieSetup, units: Units, jamKey: 
   const mine = me.loadout.map(l => MISSILES[l.missile]);
   const hasFox3 = mine.some(m => m.seeker === 'arh');
   if (!hasFox3) yourJet.push(`No Fox 3 on the ${me.short}: your ${mine.find(m => m.seeker === 'sarh')?.name ?? 'radar missile'} needs your lock all the way to impact, and he sees lock and launch the whole time.`);
-  if (!me.radar.tws) yourJet.push(`No TWS on the ${me.short}: you lock (${me.radar.modeLabels.stt ?? 'STT'}) to shoot, and he hears the lock.`);
-  else if (me.radar.tws.autoSttAtRmaxFraction) yourJet.push(`${me.radar.modeLabels.tws ?? 'TWS'} tracks one target silently; the radar locks by itself at ${Math.round(me.radar.tws.autoSttAtRmaxFraction * 100)} % of Rmax and the shot leaves from STT.`);
+  if (!me.radar.tws) yourJet.push(`No multi-target TWS on the ${me.short}: you lock (${me.radar.modeLabels.stt ?? 'STT'}) to shoot, and he hears the lock.`);
+  else if (me.radar.tws.autoSttAtRmaxFraction) yourJet.push(`${me.radar.modeLabels.tws ?? 'TWS'} tracks one target without a lock warning; the radar locks by itself at ${Math.round(me.radar.tws.autoSttAtRmaxFraction * 100)} % of Rmax and the shot leaves from STT.`);
   else if (me.radar.tws.launchFromTws && hasFox3) yourJet.push(`Your Fox 3 leaves from TWS with no warning to him until pitbull; ${multiShot(ac)}`);
   yourJet.push(`Crank to about ${Math.min(50, me.radar.gimbalAzDeg - 10)}° while you guide: the radar gimbal is ±${me.radar.gimbalAzDeg}°.`);
 
   const sk = AI_SKILLS[s.skill];
   const skill = `${s.skill[0].toUpperCase() + s.skill.slice(1)}: reacts to a warning in ${sk.reactS[0]}–${sk.reactS[1]} s, beams within ±${sk.notchErrDeg}°, ` +
-    `shoots at ${Math.round(sk.launchFrac * 100)} % of Rmax, cranks ${sk.crankDeg}°` +
+    `shoots at ${Math.round(sk.launchFrac * 100)} % of ${ZONE_MARKS[s.enemy].rmax}, cranks ${sk.crankDeg}°` +
     `${sk.inFlightPerTarget > 1 ? ', may ripple two missiles' : ''}.`;
 
   const zones: ZoneBar[] = [];
@@ -340,10 +343,10 @@ export function briefFacts(ac: FighterId, s: SortieSetup, units: Units, jamKey: 
     const [y, t] = zones;
     const d = y.rmax - t.rmax;
     edge = Math.abs(d) < 3000
-      ? `Head-on you and he reach about the same range (${R(y.rmax)} vs ${R(t.rmax)}): whoever is higher and faster at the shot wins it.`
+      ? `Head-on you and he reach about the same range (${R(y.rmax)} vs ${R(t.rmax)}): compare both estimates again after a change in speed or altitude.`
       : d > 0
         ? `You outrange him by ${R(d)} head-on: shoot first, crank, and be cold before his ${R(t.rmax)}.`
-        : `He outranges you by ${R(-d)} head-on: do not trade shots at max range. Beam his first shot, then come back hot and shoot inside your own Rne, or climb and speed up to stretch your missile.`;
+        : `He outranges you by ${R(-d)} head-on: do not trade shots at max range. Beam his first shot, then come back hot and compare your range with ${ZONE_MARKS[ac].rne}, or climb and speed up to stretch your missile.`;
   }
   // Head-on detection as the sim computes it (radar.ts), looking down when the target is below.
   const det = (obs: FighterId, obsAlt: number, tgt: FighterId, tgtAlt: number) => {

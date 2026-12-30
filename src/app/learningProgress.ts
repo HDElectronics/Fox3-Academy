@@ -7,7 +7,7 @@ import { FIGHTER_ORDER } from '../data/aircraft';
 
 export type LessonRoute = 'radar' | 'tws' | 'missiles' | 'defense' | 'rwr' | 'merge' | 'sortie' | 'reference';
 /** Pages that write one '<route>:<aircraft>:done' flag, in path order (the Sortie is the Fly hand-off). */
-export const SINGLE_FLAG_ROUTES: readonly LessonRoute[] = ['radar', 'tws', 'missiles', 'defense', 'rwr', 'merge', 'sortie'];
+export const SINGLE_FLAG_ROUTES: readonly LessonRoute[] = ['radar', 'tws', 'missiles', 'rwr', 'defense', 'merge', 'sortie'];
 
 /** Progress keys the lesson pages may write: '<route>:<aircraft>:done' (and the page-folder name as a fallback). */
 const ALT_KEY: Partial<Record<LessonRoute, string>> = { radar: 'radar-lab', missiles: 'missile-lab', rwr: 'rwr-trainer' };

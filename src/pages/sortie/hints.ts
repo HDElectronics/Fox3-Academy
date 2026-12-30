@@ -4,7 +4,8 @@
  * you (also just after it drops off the RWR), a launch or lock warning, supporting your own missile, being inside his Rne, the shot, the
  * approach, the search.
  */
-import type { RadarModeId, SamId, SeekerKind } from '../../data/types';
+import { ZONE_MARKS } from '../../data/zoneMarks';
+import type { FighterId, RadarModeId, SamId, SeekerKind } from '../../data/types';
 import { SAMS } from '../../data/sams';
 import { fmtAlt, fmtRange, clockCode, type Units } from '../../app/format';
 import { D2R } from '../../sim/math';
@@ -22,7 +23,7 @@ export interface Hint {
 export interface HintState {
   units: Units;
   alive: boolean;
-  jet: { short: string; hasTws: boolean; twsLaunch: boolean; /** FC3 Russian auto-lock fraction of Rmax, 0 = none. */ autoStt: number; gimbalDeg: number };
+  jet: { id: FighterId; hasTws: boolean; twsLaunch: boolean; /** FC3 Russian auto-lock fraction of Rmax, 0 = none. */ autoStt: number; gimbalDeg: number };
   keys: { designate: string | null; launch: string | null; mode: string | null; chaff: string | null; launchHoldS?: number };
   radarMode: RadarModeId;
   weapon: { name: string; seeker: SeekerKind; count: number } | null;
@@ -85,6 +86,7 @@ const notchFor = (bearing: number): Move => (bearing >= 0 ? 'notch-l' : 'notch-r
 const side = (bearing: number) => (bearing >= 0 ? 'right' : 'left');
 
 export function flightHint(s: HintState): Hint {
+  const marks = ZONE_MARKS[s.jet.id];
   const R = (m: number) => fmtRange(m, s.units, m < (s.units === 'metric' ? 10000 : 18520) ? 1 : 0);
   if (!s.alive) return { text: 'You are down. The debrief opens in a moment.', why: 'Watch the replay to see which missile got you and when you could have defended.', tone: 'warning' };
 
@@ -127,7 +129,7 @@ export function flightHint(s: HintState): Hint {
         tone: 'caution',
       };
     }
-    if (threatB) return { text: `${r.emitter} has you locked and you are inside his Rne. Beam (${MOVE_KEYS[notchFor(r.bearing)]}) or turn cold (${MOVE_KEYS.drag}) now.`, why: `Inside ${R(threatB.rne ?? 0)} his missile runs you down even if you run.`, tone: 'caution', move: notchFor(r.bearing) };
+    if (threatB) return { text: `${r.emitter} has you locked and you are inside his estimated turn-and-run range. Beam (${MOVE_KEYS[notchFor(r.bearing)]}) or turn cold (${MOVE_KEYS.drag}) now.`, why: `The ${R(threatB.rne ?? 0)} estimate assumes you turn away at launch.`, tone: 'caution', move: notchFor(r.bearing) };
     return { text: `${r.emitter} has you locked at ${clockCode(r.bearing)}. A launch may follow.`, why: 'A lock (steady tone) is the step before a launch. Keep your shot timeline, be ready to beam.', tone: 'caution' };
   }
 
@@ -143,7 +145,7 @@ export function flightHint(s: HintState): Hint {
   const act = s.own.find(m => m.guidance === 'active');
   if (act && !threatB) return { text: `${act.label} is pitbull on ${act.target}: it needs nothing from you now. Go cold (${MOVE_KEYS.drag}) or take the next target.`, why: 'Once its own seeker is on, turning away costs the missile nothing and keeps you out of his range.', tone: 'ok', move: 'drag' };
 
-  if (threatB && s.missilesLeft > 0 && !s.shootCue) return { text: `You are hot inside ${threatB.name}'s Rne (${R(threatB.rne ?? 0)}). Shoot or turn cold (${MOVE_KEYS.drag}) now.`, why: 'Inside his no-escape range a missile from him runs you down even if you turn and run.', tone: 'caution', move: 'drag' };
+  if (threatB && s.missilesLeft > 0 && !s.shootCue) return { text: `You are hot inside ${threatB.name}’s estimated turn-and-run range (${R(threatB.rne ?? 0)}). Shoot or turn cold (${MOVE_KEYS.drag}) now.`, why: 'Turning away alone may not be enough here.', tone: 'caution', move: 'drag' };
   if (s.missilesLeft === 0) return { text: `Winchester: nothing left to shoot. Turn cold (${MOVE_KEYS.drag}) and extend.`, why: 'With no missiles your only job is to survive: keep him behind you and outside his range.', tone: 'caution', move: 'drag' };
   if (!s.weapon) return { text: 'Select a missile.', why: 'The launch zone and the shoot cue need a selected weapon.', tone: 'dim' };
 
@@ -166,7 +168,7 @@ export function flightHint(s: HintState): Hint {
     const hold = s.keys.launchHoldS ? ` held ${s.keys.launchHoldS} s` : '';
     return {
       text: `${s.cueLabel ? `${s.cueLabel} on` : 'Launch available on'} ${s.primary.label}: fire${s.keys.launch ? ` (${s.keys.launch}${hold})` : ''}.${fox1 ? ' Then hold the lock to impact.' : ''}`,
-      why: `${R(s.primary.range)}, Rmax ${s.primary.rmax ? R(s.primary.rmax) : '--'}, Rne ${s.primary.rne ? R(s.primary.rne) : '--'}. Inside Rne he cannot outrun it; near Rmax he can.`,
+      why: `${R(s.primary.range)}, ${marks.rmax} ${s.primary.rmax ? R(s.primary.rmax) : '--'}, ${marks.rne} ${s.primary.rne ? R(s.primary.rne) : '--'}. Simplified estimates. You can still miss inside ${marks.rne}.`,
       tone: 'hi',
     };
   }
@@ -174,17 +176,17 @@ export function flightHint(s: HintState): Hint {
     if (s.inRange) {
       const hold = s.keys.launchHoldS ? ` held ${s.keys.launchHoldS} s` : '';
       return {
-        text: `${s.primary.label} in range: you can fire now${s.keys.launch ? ` (${s.keys.launch}${hold})` : ''}. ${s.cueLabel} lights inside Rne${s.primary.rne ? ` (${R(s.primary.rne)})` : ''}.`,
-        why: `${R(s.primary.range)}, Rmax ${s.primary.rmax ? R(s.primary.rmax) : '--'}. Outside Rne he can still beam or drag it; closer, or with him hot, it is a surer kill.`,
+        text: `${s.primary.label} in range: you can fire now${s.keys.launch ? ` (${s.keys.launch}${hold})` : ''}. ${s.cueLabel} lights inside ${marks.rne}${s.primary.rne ? ` (${R(s.primary.rne)})` : ''}.`,
+        why: `${R(s.primary.range)}, ${marks.rmax} ${s.primary.rmax ? R(s.primary.rmax) : '--'}. Compare with ${marks.rne}, the estimate for a turn away (simplified).`,
         tone: 'hi',
       };
     }
     if (s.jet.autoStt && s.radarMode === 'tws') {
       const lockAt = s.primary.rmax ? ` (about ${R(s.primary.rmax * s.jet.autoStt)})` : '';
-      return { text: `${s.primary.label} designated: the radar locks him by itself at ${Math.round(s.jet.autoStt * 100)} % of Rmax${lockAt}. Keep closing, high and fast.`, why: 'He hears nothing until the auto-lock; then he gets a lock warning, and your shot is on.', tone: 'dim' };
+      return { text: `${s.primary.label} designated: the radar locks him by itself at ${Math.round(s.jet.autoStt * 100)} % of Rmax${lockAt}. Keep closing, high and fast.`, why: 'His RWR may show search until the auto-lock; then he gets a lock warning, and your shot is on.', tone: 'dim' };
     }
     if (/lock|STT/i.test(s.blocked) && !s.jet.autoStt) return { text: `Lock ${s.primary.label} for the ${s.weapon.name}: designate again${k(s.keys.designate)}.`, why: s.blocked, tone: 'hi' };
-    if (s.primary.rmax && s.primary.range > s.primary.rmax) return { text: `${s.primary.label} at ${R(s.primary.range)}, Rmax ${R(s.primary.rmax)}: keep closing, climb and speed up.`, why: 'Shoot high and fast: altitude and Mach at launch stretch every missile in DCS.', tone: 'dim' };
+    if (s.primary.rmax && s.primary.range > s.primary.rmax) return { text: `${s.primary.label} at ${R(s.primary.range)}, ${marks.rmax} ${R(s.primary.rmax)}: keep closing, climb and speed up.`, why: 'Shoot high and fast: altitude and Mach at launch stretch every missile in DCS.', tone: 'dim' };
     return { text: `${s.primary.label} designated. Wait for the shoot cue.`, why: s.blocked || 'The cue lights when the launch rules allow the shot.', tone: 'dim' };
   }
   if (ecm && ecm.strobes > 0 && s.contacts === 0) {
@@ -197,14 +199,14 @@ export function flightHint(s: HintState): Hint {
     const off = deg(dlc.bearing);
     return {
       text: `${dlc.from} has a contact your radar does not: point the scan at its bearing, ${off < 10 ? 'on the nose' : `${Math.round(off)}° ${side(dlc.bearing)}`}, ${R(dlc.range)}, ${fmtAlt(dlc.alt, s.units)}.`,
-      why: 'A datalink track cannot be fired on. Put it inside your scan, azimuth and bars at its altitude, and lock it with your own radar.',
+      why: 'Here you need your own radar on the contact. Check that your scan covers its bearing and altitude.',
       tone: 'dim',
     };
   }
   if (s.contacts > 0) {
     if (s.jet.hasTws && s.radarMode === 'rws') return { text: `Contacts on the scope. Go TWS${k(s.keys.mode)} and designate the nearest${k(s.keys.designate)}.`, why: s.jet.twsLaunch ? 'TWS tracks them without a lock warning, and your Fox 3 can leave from TWS silently.' : 'In TWS you track him without a lock warning until the radar locks for the shot.', tone: 'hi' };
-    if (s.jet.autoStt) return { text: `Slew the cursor onto the nearest contact (or click it) and designate${k(s.keys.designate)}: the radar locks by itself at ${Math.round(s.jet.autoStt * 100)} % of Rmax.`, why: 'FC3 Russian radars fire from STT only; СНП keeps him unaware until the auto-lock.', tone: 'hi' };
-    return { text: `Designate the nearest contact: click it on the radar${k(s.keys.designate)}.`, why: s.jet.hasTws ? 'Designate first, then the launch zone and cue come up.' : `The ${s.jet.short} has no TWS: you lock (STT) to shoot, and he hears it.`, tone: 'hi' };
+    if (s.jet.autoStt) return { text: `Slew the cursor onto the nearest contact (or click it) and designate${k(s.keys.designate)}: the radar locks by itself at ${Math.round(s.jet.autoStt * 100)} % of Rmax.`, why: 'For one target, СНП switches to STT. For the MiG-29S two-target exception, see СНП2 in TWS.', tone: 'hi' };
+    return { text: `Designate the nearest contact: click it on the radar${k(s.keys.designate)}.`, why: s.jet.hasTws ? 'Designate first, then the launch zone and cue come up.' : `No multi-target TWS here: you lock (STT) to shoot, and he hears it.`, tone: 'hi' };
   }
   const near = s.bandits.slice().sort((a, b) => a.range - b.range)[0];
   if (near) {

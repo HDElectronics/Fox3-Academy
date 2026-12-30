@@ -1,0 +1,15 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:500LB.jpg",
+      "use": "bomb body and tail cone; outside view only, no image or mesh included"
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Mark_82_bomb",
+      "use": "overall sizes; outside view only, no image or mesh included"
+    }
+  ],
+  "caveats": [
+    "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
+  ]
+}

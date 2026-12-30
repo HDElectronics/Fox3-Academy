@@ -14,6 +14,9 @@
 import {
   BufferAttribute, Color, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, NormalBlending, ShaderMaterial,
 } from 'three';
+import { FIELD } from '../effects/field';
+import { effectsFor } from '../effects';
+import type { Stage } from '../stage';
 import type { World } from '../../sim/world';
 import type { EntityId, MarkColour, MarkKind, RecordFrame } from '../../sim/types';
 import { FRAG_END, FRAG_PRELUDE, ORDER, VERT_END, VERT_PRELUDE, type SharedUniforms } from '../shared';
@@ -84,8 +87,10 @@ attribute vec3 iCol;
 varying vec2 vP;
 varying vec4 vCol;
 varying float vSeed;
+varying vec2 vDepth;
 void main() {
   vec4 mv = modelViewMatrix * vec4(iPos, 1.0);
+  vDepth=vec2(-mv.z,iPar.x*.5);
   mv.xy += position.xy * iPar.x;
   gl_Position = projectionMatrix * mv;
   if (iPar.y <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -100,8 +105,18 @@ ${FRAG_PRELUDE}
 varying vec2 vP;
 varying vec4 vCol;
 varying float vSeed;
+varying vec2 vDepth;
 void main() {
   float r = length(vP);
+  #ifdef SOFT
+  if (r>=1.) discard;
+  float h=sqrt(1.-r*r);
+  vec3 normal=vec3(vP,h)*mat3(viewMatrix);
+  vec3 n=noise3d(normal*.31+vSeed)-.5;
+  float a=vCol.a*h*sat((1.-r)*2.+n.r+.32*n.g)*sat((sceneDepth()-vDepth.x)/vDepth.y+h);
+  vec3 c=vCol.rgb*(dayAmbient+dayDirect*sat(.44+.43*dot(normal,sun)+.71*n.g));
+  gl_FragColor=vec4(c,1.)*a;
+  #else
   float ang = atan(vP.y, vP.x);
   float lump = 0.82 + 0.1 * sin(ang * 5.0 + vSeed * 6.283) + 0.06 * sin(ang * 9.0 - vSeed * 11.0);
   float d = r / lump;
@@ -109,6 +124,7 @@ void main() {
   if (a < 0.01) discard;
   gl_FragColor = vec4(vCol.rgb, a);
   ${FRAG_END}
+  #endif
 }`;
 
 /** Smoke colours from the palette tokens: white (missile white), orange (caution), red (warning), green (ok). */
@@ -138,14 +154,15 @@ export class MarkLayer extends Group {
   private n = 0;
   private readonly pf: SmokePuff = { x: 0, y: 0, z: 0, size: 0, alpha: 0 };
 
-  constructor(shared: SharedUniforms, private readonly palette: Palette, layers: Partial<MarkLayers> = {}) {
+  constructor(shared: SharedUniforms, private readonly palette: Palette, layers: Partial<MarkLayers> = {}, stage?: Stage) {
     super();
     this.name = 'attack-marks';
     this.show = { smoke: true, laser: true, ir: false, ...layers };
     this.colours = smokeColours(palette);
     const mat = new ShaderMaterial({
-      vertexShader: vert, fragmentShader: frag,
-      transparent: true, depthWrite: false, depthTest: true, blending: NormalBlending, toneMapped: false,
+      vertexShader: vert, fragmentShader: stage ? FIELD + frag : frag,
+      uniforms: stage ? effectsFor(stage).uniforms : {}, defines: stage ? { SOFT: 1 } : {}, premultipliedAlpha: !!stage,
+      transparent: true, depthWrite: false, depthTest: !stage, blending: NormalBlending, toneMapped: false,
     });
     this.smoke = new Mesh(this.makeGeometry(SMOKE_PUFFS * 4), mat);
     this.smoke.name = 'mark-smoke';
@@ -155,7 +172,9 @@ export class MarkLayer extends Group {
     this.lines = new LineBatch(shared, { capacity: 8 });
     this.truth.name = 'mark-truth';
     this.truth.add(this.lines, this.spots);
-    this.add(this.smoke, this.truth);
+    this.add(this.truth);
+    (stage?.effects ?? this).add(this.smoke);
+    this.smoke.visible = false;
   }
 
   private makeGeometry(cap: number): InstancedBufferGeometry {
@@ -175,8 +194,10 @@ export class MarkLayer extends Group {
 
   setLayer(k: keyof MarkLayers, on: boolean): void { this.show[k] = on; }
 
+  setShown(on: boolean): void { this.visible = on; this.smoke.visible = on && this.n > 0; }
+
   /** Forget fade state (world swap, replay seek). */
-  reset(): void { this.tracks.clear(); this.lastT = -Infinity; }
+  reset(): void { this.smoke.visible = false; this.tracks.clear(); this.lastT = -Infinity; }
 
   /** Draw the live marks of `world`. */
   sync(world: World): void {
@@ -266,6 +287,7 @@ export class MarkLayer extends Group {
 
   private end(): void {
     const g = this.smoke.geometry;
+    this.smoke.visible = this.visible && this.n > 0;
     g.instanceCount = this.n;
     if (this.n > 0) {
       for (const [k, size] of [['iPos', 3], ['iPar', 4], ['iCol', 3]] as const) {
@@ -283,6 +305,7 @@ export class MarkLayer extends Group {
   get puffCount(): number { return this.n; }
 
   override dispose(): void {
+    this.smoke.removeFromParent();
     this.smoke.geometry.dispose();
     this.smoke.material.dispose();
     this.spots.dispose();

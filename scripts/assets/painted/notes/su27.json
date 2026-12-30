@@ -1,0 +1,20 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-27_3-view_line_drawing.svg",
+      "use": "US recognition drawing (public domain): plan, side and front outlines measured as a size reference; no lines or geometry imported"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Su-27_05.jpg",
+      "use": "US Department of Defense photo (public domain): fin, hump and marking placement"
+    },
+    {
+      "url": "https://www.digitalcombatsimulator.com/en/products/flaming_cliffs/",
+      "use": "DCS variant identity"
+    }
+  ],
+  "caveats": [
+    "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+    "Single-seat Flanker silhouette with the long centre sting. The rounded intake lips, gear and dorsal brake are simplified."
+  ]
+}

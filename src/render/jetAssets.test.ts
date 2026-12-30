@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Box3, BoxGeometry, Color, Group, Material, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PropertyBinding, Vector3 } from 'three';
 import { JetMesh, jetMaterials } from './jets';
+import { BurnerFlames } from './burner';
+import type { Effects } from './effects';
 import type { Palette } from './palette';
 
 vi.mock('./assets', async () => {
@@ -19,15 +21,18 @@ vi.mock('./assets', async () => {
       this.content = content; this.add(content); this.ready = true; this.opts.onReady?.();
     }
     setTint(tint: Color | null) { this.tint = tint; }
-    setTintMix() { /* covered in assets.test.ts */ }
+    glow = 0;
+    setExhaustGlow(power: number) { this.glow = power; }
+    setFar() {} setTintMix() { /* covered in assets.test.ts */ }
     setMaterial(material: Material | null) { this.material = material; }
+    setWreck() {}
     override dispose() { this.disposed = true; this.clear(); }
   } };
 });
 
 type TestAsset = Group & {
   ready: boolean; content: Group | null; tint: Color | null; material: Material | null;
-  disposed: boolean; finish(content?: Group): Promise<void>;
+  glow: number; disposed: boolean; finish(content?: Group): Promise<void>;
 };
 const palette = new Proxy({}, { get: (_, key) => new Color(key === 'friendly' ? 'blue' : key === 'hostile' ? 'red' : 'grey') }) as Palette;
 const jets: JetMesh[] = [];
@@ -38,6 +43,23 @@ function exterior(j: JetMesh) { return j.getObjectByName('exterior:' + j.aircraf
 afterEach(() => { for (const j of jets.splice(0)) j.dispose(); });
 
 describe('aircraft asset adoption', () => {
+  it('lights the nozzle with the attached flame and clears it on rewind or removal', async () => {
+    const j = jet('f16c'), a = exterior(j), content = new Group();
+    content.userData.nozzles = [{ x: 0, y: 0, z: 10, r: .5 }];
+    const flame = new BurnerFlames({ plume() {} } as unknown as Effects);
+    j.add(flame);
+    await a.finish(content);
+    flame.update(true, .05); j.updateMatrixWorld();
+    expect(a.glow).toBeGreaterThan(0);
+    expect(a.glow).toBe(flame.lit);
+    flame.update(false, 0); j.updateMatrixWorld();
+    expect(a.glow).toBe(0);
+    flame.update(true, 0); j.updateMatrixWorld();
+    expect(a.glow).toBe(1);
+    flame.dispose();
+    expect(a.glow).toBe(0);
+  });
+
   it('keeps the procedural jet while pending and replaces it only after load; normalizes length', async () => {
     const onReady = vi.fn();
     const j = jet('fa18c', { onReady }); const a = exterior(j);

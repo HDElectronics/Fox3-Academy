@@ -1,0 +1,20 @@
+{
+  "references": [
+    {
+      "url": "https://designation-systems.net/dusrm/m-65.html",
+      "use": "overall sizes, family photograph; outside view only, no image or mesh included"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:AGM-65_Maverick_profile_view_drawing.jpg",
+      "use": "side drawing: outline; outside view only, no image or mesh included"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:AGM-88_AGM-45_and_AGM-65.jpg",
+      "use": "view from above; outside view only, no image or mesh included"
+    }
+  ],
+  "caveats": [
+    "One file for the D, H and L, in the green of the D.",
+    "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
+  ]
+}

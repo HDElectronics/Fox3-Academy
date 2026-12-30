@@ -8,14 +8,23 @@
  * Shading lives in atmosphere.ts and is shared with the attack terrain. All values are drawing choices.
  */
 import {
-  BackSide, BufferGeometry, Color, DirectionalLight, DoubleSide, Float32BufferAttribute, HemisphereLight, Mesh,
-  MeshStandardMaterial, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Vector3, type WebGLRenderer, type WebGLRenderTarget,
+  BackSide, BufferGeometry, Color, DirectionalLight, PlaneGeometry, Float32BufferAttribute, HemisphereLight, Mesh, MeshLambertMaterial,
+  MeshStandardMaterial, PMREMGenerator, RepeatWrapping, Scene, ShaderMaterial, SphereGeometry, Vector3, type WebGLRenderer, type WebGLRenderTarget,
 } from 'three';
+import { DAY_SUN, DAY_SKY } from './daylight';
 import type { Stage } from './stage';
-import { ORDER } from './shared';
+import { ORDER, type EffectUniforms } from './shared';
+import type { GraphicsLevel } from './graphics';
 import { takesShadows } from './castShadow';
-import { createAtmosphereUniforms, patchSurface, W_ATMOS, W_NOISE, type AtmosphereUniforms } from './atmosphere';
-import { bakeCloudMap, CLOUD_STEPS, CLOUD_THICK_KM, cloudFrag, CloudGovernor, cloudVert, startCloudLevel, type CloudLevel } from './clouds';
+import { patchSurface, createAtmosphereUniforms, W_ATMOS, type AtmosphereUniforms } from './atmosphere';
+import { noiseVolume } from './noiseTexture';
+import { loadPicture } from './skin';
+import valley from '../assets/ground/valley.webp?url';
+import districts from '../assets/ground/districts.webp?url';
+import loam from '../assets/ground/loam.webp?url';
+import { GroundCover, relief } from './terrain/groundCover';
+import { farmland } from './terrain/farmland';
+import { bakeCloudMap, CLOUD_STEPS, CloudPicture, cloudFrag, CloudGovernor, cloudVert, startCloudLevel, type CloudLevel } from './clouds';
 
 export interface EnvironmentOptions {
   /** 'sea' (default: open water with a coastline) or 'land' (fields, woods and lakes). */
@@ -30,10 +39,12 @@ export interface EnvironmentOptions {
   cirrus?: boolean;
   /** Sun azimuth, degrees clockwise from north. Default 140. */
   sunAzimuthDeg?: number;
-  /** Sun elevation, degrees. Default 40. */
+  /** Sun elevation, degrees. Default 38. */
   sunElevationDeg?: number;
   /** Sea-level visibility scale (km) at which haze reaches ~63 %; thinner with altitude. Default 130. */
   hazeKm?: number;
+  /** Scene units per metre, for the grain of close ground. Default 0.001 (a kilometre scene). */
+  unitsPerM?: number;
 }
 
 export interface CloudOptions {
@@ -41,24 +52,12 @@ export interface CloudOptions {
   altitudeM?: number;
   /** 0..1, default 0.3. */
   coverage?: number;
-  /** How much the deck's shadow darkens the ground, 0..1. Default 0.42. */
+  /** How much the deck's shadow darkens the ground, 0..1. Default 0.62. */
   shadow?: number;
 }
 
 /** Cloud detail the last page settled on, so the next page does not start slow again (per page load, not stored). */
 let settledClouds: CloudLevel | null = null;
-
-/** Both faces of the cloud slab: the disc at height 0 and again at `height`. */
-export function slabFaces(radius: number, inner: number, rings: number, segments: number, height: number): BufferGeometry {
-  const g = polarDisc(radius, inner, rings, segments);
-  const p = Array.from(g.getAttribute('position').array), n = p.length / 3, idx = Array.from(g.index!.array);
-  g.dispose();
-  const out = new BufferGeometry();
-  out.setAttribute('position', new Float32BufferAttribute([...p, ...p.map((v, i) => (i % 3 === 1 ? height : v))], 3));
-  out.setIndex([...idx, ...idx.map(i => i + n)]);
-  out.computeBoundingSphere();
-  return out;
-}
 
 /** Disc in the xz plane, rings growing geometrically from `inner` to `radius` (km): dense near the eye, cheap far out. */
 export function polarDisc(radius: number, inner: number, rings: number, segments: number): BufferGeometry {
@@ -91,38 +90,32 @@ varying vec3 vDir;
 void main() {
   vDir = position;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  gl_Position.z = gl_Position.w; // on the far plane: every solid thing hides it
 }`;
 
 const skyFrag = /* glsl */ `
-${W_NOISE}
 ${W_ATMOS}
-uniform float uCirrus;
-uniform float uSunDisc;
+uniform float uCirrus, uEyeM;
+uniform highp sampler3D uVolume;
 uniform vec3 uEnvGround;
 varying vec3 vDir;
-float wCirrus(vec3 d) {
-  if (d.y < 0.012) return 0.0;
-  vec2 q = d.xz / (d.y + 0.06) * 5.0;
-  q = mat2(0.87, 0.49, -0.49, 0.87) * q;
-  float streak = wFbm5(vec2(q.x * 0.3, q.y * 1.9) + 3.0);
-  float mask = wFbm3(q * 0.11 + 9.0);
-  return smoothstep(0.52, 0.82, streak) * smoothstep(0.5, 0.72, mask) * smoothstep(0.012, 0.16, d.y);
-}
 void main() {
   vec3 d = normalize(vDir);
-  vec3 col = atmoSky(d);
 #ifdef ENV_CAPTURE
-  // Lighting capture: the ground below (lit albedo) fading into the haze toward the horizon.
-  if (d.y < 0.0) col = mix(uEnvGround, col, pow(1.0 - min(-d.y * 1.4, 1.0), 4.0));
+  // The sun is a separate light. Limit the energy of its reflection in the blurred sky.
+  vec3 col = min(daySky(d, uSunDir, uEyeM), vec3(2.));
+  if (d.y < 0.) col = mix(uEnvGround, col, pow(1. - min(-d.y * 1.4, 1.), 4.));
 #else
-  if (uCirrus > 0.0) {
-    float c = wCirrus(d) * uCirrus;
-    col = mix(col, uHorizon * 1.04 + atmoGlow(d) * 1.5, c * 0.32);
+  vec3 col = atmoSky(d);
+  if (uCirrus > 0. && d.y > .005) {
+    vec3 eye = cameraPosition * (.001 / uMetre);
+    vec2 p = (eye.xz + d.xz * max(1., 11. - eye.y) / d.y) * vec2(.021, .032);
+    float w = texture(uVolume, vec3(p, .42)).r + .22 * (texture(uVolume, vec3(p * vec2(1., 4.), .15)).r - .5);
+    float cirrus = smoothstep(.55, .81, w) * .42 * smoothstep(.02, .14, d.y);
+    col = mix(col, vec3(1.4, 1.41, 1.42), cirrus);
   }
-  float s = dot(d, uSunDir);
-  col += uSunGlow * (smoothstep(0.99990, 0.99995, s) * uSunDisc + pow(max(s, 0.0), 900.0) * 0.6);
 #endif
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(col, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -135,7 +128,8 @@ export class Environment {
   /** Shared world-shader uniforms (sky, haze, clouds, land colours); pass to TerrainMesh so it matches. */
   readonly atmosphere: AtmosphereUniforms;
   readonly sky: Mesh<SphereGeometry, ShaderMaterial>;
-  readonly ground: Mesh<BufferGeometry, MeshStandardMaterial>;
+  readonly ground: Mesh<BufferGeometry, MeshStandardMaterial | MeshLambertMaterial>;
+  private readonly groundMats: { high: MeshStandardMaterial; low: MeshLambertMaterial };
   readonly clouds: Mesh<BufferGeometry, ShaderMaterial>;
   readonly sun: DirectionalLight;
   readonly hemi: HemisphereLight;
@@ -145,8 +139,13 @@ export class Environment {
   private pmrem: PMREMGenerator | null = null;
   private envMap: WebGLRenderTarget | null = null;
   private cloudMap: WebGLRenderTarget | null = null;
+  private readonly cloudPicture: CloudPicture;
   private readonly governor: CloudGovernor;
   private surface: 'sea' | 'land';
+  private level: GraphicsLevel = 'high';
+  /** Eye height (km) the mirror picture was taken at; null: not from the real place yet. */
+  private litAt: number | null = null;
+  private litWait = 0;
   private off: () => void;
   private stage: EnvironmentHost;
 
@@ -154,17 +153,18 @@ export class Environment {
     this.stage = stage;
     const p = stage.palette;
     const az = ((opts.sunAzimuthDeg ?? 140) * Math.PI) / 180;
-    const el = ((opts.sunElevationDeg ?? 40) * Math.PI) / 180;
+    const el = ((opts.sunElevationDeg ?? 38) * Math.PI) / 180;
     this.sunDirection.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).normalize();
     const atmo = this.atmosphere = createAtmosphereUniforms(p, this.sunDirection, stage.shared.uClock, opts.hazeKm ?? 130);
     this.surface = opts.surface ?? 'sea';
     atmo.uLandMode.value = this.surface === 'land' ? 1 : 0;
+    atmo.uMetre.value = opts.unitsPerM ?? 0.001;
 
-    // Sky dome (follows the camera; drawn first, no depth).
+    // Sky dome (follows the camera; drawn after the solid world, only where it shows).
     const skyMaterial = (capture: boolean) => new ShaderMaterial({
-      uniforms: { ...atmo, uCirrus: { value: opts.cirrus === false ? 0 : 1 }, uSunDisc: { value: 9 }, uEnvGround: { value: new Color() } },
+      uniforms: { ...atmo, uCirrus: { value: opts.cirrus === false ? 0 : 1 }, uEyeM: { value: 0 }, uEnvGround: { value: new Color() } },
       vertexShader: skyVert, fragmentShader: skyFrag, defines: capture ? { ENV_CAPTURE: '' } : {},
-      side: BackSide, depthWrite: false, depthTest: false,
+      side: BackSide, depthWrite: false, depthTest: true,
     });
     this.sky = new Mesh(new SphereGeometry(1500, 48, 24), skyMaterial(false));
     this.sky.renderOrder = ORDER.sky;
@@ -177,29 +177,37 @@ export class Environment {
       uGridKm: { value: opts.gridKm ?? 10 },
       uGridAlpha: { value: opts.grid === false ? 0 : GRID_ALPHA },
     };
-    const groundMat = takesShadows(new MeshStandardMaterial({ roughness: 0.96, metalness: 0 }));
-    patchSurface(groundMat, { kind: 'ground', atmosphere: atmo, grid: this.grid });
-    this.ground = new Mesh(polarDisc(2000, 0.05, 26, 48), groundMat);
+    this.groundMats = { high: takesShadows(new MeshStandardMaterial({ roughness: 0.96, metalness: 0 })), low: takesShadows(new MeshLambertMaterial()) };
+    for (const m of Object.values(this.groundMats)) patchSurface(m, { kind: 'ground', atmosphere: atmo, grid: this.grid });
+    this.ground = new Mesh(atmo.uMetre.value > .002 ? polarDisc(2000, .08, 96, 152) : polarDisc(2000, 0.05, 26, 48), this.groundMats.high);
+    this.ground.receiveShadow = true;
     this.ground.renderOrder = ORDER.ground;
     this.ground.frustumCulled = false;
     stage.scene.add(this.ground);
 
+    void loadPicture(districts, { anisotropy: 1 }).then(t => {
+      if (this.gone) { t.dispose(); return; }
+      t.wrapS = t.wrapT = RepeatWrapping;
+      atmo.uDistricts.value = t; atmo.uRegions.value = 1;
+      this.onChange?.();
+    }, e => console.warn('render: districts unavailable', e));
+    // Even a high replay over the coast can zoom in to individual plots.
+    void loadPicture(valley, { flip: true }).then(t => {
+      if (this.gone) { t.dispose(); return; }
+      // Low already selects a single mip footprint in the land shader.
+      t.anisotropy = this.level === 'high' ? 4 : 1;
+      t.wrapS = t.wrapT = RepeatWrapping;
+      atmo.uValley.value = t; atmo.uFields.value = 1;
+      this.onChange?.();
+    }, e => console.warn('render: fields unavailable', e));
+
     // Cumulus deck.
     this.governor = new CloudGovernor(settledClouds ?? startCloudLevel(rendererName(stage.renderer)));
-    this.clouds = new Mesh(
-      slabFaces(300, 0.05, 20, 48, CLOUD_THICK_KM),
-      new ShaderMaterial({
-        uniforms: {
-          ...atmo,
-          uCloudLit: { value: p.cloudLit.clone().multiply(p.sunlight).multiplyScalar(1.08) },
-          uCloudDark: { value: p.cloudShade.clone() },
-          uCloudThick: { value: CLOUD_THICK_KM },
-        },
-        defines: { CLOUD_STEPS: CLOUD_STEPS[this.governor.level] },
-        vertexShader: cloudVert, fragmentShader: cloudFrag,
-        transparent: true, depthWrite: false, side: DoubleSide,
-      }),
-    );
+    this.cloudPicture = new CloudPicture(atmo);
+    this.clouds = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
+      uniforms: { ...atmo, uDeck: { value: null } }, defines: { CLOUD_STEPS: CLOUD_STEPS[this.governor.level] },
+      vertexShader: cloudVert, fragmentShader: cloudFrag, transparent: true, depthWrite: false,
+    }));
     this.clouds.renderOrder = ORDER.clouds;
     this.clouds.frustumCulled = false;
     this.clouds.visible = false;
@@ -207,16 +215,18 @@ export class Environment {
     this.setClouds(opts.clouds ?? true);
 
     // One sun plus a soft sky fill; the PMREM below adds the sky's light and reflections.
-    this.hemi = new HemisphereLight(p.skyMid.clone().lerp(p.horizon, 0.4), p.fieldB.clone().multiplyScalar(0.6), HEMI_INTENSITY);
-    this.sun = new DirectionalLight(p.sunlight.clone(), SUN_INTENSITY);
+    this.hemi = new HemisphereLight(new Color(...DAY_SKY), new Color(.16, .16, .19), Math.PI);
+    this.sun = new DirectionalLight(new Color(...DAY_SUN), Math.PI);
     this.sun.position.copy(this.sunDirection);
     stage.scene.add(this.hemi, this.sun, this.sun.target);
 
-    this.bakeClouds();
+    void noiseVolume().then(volume => {
+      if (this.gone) { volume.dispose(); return; }
+      atmo.uVolume.value = volume; this.bakeClouds(); this.onChange?.();
+    }, e => console.warn('render: weather unavailable', e));
     this.capture = new Scene();
     this.captureSky = new Mesh(new SphereGeometry(50, 32, 16), skyMaterial(true));
     this.capture.add(this.captureSky);
-    this.updateEnvMap();
     // A restored WebGL context comes back with an empty environment map: capture it again.
     stage.canvas.addEventListener('webglcontextrestored', this.onRestored);
 
@@ -224,17 +234,19 @@ export class Environment {
   }
 
   private readonly onRestored = () => {
+    this.litAt = null;
     // The old generator and map died with the lost context; disposing them would touch dead GL objects.
     this.pmrem = null;
     this.envMap = null;
     this.cloudMap = null;
     this.bakeClouds();
-    this.updateEnvMap();
   };
 
   private bakeClouds(): void {
+    const volume = this.atmosphere.uVolume.value;
+    if (!volume) return;
     try {
-      this.cloudMap = bakeCloudMap(this.stage.renderer, this.stage.camera);
+      this.cloudMap = bakeCloudMap(this.stage.renderer, this.stage.camera, volume);
       this.atmosphere.uCloudMap.value = this.cloudMap.texture;
     } catch (e) {
       console.warn('render: cloud pattern unavailable', e);
@@ -244,29 +256,78 @@ export class Environment {
   /** Clouds get simpler on a machine that cannot keep up (clouds.ts). */
   private watchClouds(dt: number): void {
     if (!this.clouds.visible || this.stage.isOffscreen) return;
-    const level = this.governor.frame(dt), steps = CLOUD_STEPS[level], m = this.clouds.material;
+    const level = this.governor.frame(dt), steps = Math.min(CLOUD_STEPS[level], this.level === 'low' ? 0 : 99), m = this.clouds.material;
     if (m.defines!.CLOUD_STEPS === steps) return;
     settledClouds = level;
     m.defines!.CLOUD_STEPS = steps;
     m.needsUpdate = true;
   }
 
-  /** Re-capture the sky (and the ground colour below it) into the scene's environment map. */
-  private updateEnvMap(): void {
-    const p = this.stage.palette;
-    const below = this.surface === 'land'
-      ? p.fieldB.clone().lerp(p.forest, 0.3)
-      : p.seaDeep.clone().lerp(p.fieldB, 0.3);
-    (this.captureSky.material.uniforms.uEnvGround.value as Color).copy(below).multiplyScalar(0.9).lerp(p.airHaze, 0.25);
+  /** Fewer cloud steps and a smaller mirror picture on Low. */
+  setLevel(level: GraphicsLevel): void {
+    if (level === this.level) return;
+    this.level = level; this.litAt = null;
+    this.ground.material = this.groundMats[level];
+    const m = this.clouds.material, steps = Math.min(CLOUD_STEPS[this.governor.level], level === 'low' ? 0 : 99);
+    if (m.defines!.CLOUD_STEPS !== steps) { m.defines!.CLOUD_STEPS = steps; m.needsUpdate = true; }
+  }
+
+  private readonly cover = new GroundCover();
+  /** Fetch grain and relief together, only on approach to the ground. */
+  private closeGround(): void {
+    if (this.soil || typeof createImageBitmap === 'undefined') return;
+    this.soil = true;
+    void loadPicture(loam, { anisotropy: this.level === 'high' ? 4 : 1, flip: true }).then(t => {
+      if (this.gone) { t.dispose(); return; }
+      t.wrapS = t.wrapT = RepeatWrapping;
+      this.atmosphere.uSoilMap.value = t; this.atmosphere.uSoilOn.value = 1;
+      this.onChange?.();
+    }, e => console.warn('render: close ground unavailable', e));
+  }
+  private soil = false;
+  private gone = false;
+  /** Called when something arrived that a paused view should show. */
+  onChange: (() => void) | null = null;
+
+  /** Light of this place for smoke (shaders multiply their smoke colour with it). */
+  lightEffects(fx: EffectUniforms): void {
+    fx.uSunRgb.value.copy(this.sun.color);
+    fx.uSkyRgb.value.setRGB(...DAY_SKY);
+    fx.uGroundRgb.value.copy(this.stage.palette.fieldB).multiplyScalar(this.surface === 'land' ? .9 : .5);
+  }
+
+  /** Isolated sky capture: never feed the scene's reflection back into itself or draw its shadow map six times. */
+  refreshLight(eye: Vector3): void {
+    const m = this.clouds.material, steps = m.defines.CLOUD_STEPS as number;
+    if (this.clouds.visible && steps && this.cloudMap) {
+      m.uniforms.uDeck!.value = this.cloudPicture.render(this.stage.renderer, this.stage.camera, steps);
+    }
+    const metres = Math.max(0, eye.y / this.atmosphere.uMetre.value);
+    if (this.surface === 'land' && !this.atmosphere.uFarm.value) {
+      const farm = farmland();
+      farm.anisotropy = this.level === 'high' ? 4 : 1;
+      this.atmosphere.uFarm.value = farm;
+    }
+    if (metres < 1200 && !this.soil && this.surface === 'land') this.closeGround();
+    if (this.surface === 'land') this.cover.update(this.stage.scene, eye, this.atmosphere.uMetre.value, this.level, relief.get(this.atmosphere));
+    const y = Math.min(10, metres / 1000);
+    if (this.litAt !== null && (Math.abs(y - this.litAt) < 1.5 || this.litWait-- > 0)) return;
+    this.litWait = 120; this.litAt = y;
+    const u = this.captureSky.material.uniforms;
+    u.uEyeM!.value = y * 1000;
+    const land = this.surface === 'land';
+    const ground = (u.uEnvGround!.value as Color).copy(land ? _earth : _water).lerp(_air, y * .036);
     try {
       this.pmrem ??= new PMREMGenerator(this.stage.renderer);
-      const rt = this.pmrem.fromScene(this.capture, 0, 0.1, 100, { size: 64 });
-      this.envMap?.dispose();
-      this.envMap = rt;
+      const rt = this.pmrem.fromScene(this.capture, 0, 0.1, 100, { size: this.level === 'high' ? 128 : 32 });
+      this.envMap?.dispose(); this.envMap = rt;
       this.stage.scene.environment = rt.texture;
       this.stage.scene.environmentIntensity = ENV_INTENSITY;
+      // A rough surface sees both the blurred sky and the hemisphere. Fill just the remainder.
+      const high = Math.min(y / 6.5, 1.5);
+      this.hemi.color.setRGB(...DAY_SKY).sub(_sky.clone().lerp(_aloft, high).multiplyScalar(ENV_INTENSITY));
+      this.hemi.groundColor.setRGB(.16, .17, .20).sub(ground.multiplyScalar(ENV_INTENSITY));
     } catch (e) {
-      // No float render targets: models keep the sun and hemisphere light.
       console.warn('render: sky environment map unavailable', e);
     }
   }
@@ -275,7 +336,7 @@ export class Environment {
     if (s === this.surface) return;
     this.surface = s;
     this.atmosphere.uLandMode.value = s === 'land' ? 1 : 0;
-    this.updateEnvMap();
+    this.litAt = null;
   }
 
   setGrid(on: boolean): void { this.grid.uGridAlpha.value = on ? GRID_ALPHA : 0; }
@@ -287,7 +348,7 @@ export class Environment {
     this.clouds.visible = true;
     a.uCloudAlt.value = (o.altitudeM ?? 2200) / 1000;
     a.uCloudCover.value = Math.min(1, Math.max(0, o.coverage ?? 0.3));
-    a.uCloudShadow.value = Math.min(1, Math.max(0, o.shadow ?? 0.42));
+    a.uCloudShadow.value = Math.min(1, Math.max(0, o.shadow ?? 0.62));
     this.clouds.position.y = a.uCloudAlt.value;
   }
 
@@ -295,13 +356,19 @@ export class Environment {
   update(): void {
     const cam = this.stage.camera.position;
     this.sky.position.copy(cam);
-    this.ground.position.set(cam.x, 0, cam.z);
+    if (this.atmosphere.uMetre.value <= .002) this.ground.position.set(cam.x, 0, cam.z);
     this.clouds.position.x = cam.x; this.clouds.position.z = cam.z;
   }
 
   dispose(): void {
+    this.atmosphere.uDistricts.value?.dispose();
+    this.atmosphere.uValley.value?.dispose();
+    this.atmosphere.uFarm.value?.dispose();
+    this.cloudPicture.dispose(); this.atmosphere.uVolume.value?.dispose();
+    this.gone = true; this.atmosphere.uSoilMap.value?.dispose(); this.cover.dispose();
     this.off();
     this.stage.canvas.removeEventListener('webglcontextrestored', this.onRestored);
+    this.groundMats.high.dispose(); this.groundMats.low.dispose();
     for (const m of [this.sky, this.ground, this.clouds, this.captureSky]) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); }
     if (this.stage.scene.environment === this.envMap?.texture) this.stage.scene.environment = null;
     this.envMap?.dispose(); this.envMap = null;
@@ -318,7 +385,9 @@ function rendererName(r: WebGLRenderer): string {
   return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
 }
 
+/** Share of the mirror light that far land and water take. */
+export const LAND_MIRROR = 0.45;
+const _air = new Color(.205, .344, .53), _earth = new Color(.17, .16, .10), _water = new Color(.06, .10, .14);
+const _sky = new Color(.27, .44, .72), _aloft = new Color(.23, .32, .47);
 const GRID_ALPHA = 0.16;
-const SUN_INTENSITY = 3.0;
-const HEMI_INTENSITY = 0.35;
-const ENV_INTENSITY = 0.9;
+export const ENV_INTENSITY = 0.55;

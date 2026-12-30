@@ -63,6 +63,13 @@ export class TgpSession {
   dispose(): void { this.tracker.dispose(); }
 
   get complete(): boolean { return this.done.size === LESSONS[this.lesson].steps.length; }
+  get pendingMavericks(): number {
+    let pending = 0;
+    for (const shot of this.sc.world.agWeapons.values()) {
+      if (shot.alive && shot.shooterId === this.sc.me.id && MAV_NEED.stores.includes(shot.type)) pending++;
+    }
+    return pending;
+  }
   get snapshot(): TgpSnap { return this.last; }
 
   /** After world.step and hotas.step: sample, fly the lesson, tick the checklist. Returns the step ids done now. */

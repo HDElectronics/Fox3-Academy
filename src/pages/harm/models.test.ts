@@ -11,7 +11,7 @@ import {
 import type { VehicleId } from './types';
 
 /** The library exterior, loaded by hand: `finish` puts the real file in, as the browser would once it has arrived. */
-interface FakeAsset extends Group { assetId: string; disposed: boolean; override: Material | null; finish(): Promise<void> }
+interface FakeAsset extends Group { assetId: string; disposed: boolean; override: Material | null; setFar(on: boolean): void; finish(): Promise<void> }
 vi.mock('../../render/assets', async () => {
   const three = await import('three');
   return { AssetVisual: class extends three.Group {
@@ -28,9 +28,9 @@ vi.mock('../../render/assets', async () => {
       this.add(content);
       this.opts.onReady?.(this);
     }
+    setWreck(m: Material | null): void { this.setMaterial(m); }
     setMaterial(m: Material | null): void { this.override = m; }
-    setTint(): void {}
-    setTintMix(): void {}
+    setFar = vi.fn();
     override dispose(): void { this.disposed = true; }
   } };
 });
@@ -121,6 +121,7 @@ describe('HARM page vehicle models', () => {
     const before = check(rig.spin[0]!.obj);
     expect(before.yaw).not.toBe(0);
     await assetOf(g).finish();
+    expect(assetOf(g).setFar).toHaveBeenCalledWith(false);
     const node = rig.spin[0]!.file!;
     // The file arrives mid-turn and takes over the angle.
     expect(check(node).yaw).toBeCloseTo(before.yaw, 6);

@@ -329,7 +329,7 @@ Primary sources: the ED F/A-18C Early Access Guide ("Updated 24 March 2024") and
 ## Uncertain / conflicting
 
 - **Player-jet detection ranges:** the DCS radar models for these modules are compiled and unpublished. The datamine values (APG-73 76 km/41 nm, APG-68 68.4 km/37 nm head-on) belong to the AI/FC3 sensor DB and a reference RCS. Candidate trainer values: Hornet and Viper detect a fighter-size head-on target at roughly 35–45 nm (65–85 km) at altitude. Confidence **low**.
-- **Hornet ALR-67 ring order:** ED's 2024 guide and Heatblur's F-14 ALR-67 documentation both put the **critical band outermost**. Chuck's guide (Dec 2025) says the inner band is critical. Using ED is recommended; confidence **med**.
+- **Hornet ALR-67 ring order:** ED's 2024 guide and Heatblur's F-14 ALR-67 documentation both put the **critical band outermost**. Chuck's guide (25 Apr 2025) says the inner band is critical. Using ED is recommended; confidence **med**.
 - **Hornet airborne RWR modifier:** the shape is only in ED graphics. Community sources say a "hat"/chevron above the code (some describe a "gull"). Chuck's list also mentions a house = ground, a lower bar = naval, and a lower arc = emitter locking you. Confidence **low–med**.
 - **Hornet AIM-120 radar defaults:** 80° (HOTAS section) vs 140° + 4 s aging (AIM-120 section) of the same ED guide.
 - **Hornet TWS capacity:** ED says 10 trackfiles; one third-party guide snippet says 12. Use 10.
@@ -350,7 +350,7 @@ Primary sources: the ED F/A-18C Early Access Guide ("Updated 24 March 2024") and
 
 1. Eagle Dynamics, *DCS F/A-18C Hornet Early Access Guide* (EN), "Updated 24 March 2024", pp. 71–75 (HOTAS), 157–185 (A/A radar), 209–212 (HAFU), 288–297 (AIM-120), 407–422 (EW/ALR-67/appendix). https://www.digitalcombatsimulator.com/upload/iblock/ea9/lxf69u2uk1fhqq7ndb55z9egzabe8hdg/DCS%20FA-18C%20Early%20Access%20Guide%20EN.pdf (landing page: https://www.digitalcombatsimulator.com/en/downloads/documentation/dcs-hornet_early_access_guide_en/)
 2. Eagle Dynamics, *DCS F-16C Viper Early Access Guide* (EN), "Updated 16 August 2026" (FCR chapter revised 21 Mar 2026; A/A weapons revised 12 Aug 2026), pp. 83–85 (HOTAS), 374–431 (FCR), 590–607 (AIM-120), 693–708 (RWR/CMDS), 749–755 (appendices). https://www.digitalcombatsimulator.com/upload/iblock/e78/33zl8132hi71d3tv0194vvkzpzl3mrr6/DCS%20F-16C%20Early%20Access%20Guide%20EN.pdf (landing page: https://www.digitalcombatsimulator.com/en/downloads/documentation/dcs-viper_early_access_manual_en/)
-3. Chuck's Guides, *DCS F/A-18C Hornet Guide* (PDF dated Dec 2025), Part 9 (VS mode), Part 10 (AIM-7/AIM-120 symbology), Part 11 (RWR). https://assets.chucksguides.com/pdf/DCS%20FA-18C%20Hornet%20Guide.pdf
+3. Chuck's Guides, *DCS F/A-18C Hornet Guide* (PDF cover: 25 Apr 2025, accessed 2026-12-29), Part 9 (VS mode), Part 10 (AIM-7/AIM-120 symbology), Part 11 (RWR). https://assets.chucksguides.com/pdf/DCS%20FA-18C%20Hornet%20Guide.pdf
 4. DCS Lua datamine, AN/APG-73 sensor DB. https://raw.githubusercontent.com/Quaggles/dcs-lua-datamine/master/_G/db/Sensors/Sensor/ANAPG-73.lua
 5. DCS Lua datamine, AN/APG-68 sensor DB. https://raw.githubusercontent.com/Quaggles/dcs-lua-datamine/master/_G/db/Sensors/Sensor/ANAPG-68.lua
 6. DCS Lua datamine, AIM-120C and AIM-120B weapon definitions. https://raw.githubusercontent.com/Quaggles/dcs-lua-datamine/master/_G/weapons_table/weapons/missiles/AIM_120C.lua and https://raw.githubusercontent.com/Quaggles/dcs-lua-datamine/master/_G/weapons_table/weapons/missiles/AIM_120.lua
@@ -361,3 +361,19 @@ Primary sources: the ED F/A-18C Early Access Guide ("Updated 24 March 2024") and
 11. SimTuts, F/A-18C radar modes (secondary; "12 trackfiles" claim). https://simtuts.com/guides/fa18-attack-radar-air-to-air
 12. ED Forums, "[MISSING TRACK FILE] TWS missile HUD countdown" (search snippet only; page returned 403). https://forum.dcs.world/topic/223978-missing-track-file-tws-missile-hud-countdown
 13. ED Forums, "RWR symbol" / "RWR Symbology" threads (search snippets only; pages returned 403). https://forum.dcs.world/topic/199266-rwr-symbol/ , https://forum.dcs.world/topic/182888-rwr-symbology/
+
+### Viper RWR display updates (reviewed 2026-12-29)
+
+ED Viper guide [2], 2026-08-16, pp. 694–696: look for the boxed track just outside the solid circle.
+HANDOFF has Floating, Off and Latched modes ([ED 2.9.28.26283, 2026-07-22](https://www.digitalcombatsimulator.com/en/news/changelog/release/2.9.28.26283/)).
+The trainer shows Floating. UNKNOWN is a filter; the trainer uses a fixed list. The DCS Viper DTC can
+assign types to SEARCH or UNKNOWN ([ED 2.9.21.16362, 2025-10-22](https://www.digitalcombatsimulator.com/en/news/changelog/release/2.9.21.16362/)).
+
+ED Viper [2], 2026-08-16, pp. 414–416: TMS Forward (Up) upgrades a Track Target to a System
+Track, then bugs a System Track. Right steps among System Tracks. A Cursor Target can also
+narrow the scan to A2/3B. The trainer folds the upgrade into designation.
+
+ED Viper guide [2], 2026-08-16, p. 596: RTR is a probability cue for a stated turn-away case,
+not a guarantee. [ED 2.9.32.30490, 2026-11-26](https://www.digitalcombatsimulator.com/en/news/changelog/release/2.9.32.30490/)
+mentions a Hornet DLZ correction without replacement values. The trainer uses simplified estimates
+and the same lesson labels in Missiles and Sortie. No in-game numerical verification.

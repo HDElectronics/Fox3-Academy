@@ -1,0 +1,17 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:An_air-to-air_right_side_view_of,_from_foreground-_an_F-16C_Fighting_Falcon_aircraft_armed_with_AIM-9_Sidewinder_missiles,_an_F-111A_aircraft,_an_F-15C_Eagle_aircraft_and_an_A-10A_Thunderbolt_II_aircraft_armed_DF-ST-89-04163.jpg",
+      "use": "US Air Force photo (public domain): fin, canopy and intake placement read off the side view; not traced or used as a texture"
+    },
+    {
+      "url": "https://www.jba.af.mil/About/Fact-Sheets/Display/Article/4282145/f-16c-fighting-falcon/",
+      "use": "length, span and height"
+    }
+  ],
+  "caveats": [
+    "Original outside illustration fitted to the repository’s sourced outline and published overall size. Stencils, joint positions and wear are illustrative.",
+    "FX is fictional. Wingtip stores, seated pilot and painted fittings are representative, not a specific airframe.",
+    "Gear and doors, flaperons, stabilators and split brakes use simplified visual hinges."
+  ]
+}

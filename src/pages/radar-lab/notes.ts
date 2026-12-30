@@ -57,14 +57,14 @@ export const JET_NOTES: Record<FighterId, JetNote[]> = {
   ],
   jf17: [
     { title: 'KLJ-7 scan options', text: 'Guides disagree. Chuck lists RWS azimuth 10, 30 or 60° with 1, 2 or 4 bars, and TWS pairs ±25° 3-bar and ±60° 2-bar (FlyAndWire adds ±10° 4-bar). This lab offers every width and bar count in both modes and lets the frame-time rule decide what TWS accepts. PRF is HI, MED or AUTO.' },
-    { title: 'Antenna elevation on T6', text: 'The TDC shows the upper and lower coverage (11 / 9 means 11,000 to 9,000 ft) at its range. The antenna is on the T6 control; research found no keyboard default.' },
+    { title: 'Antenna elevation on T6', text: 'The TDC shows the upper and lower coverage (11 / 9 means 11000 to 9000 ft) at its range. The antenna is on the T6 control; research found no keyboard default.' },
     { title: 'SAM sets the scan for you', text: 'In ASM the radar picks 30° 2-bar beyond 20 nm and 15° 4-bar inside 20 nm around the bugged target. NAM leaves it manual.' },
     { title: 'VS', text: 'High-PRF velocity search: closure against azimuth, no range, best against nose-on targets.' },
   ],
   m2000c: [
     { title: 'RECH: bars and azimuth', text: 'Azimuth 60, 30 or 15 (read as ± half-widths here) and 1, 2 or 4 bars; 2 bars cover about 5° and 4 bars about 10°. The VTB marks which bar painted a contact and shows V for closing, Λ for opening.' },
     { title: 'PRF: HFR, BFR, ENT', text: 'HFR (high PRF) gives processed contacts you can lock; BFR (low PRF) shows raw video; ENT interleaves them. Not modelled here.' },
-    { title: 'No TWS', text: 'The RDI has no multi-target TWS. PSID tracks one target on a 1-bar scan and cannot guide the Super 530D; it is not modelled here. Every shot is a PSIC lock held to impact.' },
+    { title: 'Single-target PSID', text: 'The RDI has no multi-target TWS. PSID tracks one target on a 1-bar scan and cannot guide the Super 530D; it is not modelled here. Every shot is a PSIC lock held to impact.' },
     { title: 'Antenna', text: 'Radar Antenna UP / DOWN / CENTER has no keyboard default. The TDC shows the beam top and bottom altitude at its range.' },
   ],
 };

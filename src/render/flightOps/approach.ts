@@ -7,7 +7,7 @@
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshBasicMaterial } from 'three';
 import { LineBatch } from '../lines';
 import type { Palette } from '../palette';
-import { ORDER, type SharedUniforms } from '../shared';
+import { asSymbology, ORDER, type SharedUniforms } from '../shared';
 import type { XYZ } from '../units';
 
 export type GateState = 'pending' | 'ok' | 'miss';
@@ -74,6 +74,7 @@ export class ApproachOverlay extends Group {
     this.corridor.frustumCulled = false;
     this.lines = new LineBatch(shared, { capacity: 512 });
     this.trail = new LineBatch(shared, { capacity: 1024, renderOrder: ORDER.trails });
+    asSymbology(this.corridor);
     this.add(this.corridor, this.lines, this.trail);
     this.rebuild();
   }
@@ -170,7 +171,7 @@ export class ApproachOverlay extends Group {
     L.reset();
     const N = 32;
     // Corridor rails.
-    const rail = { color: p.sym, alpha: 0.45, width: 1.2 };
+    const rail = { color: p.sym, alpha: 0.68, width: 1.45 };
     for (let i = 0; i < N; i++) {
       const da = (g.lengthM * i) / N, db = (g.lengthM * (i + 1)) / N;
       const za = -g.aimPointM + da, zb = -g.aimPointM + db;

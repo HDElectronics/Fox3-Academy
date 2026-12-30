@@ -1,0 +1,19 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:AA-10-Alamo.png",
+      "use": "outline of all twelve fins; outside view only, no image or mesh included"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Р-27Р_-_МАКС-2009_01.jpg",
+      "use": "paint, panels and proportions; outside view only, no image or mesh included"
+    },
+    {
+      "url": "https://www.ausairpower.net/APA-Rus-BVR-AAM.html",
+      "use": "R-27ER and R-27ET photographs: longer, thicker rear body; outside view only, no image or mesh included"
+    }
+  ],
+  "caveats": [
+    "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
+  ]
+}

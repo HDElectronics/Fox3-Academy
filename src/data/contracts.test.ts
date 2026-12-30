@@ -7,6 +7,10 @@ import { sourcesFor } from './sources';
 import { PROCEDURES } from './procedures';
 
 describe('data contracts', () => {
+  it('keeps unopened reading suggestions out of tactics citations', () => {
+    expect(sourcesFor('tactics').some(s => /not opened/i.test(s.title))).toBe(false);
+  });
+
   it('attributes both Su-25T laser limits to the manual while retaining the game caveat', () => {
     const laser = AIRCRAFT_CAVEATS.su25t.find(note => note.includes('laser'));
     expect(laser).toMatch(/manual.*1 minute.*continuous.*p\. 57.*20 minutes total per flight.*p\. 32/);

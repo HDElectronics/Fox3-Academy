@@ -1,0 +1,25 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Fairchild_Republic_A-10_Thunderbolt_II_3-view.svg",
+      "use": "Three-view (CC BY-SA 3.0): plan, side and front outlines measured as a size reference; no lines or geometry imported"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:A-10C_Thunderbolt_II.jpg",
+      "use": "Photograph (public domain): two-tone grey, wheels, markings; not used as a texture"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:A-10C_Thunderbolt_(19945086211).jpg",
+      "use": "Photograph of the nose (CC BY 2.0): muzzle face, windshield frame, fan face and nose lines as seen from outside"
+    },
+    {
+      "url": "https://www.digitalcombatsimulator.com/en/products/planes/tank_killer/",
+      "use": "DCS A-10C II variant identity"
+    }
+  ],
+  "caveats": [
+    "Original artist approximation for a game tutorial; outlines follow a public A-10 three-view fitted to 16.26 m length and 17.53 m span, not survey measurements.",
+    "Representative canopy, nacelles, panel breaks, pylon profiles and light grey camouflage. FX and digits are fictional.",
+    "Main tyres remain partly visible in the pods. Gear, flaps and split brakes show game positions on simplified hinges."
+  ]
+}

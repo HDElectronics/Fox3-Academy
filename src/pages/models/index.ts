@@ -7,6 +7,7 @@
  * URL params (each view is a URL, so a headless screenshot needs no pre-roll):
  *   ?id=<asset id>   the model (default: the jet picked in the top bar)
  *   ?compare=<id>    a second model beside it, same scale, noses aligned
+ *   ?fold=1          fold the primary model's wings where supported
  *   ?view=three-quarter|side|top|front    ?shade=paint|clay|wire    ?src=file|fallback (the app's procedural stand-in)
  *   ?shot=<any>      screenshots: keeps the turntable off; everything else is already in the URL
  * List links add a history entry (Back returns to the previous model); arrow keys and the view / shading controls
@@ -28,6 +29,7 @@ import {
   type CatalogueItem, type CategoryId, type ManifestRecord, type Shade, type Source, type ViewId, type ViewerState,
 } from './catalogue';
 import { consumersOf } from './usage';
+import { hasWingFold } from '../../render/jets';
 import { ModelViewer, type SlotStatus, type ViewerStatus } from './viewer';
 
 const RECORDS = manifest as ManifestRecord[];
@@ -136,6 +138,11 @@ const factory: PageFactory = () => {
         options: SHADES.map(s => ({ value: s, label: SHADE_LABEL[s], title: `${SHADE_TITLE[s]} (W cycles)` })),
         onChange: v => go({ ...state, shade: v }, true),
       });
+      const wings = segmented<'spread' | 'folded'>({
+        id: 'mdl-wings', label: 'Wings', size: 's', value: state.folded ? 'folded' : 'spread',
+        options: [{ value: 'spread', label: 'Spread' }, { value: 'folded', label: 'Folded' }],
+        onChange: v => go({ ...state, folded: v === 'folded' }, true),
+      });
       const spin = toggle({ id: 'mdl-spin', label: 'Turntable', keys: 'T', size: 's', onChange: on => viewer?.setTurntable(on) });
       const reframe = button({ label: 'Frame', size: 's', id: 'mdl-frame', keys: 'F', title: 'Back to the preset view', onClick: () => viewer?.frame() });
       const legend = h('div', { class: 'mdl-legend' });
@@ -153,7 +160,7 @@ const factory: PageFactory = () => {
       });
       bag.add(() => lab.destroy());
       lab.overlay('tl', plate);
-      lab.overlay('tr', viewSeg.el);
+      lab.overlay('tr', wings.el, viewSeg.el);
       lab.overlay('bl', shadeSeg.el, spin.el, reframe.el);
       lab.overlay('br', legend);
       ctx.root.append(h('div', { class: 'mdl-page' }, lab.el));
@@ -171,7 +178,7 @@ const factory: PageFactory = () => {
       for (const c of [spin, reframe]) if (!viewer) c.setDisabled(true);
 
       const slotSpec = (id: string, source: Source) => ({ id, name: itemOf(id).name, source });
-      const showModels = () => viewer?.show(slotSpec(state.id, state.source), state.compare ? slotSpec(state.compare, 'file') : null);
+      const showModels = () => viewer?.show(slotSpec(state.id, state.source), state.compare ? slotSpec(state.compare, 'file') : null, state.folded);
 
       // ---------------------------------------------------------------- facts rendering
       const sizeRows = (item: CatalogueItem) => [
@@ -187,7 +194,7 @@ const factory: PageFactory = () => {
           ...sizeRows(item),
           ...(app ? [
             { id: 'appLen', label: 'App length', title: `${app.source} in the app's code and data` },
-            app.spanM !== undefined ? { id: 'appWid', label: 'App span', title: `${app.source}` } : null,
+            app.spanM !== undefined ? { id: 'appWid', label: hasWingFold(item.id) ? 'Spread span' : 'App span', title: `${app.source}` } : null,
             app.diameterM !== undefined ? { id: 'appDia', label: 'App body dia.', title: `${app.source}: body only; the measured width includes the fins` } : null,
             { id: 'scale', label: 'Scale in app', title: 'The app fits the file\'s length to the app length, the same factor on every axis' },
           ].filter((r): r is NonNullable<typeof r> => r !== null) : []),
@@ -254,7 +261,7 @@ const factory: PageFactory = () => {
             facts!.setTone(id, d !== null && Math.abs(d) >= MISMATCH_PCT ? 'caution' : null);
           };
           put('len', stats?.size.z, app?.lengthM);
-          put('wid', stats?.size.x, app?.spanM);
+          put('wid', stats?.size.x, state.folded ? undefined : app?.spanM);
           put('hgt', stats?.size.y);
           facts.set('tris', stats ? String(stats.triangles) : '—', stats ? `in ${stats.meshes} meshes` : '');
           if (app) facts.set('scale', stats && stats.size.z > 0 ? `×${(app.lengthM / stats.size.z).toFixed(3)}` : '—', '');
@@ -281,6 +288,8 @@ const factory: PageFactory = () => {
         const prev = state;
         state = next;
         const models = first || prev.id !== next.id || prev.compare !== next.compare || prev.source !== next.source;
+        wings.el.hidden = !viewer || !hasWingFold(next.id);
+        wings.set(next.folded ? 'folded' : 'spread');
         if (first || prev.view !== next.view) { viewSeg.set(next.view); viewer?.setView(next.view); }
         if (first || prev.shade !== next.shade) { shadeSeg.set(next.shade); viewer?.setShade(next.shade); }
         compareSel.set(next.compare ?? '');
@@ -290,6 +299,7 @@ const factory: PageFactory = () => {
         }
         markList();
         if (models) { status = null; showModels(); }
+        else if (prev.folded !== next.folded) viewer?.setFolded(next.folded);
         if (first || prev.id !== next.id || prev.source !== next.source) renderFacts(); else renderStatus();
         revealInList(next.id);
       };

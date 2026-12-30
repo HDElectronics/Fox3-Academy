@@ -25,8 +25,8 @@ export const WORLD = {
   sunlight: '#fff3df',
   cloudLit: '#ffffff',
   cloudShade: '#8d9fb4',
-  seaDeep: '#173954',
-  seaShallow: '#2b6576',
+  seaDeep: '#153747',
+  seaShallow: '#35787b',
   /** Field patchwork: pasture, young crop, straw, ploughed soil. */
   fieldA: '#647549',
   fieldB: '#7d8754',

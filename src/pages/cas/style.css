@@ -117,3 +117,18 @@
 @media (max-width: 640px) {
   .cas-cdu { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Short range view: keep the CDU line keys, keypad and AAP rocker in sight together. */
+@container (max-height: 440px) and (min-width: 730px) {
+  .cas-cdu__unit {
+    display: grid; grid-template-columns: minmax(0, 1fr) 54%;
+    align-content: center; justify-items: center;
+  }
+  .cas-cdu__head { grid-row: span 2; width: min(100%, 300px); }
+  .cas-cdu__pad { width: 100%; display: grid; grid-template-columns: 3fr 7fr; gap: 10px; }
+  .cas-cdu__digits { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cas-cdu__letters { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .cas-cdu__fn { width: 100%; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .cas-cdu__aap { gap: 3px; }
+  .cas-cdu__aap > .ui-placard:not(:first-child) { margin-top: 0; }
+}

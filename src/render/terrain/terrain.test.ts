@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BufferGeometry, Color, Group, InstancedMesh, Material, Matrix4, Mesh, Vector3 } from 'three';
+import { BufferGeometry, Color, Group, InstancedMesh, Material, Matrix4, Mesh, MeshLambertMaterial, MeshStandardMaterial, ShaderLib, Texture, Vector3 } from 'three';
+import { patchSurface, createAtmosphereUniforms } from '../atmosphere';
+import { groundCover } from './groundCover';
 import type { Palette } from '../palette';
 import { createHeightField, heightAt, lineOfSight, normalAt, slopeAt, TerrainMesh, TerrainProps } from './index';
 
@@ -95,6 +97,65 @@ describe('terrain line of sight', () => {
 });
 
 describe('terrain rendering resources', () => {
+  it.each([MeshLambertMaterial, MeshStandardMaterial])('shares both late land layers across the map edge with %s', MaterialType => {
+    const atmosphere = createAtmosphereUniforms(palette, new Vector3(0, 1, 0), { value: 0 });
+    const shaders = (['ground', 'terrain'] as const).map(kind => {
+      const material = new MaterialType();
+      patchSurface(material, { kind, atmosphere });
+      const lib = material instanceof MeshLambertMaterial ? ShaderLib.lambert : ShaderLib.standard;
+      const shader = { ...lib, uniforms: {} as Record<string, { value: unknown }> };
+      material.onBeforeCompile(shader as never, undefined as never);
+      material.dispose();
+      return shader;
+    });
+    atmosphere.uDistricts.value = new Texture();
+    atmosphere.uRegions.value = 1;
+    atmosphere.uValley.value = new Texture();
+    atmosphere.uFields.value = 1;
+    for (const shader of shaders) {
+      expect(shader.uniforms.uDistricts.value).toBe(atmosphere.uDistricts.value);
+      expect(shader.uniforms.uRegions.value).toBe(1);
+      expect(shader.uniforms.uValley.value).toBe(atmosphere.uValley.value);
+      expect(shader.uniforms.uFields.value).toBe(1);
+      expect(shader.fragmentShader.match(/vec3 wLand\(/g)).toHaveLength(1);
+      // Changing the camera distance while keeping the ground footprint
+      // fixed (zoom) must not change which land layers the shader draws.
+      const land = shader.fragmentShader.split('vec3 wLand(')[1].split('\n}')[0];
+      expect(land).toContain('uDistricts');
+      expect(land).toContain('uValley');
+      expect(land).not.toContain('cameraPosition');
+      expect(shader.fragmentShader).toContain('abs(wP) - uTerrainHalf');
+    }
+    atmosphere.uDistricts.value.dispose();
+    atmosphere.uValley.value.dispose();
+  });
+
+  it('restores the flat world after a non-square terrain is removed', () => {
+    const atmosphere = createAtmosphereUniforms(palette, new Vector3(0, 1, 0), { value: 0 });
+    const field = createHeightField({ extentM: { x: 5000, z: 9000 }, segments: 16 });
+    const terrain = new TerrainMesh(field, palette, { atmosphere });
+    expect(atmosphere.uTerrainHalf.value.toArray()).toEqual([2.5, 4.5]);
+    terrain.dispose();
+    expect(atmosphere.uTerrainHalf.value.toArray()).toEqual([0, 0]);
+  });
+
+  it('roots stones and tussocks on elevated pads, in metres, and leaves the centre clear', () => {
+    const field = createHeightField({ extentM: 1500, segments: 32 });
+    const centre = new Vector3(-170, 0, 320);
+    field.flatten(centre.x, centre.z, 100, 221);
+    const scatter = groundCover(centre, field, true);
+    const p = scatter.getAttribute('position');
+    let inner = Infinity, bottom = Infinity, top = -Infinity;
+    for (let i = 0; i < p.count; i++) {
+      inner = Math.min(inner, Math.hypot(p.getX(i), p.getZ(i)));
+      bottom = Math.min(bottom, p.getY(i)); top = Math.max(top, p.getY(i));
+    }
+    expect(inner).toBeGreaterThan(2);
+    expect(bottom).toBeCloseTo(221, 1);
+    expect(top).toBeGreaterThan(221.1);
+    scatter.dispose();
+  });
+
   it('injects surface detail without GLSL ES 3.00 reserved words', () => {
     const terrain = new TerrainMesh(createHeightField({ segments: 16 }), palette, { chunkCells: 8 });
     const material = terrain.chunks[0]!.mesh.material;

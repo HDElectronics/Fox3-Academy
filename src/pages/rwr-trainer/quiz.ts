@@ -96,6 +96,8 @@ export interface QuizOptions {
   difficulty: Difficulty;
   seed: number;
   kind?: QuestionKind;
+  /** Mix in "what do you do now" questions (default true). They need the moves the Defense lesson teaches. */
+  actions?: boolean;
 }
 
 // ---------------------------------------------------------------------------------------- RWR tells
@@ -105,12 +107,12 @@ export const TELL: Record<RwrId, { lock: string; launch: string; active: string 
   spo15: {
     lock: 'A steady red lamp is a lock, and it always belongs to the primary threat: the big yellow direction lamp.',
     launch: 'The red lamp went from steady (lock) to flashing: a SARH launch. He has to hold the lock until impact.',
-    active: 'No steady lock came first, then the power ring jumped to full as it became the primary threat: an active missile, a TWS Fox 3 gone pitbull. (The red lamp flashes for it here too; simplified.)',
+    active: 'No steady lock came first, then the power ring jumped to full as it became the primary threat: an active missile, a TWS shot in this example. (The red lamp flashes for it here too; simplified.)',
   },
   alr56c: {
     lock: 'A lock jumps into the inner ring and takes the priority diamond.',
     launch: 'A flashing circle around the shooter\'s code: launch. His radar guides the missile.',
-    active: '"M" in a diamond: an active radar missile. No lock or launch came first, so it was a TWS Fox 3.',
+    active: '"M" in a diamond: an active radar missile. This example uses TWS. You can’t tell the mode from the lack of a lock cue.',
   },
   alr67: {
     lock: 'A lock moves the code to the outer critical band. AI lights for an airborne lock; SAM lights for a surface lock.',
@@ -179,7 +181,7 @@ const RANK: Record<RwrContact['state'], number> = { search: 0, lock: 1, launch: 
  * The DCS answer to "what do you do now", from the RWR picture and your own shot.
  * Rules (docs/research/bvr-mechanics.md, procedures D): the top threat decides. Search only: continue,
  * or crank while supporting your own missile. A lock from a jet that can fire a Fox 3 from STT (no
- * launch warning in DCS until pitbull): beam him. SARH/STT launch: beam the shooter (break his lock).
+ * separate launch warning in this drill): beam him. SARH/STT launch: beam the shooter (break his lock).
  * Active missile: beam the missile; drag if it is behind you (already cold) or below you (look-up, the
  * notch will not hold, readable only on RWRs that show elevation). Already on the beam: chaff now.
  */
@@ -196,12 +198,12 @@ export function decideAction(rwr: RwrId, threats: readonly Threat[], ownShot: { 
       const keep = m.seeker === 'sarh' ? 'hold the lock to impact' : 'keep the track until it goes active';
       return {
         correct: ['crank'], turnDeg: turn, focusId: ownShot.targetId,
-        why: `Nobody is locking you and your ${m.name} still needs your radar: crank to about 50° off to cut the closure, and ${keep}.`,
+        why: `No lock warning. Your ${m.name} still needs your radar: crank to about 50° off to cut the closure, and ${keep}.`,
       };
     }
     return {
       correct: ['continue'], turnDeg: 0, focusId: top?.emitterId ?? threats[0]?.id ?? '',
-      why: 'Search only: nobody is targeting you yet. Keep flying your plan and watch for a lock.',
+      why: 'Search only. He may still have a TWS track. Continue the drill and watch for a change in the warning.',
     };
   }
   const threatId = top.emitterId.endsWith('-M') ? top.emitterId.slice(0, -2) : top.emitterId;
@@ -217,11 +219,11 @@ export function decideAction(rwr: RwrId, threats: readonly Threat[], ownShot: { 
     const name = th ? emitterShort(th.kind) : 'bandit';
     const fox3 = th && isAircraft(th.kind) && !AIRCRAFT[th.kind].radar.sttArhLaunchWarning ? missilesFor(th.kind, 'active')[0] : undefined;
     const threat = fox3
-      ? `The ${name} can fire an ${MISSILES[fox3].name} from this lock and DCS shows no launch warning until it goes active.`
+      ? `The ${name} has you locked. Here you get no separate launch cue for the ${MISSILES[fox3].name}. DCS warning for this shot: not verified.`
       : `The ${name} has you locked: a launch can come at any moment.`;
     return {
       correct: [dir], turnDeg: turn, focusId: threatId,
-      why: `${threat} Turn ${side} about ${round10(turn)}° to put him at ${beamClock} o'clock: the notch breaks his lock.`,
+      why: `${threat} Turn ${side} about ${round10(turn)}° to put him at ${beamClock} o'clock: try to break the lock.`,
     };
   }
   if (top.state === 'launch') {
@@ -586,7 +588,7 @@ function buildIdentify(ctx: Ctx): Question | null {
     const options = shuffle(ctx.rng, [cls, ...others]).map(c => ({ id: c.id, label: c.label }));
     const letter = cls.id;
     const why = isAircraft(kind)
-      ? `The yellow type lamp is П: an airborne radar. The SPO cannot tell an F-15 from an Su-27; this one is a ${emitterLabel(kind)}.`
+      ? `The yellow type lamp is П: an airborne radar. The SPO cannot tell an F-15 from a Su-27; this one is a ${emitterLabel(kind)}.`
       : `The yellow type lamp is ${letter}: ${cls.label.toLowerCase()} (${emitterLabel(kind)}). Yellow is the primary threat, green the others.`;
     return {
       kind: 'identify', prompt: 'What is the primary threat?', context: null, threats,
@@ -783,12 +785,12 @@ const KIND_WEIGHTS: Record<Difficulty, Record<QuestionKind, number>> = {
   hard: { 'tap-lock': 2, 'launch-clock': 2, identify: 2, seeker: 3, action: 4 },
 };
 
-function pickKind(ctx: Ctx): QuestionKind {
-  const w = KIND_WEIGHTS[ctx.diff];
-  const total = QUESTION_KINDS.reduce((s, k) => s + w[k], 0);
+function pickKind(ctx: Ctx, actions: boolean): QuestionKind {
+  const w = KIND_WEIGHTS[ctx.diff], from = actions ? QUESTION_KINDS : QUESTION_KINDS.filter(k => k !== 'action');
+  const total = from.reduce((s, k) => s + w[k], 0);
   let x = ctx.rng() * total;
-  for (const k of QUESTION_KINDS) { x -= w[k]; if (x <= 0) return k; }
-  return 'action';
+  for (const k of from) { x -= w[k]; if (x <= 0) return k; }
+  return from[from.length - 1]!;
 }
 
 const THREAT_COUNT: Record<Difficulty, [number, number]> = { easy: [1, 2], medium: [2, 3], hard: [3, 5] };
@@ -806,7 +808,7 @@ export function makeQuestion(o: QuizOptions): Question {
       ids: 0, rwr: o.rwr, own: o.own, diff: o.difficulty, rng, lamps, kinds,
       n: intBetween(rng, n0, n1), sepDeg: SEPARATION[o.difficulty],
     };
-    const kind = o.kind ?? pickKind(ctx);
+    const kind = o.kind ?? pickKind(ctx, o.actions ?? true);
     let q: Question | null = null;
     switch (kind) {
       case 'tap-lock': q = buildTapLock(ctx); break;

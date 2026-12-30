@@ -3,7 +3,7 @@
  * route table (routes.ts `roles` / `jets`, read through roleGate.ts). The Learn bar, the hangar cards, Progress
  * and the next-lesson handoff all read it, so they always agree on order, labels and step numbers.
  *
- * Fighters: Radar, TWS, Missiles, Defense, RWR (BVR), Merge & guns, Pattern & landing, then the jet's own pages
+ * Fighters: Radar, TWS, Missiles, RWR, Defense (BVR: read the warning first, then react to it), Merge & guns, Pattern & landing, then the jet's own pages
  * (HARM & SEAD, ATFLIR, JDAM on the F/A-18C). Attack jets: their cockpit page, then CAS & JTAC. The path then
  * hands off to Fly (FLY_LINK): the sortie is the graduation flight, not a numbered step.
  *
@@ -32,8 +32,8 @@ export const LESSON_LINKS: readonly LessonLink[] = [
   { path: 'radar?ex=low', label: 'Radar', title: 'Scan volume', group: 'bvr' },
   { path: 'tws', label: 'TWS', title: 'Track while scan', group: 'bvr' },
   { path: 'missiles', label: 'Missiles', title: 'Launch zones', group: 'bvr' },
-  { path: 'defense', label: 'Defense', title: 'Beat a missile', group: 'bvr' },
   { path: 'rwr', label: 'RWR', title: 'Read the RWR', group: 'bvr' },
+  { path: 'defense', label: 'Defense', title: 'Beat a missile', group: 'bvr' },
   { path: 'merge', label: 'Merge & guns', title: 'Merge, BFM and guns', group: 'close' },
   { path: 'flight-ops', label: 'Pattern & landing', title: 'Take off, break and land', group: 'flying' },
   { path: 'harm', label: 'HARM & SEAD', title: 'Suppress SAM radars', group: 'jet' },

@@ -3,8 +3,10 @@
  * optional lead-up and audio). Five question kinds: tap the locker, clock of the launch, identify,
  * SARH vs active seeker, and what to do now. The plan view reveals the truth after each answer,
  * with a one or two line debrief. Runs end after three misses; best score and "done" (10 in a run)
- * are saved per jet.
+ * are saved per jet. RWR comes before Defense on the lesson path, so the "what to do now" questions join by
+ * themselves once Defense is done for this jet; a switch brings them in earlier or leaves them out.
  */
+import { sound } from '../../ui/sound/mixer';
 import {
   h, setText, cleanup, consolePanel, screenBezel, segmented, button, coachBox, callout, toggle, readouts, kbd, toast,
   bindKeys, cx, disclosure, type Child,
@@ -12,6 +14,7 @@ import {
 import { RwrDisplay } from '../../ui/displays';
 import { readTheme } from '../../ui/theme';
 import { RWRS } from '../../data/rwr';
+import { isDone } from '../../app/learningProgress';
 import type { RwrId } from '../../data/types';
 import type { RwrContact } from '../../sim/types';
 import { RwrFeed, clockText, missileIdFor, stateAt } from './threats';
@@ -57,6 +60,7 @@ export function mountQuiz(host: ModeHost): ModeController {
   const seedParam = Number(params.get('seed'));
   let seedBase = Number.isFinite(seedParam) && seedParam > 0 ? seedParam : Math.floor(Math.random() * 1e9);
   const shot = params.get('shot');
+  let actionsOn = isDone('defense', ac, k => app.getProgress(k));
 
   let run: RunState = newRun();
   let q: Question | null = null;
@@ -133,6 +137,10 @@ export function mountQuiz(host: ModeHost): ModeController {
     id: 'rwrt-timer', label: 'Timer', style: 'switch', size: 's', value: timerOn,
     onChange: v => { timerOn = v; timerStart = host.now(); lastTimerText = ''; setText(timerEl, ''); },
   });
+  const actionsTgl = toggle({
+    id: 'rwrt-actions', label: '"What now?" questions', style: 'switch', size: 's', value: actionsOn,
+    onChange: v => { actionsOn = v; startRun(); },
+  });
   const progressEl = h('p', { class: 'rwrt-note rwrt-progress' });
   const newRunBtn = button({ label: 'New run', size: 's', onClick: () => startRun() });
 
@@ -140,7 +148,8 @@ export function mountQuiz(host: ModeHost): ModeController {
     consolePanel({ title: 'Truth', id: 'rwrt-truth-panel', children: [planBezel.el] }).el,
     consolePanel({
       title: 'Run', id: 'rwrt-run-panel', actions: newRunBtn.el,
-      children: [stats.el, progressEl, diffSeg.el, h('div', { class: 'rwrt-row' }, timerTgl.el, h('span', { class: 'rwrt-note' }, `${TIME_LIMIT_S[difficulty]} s a question`))],
+      children: [stats.el, progressEl, diffSeg.el, h('div', { class: 'rwrt-row' }, timerTgl.el, h('span', { class: 'rwrt-note' }, `${TIME_LIMIT_S[difficulty]} s a question`)),
+        h('div', { class: 'rwrt-row' }, actionsTgl.el, h('span', { class: 'rwrt-note' }, actionsOn ? 'Which move to fly, from the Defense lesson.' : 'Which move to fly. They join when you finish Defense, the next lesson.'))],
     }).el,
     disclosure({ title: 'Accuracy notes', content: callout({
       kind: 'simplified',
@@ -167,7 +176,7 @@ export function mountQuiz(host: ModeHost): ModeController {
   function next() {
     if (q && answered && runOver(run)) { startRun(); return; }
     qN++;
-    q = makeQuestion({ rwr: rwrId, own: ac, difficulty, seed: seedBase + qN * 7919, kind: forcedKind });
+    q = makeQuestion({ rwr: rwrId, own: ac, difficulty, seed: seedBase + qN * 7919, kind: forcedKind, actions: actionsOn });
     answered = false;
     qStart = host.now();
     timerStart = qStart;
@@ -286,6 +295,7 @@ export function mountQuiz(host: ModeHost): ModeController {
     const best = Number(app.getProgress(bestKey) ?? 0) || 0;
     if (!scripted && run.score > best) app.setProgress(bestKey, run.score);
     if (!scripted && run.score >= DONE_AT && app.getProgress(doneKey) !== true) {
+      sound.done();
       app.setProgress(doneKey, true);
       toast(`${spec.short} RWR lesson done: ${DONE_AT} right in one run.`, { tone: 'ok' });
     }

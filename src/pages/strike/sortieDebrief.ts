@@ -12,13 +12,16 @@ import { h, cleanup, segmented, button, placard, dataTable } from '../../ui';
 import { readTheme, alpha, type Theme } from '../../ui/theme';
 import { weaponRows, type Interval, type Marker, type SortieScore, type SortieShot, type SortieSummary } from './sortie';
 import { AREA_VIEW, TARGET_VIEW, drawPlan, frameTimes, type MapScene, type MapView } from './sortieMap';
-import type { RecordFrame } from '../../sim/types';
+import { sound } from '../../ui/sound/mixer';
+import { FlightSound } from '../../ui/sound/flight';
+import type { RecordFrame, SimEvent } from '../../sim/types';
 
 export interface SortieDebriefOptions {
   /** Overlay host (the lab viewport) and the console host for the results. */
   view: HTMLElement;
   panel: HTMLElement;
   frames: RecordFrame[];
+  events?: SimEvent[];
   scene: MapScene;
   meId: EntityId;
   summary: SortieSummary;
@@ -122,28 +125,31 @@ export function mountSortieDebrief(o: SortieDebriefOptions): { dispose(): void }
     if (k === 'ArrowRight' || k === 'ArrowLeft') { e.preventDefault(); seek(t + (k === 'ArrowRight' ? 5 : -5)); }
   });
 
+  const audio = new FlightSound();
   let raf = 0, last = 0;
   function loop(): void {
     cancelAnimationFrame(raf);
-    if (!playing) { draw(); return; }
+    if (!playing) { sound.time(0); draw(); return; }
     last = performance.now();
     const step = (now: number) => {
       if (!playing) return;
+      const from = t;
       t = Math.min(endT, t + ((now - last) / 1000) * speed); last = now;
       draw();
-      if (t >= endT) { playing = false; playBtn.setLabel('Play'); return; }
+      audio.replay(o.frames, o.events ?? [], o.meId, null, from, t, speed);
+      if (t >= endT) { sound.time(0); playing = false; playBtn.setLabel('Play'); return; }
       raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
   }
-  bag.add(() => { playing = false; cancelAnimationFrame(raf); });
+  bag.add(() => { sound.reset(); playing = false; cancelAnimationFrame(raf); });
   const ro = new ResizeObserver(() => draw());
   ro.observe(map); ro.observe(tl);
   bag.add(() => ro.disconnect());
 
   // ───────────────────────────── results in the console
   function seek(x: number): void {
-    playing = false;
+    sound.time(0); playing = false;
     cancelAnimationFrame(raf);
     t = Math.max(0, Math.min(endT, x));
     playBtn.setLabel('Play');

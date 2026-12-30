@@ -98,15 +98,20 @@ describe('what do you do now', () => {
   it('continues on search only, cranks while supporting', () => {
     const s = [th({ id: 'A', kind: 'f16c', state: 'search', bearing: rad(20) })];
     expect(decideAction('spo15', s, null).correct).toEqual(['continue']);
+    expect(decideAction('alr56m', s, null).why).toMatch(/may still have a TWS track/);
     const c = decideAction('spo15', s, { missile: 'r27er', targetId: 'A' });
     expect(c.correct).toEqual(['crank']);
     expect(Math.round(c.turnDeg)).toBe(-30);
   });
 
-  it('treats a lock from a Fox 3 jet as a shot', () => {
+  it('responds to the lock without assuming a DCS launch warning', () => {
     const d = decideAction('spo15', [th({ id: 'A', kind: 'f15c', state: 'lock', bearing: rad(-40) })], null);
     expect(d.correct).toEqual(['notch-right']);
-    expect(d.why).toMatch(/AIM-120/);
+    expect(d.why).toMatch(/AIM-120.*not verified/);
+    for (const kind of ['mig29s', 'j11a'] as const) {
+      const lock = decideAction('alr56m', [th({ id: 'A', kind, state: 'lock', bearing: rad(40) })], null);
+      expect(lock.why).toMatch(/locked.*no separate launch cue.*R-77.*not verified/);
+    }
   });
 
   it('does not credit a jet without a Fox 3 with a silent shot', () => {
@@ -247,6 +252,13 @@ describe('question generator', () => {
       }
       expect([...seen].sort(), rwr).toEqual(['chaff', 'continue', 'crank', 'drag', 'notch-left', 'notch-right']);
     }
+  });
+
+  it('leaves the "what now" questions out until they are wanted', () => {
+    const kinds = (actions?: boolean) => new Set(Array.from({ length: 200 }, (_, i) =>
+      makeQuestion({ rwr: 'alr67', own: 'fa18c', difficulty: 'medium', seed: i + 1, actions }).kind));
+    expect([...kinds(false)].sort()).toEqual(['identify', 'launch-clock', 'seeker', 'tap-lock']);
+    expect(kinds().has('action')).toBe(true);
   });
 
   it('works for every jet in the top bar', () => {

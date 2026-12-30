@@ -7,8 +7,10 @@
  * trail; dead vehicles turn to soot. Camera: chase the jet, follow the newest HARM toward its target, look from the
  * first site toward the jet, or a top-down overview. Game view only (rule 1): no seeker or radar internals.
  */
+import { effectsFor, burst, type Burst } from '../../render/effects';
+import { FlightSmoke } from '../../render/effects/flight';
 import { Group, Mesh, MeshBasicMaterial, AdditiveBlending, DoubleSide, Quaternion, SphereGeometry, Vector3 } from 'three';
-import {
+import { asSymbology,
   CameraRig, FramePriority, JetMesh, LineBatch, boostedScale, orientationQuaternion, UNIT_PER_M, type EntitySource, type Stage,
 } from '../../render';
 import {
@@ -48,13 +50,13 @@ interface HarmVis {
   data: Harm;
   group: Group;
   /** Trail samples, render units. */
+  smoke: FlightSmoke;
   pts: Vector3[];
   lastSample: number;
   diedAt: number | null;
   order: number;
   seen: number;
 }
-interface BlastVis { flash: Mesh<SphereGeometry, MeshBasicMaterial>; smoke: Mesh<SphereGeometry, MeshBasicMaterial> }
 
 /** Radars that lock on (the site's lock line starts here); search radars and launchers do not. */
 const TRACKERS: ReadonlySet<VehicleId> = new Set<VehicleId>(['sa6-str', 'sa8', 'sa11-telar', 'sa15', 'sa10-tr']);
@@ -83,9 +85,8 @@ export class HarmScene implements EntitySource {
   private readonly jet: JetMesh;
   private readonly sites = new Map<string, SiteVis>();
   private readonly harms = new Map<string, HarmVis>();
-  private readonly blasts: BlastVis[] = [];
+  private readonly fires = new Map<string, Burst>();
   private readonly domeGeo = new SphereGeometry(1, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2);
-  private readonly ballGeo = new SphereGeometry(1, 14, 10);
   private view: SceneView | null = null;
   private frame = 0;
   private harmOrder = 0;
@@ -99,6 +100,7 @@ export class HarmScene implements EntitySource {
   private readonly jetU = new Vector3();
 
   constructor(private readonly stage: Stage, opts: HarmSceneOptions = {}) {
+    effectsFor(stage);
     this.jetMinPx = opts.jetMinPx ?? 22;
     this.vehMinPx = opts.vehicleMinPx ?? 12;
     this.harmMinPx = opts.harmMinPx ?? 12;
@@ -121,6 +123,10 @@ export class HarmScene implements EntitySource {
   update(v: SceneView): void {
     if (this.disposed) return;
     const first = this.view === null;
+    if (this.view && this.view.t > v.t) {
+      this.fires.clear();
+      for (const h of [...this.harms.values()]) this.disposeHarm(h);
+    }
     this.view = v;
     const f = ++this.frame;
     for (const s of v.sites) {
@@ -135,6 +141,7 @@ export class HarmScene implements EntitySource {
       if (!hv) hv = this.createHarm(h);
       hv.data = h; hv.seen = f;
       if (h.alive) {
+        hv.smoke.sample(h.pos,v.t);
         if (!hv.pts.length || v.t - hv.lastSample >= TRAIL_DT || v.t < hv.lastSample) {
           hv.pts.push(new Vector3(h.pos.x, h.pos.y, h.pos.z).multiplyScalar(UNIT_PER_M));
           if (hv.pts.length > TRAIL_MAX) hv.pts.shift();
@@ -182,10 +189,8 @@ export class HarmScene implements EntitySource {
     this.rig.dispose();
     for (const sv of [...this.sites.values()]) this.disposeSite(sv);
     for (const hv of [...this.harms.values()]) this.disposeHarm(hv);
-    for (const b of this.blasts) { b.flash.material.dispose(); b.smoke.material.dispose(); }
-    this.blasts.length = 0;
+    this.fires.clear();
     this.domeGeo.dispose();
-    this.ballGeo.dispose();
     this.jet.dispose();
     this.lines.removeFromParent();
     this.lines.dispose();
@@ -340,6 +345,7 @@ export class HarmScene implements EntitySource {
       const pulse = new Mesh(this.domeGeo, mat(0.2));
       dome.name = 'emission'; pulse.name = 'emission-pulse';
       dome.visible = pulse.visible = false;
+      asSymbology(dome); asSymbology(pulse);
       this.root.add(group, dome, pulse);
       sv.vehicles[i] = { id: list[i].id, group, pos: new Vector3(), dome, pulse };
     }
@@ -361,12 +367,13 @@ export class HarmScene implements EntitySource {
   private createHarm(h: Harm): HarmVis {
     const group = buildHarm(this.stage.palette, { onReady: () => this.stage.requestRender() });
     this.root.add(group);
-    const hv: HarmVis = { id: h.id, data: h, group, pts: [], lastSample: -1e9, diedAt: null, order: ++this.harmOrder, seen: 0 };
+    const hv: HarmVis = { id: h.id, data: h, group, smoke: new FlightSmoke(this.stage,.79,TRAIL_FADE_S), pts: [], lastSample: -1e9, diedAt: null, order: ++this.harmOrder, seen: 0 };
     this.harms.set(h.id, hv);
     return hv;
   }
 
   private disposeHarm(hv: HarmVis): void {
+    hv.smoke.dispose();
     disposeVehicle(hv.group);
     this.harms.delete(hv.id);
   }
@@ -411,6 +418,13 @@ export class HarmScene implements EntitySource {
         veh.group.rotation.y = -d.headingRad;
         veh.group.scale.setScalar(sc);
         setVehicleWreck(veh.group, !d.alive);
+        const key = `${s.id}:${i}`;
+        if (d.alive) this.fires.delete(key);
+        else {
+          const hit = v.blasts.find(b => Math.hypot(b.pos.x-d.pos.x,b.pos.z-d.pos.z)<1);
+          if (hit || !this.fires.has(key)) this.fires.set(key,burst('fire',d.pos,hit ? v.t-hit.age : 0));
+          effectsFor(this.stage).show(this.fires.get(key)!,v.t);
+        }
         // One dome per transmitting radar, centred on it: about twice the model's length, never under 14 px.
         const on = s.emitting && d.alive && d.emitter;
         veh.dome.visible = veh.pulse.visible = on;
@@ -447,6 +461,8 @@ export class HarmScene implements EntitySource {
         g.scale.setScalar(boostedScale(this.ppuAt(hp), HARM_LENGTH_M, this.harmMinPx * px));
       }
       setHarmLost(g, h.lost);
+      hv.smoke.draw(v.t,true);
+      if (h.alive) effectsFor(this.stage).exhaust(g,HARM_LENGTH_M,v.t);
       const fade = hv.diedAt === null ? 1 : Math.max(0, 1 - (v.t - hv.diedAt) / TRAIL_FADE_S);
       if (fade <= 0 || hv.pts.length === 0) continue;
       const col = h.lost ? P.symDim : P.smoke;
@@ -465,44 +481,9 @@ export class HarmScene implements EntitySource {
     }
     lines.commit();
 
-    // Blasts: a short flash, then a smoke puff that grows, rises and fades.
-    for (let i = 0; i < v.blasts.length; i++) {
-      const b = this.blasts[i] ?? this.createBlast();
-      const { pos, age } = v.blasts[i];
-      const bp = _w.set(pos.x, pos.y, pos.z).multiplyScalar(UNIT_PER_M);
-      const ppu = this.ppuAt(bp);
-      const fk = age / 0.6;
-      b.flash.visible = fk >= 0 && fk < 1;
-      if (b.flash.visible) {
-        const rm = 25 * (0.35 + fk);
-        b.flash.position.copy(bp);
-        b.flash.scale.setScalar(Math.max(rm * UNIT_PER_M, (9 * (0.35 + fk)) / ppu));
-        b.flash.material.opacity = 0.95 * (1 - fk);
-      }
-      const sk = age / 8;
-      b.smoke.visible = sk >= 0 && sk < 1;
-      if (b.smoke.visible) {
-        const rm = 16 + age * 9;
-        b.smoke.position.set(bp.x, bp.y + age * 4 * UNIT_PER_M, bp.z);
-        b.smoke.scale.setScalar(Math.max(rm * UNIT_PER_M, (8 * rm) / 16 / ppu));
-        b.smoke.material.opacity = 0.5 * (1 - sk) * Math.min(1, age / 0.25);
-      }
+    for (const { pos,age } of v.blasts) {
+      const air = pos.y > 5;
+      effectsFor(this.stage).show(burst(air ? 'air' : 'bomb',pos,v.t-age,air ? 1 : .73),v.t);
     }
-    for (let i = v.blasts.length; i < this.blasts.length; i++) { this.blasts[i].flash.visible = false; this.blasts[i].smoke.visible = false; }
-  }
-
-  private createBlast(): BlastVis {
-    const P = this.stage.palette;
-    const flash = new Mesh(this.ballGeo, new MeshBasicMaterial({
-      color: P.sun.clone().lerp(P.caution, 0.4), transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending, toneMapped: false,
-    }));
-    const smoke = new Mesh(this.ballGeo, new MeshBasicMaterial({
-      color: P.smoke.clone().lerp(P.soot, 0.45), transparent: true, opacity: 0, depthWrite: false, toneMapped: false,
-    }));
-    flash.name = 'blast-flash'; smoke.name = 'blast-smoke';
-    this.root.add(flash, smoke);
-    const b = { flash, smoke };
-    this.blasts.push(b);
-    return b;
   }
 }

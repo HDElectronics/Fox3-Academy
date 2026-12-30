@@ -1,0 +1,15 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Super_530-plan.png",
+      "use": "side outline of the shorter 530F, its rear two thirds; outside view only, no image or mesh included"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Magic_II_and_Super_530D.jpg",
+      "use": "530D nose and paint; outside view only, no image or mesh included"
+    }
+  ],
+  "caveats": [
+    "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
+  ]
+}

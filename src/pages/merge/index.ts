@@ -13,6 +13,8 @@
  * ?acm=<mode id> (preselect a close-combat mode, e.g. helmet, bst, acm20, m2k-vert), ?wpn=ir (IR missile selected),
  * ?cam=chase|bandit|top|cockpit, ?lock=off (sight without a radar lock), ?touch=1 (show the touch pad on any pointer), ?lab=free (opens the free fight).
  */
+import { sound } from '../../ui/sound/mixer';
+import { FlightSound } from '../../ui/sound/flight';
 import './style.css';
 import type { Page, PageFactory, PageContext } from '../../app/page';
 import type { AircraftId } from '../../data/types';
@@ -36,7 +38,7 @@ import { GunSightDisplay, buildAcmPicture, buildGunSight, noLockOptions, sightSt
 import { GUN_HUD_BORE_Y } from '../../ui/displays/gunSight';
 import { BANDIT_LABEL, isAiMode, type BanditMode } from './bandit';
 import { autoLock, eas } from './bfm';
-import { CIRCLE_EVAL_S, IR_LESSONS, LESSONS, LESSON_ORDER, SCORED_LESSONS, PURSUIT_HOLD_S, debrief, type Debrief, type LessonId } from './lessons';
+import { CIRCLE_EVAL_S, IR_LESSONS, LESSONS, LESSON_ORDER, PASS_SCORE, SCORED_LESSONS, PURSUIT_HOLD_S, debrief, type Debrief, type LessonId } from './lessons';
 import { lessonHref, lessonPicker, onlyChanged } from '../../ui/lessonPicker';
 import { anglesOf } from './runner';
 import { chooseCircle } from '../../sim/bfmAi';
@@ -95,10 +97,10 @@ const factory: PageFactory = (): Page => {
     }
     const ac = ctx.app.aircraft;
     const spec = ctx.app.spec;
-    const units: Units = ctx.app.units;
+    let units: Units = ctx.app.units;
     const gun = gunSpecFor(ac);
     const cornerMps = spec.perf.cornerKts * MPS_PER_KT;
-    const cornerTxt = fmtSpeed(cornerMps, units);
+    let cornerTxt = fmtSpeed(cornerMps, units);
     const dist = (m: number): string => units === 'metric' ? `${Math.round(m / 10) * 10} m` : `${Math.round(m / M_PER_FT / 50) * 50} ft`;
     const free = ctx.params.get('lab') === 'free';
 
@@ -151,7 +153,7 @@ const factory: PageFactory = (): Page => {
     const lessonLink = (id: LessonId) => lessonHref('merge', urlParams, { lesson: id, lab: null }, ['bandit']);
     const best = (id: LessonId) => Number(ctx.app.getProgress(`merge:${id}:${ac}`) ?? 0) || 0;
     const pickerItems = () => SCORED_LESSONS.map(id => ({
-      id, label: LESSON_SHORT[id], title: LESSONS[id].title, done: best(id) >= 50, note: best(id) ? `best ${best(id)}` : undefined,
+      id, label: LESSON_SHORT[id], title: LESSONS[id].title, done: best(id) >= PASS_SCORE, note: best(id) ? `best ${best(id)}` : undefined,
     }));
     const picker = lessonPicker<LessonId>({
       id: 'mrg-lessons', topic: 'Merge', header: false, value: lesson === 'fight' ? null : lesson, href: lessonLink, items: pickerItems(),
@@ -194,6 +196,7 @@ const factory: PageFactory = (): Page => {
 
     // ------------------------------------------------------------------ DOM: fly panel
     const coach = coachBox({ id: 'mrg-coach' });
+    const displayCoach = coachBox({ id: 'mrg-display-coach' });
     const thrSeg = segmented<BfmThrottle>({
       id: 'mrg-thr', label: 'Throttle', value: 'mil', fill: true, size: 's',
       options: [{ value: 'idle', label: 'Idle', keys: '1' }, { value: 'mil', label: 'Mil', keys: '2' }, { value: 'ab', label: 'AB', keys: '3' }],
@@ -305,6 +308,8 @@ const factory: PageFactory = (): Page => {
         h('button', { type: 'button', class: 'mrg-pad__btn mrg-pad__thr', onclick: () => cycleThrottle() }, 'Thr')));
     if (ctx.params.get('touch') === '1') pad.classList.add('is-forced');
 
+    const tablet = window.matchMedia('(max-width: 900px)');
+    const actions = h('div', { class: 'mrg-actions' });
     const lab = labLayout({
       id: 'mrg-lab', mobileTabs: true, class: 'mrg-lab',
       header: {
@@ -313,14 +318,21 @@ const factory: PageFactory = (): Page => {
         lede: 'Turn at corner. Choose your pursuit. Win the merge. Track and shoot. Defend.',
       },
       viewport,
-      strip: [hudBezel.el, stripBlock],
+      strip: [hudBezel.el, stripBlock, displayCoach.el],
+      mobileActions: actions,
       console: [lessonPanel.el, flyPanel.el, acmPanel.el, aidsPanel.el, disclosure({ title: 'Events', content: log.el }), disclosure({ title: 'Accuracy notes', content: notes })],
     });
     bag.add(() => lab.destroy());
     viewport.append(overCanvas);
-    lab.overlay('tl', pill);
+    const status = lab.overlay('tl', pill);
     lab.overlay('tr', camSeg.el);
-    lab.overlay('bl', startOverlay.el, pauseBtn.el, retryBtn.el, debriefBtn.el);
+    const controls = lab.overlay('bl', startOverlay.el, pauseBtn.el, retryBtn.el, debriefBtn.el);
+    function placeActions(): void {
+      if (tablet.matches) actions.append(pill, pauseBtn.el);
+      else { status.append(pill); controls.insertBefore(pauseBtn.el, retryBtn.el); }
+    }
+    placeActions();
+    bag.on(tablet, 'change', placeActions);
     lab.overlay('br', pad);
     ctx.root.append(h('div', { class: 'mrg-page' }, lab.el));
 
@@ -441,19 +453,24 @@ const factory: PageFactory = (): Page => {
       refreshStatic();
     }
 
-    function finished(): void {
-      const d = debrief(lesson, run.metrics, {
+    function resultCard(): Debrief {
+      return debrief(lesson, run.metrics, {
         corner: cornerTxt, minSpeed: Number.isFinite(run.metrics.minKts) ? fmtSpeed(run.metrics.minKts * MPS_PER_KT, units) : '-',
         dist, me: spec.short, bandit: AIRCRAFT[run.bandit.type].short,
         skill: isAiMode(banditMode) ? BANDIT_LABEL[banditMode].replace('Fighting AI: ', '') : undefined,
         irMissile: irName ?? undefined, uncageKey: jetAcm?.ir.uncage.value === 'key' ? UNCAGE_KEY : null, fc3,
       });
+    }
+
+    function finished(): void {
+      const d = resultCard();
       last = d;
       if (!run.autopilot) {
+        if (d.score >= PASS_SCORE) sound.done();
         const key = `merge:${lesson}:${ac}`;
         const prev = Number(ctx.app.getProgress(key) ?? 0) || 0;
         ctx.app.setProgress(key, Math.max(prev, d.score, 1));
-        const all = SCORED_LESSONS.every(id => (Number(ctx.app.getProgress(`merge:${id}:${ac}`) ?? 0) || 0) >= 50);
+        const all = SCORED_LESSONS.every(id => (Number(ctx.app.getProgress(`merge:${id}:${ac}`) ?? 0) || 0) >= PASS_SCORE);
         if (all) ctx.app.setProgress(`merge:${ac}:done`, true);
       }
       refreshStatic();
@@ -464,15 +481,17 @@ const factory: PageFactory = (): Page => {
       closeResult();
       const idx = LESSON_ORDER.indexOf(lesson);
       const next = LESSON_ORDER[idx + 1];
+      const retryFirst = lesson !== 'fight' && d.score < PASS_SCORE;
       result = modal({
-        id: 'mrg-result', title: d.title, tone: d.tone as Tone, within: lab.view, open: true,
+        id: 'mrg-result', title: d.title, tone: d.tone as Tone, within: tablet.matches ? lab.el : lab.view, open: true,
         body: h('div', { class: 'mrg-result' },
           h('p', { class: 'mrg-score' }, `Score ${d.score} / 100`),
           h('dl', { class: 'mrg-stats' }, d.stats.map(([k, v]) => h('div', { class: 'mrg-stat' }, h('dt', null, k), h('dd', null, v)))),
-          h('ul', { class: 'mrg-coaching' }, d.coaching.map(c => h('li', null, c)))),
+          h('ul', { class: 'mrg-coaching' }, d.coaching.map(c => h('li', null, c))),
+          retryFirst ? h('p', { class: 'mrg-note' }, `Pass mark: ${PASS_SCORE} / 100. Retry to pass this drill.`) : null),
         actions: [
-          { label: 'Retry', keys: 'R', onClick: () => retry() },
-          ...(next ? [{ label: `Next: ${LESSON_SHORT[next]}`, keys: 'N', primary: true, onClick: () => goLesson(next) }] : []),
+          { label: 'Retry', keys: 'R', primary: retryFirst, onClick: () => retry() },
+          ...(next ? [{ label: `Next: ${LESSON_SHORT[next]}`, keys: 'N', primary: !retryFirst, onClick: () => goLesson(next) }] : []),
         ],
       });
     }
@@ -605,11 +624,27 @@ const factory: PageFactory = (): Page => {
         ro.setTone('ir', t === 'lock' ? 'ok' : null);
       } else ro.set('ir', '-');
       const [t, why, tone] = coachNow();
-      coach.set(t, why, tone);
-      coach.setTitle(LESSONS[lesson].title.toUpperCase());
+      for (const box of [coach, displayCoach]) {
+        box.set(t, why, tone);
+        box.setTitle(LESSONS[lesson].title.toUpperCase());
+      }
     }
 
     // ------------------------------------------------------------------ frame
+    bag.add(ctx.app.subscribe((app, what) => {
+      if (what !== 'units') return;
+      units = app.units;
+      cornerTxt = fmtSpeed(cornerMps, units);
+      if (run.acm) run.acm.units = units;
+      view?.setUnits(units);
+      goalEl.textContent = goalText(lesson, cornerTxt);
+      refreshLive();
+      if (last) {
+        last = resultCard();
+        if (result?.isOpen) showResult(last);
+      }
+    }));
+
     function drawSight(): void {
       const me = run.me, b = run.bandit.alive ? run.bandit : null;
       const acm = run.acm;
@@ -639,9 +674,11 @@ const factory: PageFactory = (): Page => {
       if (cam === 'cockpit' && stage) { over.setFov(stage.viewFov); over.draw(pic, acmPic); }
     }
 
+    const flightSound = new FlightSound();
     function frame(dt: number): void {
       if (dead) return;
       if (run.phase !== 'setup' && !paused && dt > 0) run.tick(dt);
+      flightSound.live(run.world, run.me, stage?.camera ?? null, paused || run.phase === 'setup' ? 0 : 1, cam === 'cockpit', undefined, run.phase === 'end');
       drawSight();
       uiClock += dt;
       if (uiClock >= 0.1 || dt === 0) { uiClock = 0; refreshLive(); if (run.phase === 'end') refreshStatic(); }

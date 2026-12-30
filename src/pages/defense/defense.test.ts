@@ -189,6 +189,11 @@ describe('debrief', () => {
     expect(text).toMatch(/Flares do nothing/);
   });
 
+  test('surviving a scripted delay points back to the warning and turn', () => {
+    const d = debrief(metrics({ drill: 'late', launchT: 5, pitbullT: 13, unlockT: 17, reactT: 17.2, result: 'miss', reason: 'chaff', endT: 26, rangeAtUnlock: 9000, ttiAtUnlock: 8 }));
+    expect(d.coaching.join(' ')).toMatch(/delayed start.*warning.*turn/);
+  });
+
   test('the late drill passes when flown, even when hit', () => {
     const d = debrief({ ...metrics({ launchT: 5, pitbullT: 13, unlockT: 17, reactT: 17.2, result: 'hit', reason: 'hit', endT: 26, rangeAtUnlock: 9000, ttiAtUnlock: 8 }), drill: 'late' });
     expect(d.passed).toBe(true);

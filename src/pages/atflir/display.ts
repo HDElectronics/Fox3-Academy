@@ -2,7 +2,7 @@ import { DeliveryVisual, type DeliveryVisualState } from '../../render/attack/de
 import type { LaserDeliverySession } from './delivery';
 import { LGB_TRAINING_TIMING } from '../../data/fa18cLgb';
 /** 3D pod view with a separate crisp instrument overlay. Owns and disposes its GPU resources. */
-import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGLRenderer, PCFShadowMap, SRGBColorSpace, ACESFilmicToneMapping, NeutralToneMapping } from 'three';
+import { BasicShadowMap, Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGLRenderer, PCFShadowMap, SRGBColorSpace, ACESFilmicToneMapping } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { readTheme } from '../../ui/theme';
 import { h } from '../../ui';
@@ -11,6 +11,8 @@ import { POD_FOV, podAim, setPodCamera } from './camera';
 import { AtflirRange } from './range';
 import { SensorFilter } from './sensorFilter';
 import { wideViewZoom } from '../../render/viewFov';
+import { graphicsLevel, startLevel } from '../../render/graphics';
+import { pictureDpr } from '../../render/stage';
 import { RangeWorld } from './rangeWorld';
 
 export class PodView {
@@ -21,12 +23,14 @@ export class PodView {
   private readonly renderer: WebGLRenderer;
   private readonly camera = new PerspectiveCamera(38, 1, .001, 5);
   private readonly overview = new PerspectiveCamera(48, 1, .001, 5);
+  get rangeCamera() { return this.overview; }
   private readonly orbit: OrbitControls;
   private readonly range: AtflirRange;
   /** Sky, fields and haze of the range view; made on first use, never in the sensor picture. */
   private world: RangeWorld | null = null;
   private readonly deliveryVisual: DeliveryVisual;
-  private readonly filter: SensorFilter;
+  private filter: SensorFilter | null = null;
+  private readonly high: boolean;
   private readonly observer: ResizeObserver;
   private readonly visibility: IntersectionObserver;
   private readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -57,10 +61,12 @@ export class PodView {
 
   constructor(session: AtflirSession, weapon: 'gbu12' | 'gbu38' = 'gbu12', flightSeconds: number = LGB_TRAINING_TIMING.flight) {
     this.session = session; this.aim.copy(podAim(session)); this.fov = POD_FOV[session.fov]!;
-    this.renderer = new WebGLRenderer({ antialias: false /* SensorFilter's buffer is smoothed; see render/screenBuffer.ts */, alpha: false, powerPreference: 'high-performance' });
+    this.renderer = new WebGLRenderer({ antialias: false, logarithmicDepthBuffer: true, depth: false, alpha: false, powerPreference: 'high-performance' });
+    startLevel(this.renderer);
+    this.high = graphicsLevel() === 'high';
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = ACESFilmicToneMapping;
-    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = PCFShadowMap;
+    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = this.high ? PCFShadowMap : BasicShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
     this.renderer.domElement.className = 'atflir-video';
     this.renderer.domElement.setAttribute('role', 'img');
@@ -74,14 +80,13 @@ export class PodView {
     this.scene.add(hemi);
     const sun = new DirectionalLight(this.theme.placard, 2.4);
     sun.position.set(-.25, .55, .28); sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.mapSize.setScalar(this.high ? 2048 : 1024);
     sun.shadow.camera.left = -.48; sun.shadow.camera.right = .48;
     sun.shadow.camera.top = .48; sun.shadow.camera.bottom = -.48;
     sun.shadow.camera.near = .05; sun.shadow.camera.far = 2;
     sun.shadow.bias = -.00015; sun.shadow.normalBias = .0008;
     this.scene.add(sun, sun.target);
     this.sensorLights.push(hemi, sun);
-    this.filter = new SensorFilter(this.renderer, this.theme);
     this.range = new AtflirRange(this.theme, () => { if (!this.disposed) this.renderer.shadowMap.needsUpdate = true; });
     this.range.scale.setScalar(.001); this.scene.add(this.range);
     this.deliveryVisual = new DeliveryVisual(this.theme, weapon, flightSeconds); this.scene.add(this.deliveryVisual);
@@ -95,11 +100,10 @@ export class PodView {
     this.observer = new ResizeObserver(() => this.resize()); this.observer.observe(this.el);
     this.visibility = new IntersectionObserver(entries => { this.visible = entries.at(-1)?.isIntersecting ?? true; });
     this.visibility.observe(this.el);
-    this.update(session, true, false, true);
     const tick = (now: number) => {
       if (this.disposed) return;
       this.raf = requestAnimationFrame(tick);
-      if (now - this.last < 32 || !this.visible || document.hidden || this.contextLost) return;
+      if ((!this.high && now - this.last < 32) || !this.visible || document.hidden || this.contextLost) return;
       const dt = Math.min(.1, (now - this.last) / 1000); this.last = now;
       this.render(dt, now / 1000);
     };
@@ -124,15 +128,14 @@ export class PodView {
     this.world.visible = on;
     this.range.setBareGround(!on);
     for (const l of this.sensorLights) l.visible = !on;
-    this.renderer.toneMapping = on ? NeutralToneMapping : ACESFilmicToneMapping;
+    if (!on) this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.shadowMap.needsUpdate = true;
   }
   private resize(): void {
-    if (this.disposed) return;
+    if (this.disposed || this.contextLost) return;
     this.width = Math.max(1, this.el.clientWidth); this.height = Math.max(1, this.el.clientHeight);
-    this.dpr = Math.min(1.5, devicePixelRatio || 1);
+    this.dpr = pictureDpr(this.width, this.height, Math.min(1.5, devicePixelRatio || 1), graphicsLevel());
     this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(this.width, this.height, false);
-    this.filter.resize(Math.floor(this.width * this.dpr), Math.floor(this.height * this.dpr));
     this.overlay.width = Math.floor(this.width * this.dpr); this.overlay.height = Math.floor(this.height * this.dpr);
     this.camera.aspect = this.width / this.height; this.overview.aspect = this.camera.aspect;
     // A wide range view keeps a sane horizontal field instead of stretching (render/viewFov.ts, as the Stage does).
@@ -145,7 +148,7 @@ export class PodView {
     const a = this.reducedMotion ? 1 : 1 - Math.exp(-dt * 14);
     this.aim.lerp(podAim(s), a); this.fov += (POD_FOV[s.fov]! - this.fov) * a;
     setPodCamera(this.camera, this.aim, this.fov);
-    this.deliveryVisual.update(this.storeDelivery ?? this.delivery, s, dt);
+    this.deliveryVisual.update(this.storeDelivery ?? this.delivery, s, dt, this.isOverview ? this.world?.impacts : undefined);
     if (this.isOverview) {
       const active = this.followBomb && this.deliveryVisual.label !== '';
       this.orbit.minDistance = active ? .02 : .12;
@@ -158,11 +161,15 @@ export class PodView {
       }
       this.following = active; this.orbit.enabled = !active; this.orbit.update();
     }
-    if (this.isOverview) this.world?.update(this.reducedMotion ? 0 : dt);
-    this.filter.render(this.scene, this.isOverview ? this.overview : this.camera, {
-      infrared: s.ir && !this.isOverview, whiteHot: s.whiteHot, nightVision: this.nightVision && !this.isOverview,
-      time: this.reducedMotion ? 0 : time,
-    });
+    if (this.isOverview) {
+      this.world?.render(this.reducedMotion || dt === 1 ? 0 : dt);
+    } else {
+      this.filter ??= new SensorFilter(this.renderer, this.theme);
+      this.filter.render(this.scene, this.camera, {
+        infrared: s.ir, whiteHot: s.whiteHot, nightVision: this.nightVision,
+        time: this.reducedMotion ? 0 : time,
+      });
+    }
     this.drawInstruments();
   }
   private drawInstruments(): void {
@@ -243,7 +250,7 @@ export class PodView {
     cancelAnimationFrame(this.raf); this.observer.disconnect(); this.visibility.disconnect(); this.orbit.dispose();
     this.renderer.domElement.removeEventListener('webglcontextlost', this.onLost);
     this.renderer.domElement.removeEventListener('webglcontextrestored', this.onRestored);
-    this.world?.dispose(); this.deliveryVisual.dispose(); this.range.dispose(); this.filter.dispose();
+    this.world?.dispose(); this.deliveryVisual.dispose(); this.range.dispose(); this.filter?.dispose();
     this.scene.traverse(o => { if (o instanceof DirectionalLight) o.shadow.dispose(); });
     this.scene.clear(); this.renderer.dispose(); this.renderer.forceContextLoss(); this.el.remove();
   }

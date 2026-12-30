@@ -49,7 +49,9 @@ describe('IFF brief', () => {
       const spec = IFF[ac];
       const lines = iffBriefLines(ac, '2v2', iffKey(jetKeyMap(ac)).key);
       const all = lines.join(' ');
-      expect(all, ac).toMatch(/No reply never proves hostile/);
+      expect(all, ac).toMatch(/No reply alone does not prove hostile/);
+      expect(all, ac).toMatch(/trainer blocks the shot/);
+      if (ac === 'jf17') expect(all).toMatch(/Red in this drill only.*not verified/);
       expect(all, ac).toContain(spec.friendCue.slice(1));
       expect(all, ac).toMatch(/wingman/);
       expect(all, ac).not.toMatch(/[!]|undefined|NaN/);
@@ -69,7 +71,7 @@ describe('IFF brief', () => {
 describe('IFF hint', () => {
   const base = (iff: HintState['iff']): HintState => ({
     units: 'imperial', alive: true,
-    jet: { short: 'F-16C', hasTws: true, twsLaunch: true, autoStt: 0, gimbalDeg: 60 },
+    jet: { id: 'f16c', hasTws: true, twsLaunch: true, autoStt: 0, gimbalDeg: 60 },
     keys: { designate: 'RCtrl + Up', launch: 'RAlt + Space', mode: 'RCtrl + Right', chaff: null },
     radarMode: 'tws', weapon: { name: 'AIM-120C', seeker: 'arh', count: 4 }, missilesLeft: 6,
     shootCue: true, cueLabel: '', blocked: '', contacts: 3,

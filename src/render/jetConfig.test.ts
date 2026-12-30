@@ -28,8 +28,8 @@ describe('jet configuration parts', () => {
   it('gives every jet gear, flaps (not the M-2000C), a speedbrake and the carrier jets a hook, all hidden by default', () => {
     for (const id of AIRCRAFT_ORDER) {
       const j = new JetMesh(id, 'blue', palette);
-      expect(j.config).toEqual({ gear: 0, flaps: 0, speedbrake: 0, hook: 0 });
-      expect(j.configParts).toEqual({ gear: true, flaps: id !== 'm2000c', speedbrake: true, hook: ['fa18c', 'f14b', 'su33'].includes(id) });
+      expect(j.config).toEqual({ gear: 0, flaps: 0, speedbrake: 0, hook: 0, fold: 0 });
+      expect(j.configParts).toEqual({ gear: true, flaps: id !== 'm2000c', speedbrake: true, hook: ['fa18c', 'f14b', 'su33'].includes(id), fold: id === 'su33' || id === 'fa18c' });
       expect(j.groundClearanceM).toBeGreaterThan(1);
       for (const c of j.children) if (c.name.startsWith('part:')) expect(c.visible).toBe(false);
     }
@@ -39,11 +39,11 @@ describe('jet configuration parts', () => {
     for (const id of AIRCRAFT_ORDER) {
       const j = new JetMesh(id, 'blue', palette);
       j.setConfig({ gear: 2, flaps: -1, speedbrake: 0.5 });
-      expect(j.config).toEqual({ gear: 1, flaps: 0, speedbrake: 0.5, hook: 0 });
+      expect(j.config).toEqual({ gear: 1, flaps: 0, speedbrake: 0.5, hook: 0, fold: 0 });
       j.setConfig({ gear: Number.NaN, speedbrake: Infinity });
-      expect(j.config).toEqual({ gear: 1, flaps: 0, speedbrake: 0.5, hook: 0 });
+      expect(j.config).toEqual({ gear: 1, flaps: 0, speedbrake: 0.5, hook: 0, fold: 0 });
       j.setConfig({ flaps: 0.25 });
-      expect(j.config).toEqual({ gear: 1, flaps: 0.25, speedbrake: 0.5, hook: 0 });
+      expect(j.config).toEqual({ gear: 1, flaps: 0.25, speedbrake: 0.5, hook: 0, fold: 0 });
     }
   });
 

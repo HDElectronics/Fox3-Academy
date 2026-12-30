@@ -1,0 +1,16 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:JF17-10-113-1736.jpg",
+      "use": "side view of a PL-5E on a JF-17: outline and paint; outside view only, no image or mesh included"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Misil_aire-aire_de_corto_alcance_(SRAAM)_PiLi-5_(PL-5)_-_(inertes_para_entrenamiento).jpg",
+      "use": "fins and wings of the PL-5E; outside view only, no image or mesh included"
+    }
+  ],
+  "caveats": [
+    "Drawn from PL-5E photographs; outside differences of the EII are not verified.",
+    "Static exterior illustration based on the earlier sourced outline. Small fittings, stencils, colour breaks and light wear are approximate. The distant copy simplifies the silhouette."
+  ]
+}

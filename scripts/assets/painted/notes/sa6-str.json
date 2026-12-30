@@ -1,0 +1,16 @@
+{
+  "references": [
+    {
+      "url": "https://www.ausairpower.net/APA-Engagement-Fire-Control.html",
+      "use": "exterior photographs of the 1S91: outline of both antennas, hull side, front"
+    },
+    {
+      "url": "https://tank-afv.com/coldwar/ussr/1s91.php",
+      "use": "side profile illustration: proportions read off at the published length"
+    }
+  ],
+  "caveats": [
+    "The two curved antenna faces share the turret pivot. Stays, openwork and cable runs are simplified.",
+    "Original exterior illustration with invented markings and a simplified distant silhouette."
+  ]
+}

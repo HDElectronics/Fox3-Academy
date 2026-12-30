@@ -27,9 +27,9 @@ function fc3RuRadar(o: {
   const twsBase =
     'Press RAlt + I for СНП ДВБ (PRF ППС or ЗПС; АВТ cannot run TWS). The scan stays 60° wide and centres on the ' +
     'tracked target. Slew the cursor onto a contact until it snaps to it: that is your one designated track. The ' +
-    'radar then locks it (АТК ДВБ, STT) by itself at 85 % of the selected missile\'s computed Rmax. The Su-27 manual ' +
-    'says Enter forces an earlier lock; the later MiG-29 and Su-33 manuals say a lock above 85 % will not happen. ' +
-    'So every radar shot leaves from STT and the bandit gets a lock warning.';
+    'radar then locks it (АТК ДВБ, STT) by itself at 85 % of the selected missile\'s computed Rmax. Here Enter can lock earlier. ' +
+    'The Su-27 manual disagrees with itself (pp. 60, 128). Early lock in DCS is not verified. ' +
+    'For a single target, you fire from STT and the bandit gets a lock warning.';
   const snp2 =
     ' СНП2 (press RAlt + I twice from ОБЗ): slew onto the lead and the radar picks a second target within 8° of ' +
     'azimuth; primary = diamond, secondary = cross. When Ц1/Ц2 and ПР show, hold the trigger and two R-77s leave, ' +
@@ -128,7 +128,7 @@ const APG73: RadarSpec = {
       '6B 20°; MAN centering slews with the TDC, AUTO follows the L&S. The top-ranked track becomes L&S (star) by ' +
       'itself; TDC Depress on another track makes it DT2 (diamond). The AIM-120 goes to whatever is L&S at launch. ' +
       'Undesignate swaps L&S and DT2 (or steps L&S down the ranked list when there is no DT2), so press it between ' +
-      'shots. Sensor Control Switch toward the radar DDI puts the L&S into STT and drops every other trackfile.',
+      'shots. Sensor Control Switch toward the radar DDI puts the L&S into STT and drops every other track file.',
   },
   sttArhLaunchWarning: false,
 };
@@ -158,8 +158,8 @@ const APG68: RadarSpec = {
     autoSttAtRmaxFraction: null,
     howTo:
       'Hold TMS Right for 1 s to enter TWS. Wait a few frames for search targets to become tracks. A short TMS ' +
-      'Right upgrades every track to a System Track and bugs the closest; TMS Up on a track upgrades it or bugs ' +
-      'it. With a bug (or cursor target) the scan becomes ±25° 3-bar around it. Fire, then a short TMS Right steps ' +
+      'Right upgrades every track to a System Track and bugs the closest; TMS Up upgrades a Track Target. Press again on the System Track ' +
+      'to bug it. With a bug (or cursor target) the scan becomes ±25° 3-bar around it. Fire, then a short TMS Right steps ' +
       'the bug to the next System Track for the next shot: up to six AIM-120s at six targets. TMS Up on the bug ' +
       'goes STT and loses the other tracks; TMS Aft rejects or downgrades. Tracks drop after 13 s without data.',
   },
@@ -380,7 +380,7 @@ export const AIRCRAFT: JetTable = {
       'TWS: PDT + 3 SDTs, AIM-120s ripple in designation order',
       'A TWS AIM-120 gives the target no lock and no launch warning until pitbull',
       'Up to 8 AIM-120',
-      'APG-63: 88 km head-on in the AI table; players report ~120 km on an Su-27',
+      'APG-63: 88 km head-on in the AI table; players report ~120 km on a Su-27',
     ],
     limits: [
       'TWS scan limited to ±30° (slewable across ±60°)',
@@ -399,14 +399,14 @@ export const AIRCRAFT: JetTable = {
     perf: { maxMach: 1.8, cruiseMach: 0.8, maxG: 7.5, cornerKts: 330, ceilingFt: 50000 },
     rcsM2: 4,
     blurb:
-      'A full-fidelity Hornet: TWS with 10 ranked trackfiles, an automatic L&S and a DT2 you choose, RAID and EXP ' +
+      'A full-fidelity Hornet: TWS with 10 ranked track files, an automatic L&S and a DT2 you choose, RAID and EXP ' +
       'to split groups, and AIM-120s that go wherever the L&S is at launch. It is slower and lower than the Eagle ' +
       'and the Flankers, so it wins on sensor work and shot timing, not raw energy.',
     strengths: [
-      'TWS: 10 trackfiles; Undesignate steps or swaps L&S and DT2',
+      'TWS: 10 track files; Undesignate steps or swaps L&S and DT2',
       'HUD "ACT" countdown then "TTG"; SHOOT flashes inside RNE',
       'RAID and EXP resolve tight formations',
-      'LTWS keeps trackfile awareness while you search in RWS',
+      'LTWS keeps track file awareness while you search in RWS',
     ],
     limits: [
       'Top speed ~M1.8 and a lower ceiling: less energy to give a missile',
@@ -509,7 +509,7 @@ export const AIRCRAFT: JetTable = {
       'Sabre jammer and a Serval RWR with a launch detector (D2M)',
     ],
     limits: [
-      'No TWS: one target at a time',
+      'No multi-target TWS. This trainer omits single-target PSID.',
       'Only two Super 530D',
       'Hold PSIC to impact; the 530D battery lasts ~45 s',
       'Razbam module, frozen since April 2025',
@@ -537,7 +537,7 @@ export const AIRCRAFT: JetTable = {
       'No air-to-air radar: R-60 and R-73 are cued by their own seeker only',
       'Laser weapons need the lock and the laser held until impact',
       'Shkval gimbal ±35° azimuth, +15° to −85° elevation',
-      'Subsonic and slow to climb: terrain and the SPO-15 are your defence',
+      'Subsonic and slow to climb: terrain and the SPO-15 are your defense',
     ],
   },
   a10c: {
@@ -562,8 +562,8 @@ export const AIRCRAFT: JetTable = {
       'Datalink (SADL) tasking: the 9-line and the target triangle appear on the TAD',
     ],
     limits: [
-      'No air-to-air radar: the AIM-9M pair is for self-defence only',
-      'Slow: 300 kt cruise, 450 kt limit. You cannot outrun a SAM; terrain and the ALR-69 are your defence',
+      'No air-to-air radar: the AIM-9M pair is for self-defense only',
+      'Slow: 300 kt cruise, 450 kt limit. You cannot outrun a SAM; terrain and the ALR-69 are your defense',
       'Every sensor action depends on the SOI: the wrong SOI means the switch does nothing',
       'Laser weapons need a spot with their code on the target, from you or the JTAC: the whole flight for AGM-65L and APKWS, the last seconds for a GBU-12',
     ],
@@ -585,7 +585,7 @@ const FC3_RU_NOTES = [
   'Detection ranges are the DCS AI sensor table for N-001 (reference RCS not stated). ED\'s Su-33 manual gives the real N001K as ≥100 km head-on.',
   'Bars are not selectable in FC3; 4 bars × 2.5° and the scan speed are assumed so one frame takes ~5 s, as the datamine and manual imply.',
   'Range scales 10/25/50/100/200 km are not verified.',
-  'Early lock above 85 % Rmax: the Su-27 manual says Enter forces it, the later MiG-29 and Su-33 manuals say it will not happen.',
+  'Early Enter lock above 85 % Rmax is not verified. Su-27 p. 60 says yes; p. 128 and the MiG-29 and Su-33 procedures say no.',
   'The Doppler notch is applied at any look angle (the AI table gives a flat radial-speed gate). Whether DCS needs look-down here is not verified.',
   'The close-combat HUD label "БВБ" is not verified.',
   'Launch warning for an R-77 fired from STT is not verified; this trainer gives the target a lock only until the seeker goes active.',
@@ -610,7 +610,7 @@ export const AIRCRAFT_CAVEATS: Record<AircraftId, string[]> = {
     PERF_NOTE, RCS_NOTE,
   ],
   f15c: [
-    'Detection is the DCS AI sensor table (88 km head-on). Players report ~120 km against an Su-27, so the player radar may scale differently.',
+    'Detection is the DCS AI sensor table (88 km head-on). Players report ~120 km against a Su-27, so the player radar may scale differently.',
     'Bars are not selectable in FC3 and the count is undocumented; 4 bars × 2.5° are assumed.',
     'The 16-track limit is the manual\'s LRS figure; a TWS track-file limit is not documented.',
     'AIM-120 from STT: DCS most likely shows the target only a lock until pitbull (2020 forum); the 2014 manual implies a launch warning.',
@@ -620,7 +620,7 @@ export const AIRCRAFT_CAVEATS: Record<AircraftId, string[]> = {
   ],
   fa18c: [
     'Detection is the DCS AI sensor table for APG-73; the player radar model is not published.',
-    'ED gives no cap on simultaneous AIM-120s; the 10-trackfile limit is used.',
+    'ED gives no cap on simultaneous AIM-120s; the limit of 10 track files is used.',
     'Beam width (3°) and scan speed (60°/s) are estimates; the TWS frame limit is derived from the allowed bar/azimuth pairs.',
     'The ±60° elevation gimbal is assumed.',
     'The 54 kt notch gate is the AI table\'s; the player radar\'s gate is not published.',

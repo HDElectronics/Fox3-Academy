@@ -45,12 +45,12 @@ export const DATALINK: Record<FighterId, DatalinkSpec> = {
   fa18c: {
     name: 'MIDS (Link 16)', awacs: true, donors: LINK16, ppli: true, where: 'Attack radar and SA page',
     symbol: 'HAFU bottom half = donor ID: hemisphere friendly, bracket unknown, caret hostile; PPLI circles',
-    verified: true, source: 'ED Hornet guide pp. 200–210', note: 'In RWS only donor tracks that match a radar return show',
+    verified: true, source: 'ED Hornet guide pp. 200–210', note: 'Here RWS hides unmatched reports (simplified). In DCS the rule depends on LTWS',
   },
   f16c: {
     name: 'MIDS (Link 16)', awacs: true, donors: LINK16, ppli: true, where: 'FCR and HSD',
-    symbol: 'Datalink air tracks: blue = own flight, green = other donors (Chuck\'s); AWACS tracks coast 20 s',
-    verified: true, source: 'ED Viper guide pp. 452–475', note: 'Colours are community',
+    symbol: 'Friendly positions (PPLI): blue = flight or team, green = other friendlies',
+    verified: true, source: 'ED Viper guide pp. 468, 473, 475',
   },
   f14b: {
     name: 'Link 4A / 4C', awacs: true, donors: ['f14b'], ppli: false, where: 'TID',
@@ -68,7 +68,7 @@ export const DATALINK: Record<FighterId, DatalinkSpec> = {
   },
 };
 
-/** Surveillance tracks are extrapolated this long after the last update, then dropped (ED Viper guide p. 457). */
+/** Trainer applies the Viper surveillance timeout (ED guide p. 475) to every report. */
 export const DL_COAST_S = 20;
 /** How often the AWACS picture updates (s). Trainer value. */
 export const AWACS_UPDATE_S = 10;
@@ -77,10 +77,19 @@ export const DONOR_UPDATE_S = 2;
 /** AWACS radar reach (m) around its orbit point. Trainer value (flat world, no terrain masking). */
 export const AWACS_RANGE_M = 370_000;
 
+export function coastNote(ac: FighterId): string {
+  return `Here all reports coast for ${DL_COAST_S} s after the last update (simplified).` + (ac === 'f16c'
+    ? ' DCS Viper: 20 s for surveillance, 13 s for fighter air targets and PPLI.' : '');
+}
+
+export const HORNET_SURV = 'In the DCS Hornet you can designate an AWACS surveillance track (SURV) as L&S or DT2. Launch conditions by source are not verified.';
+export const VIPER_MATCH = 'In the DCS Viper a search hit alone does not match a datalink track.';
+
 export const DATALINK_CAVEATS: readonly string[] = [
   'The AWACS sees every aircraft within 200 nm of its orbit, updated every 10 s: trainer values.',
   'Donor tracks go out every 2 s from each network member\'s own radar tracks: a trainer value.',
-  'A datalink track cannot be fired on: lock it with your own radar first.',
+  'This trainer needs your own radar for a shot on a datalink contact.',
   'The F-14 merges Link 4A (AWACS) and Link 4C (other F-14s), which DCS runs one at a time.',
   'Su-33, J-11A and MiG-29S follow the Su-27 datalink rule (not verified per jet).',
+  HORNET_SURV, VIPER_MATCH,
 ];

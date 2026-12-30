@@ -115,7 +115,7 @@ export function missilesSection(rc: FighterRefCtx): MissilesSection {
           h('h4', { class: 'ref-detail__title' }, `${m.name} in DCS`),
           h('ul', { class: 'ref-detail__notes' }, m.notes.map(n => h('li', null, hl(n, state.tokens)))),
           h('p', { class: 'ref-detail__meta' },
-            h('span', null, 'Carried by ', h('strong', null, carriers.join(', ') || 'none of the ten jets')),
+            h('span', null, 'Carried by ', h('strong', null, carriers.join(', ') || 'none of the ten fighters')),
             src.length ? h('span', null, ` · Sources ${src.join(', ')} (numbered in Sources below)`) : null))));
     return [tr, detail];
   }

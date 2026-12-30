@@ -5,6 +5,7 @@
  * PROCEDURES.su25t (S1). The page owns the World, the lesson logic and the readouts; it merges `keys` into its
  * single bindKeys map and calls `step`, `draw` and `updateLamps` from its loop.
  */
+import { sound } from '../../ui/sound/mixer';
 import { AG_WEAPONS, KH58_TARGET_CODES } from '../../data/agWeapons';
 import { PROCEDURES } from '../../data/procedures';
 import type { AgWeaponId } from '../../data/types';
@@ -56,6 +57,7 @@ export interface CockpitHost {
   log(text: string, opts?: { t?: number; tone?: Tone }): void;
   /** False ignores the release key (the lesson has ended). */
   canFire(): boolean;
+  onReleaseRejected?(reason: string): void;
   /**
    * Up / Down arrows, DCS style: Up pushes the nose down (-1), Down pulls it up (+1), release is 0. Return true
    * when the page handles it itself (e.g. the terrain-following height in the sortie); otherwise the cockpit flies
@@ -229,6 +231,7 @@ export function createSu25tCockpit(host: CockpitHost): Su25tCockpit {
   function armMode(): boolean { const ag = me().ag!; return ag.selected === 'kh58' && ag.arm.detecting; }
   function applySlew(): void { world().shkvalSlew(me().id, armMode() ? 0 : slew.right - slew.left, armMode() ? 0 : slew.up - slew.down); }
   function toggleArm(): void {
+    sound.switchClick();
     const on = !me().ag!.arm.detecting;
     const r = world().armDetect(me().id, on);
     log(r.ok ? (on ? 'ПРГ: passive detection on' : 'Passive detection off') : r.reason, { tone: r.ok ? undefined : 'caution' });
@@ -255,18 +258,20 @@ export function createSu25tCockpit(host: CockpitHost): Su25tCockpit {
     log(r.ok ? `Emitter locked: ${w.samSites.get(best.id)!.callsign}` : r.reason, { tone: r.ok ? 'ok' : 'caution' });
   }
   function setMaster(m: 'nav' | 'ag' | 'fixed'): void {
+    sound.switchClick();
     world().setAgMaster(me().id, m);
     log(m === 'ag' ? 'Air-to-ground mode: ОПТ-ЗЕМЛЯ' : m === 'fixed' ? 'Fixed reticle' : 'Navigation mode');
   }
-  function toggleShkval(): void { world().shkvalPower(me().id, !me().ag!.shkval.on); log(me().ag!.shkval.on ? 'Shkval on' : 'Shkval off'); }
+  function toggleShkval(): void { sound.switchClick(); world().shkvalPower(me().id, !me().ag!.shkval.on); log(me().ag!.shkval.on ? 'Shkval on' : 'Shkval off'); }
   function toggleLaser(): void {
+    sound.switchClick();
     const on = !me().ag!.shkval.laserOn;
     const r = world().laser(me().id, on);
     if (!r.ok) log(r.reason, { tone: 'caution' });
   }
-  function cycle(): void { const w = world().cycleAgWeapon(me().id); log(w ? `Store: ${AG_WEAPONS[w].hudLabel}` : 'No store left'); }
-  function selectGun(): void { world().selectAgWeapon(me().id, 'gun25t'); log('Cannon: ВПУ'); }
-  function cycleSalvo(): void { const s = world().cycleAgSalvo(me().id); if (s) log(`Salvo: ${salvoLabel(s)}`); }
+  function cycle(): void { sound.switchClick(); const w = world().cycleAgWeapon(me().id); log(w ? `Store: ${AG_WEAPONS[w].hudLabel}` : 'No store left'); }
+  function selectGun(): void { sound.switchClick(); world().selectAgWeapon(me().id, 'gun25t'); log('Cannon: ВПУ'); }
+  function cycleSalvo(): void { sound.switchClick(); const s = world().cycleAgSalvo(me().id); if (s) log(`Salvo: ${salvoLabel(s)}`); }
   function storeText(): string {
     const ag = me().ag!, sel = ag.selected;
     if (!sel) return 'none';
@@ -276,6 +281,7 @@ export function createSu25tCockpit(host: CockpitHost): Su25tCockpit {
   }
   function steer(deg: number): void { me().cmd.heading = me().cmd.heading + deg * D2R; }
   function enter(): void {
+    sound.switchClick();
     if (armMode()) { armEnter(); return; }
     const w = world(), id = me().id, sh = me().ag!.shkval;
     if (!sh.on) { log('Shkval is off [O]', { tone: 'caution' }); return; }
@@ -297,7 +303,7 @@ export function createSu25tCockpit(host: CockpitHost): Su25tCockpit {
       return;
     }
     const out = w.agLaunch(ac.id);
-    if (!Array.isArray(out)) { log(out.reason || 'No release', { tone: 'caution' }); return; }
+    if (!Array.isArray(out)) { host.onReleaseRejected?.(out.reason || 'No release'); log(out.reason || 'No release', { tone: 'caution' }); return; }
     host.onRelease?.(out);
   }
   function fireUp(): void {

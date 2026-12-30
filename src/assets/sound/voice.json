@@ -1,0 +1,326 @@
+{
+ "type2-hawg": {
+  "say": "Hog one, Axeman one one. Type two in effect. Advise when ready for nine line.",
+  "seconds": 5.84
+ },
+ "type2-frog": {
+  "say": "Frogfoot one, Axeman one one. Type two in effect. Advise when ready for nine line.",
+  "seconds": 8.32
+ },
+ "nl-ip": {
+  "say": "I.P., Ash.",
+  "seconds": 1.76
+ },
+ "nl-heading": {
+  "say": "Zero four five.",
+  "seconds": 1.76
+ },
+ "nl-distance": {
+  "say": "Five point four.",
+  "seconds": 1.6
+ },
+ "nl-elevation": {
+  "say": "Five seven zero feet, M.S.L.",
+  "seconds": 3.12
+ },
+ "nl-description": {
+  "say": "Three tanks.",
+  "seconds": 1.44
+ },
+ "nl-location": {
+  "say": "Golf Hotel. Five zero zero zero. Four nine nine nine.",
+  "seconds": 4.96
+ },
+ "nl-mark-wp": {
+  "say": "Mark, W.P.",
+  "seconds": 2.0
+ },
+ "nl-mark-none": {
+  "say": "No mark.",
+  "seconds": 1.36
+ },
+ "nl-mark-laser": {
+  "say": "Laser. Code, one six eight eight.",
+  "seconds": 3.76
+ },
+ "nl-friendlies-900": {
+  "say": "Southeast, nine hundred meters.",
+  "seconds": 2.24
+ },
+ "nl-friendlies-300": {
+  "say": "Southeast, three hundred meters.",
+  "seconds": 2.16
+ },
+ "nl-egress": {
+  "say": "Egress, Pine.",
+  "seconds": 2.08
+ },
+ "remarks-ready": {
+  "say": "Advise when ready for remarks.",
+  "seconds": 2.56
+ },
+ "rm-frog": {
+  "say": "Weapon. Vikhr, or rockets on the smoke talk-on.",
+  "seconds": 4.24
+ },
+ "rm-pod": {
+  "say": "Weapon. G.B.U. twelve, or A.P.K.W.S. Find the target with the pod.",
+  "seconds": 6.56
+ },
+ "rm-own": {
+  "say": "Weapon. G.B.U. twelve, or A.P.K.W.S., on your own laser.",
+  "seconds": 5.52
+ },
+ "rm-mine": {
+  "say": "Weapon. G.B.U. twelve, or Maverick Lima, on my laser.",
+  "seconds": 4.96
+ },
+ "rm-code": {
+  "say": "Laser code, one six eight eight.",
+  "seconds": 3.04
+ },
+ "rm-heading": {
+  "say": "Final attack heading, zero two zero to zero seven zero.",
+  "seconds": 4.4
+ },
+ "rm-danger": {
+  "say": "Danger close.",
+  "seconds": 2.0
+ },
+ "rm-threat": {
+  "say": "Threat. S.A. fifteen, north of the target. Z.S.U. twenty three four, near the column.",
+  "seconds": 6.72
+ },
+ "read-back": {
+  "say": "Read back.",
+  "seconds": 1.68
+ },
+ "rb-correct": {
+  "say": "Readback correct.",
+  "seconds": 2.0
+ },
+ "rb-correct-ip": {
+  "say": "Readback correct. Report I.P. inbound.",
+  "seconds": 3.68
+ },
+ "standby-data": {
+  "say": "Stand by for data.",
+  "seconds": 2.08
+ },
+ "copy-standby": {
+  "say": "Copy. Stand by for data.",
+  "seconds": 2.4
+ },
+ "report-ip": {
+  "say": "Report I.P. inbound.",
+  "seconds": 2.16
+ },
+ "lasing": {
+  "say": "Lasing. Code, one six eight eight.",
+  "seconds": 3.68
+ },
+ "copy-spot": {
+  "say": "Copy spot. Three tanks, that is your target. Report in.",
+  "seconds": 4.8
+ },
+ "shifting": {
+  "say": "Shifting.",
+  "seconds": 1.04
+ },
+ "laser-off": {
+  "say": "Laser off.",
+  "seconds": 1.84
+ },
+ "continue": {
+  "say": "Continue.",
+  "seconds": 2.24
+ },
+ "copy": {
+  "say": "Copy.",
+  "seconds": 1.12
+ },
+ "target-grid": {
+  "say": "Three tanks. Grid, Golf Hotel. Five zero zero zero. Four nine nine nine.",
+  "seconds": 6.4
+ },
+ "depart-hawg": {
+  "say": "Hog one, cleared to depart. Axeman one one, out.",
+  "seconds": 3.76
+ },
+ "depart-frog": {
+  "say": "Frogfoot one, cleared to depart. Axeman one one, out.",
+  "seconds": 4.08
+ },
+ "hot-hawg": {
+  "say": "Hog one, cleared hot.",
+  "seconds": 2.4
+ },
+ "hot-frog": {
+  "say": "Frogfoot one, cleared hot.",
+  "seconds": 2.4
+ },
+ "engage-hawg": {
+  "say": "Hog one, cleared to engage.",
+  "seconds": 2.56
+ },
+ "engage": {
+  "say": "Cleared to engage.",
+  "seconds": 1.68
+ },
+ "abort-heading": {
+  "say": "Abort, abort, abort! Final attack heading, zero two zero to zero seven zero.",
+  "seconds": 6.4
+ },
+ "abort-permission": {
+  "say": "Abort, abort, abort! You do not have permission to fire.",
+  "seconds": 4.48
+ },
+ "hits-1": {
+  "say": "Good hits. One of three destroyed.",
+  "seconds": 2.48
+ },
+ "hits-2": {
+  "say": "Good hits. Two of three destroyed.",
+  "seconds": 2.8
+ },
+ "no-effect": {
+  "say": "No effect on the target.",
+  "seconds": 2.0
+ },
+ "depart-pine": {
+  "say": "Cleared to depart, Pine.",
+  "seconds": 1.92
+ },
+ "reattack": {
+  "say": "Cleared re-attack. Report I.P. inbound.",
+  "seconds": 3.36
+ },
+ "lso-ball": {
+  "say": "Roger ball.",
+  "seconds": 1.44
+ },
+ "lso-power": {
+  "say": "Power!",
+  "seconds": 1.12
+ },
+ "lso-high": {
+  "say": "You're high.",
+  "seconds": 1.36
+ },
+ "lso-right": {
+  "say": "Right for lineup.",
+  "seconds": 1.6
+ },
+ "lso-left": {
+  "say": "Come left.",
+  "seconds": 1.76
+ },
+ "lso-waveoff": {
+  "say": "Wave off! Wave off!",
+  "seconds": 2.4
+ },
+ "lso-bolter": {
+  "say": "Bolter, bolter, bolter!",
+  "seconds": 2.32
+ },
+ "lso-nose": {
+  "say": "Easy with the nose.",
+  "seconds": 1.76
+ },
+ "lso-wings": {
+  "say": "Easy with your wings.",
+  "seconds": 2.24
+ },
+ "lso-it": {
+  "say": "Easy with it.",
+  "seconds": 1.44
+ },
+ "mark-north": {
+  "say": "From the mark, north.",
+  "seconds": 2.16
+ },
+ "mark-northeast": {
+  "say": "From the mark, northeast.",
+  "seconds": 2.32
+ },
+ "mark-east": {
+  "say": "From the mark, east.",
+  "seconds": 2.0
+ },
+ "mark-southeast": {
+  "say": "From the mark, southeast.",
+  "seconds": 2.32
+ },
+ "mark-south": {
+  "say": "From the mark, south.",
+  "seconds": 2.24
+ },
+ "mark-southwest": {
+  "say": "From the mark, southwest.",
+  "seconds": 2.32
+ },
+ "mark-west": {
+  "say": "From the mark, west.",
+  "seconds": 2.08
+ },
+ "mark-northwest": {
+  "say": "From the mark, northwest.",
+  "seconds": 2.0
+ },
+ "mark-120": {
+  "say": "One two zero meters. Three tanks. That is your target.",
+  "seconds": 5.36
+ },
+ "mark-130": {
+  "say": "One three zero meters. Three tanks. That is your target.",
+  "seconds": 5.36
+ },
+ "mark-140": {
+  "say": "One four zero meters. Three tanks. That is your target.",
+  "seconds": 5.2
+ },
+ "mark-150": {
+  "say": "One five zero meters. Three tanks. That is your target.",
+  "seconds": 5.2
+ },
+ "mark-160": {
+  "say": "One six zero meters. Three tanks. That is your target.",
+  "seconds": 4.72
+ },
+ "mark-170": {
+  "say": "One seven zero meters. Three tanks. That is your target.",
+  "seconds": 5.6
+ },
+ "mark-180": {
+  "say": "One eight zero meters. Three tanks. That is your target.",
+  "seconds": 5.44
+ },
+ "mark-190": {
+  "say": "One nine zero meters. Three tanks. That is your target.",
+  "seconds": 4.72
+ },
+ "mark-200": {
+  "say": "Two zero zero meters. Three tanks. That is your target.",
+  "seconds": 5.44
+ },
+ "mark-210": {
+  "say": "Two one zero meters. Three tanks. That is your target.",
+  "seconds": 5.12
+ },
+ "mark-220": {
+  "say": "Two two zero meters. Three tanks. That is your target.",
+  "seconds": 5.2
+ },
+ "mark-deck": {
+  "say": "Mark is on the deck.",
+  "seconds": 1.84
+ },
+ "abort-target": {
+  "say": "Abort, abort, abort! That is not your target.",
+  "seconds": 4.0
+ },
+ "hits-all": {
+  "say": "Good hits, target destroyed.",
+  "seconds": 2.48
+ }
+}

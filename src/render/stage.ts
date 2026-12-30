@@ -3,15 +3,19 @@
  * One Stage per 3D viewport. Everything in the scene is in render units (1 unit = 1 km).
  */
 import {
-  ACESFilmicToneMapping, AgXToneMapping, Material, Mesh, NeutralToneMapping, NoToneMapping, Object3D, PerspectiveCamera, Plane,
+  BasicShadowMap, ACESFilmicToneMapping, AgXToneMapping, Material, Mesh, NeutralToneMapping, NoToneMapping, Object3D, PCFShadowMap, PerspectiveCamera, Plane,
   Raycaster, Scene, SRGBColorSpace, Texture, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { readTheme, type Theme } from '../ui/theme';
 import { Environment, type EnvironmentOptions } from './environment';
 import { paletteFromTheme, type Palette } from './palette';
+import { daylightToneMapping } from './daylight';
 import { ScreenBuffer } from './screenBuffer';
-import { createSharedUniforms, type SharedUniforms } from './shared';
+import { Picture } from './picture';
+import { SunShadow } from './sunShadow';
+import { graphicsChoice, graphicsLevel, onGraphicsLevel, setAutoLevel, SlowWatch, startLevel } from './graphics';
+import { createSharedUniforms, type SharedUniforms, createEffectUniforms, LAYER, type EffectUniforms } from './shared';
 import { M_PER_UNIT, pxPerUnitAt, UNIT_PER_M } from './units';
 import { MAX_VIEW_ASPECT, wideViewZoom } from './viewFov';
 import './render.css';
@@ -34,8 +38,7 @@ export interface StageOptions {
   /** Device pixel ratio cap. Default 2. */
   maxDpr?: number;
   /**
-   * Default 'neutral' (Khronos PBR Neutral): keeps albedo and side colours true and only rolls off highlights
-   * (sun disc, glint, lit cloud tops). The world (sky, ground, clouds, terrain, models) is tone mapped;
+   * Defaults to the daylight curve in the world and Khronos PBR Neutral for plain views. The world is graded;
    * symbology is not, so it keeps its token colours.
    */
   toneMapping?: 'neutral' | 'aces' | 'agx' | 'none';
@@ -53,6 +56,11 @@ export interface StageOptions {
   maxViewAspect?: number;
   /** Sky, ground, haze and lights. Default true (pass options to customise, false for none). */
   environment?: boolean | EnvironmentOptions;
+  /**
+   * 'world' (default with an environment): real light levels, sun shadows, a layer for smoke and fire, High and Low (picture.ts).
+   * 'plain' (default without one): one draw in screen colours, as a studio view needs it (screenBuffer.ts).
+   */
+  picture?: 'world' | 'plain';
   /** CSS2D label overlay. Default true. */
   labels?: boolean;
   /**
@@ -93,13 +101,19 @@ export class Stage {
   /** Wrapper element the Stage created inside the container (canvas + label layer). */
   readonly root: HTMLDivElement;
   readonly renderer: WebGLRenderer;
+  /** Smoke and fire go here, not into `scene`: they are drawn over the world with soft edges against its depth. Shaders take `fx`. */
+  readonly effects = new Scene();
+  readonly fx: EffectUniforms = createEffectUniforms();
+  private readonly picture: Picture | null;
+  private sunShadow: SunShadow | null = null;
+  private readonly slow = new SlowWatch();
   readonly canvas: HTMLCanvasElement;
   readonly scene = new Scene();
   readonly camera: PerspectiveCamera;
   /** Root for CSS2DObjects (rendered by the label renderer only; positions in render units). */
   readonly labels = new Scene();
   readonly labelRenderer: CSS2DRenderer | null;
-  readonly shared: SharedUniforms = createSharedUniforms();
+  readonly shared: SharedUniforms;
   readonly theme: Theme;
   readonly palette: Palette;
   readonly env: Environment | null;
@@ -142,21 +156,23 @@ export class Stage {
     this.maxViewAspect = opts.maxViewAspect ?? MAX_VIEW_ASPECT;
     this.theme = readTheme();
     this.palette = paletteFromTheme(this.theme);
+    this.shared = createSharedUniforms(this.palette.screen);
 
     const root = document.createElement('div');
     root.className = 'r3-stage';
     container.appendChild(root);
     this.root = root;
 
-    const smooth = opts.antialias ?? true;
+    const plain = (opts.picture ?? (opts.environment === false ? 'plain' : 'world')) === 'plain';
+    const smooth = plain && (opts.antialias ?? true);
     let renderer: WebGLRenderer;
     try {
       renderer = new WebGLRenderer({
         // Never the canvas's own smoothing: see screenBuffer.ts. With our buffer the canvas needs no depth either.
         antialias: false,
         logarithmicDepthBuffer: true,
-        depth: !smooth,
-        stencil: !smooth,
+        depth: plain && !smooth,
+        stencil: plain && !smooth,
         alpha: false,
         powerPreference: 'high-performance',
       });
@@ -166,9 +182,15 @@ export class Stage {
     }
     this.renderer = renderer;
     this.screen = smooth ? this.track(new ScreenBuffer(renderer)) : null;
+    if (graphicsChoice() === 'auto') startLevel(renderer);
+    this.picture = plain ? null : this.track(new Picture(renderer, this.fx, graphicsLevel()));
+    if (this.picture) {
+      renderer.shadowMap.enabled = true; renderer.shadowMap.type = graphicsLevel() === 'low' ? BasicShadowMap : PCFShadowMap;
+      this.cleanup.push(onGraphicsLevel(level => { renderer.shadowMap.type = level === 'low' ? BasicShadowMap : PCFShadowMap; this.picture!.setLevel(level); this.sunShadow?.setLevel(level); this.env?.setLevel(level); this.resize(true); }));
+    }
     renderer.outputColorSpace = SRGBColorSpace;
-    const tm = opts.toneMapping ?? 'neutral';
-    renderer.toneMapping = tm === 'aces' ? ACESFilmicToneMapping : tm === 'agx' ? AgXToneMapping : tm === 'none' ? NoToneMapping : NeutralToneMapping;
+    const tm = opts.toneMapping ?? (plain ? 'neutral' : 'daylight');
+    renderer.toneMapping = tm === 'daylight' ? daylightToneMapping() : tm === 'aces' ? ACESFilmicToneMapping : tm === 'agx' ? AgXToneMapping : tm === 'none' ? NoToneMapping : NeutralToneMapping;
     renderer.toneMappingExposure = opts.exposure ?? 1.0;
     renderer.setClearColor(this.palette.horizon, 1);
     this.canvas = renderer.domElement;
@@ -181,6 +203,8 @@ export class Stage {
     this.camera.position.set(0, 12, 30);
     this.camera.lookAt(0, 9, 0);
     this.scene.add(this.camera);
+    // A plain picture is one draw: world and symbology together.
+    if (plain) this.camera.layers.enable(LAYER.symbology);
 
     if (opts.labels ?? true) {
       this.labelRenderer = new CSS2DRenderer();
@@ -192,6 +216,7 @@ export class Stage {
 
     this.env = opts.environment === false ? null : new Environment(this, opts.environment === true || opts.environment === undefined ? {} : opts.environment);
     if (this.env) this.track(this.env);
+    if (this.env && this.picture) { this.env.setLevel(graphicsLevel()); this.sunShadow = new SunShadow(this.env.sun, graphicsLevel()); this.env.lightEffects(this.fx); this.env.onChange = () => this.requestRender(); }
 
     // Size
     this.ro = new ResizeObserver(() => this.resize());
@@ -302,6 +327,7 @@ export class Stage {
       this.raf = requestAnimationFrame(loop);
       const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
       this.last = now;
+      if (this.picture && !this.offscreen && graphicsChoice() === 'auto' && this.slow.frame(dt)) setAutoLevel('low');
       this.tick(dt, false);
     };
     this.raf = requestAnimationFrame(loop);
@@ -332,7 +358,11 @@ export class Stage {
 
   private draw(): void {
     this.syncProjection();
-    if (this.screen) this.screen.render(this.scene, this.camera);
+    if (this.picture) {
+      if (this.env) this.sunShadow?.update(this.scene, this.camera, this.env.sunDirection);
+      this.env?.refreshLight(this.camera.position);
+      this.picture.render(this.scene, this.effects, this.camera);
+    } else if (this.screen) this.screen.render(this.scene, this.camera);
     else this.renderer.render(this.scene, this.camera);
     if (this.labelRenderer) this.labelRenderer.render(this.labels, this.camera);
   }
@@ -352,16 +382,17 @@ export class Stage {
     this.cleanup.push(() => { mq?.removeEventListener('change', onChange); mq = null; });
   }
 
-  private resize(): void {
+  private resize(force = false): void {
     if (this.disposed) return;
     const w = Math.max(1, Math.floor(this.container.clientWidth));
     const h = Math.max(1, Math.floor(this.container.clientHeight));
-    const dpr = Math.min(this.maxDpr, window.devicePixelRatio || 1);
-    if (w === this.width && h === this.height && dpr === this.dpr) return;
+    const dpr = this.picture ? pictureDpr(w, h, Math.min(this.maxDpr, window.devicePixelRatio || 1), graphicsLevel()) : Math.min(this.maxDpr, window.devicePixelRatio || 1);
+    if (!force && w === this.width && h === this.height && dpr === this.dpr) return;
     this.width = w; this.height = h; this.dpr = dpr;
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
     this.screen?.setSize(this.canvas.width, this.canvas.height);
+    this.picture?.setSize(this.canvas.width, this.canvas.height);
     this.labelRenderer?.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.zoom = wideViewZoom(this.camera.aspect, this.maxViewAspect);
@@ -485,7 +516,7 @@ export class Stage {
     this.io?.disconnect();
     for (const c of this.cleanup) c();
     this.cleanup = [];
-    disposeTree(this.scene);
+    disposeTree(this.scene); disposeTree(this.effects); this.effects.clear();
     this.labels.traverse(o => { const el = (o as { element?: HTMLElement }).element; el?.remove(); });
     this.labels.clear();
     this.scene.clear();
@@ -493,6 +524,12 @@ export class Stage {
     this.renderer.forceContextLoss();
     this.root.remove();
   }
+}
+
+/** Most pixels a picture has, High and Low: large or dense screens get a slightly softer picture instead of a slow one. */
+export const MOST_PIXELS = { high: 5.2e6, low: 1.05e6 } as const;
+export function pictureDpr(w: number, h: number, dpr: number, level: 'high' | 'low'): number {
+  return Math.min(level === 'low' ? Math.min(1, dpr) : dpr, Math.sqrt(MOST_PIXELS[level] / Math.max(1, w * h)));
 }
 
 /** Dispose every geometry, material and texture under `root`. */

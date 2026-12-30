@@ -97,15 +97,15 @@
 .r3-tag[data-tone="warning"] { --tag-color: var(--warning); }
 .r3-tag[data-tone="ok"] { --tag-color: var(--ok, var(--sym)); }
 .r3-tag[data-tone="hi"] { --tag-color: var(--sym-hi); }
-.r3-tag[data-tone="dim"] { --tag-color: var(--sym-dim, var(--missile)); }
+.r3-tag[data-tone="dim"] { --tag-color: color-mix(in srgb, var(--sym) 62%, var(--missile)); } /* quiet, yet readable on sunlit ground */
 .r3-tag[data-kind="track"] { --tag-color: var(--sym); }
 .r3-tag[data-kind="track"][data-primary="true"] { --tag-color: var(--sym-hi); }
 .r3-tag[data-kind="track"] .r3-tag-body {
   left: 12px;
   bottom: -8px;
   border-left: 0;
-  background: none;
-  padding: 0;
+  background: color-mix(in srgb, var(--screen) 72%, transparent);
+  padding: 1px 3px;
   font-size: 0.625rem;
   text-shadow: 0 0 4px var(--screen), 0 0 8px color-mix(in srgb, var(--tag-color) 60%, transparent);
 }
@@ -148,10 +148,10 @@
 .r3-note > span.r3-plate {
   padding: 1px 5px;
   border-radius: var(--r-1);
-  background: color-mix(in srgb, var(--screen) 55%, transparent);
+  background: color-mix(in srgb, var(--screen) 76%, transparent);
   text-shadow: none;
 }
 .r3-tag[data-kind="site"] .r3-tag-body {
   font-size: 0.625rem;
-  background: color-mix(in srgb, var(--screen) 45%, transparent);
+  background: color-mix(in srgb, var(--screen) 82%, transparent);
 }

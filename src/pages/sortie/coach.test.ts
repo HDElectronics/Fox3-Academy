@@ -9,6 +9,7 @@ import {
 
 function shot(p: Partial<ShotRecord> & Pick<ShotRecord, 'id' | 'shooterId' | 't'>): ShotRecord {
   return {
+    shooterType: p.shooterId === 'player' ? 'f15c' : 'mig29s',
     label: p.shooterId === 'player' ? 'M1' : 'R-77', missile: p.shooterId === 'player' ? 'aim120c' : 'r77',
     targetId: p.shooterId === 'player' ? 'bandit1' : 'player', side: p.shooterId === 'player' ? 'blue' : 'red',
     range: 40000, rmax: 60000, rne: 20000, rmin: 2000, radarMode: 'tws', targetAspectDeg: 10,
@@ -65,6 +66,14 @@ describe('coachSortie', () => {
     expect(out.find(t => t.includes('Lock lost with a Fox 1'))).toMatch(/You unlocked while M1 still needed your lock.*STT all the way to impact/);
   });
 
+  test('a defensive turn in a Su-27 points to lock loss without suggesting a Fox 3', () => {
+    const m = shot({ id: 'M1', shooterId: 'player', t: 10, missile: 'r27er', radarMode: 'stt', reason: 'lost-guidance', seekerLost: { t: 22, why: 'lost-guidance' } });
+    const samples = [sample(20.5, { bandits: [bandit({ offNoseDeg: 70 })], threats: [threat({ id: 'R1', offNoseDeg: 90 })] })];
+    const note = coachSortie(input({ playerType: 'su27', shots: [m], samples })).find(item => item.id === 'support-M1');
+    expect(note?.text).toMatch(/turned to defend.*lock-loss frame/);
+    expect(note?.text).not.toContain('Fox 3');
+  });
+
   test('cranking past the gimbal is blamed on the gimbal', () => {
     const m1 = shot({ id: 'M2', shooterId: 'player', t: 10, outcome: 'miss', reason: 'no-acquisition', datalinkLost: { t: 30, why: 'shooter lost the track' } });
     const samples = run(0, 60, t => ({ bandits: [bandit({ offNoseDeg: t > 25 ? 64 : 40 })] }));
@@ -92,12 +101,14 @@ describe('coachSortie', () => {
 
   test('a long shot on a cold target', () => {
     const m1 = shot({ id: 'M1', shooterId: 'player', t: 10, range: 33000, rmax: 30000, targetAspectDeg: 160, outcome: 'hit', reason: null });
-    expect(texts(input({ shots: [m1] })).some(t => t.includes('You fired M1 at 1.1× Rmax on a cold target'))).toBe(true);
+    expect(texts(input({ shots: [m1] })).some(t => t.includes('You fired M1 at 1.1× Rpi on a cold target'))).toBe(true);
   });
 
-  test('a missile that runs out of energy says Rne', () => {
-    const m1 = shot({ id: 'M1', shooterId: 'player', t: 10, range: 50000, rmax: 55000, rne: 21000, targetAspectDeg: 20, outcome: 'miss', reason: 'kinematic' });
-    expect(texts(input({ shots: [m1] })).find(t => t.includes('Out of energy'))).toMatch(/fired at 50 km on a hot target \(0\.91× Rmax, Rne 21 km\)/);
+  test('a hot MiG shot points to the launch frame and the Rtr estimate', () => {
+    const m1 = shot({ id: 'M1', shooterId: 'player', t: 10, shooterType: 'mig29s', missile: 'r77', range: 50000, rmax: 55000, rne: 21000, targetAspectDeg: 20, outcome: 'miss', reason: 'kinematic' });
+    const note = texts(input({ playerType: 'mig29s', shots: [m1] })).find(t => t.includes('Out of energy'));
+    expect(note).toMatch(/fired at 50 km on a hot target .*Rmax, Rtr 21 km.*00:10/);
+    expect(note).not.toMatch(/when he is hot/);
   });
 
   test('never going defensive after an R-77 pitbull', () => {
@@ -105,7 +116,7 @@ describe('coachSortie', () => {
     const samples = run(0, 70, t => ({ threats: t >= 40 ? [threat({ id: 'R1', offNoseDeg: 4 })] : [] }));
     const events: SimEvent[] = [{ t: 70, type: 'kill', targetId: 'player', by: 'bandit1' }, { t: 70, type: 'hit', missileId: 'R1', targetId: 'player' }];
     const out = texts(input({ shots: [r77], samples, events, endT: 72 }));
-    expect(out.find(t => t.includes('No defence'))).toMatch(/You never went defensive after Bandit-1's R-77 pitbulled \(12 s before impact\): it hit you/);
+    expect(out.find(t => t.includes('No defense'))).toMatch(/You never went defensive after Bandit-1's R-77 pitbulled \(12 s before impact\): it hit you/);
     expect(out.some(t => t.includes('Shot down'))).toBe(true);
   });
 
@@ -118,24 +129,28 @@ describe('coachSortie', () => {
 
     const late = shot({ id: 'R2', shooterId: 'bandit1', t: 40, outcome: 'hit', reason: null, endT: 75, warnedAt: 58, warnKind: 'missile' });
     const s2 = run(0, 75, t => ({ threats: t >= 40 ? [threat({ id: 'R2', offNoseDeg: t < 68 ? 5 : 90 })] : [] }));
-    expect(texts(input({ shots: [late], samples: s2 })).find(t => t.includes('Defence failed'))).toMatch(/10 s after it pitbulled: too late/);
+    expect(texts(input({ shots: [late], samples: s2 })).find(t => t.includes('Defense failed'))).toMatch(/10 s after it pitbulled: too late/);
   });
 
-  test('beaming above an active missile gets the ground-behind-you note when it fails', () => {
+  test('one sample above the missile is not the whole turn', () => {
     const r = shot({ id: 'R1', shooterId: 'bandit1', t: 40, outcome: 'hit', reason: null, endT: 75, warnedAt: 58, warnKind: 'missile' });
-    const samples = run(0, 75, t => ({ threats: t >= 40 ? [threat({ id: 'R1', offNoseDeg: t < 59 ? 5 : 90, altAbove: 3000 })] : [] }));
-    expect(texts(input({ shots: [r], samples })).find(t => t.includes('Defence failed'))).toMatch(/stayed above it: in DCS a notch needs ground behind you/);
+    const samples = run(0, 75, t => ({ threats: t >= 40 ? [threat({ id: 'R1', offNoseDeg: t < 59 ? 5 : 90, altAbove: t === 60 ? 3000 : -1000 })] : [] }));
+    expect(texts(input({ shots: [r], samples })).find(t => t.includes('Defense failed'))).toMatch(/above it during part of the turn/);
+    const miss = { ...r, outcome: 'miss' as const, reason: 'kinematic' as const };
+    const above = coachSortie(input({ shots: [miss], samples })).find(item => item.id === 'above');
+    expect(above).toMatchObject({ focus: 'R1', t: 59 });
+    expect(above?.text).toMatch(/Bandit-1.*R-77.*00:59/);
   });
 
   test('holding a hot aspect inside the bandit Rne', () => {
     const samples = run(0, 60, t => ({ bandits: [bandit({ range: 30000 - t * 300, offNoseDeg: 8, rne: 20000 })] }));
     const out = texts(input({ samples }));
-    expect(out.find(t => t.includes('Hot inside his Rne'))).toMatch(/You held a hot aspect inside Bandit-1's Rne \(about 20 km\) for \d+ s/);
+    expect(out.find(t => t.includes('Hot inside his estimated zone'))).toMatch(/You held a hot aspect inside Bandit-1's turn-and-run estimate \(about 20 km\) for \d+ s/);
   });
 
   test('not while he is defending', () => {
     const samples = run(0, 60, () => ({ bandits: [bandit({ range: 15000, offNoseDeg: 8, rne: 20000, defending: true })] }));
-    expect(texts(input({ samples })).some(t => t.includes('Hot inside his Rne'))).toBe(false);
+    expect(texts(input({ samples })).some(t => t.includes('Hot inside his estimated zone'))).toBe(false);
   });
 
   test('good crank with the F-pole', () => {
@@ -197,7 +212,7 @@ describe('helpers', () => {
     const row = describeShot(shot({ id: 'M1', shooterId: 'player', t: 10, range: 55560, rmax: 74080, rne: 37040, outcome: 'hit', reason: null, fPole: 33336, warnedAt: 40, warnKind: 'missile', endT: 58 }), inp);
     expect(row.title).toBe('M1 · AIM-120C → Bandit-1');
     expect(row.outcome).toBe('HIT');
-    expect(row.launch).toBe('30 nm · 0.75 Rmax · outside Rne (20 nm)');
+    expect(row.launch).toBe('30 nm · 0.75 Rpi · outside Rtr (20 nm)');
     expect(row.fPole).toBe('18 nm');
     expect(row.warning).toBe('none until pitbull, 18 s before impact');
   });
@@ -239,7 +254,7 @@ describe('what the replay shows for a moment', () => {
       { t: 80, type: 'hit', missileId: 'R1', targetId: 'player' } as SimEvent, { t: 80, type: 'kill', targetId: 'player', by: 'bandit1' } as SimEvent,
     ];
     const items = coachSortie(input({ shots: [atYou], events, samples, endT: 84 }));
-    expect(openingItem(items)).toMatchObject({ title: 'No defence', t: 65, focus: 'R1' });
+    expect(openingItem(items)).toMatchObject({ title: 'No defense', t: 65, focus: 'R1' });
     expect(openingItem([])).toBeNull();
     // An earlier, worse-ranked mistake elsewhere does not hide the missile that hit you.
     const early = shot({ id: 'M9', shooterId: 'player', t: 10, endT: 48, targetAspectDeg: 90, reason: 'notched' });

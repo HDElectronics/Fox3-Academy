@@ -1,8 +1,9 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { Box3, Mesh, Raycaster, Vector3, type MeshStandardMaterial, type Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { assetFileId, assetUrl, type AssetId } from './assetRegistry';
+import { assetFileId, assetUrl, unpackModel, type AssetId } from './assetRegistry';
+import { packModel } from '../../vite.config';
 import { AIRCRAFT } from '../data/aircraft';
 import { MISSILES } from '../data/missiles';
 import { AG_WEAPONS } from '../data/agWeapons';
@@ -47,6 +48,9 @@ describe('production exterior files', () => {
   });
   for (const record of records) it(`${record.id} loads finite, bounded geometry without external resources`, async () => {
     const data = await readFile(new URL(`../assets/models/${record.id}.glb`, import.meta.url));
+    const packed = packModel(data);
+    const restored = await unpackModel(new Response(new Uint8Array(packed)));
+    expect(Buffer.from(restored).equals(data), 'lossless delivery').toBe(true);
     const jsonLength = data.readUInt32LE(12);
     const gltf = JSON.parse(data.subarray(20, 20 + jsonLength).toString()) as { buffers: { uri?: string }[]; images?: unknown[] };
     expect(gltf.buffers.every(b => !b.uri)).toBe(true);
@@ -54,12 +58,32 @@ describe('production exterior files', () => {
     const { scene } = await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), '');
     if (record.category === 'aircraft') expect(misShaded(scene)).toBeLessThan(0.08);
     let meshes = 0, triangles = 0;
+    const painted = !!scene.userData.painted, limit = painted ? { aircraft: 48000, ground: 34000, missile: 3400, store: 3400 }[record.category]! : record.category === 'missile' || record.category === 'store' ? 1800 : 60000;
+    if (painted) {
+      let bytes = data.byteLength;
+      for (const k of ['color', 'height', 'orm']) {
+        const size = (await stat(new URL(`../assets/models/${record.id}-${k}.webp`, import.meta.url))).size;
+        expect(size).toBeGreaterThan(500);
+        bytes += size;
+        if (k !== 'height') {
+          const small = (await stat(new URL(`../assets/models/small/${record.id}-${k}.webp`, import.meta.url))).size;
+          expect(small).toBeGreaterThan(0);
+          expect(small).toBeLessThan(size);
+        }
+      }
+      const kb = { aircraft: 2600, ground: 1600, missile: 240, store: 240 }[record.category]!;
+      expect(bytes).toBeLessThanOrEqual(kb * 1000);
+      const far = scene.getObjectByName('far') as Mesh;
+      expect(far).toBeInstanceOf(Mesh);
+      expect(far.geometry.index!.count / 3).toBeLessThanOrEqual({ aircraft: 3000, ground: 2400, missile: 400, store: 400 }[record.category]!);
+      expect(far.geometry.getAttribute('uv').normalized).toBe(true);
+    }
     const box = new Box3().setFromObject(scene, true), size = box.getSize(new Vector3());
     expect(size.toArray().every(x => Number.isFinite(x) && x > 0)).toBe(true);
     expect(Math.max(...size.toArray())).toBeLessThan(60);
     if (record.category === 'ground') expect(box.min.y).toBeCloseTo(0, 3);
     scene.traverse(o => {
-      if (!(o instanceof Mesh)) return;
+      if (!(o instanceof Mesh) || o.name === 'far') return;
       meshes++;
       const positions = o.geometry.getAttribute('position');
       expect(Array.from(positions.array).every(Number.isFinite)).toBe(true);
@@ -69,9 +93,21 @@ describe('production exterior files', () => {
       o.geometry.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose());
     });
     expect(meshes).toBeLessThanOrEqual(18);
-    expect(triangles).toBeLessThan(60000);
+    expect(triangles).toBeLessThanOrEqual(limit);
     // Missiles and stores are drawn many at a time and mostly small.
-    if (record.category === 'missile' || record.category === 'store') { expect(triangles).toBeLessThanOrEqual(1800); expect(data.byteLength).toBeLessThan(45 * 1024); }
+    if (record.category === 'missile' || record.category === 'store') expect(data.byteLength).toBeLessThan((painted ? 80 : 45) * 1024);
+  });
+
+  it('keeps a solid belt under both sides of the distant tank', async () => {
+    const data = await readFile(new URL('../assets/models/tank.glb', import.meta.url));
+    const { scene } = await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), '');
+    scene.updateMatrixWorld(true);
+    const far = scene.getObjectByName('far')!;
+    // At a wheel centre the broadside should never look through to the landscape.
+    for (const side of [-1, 1]) for (let z = -.9; z < 3.4; z += .21) {
+      const ray = new Raycaster(new Vector3(side * 3, .38, z), new Vector3(-side, 0, 0), 0, 2);
+      expect(ray.intersectObject(far).length).toBeGreaterThan(0);
+    }
   });
 
   // The world views stretch a missile to MISSILES' length: a file of another length would come out fat or thin.

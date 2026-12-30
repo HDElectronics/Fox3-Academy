@@ -5,11 +5,12 @@
  * Every rule is a DCS lesson:
  * - support: a Fox 3 needs your track until pitbull, a Fox 1 your lock to impact (locking someone else,
  *   switching modes or cranking past the gimbal cuts it);
- * - shot range: inside Rne he cannot escape; a long shot at a cold or beaming target dies of energy or notch;
+ * - shot range: compare the launch with the estimated marks; a long shot at a cold or beaming target dies of energy or notch;
  * - crank: keep the target 40–50° off the nose while the missile flies (F-pole, closure);
  * - defence: beam (notch) at once with chaff, below the missile; drag if there is time;
  * - timeline: do not sit hot inside the bandit's Rne; do not hold STT long before the shot.
  */
+import { ZONE_MARKS } from '../../data/zoneMarks';
 import type { FighterId, MissileId, RadarModeId, SeekerKind } from '../../data/types';
 import { MISSILES } from '../../data/missiles';
 import { IFF } from '../../data/iff';
@@ -23,6 +24,7 @@ export interface ShotRecord {
   label: string;                // 'M1' (player's, in launch order) or 'R-77' style for others
   missile: MissileId;
   shooterId: EntityId;
+  shooterType: FighterId;
   targetId: EntityId | null;
   side: Side;
   t: number;                    // launch time (s)
@@ -241,7 +243,7 @@ function ruleSupportLost(inp: CoachInput, nm: Namer): CoachItem[] {
       ? ': it still hit.'
       : sarh ? `: ${s.label} went dumb and ${reasonText(s.reason)}.` : `: ${s.label} lost support and ${reasonText(s.reason)}.`;
     const lesson = sarh
-      ? (defending && pastGimbal ? ' That is the Fox 1 trade: defending costs you the shot. Shoot earlier or with a Fox 3.' : ' A Fox 1 needs STT all the way to impact.')
+      ? (defending && pastGimbal ? ' Check the lock-loss frame in the replay.' : ' A Fox 1 needs STT all the way to impact.')
       : ' Hold the track until pitbull.';
     out.push({
       id: `support-${s.id}`, kind: mistake ? 'mistake' : 'note', severity: s.outcome === 'hit' ? 1 : mistake ? 3 : 2, t: lost.t,
@@ -259,6 +261,7 @@ function ruleShotQuality(inp: CoachInput, nm: Namer): CoachItem[] {
   for (const s of inp.shots) {
     if (s.shooterId !== inp.playerId || s.outcome === 'flying') continue;
     const tgt = nm.name(s.targetId);
+    const marks = ZONE_MARKS[s.shooterType];
     const asp = s.targetAspectDeg;
     const r = s.range !== null && s.rmax ? s.range / s.rmax : null;
     const insideRne = s.range !== null && s.rne !== null && s.range <= s.rne;
@@ -267,13 +270,13 @@ function ruleShotQuality(inp: CoachInput, nm: Namer): CoachItem[] {
       out.push({
         ...base, id: `energy-${s.id}`, kind: 'mistake', severity: 3, title: 'Out of energy',
         text: `${s.label} ${reasonText(s.reason)}: fired at ${nm.range(s.range)} on a ${aspectWord(asp)} target` +
-          `${r !== null ? ` (${ratio(s.range ?? 0, s.rmax ?? 1)}× Rmax, Rne ${nm.range(s.rne)})` : ''}. ` +
-          'Shoot inside Rne, or when he is hot, and from higher and faster.',
+          `${r !== null ? ` (${ratio(s.range ?? 0, s.rmax ?? 1)}× ${marks.rmax}, ${marks.rne} ${nm.range(s.rne)})` : ''}. ` +
+          (s.rne !== null && s.range !== null ? `At ${fmtTime(s.t)}, compare the launch range with ${marks.rne}, the turn-and-run estimate.` : `Check the launch frame at ${fmtTime(s.t)}.`),
       });
     } else if (r !== null && r >= 0.9 && asp !== null && asp >= 120) {
       out.push({
         ...base, id: `cold-${s.id}`, kind: 'mistake', severity: 2, title: 'Long shot at a cold target',
-        text: `You fired ${s.label} at ${ratio(s.range ?? 0, s.rmax ?? 1)}× Rmax on a cold target (${tgt} aspect ${Math.round(asp)}°)` +
+        text: `You fired ${s.label} at ${ratio(s.range ?? 0, s.rmax ?? 1)}× ${marks.rmax} on a cold target (${tgt} aspect ${Math.round(asp)}°)` +
           (s.outcome === 'hit' ? ': it worked, but a cold target shrinks the zone every second.' : `: it ${reasonText(s.reason)}.`),
       });
     } else if (asp !== null && asp >= 70 && asp <= 110 && s.outcome === 'miss' && (s.reason === 'notched' || s.reason === 'chaff')) {
@@ -282,13 +285,13 @@ function ruleShotQuality(inp: CoachInput, nm: Namer): CoachItem[] {
       out.push({
         ...base, id: `notched-${s.id}`, kind: 'note', severity: 1, title: 'Defeated by the notch',
         text: `${tgt} beat ${s.label}: it ${reasonText(s.reason)}` +
-          `${r !== null ? ` (fired at ${ratio(s.range ?? 0, s.rmax ?? 1)}× Rmax${insideRne ? ', inside Rne' : ''})` : ''}. ` +
+          `${r !== null ? ` (fired at ${ratio(s.range ?? 0, s.rmax ?? 1)}× ${marks.rmax}${insideRne ? `, inside ${marks.rne}` : ''})` : ''}. ` +
           'Closer shots leave him less time to set up the notch; have the next missile ready for when he turns back hot.',
       });
     } else if (s.outcome === 'hit' && insideRne) {
       out.push({
-        ...base, id: `rne-${s.id}`, kind: 'good', severity: 1, title: 'Shot inside Rne',
-        text: `${s.label} left at ${nm.range(s.range)}, inside Rne (${nm.range(s.rne)}): no escape for ${tgt}, and it hit.`,
+        ...base, id: `rne-${s.id}`, kind: 'good', severity: 1, title: `Shot inside ${marks.rne}`,
+        text: `${s.label} left at ${nm.range(s.range)}, inside the ${marks.rne} estimate (${nm.range(s.rne)}). It hit ${tgt}.`,
       });
     }
   }
@@ -379,7 +382,7 @@ export function firstReaction(inp: Pick<CoachInput, 'samples' | 'events' | 'play
 function ruleDefence(inp: CoachInput, nm: Namer): CoachItem[] {
   const out: CoachItem[] = [];
   const goods: { s: ShotRecord; r: Reaction; delay: number }[] = [];
-  const aboveArh: ShotRecord[] = [];
+  const aboveArh: { shot: ShotRecord; turn: number }[] = [];
   for (const s of inp.shots) {
     if (s.targetId !== inp.playerId || !inp.enemies.includes(s.shooterId)) continue;
     if (s.reason === 'target-dead') continue;       // you were already down
@@ -393,7 +396,7 @@ function ruleDefence(inp: CoachInput, nm: Namer): CoachItem[] {
           id: `nowarn-${s.id}`, kind: 'note', severity: 2, t: s.t, focus: s.id, title: 'No warning',
           text: `${who} hit you with no warning on the RWR` +
             (seeker === 'ir' ? ': the RWR never shows IR missiles. Inside his IR range, flare early and stay out of his forward cone.' :
-              s.radarMode === 'tws' ? ': a TWS Fox 3 is silent until pitbull. Keep your own timeline: be cold before his Rmax.' : '.'),
+              s.radarMode === 'tws' ? ': a TWS Fox 3 is silent until pitbull. Keep your own timeline: turn cold before his estimated maximum range.' : '.'),
         });
       }
       continue;
@@ -402,7 +405,7 @@ function ruleDefence(inp: CoachInput, nm: Namer): CoachItem[] {
     const react = firstReaction(inp, s.id, s.warnedAt, end);
     if (!react) {
       out.push({
-        id: `nodef-${s.id}`, kind: 'mistake', severity: killed ? 3 : 2, t: s.warnedAt, focus: s.id, title: 'No defence',
+        id: `nodef-${s.id}`, kind: 'mistake', severity: killed ? 3 : 2, t: s.warnedAt, focus: s.id, title: 'No defense',
         text: killed
           ? `You never went defensive after ${who} ${s.warnKind === 'missile' ? 'pitbulled' : 'launched'} (${secs(end - s.warnedAt)} s before impact): it hit you. Beam it at once, chaff, and go below it.`
           : `You never went defensive against ${who} after ${warnWord}; it ${reasonText(s.reason)} anyway. Next time beam it the moment you see it.`,
@@ -416,16 +419,16 @@ function ruleDefence(inp: CoachInput, nm: Namer): CoachItem[] {
       if (delay > 4) text = `You ${did} ${who} ${secs(delay)} s after ${warnWord}: too late, and it hit you. Start the turn the moment you see it.`;
       else {
         let why: string;
-        if (react.how === 'beam' && react.above && seeker === 'arh') why = 'but you stayed above it: in DCS a notch needs ground behind you. Dive below the missile.';
+        if (react.how === 'beam' && react.above && seeker === 'arh') why = 'but you were above it during part of the turn. Check your altitude against the missile in replay.';
         else if (react.how === 'beam' && react.chaff === 0 && seeker !== 'ir') why = 'but no chaff went out while you were in the beam.';
         else if (react.how === 'drag') why = 'but it still had the energy to catch you: dragging only works from far out.';
         else why = 'but it held on: keep the missile within a few degrees of the beam and keep chaff going.';
         text = `You ${did} ${who} ${secs(delay)} s after ${warnWord}, ${why}`;
       }
-      out.push({ id: `deffail-${s.id}`, kind: 'mistake', severity: 3, t: react.t, focus: s.id, title: 'Defence failed', text });
+      out.push({ id: `deffail-${s.id}`, kind: 'mistake', severity: 3, t: react.t, focus: s.id, title: 'Defense failed', text });
     } else {
       goods.push({ s, r: react, delay });
-      if (react.how === 'beam' && react.above && seeker === 'arh' && s.reason !== 'notched' && s.reason !== 'chaff') aboveArh.push(s);
+      if (react.how === 'beam' && react.above && seeker === 'arh' && s.reason !== 'notched' && s.reason !== 'chaff') aboveArh.push({ shot: s, turn: react.t });
     }
   }
   if (goods.length >= 3) {
@@ -434,7 +437,7 @@ function ruleDefence(inp: CoachInput, nm: Namer): CoachItem[] {
     const beams = goods.filter(g => g.r.how === 'beam').length;
     const d = goods.map(g => g.delay);
     out.push({
-      id: 'def-all', kind: 'good', severity: 1, t: goods[0].r.t, focus: goods[0].s.id, title: 'Good defence',
+      id: 'def-all', kind: 'good', severity: 1, t: goods[0].r.t, focus: goods[0].s.id, title: 'Good defense',
       text: `You defeated ${goods.length} missiles aimed at you (${beams} beamed, ${goods.length - beams} dragged), turning ${secs(Math.min(...d))}–${secs(Math.max(...d))} s after each warning: ` +
         [...reasons].map(([k, n]) => `${n} ${k}`).join(', ') + '.',
     });
@@ -449,8 +452,8 @@ function ruleDefence(inp: CoachInput, nm: Namer): CoachItem[] {
   }
   if (aboveArh.length) {
     out.push({
-      id: 'above', kind: 'note', severity: 1, t: aboveArh[0].t, focus: aboveArh[0].id, title: 'Beam above the missile',
-      text: `You beamed ${aboveArh.length > 1 ? `${aboveArh.length} active missiles` : nm.shot(aboveArh[0])} while above ${aboveArh.length > 1 ? 'them' : 'it'}. In DCS a notch against an active seeker needs ground behind you: dive below the missile.`,
+      id: 'above', kind: 'note', severity: 1, t: aboveArh[0].turn, focus: aboveArh[0].shot.id, title: 'Beam above the missile',
+      text: `Check ${aboveArh.map(({ shot, turn }) => `${nm.shot(shot)} (turn at ${fmtTime(turn)})`).join(', ')}. You were above the missile during part of the turn.`,
     });
   }
   return out;
@@ -474,10 +477,10 @@ function ruleHotInRne(inp: CoachInput, nm: Namer): CoachItem[] {
     if (total < 10 || first === null) continue;
     const shotAtMe = inp.shots.find(s => s.shooterId === id && s.targetId === inp.playerId && s.t >= first - 1);
     out.push({
-      id: `rne-hot-${id}`, kind: 'mistake', severity: shotAtMe ? 2 : 1, t: first, focus: id, title: 'Hot inside his Rne',
-      text: `You held a hot aspect inside ${nm.name(id)}'s Rne (about ${nm.range(rne)}) for ${secs(total)} s` +
+      id: `rne-hot-${id}`, kind: 'mistake', severity: shotAtMe ? 2 : 1, t: first, focus: id, title: 'Hot inside his estimated zone',
+      text: `You held a hot aspect inside ${nm.name(id)}'s turn-and-run estimate (about ${nm.range(rne)}) for ${secs(total)} s` +
         (shotAtMe ? ` and he fired ${MISSILES[shotAtMe.missile].name} at you` : '') +
-        '. In there you cannot outrun his missile: shoot before his Rne, then crank or turn cold.',
+        '. Check when you could have turned away.',
     });
   }
   return out;
@@ -708,10 +711,11 @@ export function describeShot(s: ShotRecord, inp: Pick<CoachInput, 'names' | 'pla
   const title = `${s.shooterId === inp.playerId ? s.label + ' · ' : shooter + ' · '}${spec.name} → ${nm.name(s.targetId)}`;
   const outcome = s.outcome === 'hit' ? 'HIT' : s.outcome === 'miss' ? `MISS · ${(s.reason ?? '').toUpperCase().replace('-', ' ')}` : 'IN FLIGHT';
   const tone: ShotRow['tone'] = s.outcome === 'hit' ? (s.side === 'blue' ? 'ok' : 'warning') : s.outcome === 'miss' ? 'dim' : 'caution';
+  const marks = ZONE_MARKS[s.shooterType];
   let launch = nm.range(s.range);
   if (s.range !== null && s.rmax) {
-    launch += ` · ${ratio(s.range, s.rmax)} Rmax`;
-    if (s.rne !== null) launch += s.range <= s.rne ? ` · inside Rne (${nm.range(s.rne)})` : ` · outside Rne (${nm.range(s.rne)})`;
+    launch += ` · ${ratio(s.range, s.rmax)} ${marks.rmax}`;
+    if (s.rne !== null) launch += ` · ${s.range <= s.rne ? 'inside' : 'outside'} ${marks.rne} (${nm.range(s.rne)})`;
   }
   const end = s.endT ?? inp.endT;
   let warning: string;

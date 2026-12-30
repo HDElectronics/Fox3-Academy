@@ -11,8 +11,9 @@ const stub = new Proxy({}, { get: () => new Color().setScalar(0.5) }) as Palette
 function compileFake(material: MeshStandardMaterial) {
   const shader = {
     uniforms: {} as Record<string, { value: unknown }>,
-    vertexShader: 'void main() {\n#include <begin_vertex>\n}',
+    vertexShader: '#include <logdepthbuf_pars_vertex>\nvoid main() {\n#include <begin_vertex>\n}',
     fragmentShader: [
+      '#include <logdepthbuf_pars_fragment>',
       'void main() {', '#include <color_fragment>', '#include <roughnessmap_fragment>', '#include <normal_fragment_maps>',
       '#include <lights_fragment_end>', '#include <opaque_fragment>', '#include <tonemapping_fragment>', '}',
     ].join('\n'),
@@ -84,6 +85,16 @@ describe('atmosphere shading', () => {
     expect(s.fragmentShader).toContain('atmoApply(');
     expect(s.fragmentShader).not.toContain('wLand(');
     expect(m.customProgramCacheKey()).toContain('runway');
+  });
+
+  it('takes horizon depth from a covered sample on both sides of the multisampled ground shader', () => {
+    const atmosphere = createAtmosphereUniforms(stub, new Vector3(0, 1, 0), { value: 0 });
+    const ground = new MeshStandardMaterial();
+    patchSurface(ground, { kind: 'ground', atmosphere });
+    const shader = compileFake(ground);
+    for (const src of [shader.vertexShader, shader.fragmentShader]) {
+      expect(src).toContain('centroid varying float vFragDepth');
+    }
   });
 });
 

@@ -11,6 +11,7 @@ import { AIRCRAFT } from '../../data/aircraft';
 import { MISSILES } from '../../data/missiles';
 import type { World } from '../../sim/world';
 import type { Aircraft, EntityId, Missile, SimEvent } from '../../sim/types';
+import { fighterType } from '../../sim/jet';
 import { dlzFor } from '../../sim/dlz';
 import { aspectAngle, R2D, relBearing } from '../../sim/math';
 import { mach } from '../../sim/atmosphere';
@@ -90,7 +91,7 @@ export class SortieRecorder {
         }
         const rec: ShotRecord = {
           id: e.missileId, label: own ? `M${++this.playerShots}` : MISSILES[e.missile].name, missile: e.missile,
-          shooterId: e.shooterId, targetId: e.targetId, side: m?.side ?? shooter.side, t: e.t,
+          shooterId: e.shooterId, shooterType: fighterType(shooter), targetId: e.targetId, side: m?.side ?? shooter.side, t: e.t,
           range, rmax: dlz?.rmax ?? null, rne: dlz?.rne ?? null, rmin: dlz?.rmin ?? null,
           radarMode: e.radarMode, targetAspectDeg: aspect,
           shooterAlt: shooter.pos.y, targetAlt: target?.pos.y ?? null, shooterMach: mach(shooter.vel.length(), shooter.pos.y),

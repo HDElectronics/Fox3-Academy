@@ -1,0 +1,32 @@
+{
+  "references": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-27_3-view_line_drawing.svg",
+      "use": "US recognition drawing (public domain): plan, side and front outlines measured as a size reference; no lines or geometry imported"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Su-27_05.jpg",
+      "use": "US Department of Defense photo (public domain): fin, hump and marking placement"
+    },
+    {
+      "url": "https://www.airwar.ru/enc/fighter/su33.html",
+      "use": "Su-33 gallery (photos 9 and 11 and three-view drawing): deck posture, inward wing cant and separate raised stabilator tips. Approximate folded width reference: 7.4 m."
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:MAKS-2007-Su-33-1.jpg",
+      "use": "Rear view: folded wing relative to the fins, tip rails and tailplane ends."
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-33_folded_wing.JPG",
+      "use": "Outer wing underside: pylons move with the panel; exposed edge colours and hinge placement."
+    },
+    {
+      "url": "https://www.digitalcombatsimulator.com/en/products/flaming_cliffs/",
+      "use": "DCS variant identity"
+    }
+  ],
+  "caveats": [
+    "Original game exterior fitted by eye. Colours, panel lines and wear are illustrative; no specific unit is depicted.",
+    "Shortened sting, twin nose wheels, offset optical ball and hook. Wings and tailplane tips fold for deck parking. Joint faces are simplified and angles are estimated from photographs."
+  ]
+}

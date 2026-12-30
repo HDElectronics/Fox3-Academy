@@ -6,11 +6,13 @@
  * Every layer toggles at runtime. Positions in, like the rest of the kit, are sim metres.
  */
 import { Color, DoubleSide, Mesh, Quaternion, RingGeometry, ShaderMaterial, Vector3, type Object3D } from 'three';
+import { effectsFor, Kind } from './effects';
+import { gunSparks } from './effects/sparks';
 import type { Stage } from './stage';
 import { FramePriority } from './stage';
 import { LineBatch } from './lines';
 import { Shape, SymbolLayer } from './symbols';
-import { FRAG_END, FRAG_PRELUDE, ORDER, VERT_END, VERT_PRELUDE } from './shared';
+import { asSymbology, FRAG_END, FRAG_PRELUDE, ORDER, VERT_END, VERT_PRELUDE } from './shared';
 import { UNIT_PER_M } from './units';
 import type { World } from '../sim/world';
 import type { Aircraft, EntityId, SimEvent } from '../sim/types';
@@ -129,6 +131,7 @@ export class BfmAids {
     this.world = world;
     this.opts = opts;
     this.layers = { ...DEFAULT_BFM_AIDS, ...(opts.layers ?? {}) };
+    effectsFor(stage);
     const p = stage.palette;
     this.col = {
       mine: p.friendly, theirs: p.hostile, tracer: p.caution, lead: p.caution, pure: p.ok, lag: p.datalink,
@@ -144,6 +147,7 @@ export class BfmAids {
     }));
     this.disc.renderOrder = ORDER.volume;
     this.disc.visible = false;
+    asSymbology(this.disc);
     stage.scene.add(this.lines, this.overlayLines, this.glow, this.disc);
     this.listen();
     this.offFrame = stage.onFrame(() => this.update(), { priority: FramePriority.late, always: true });
@@ -201,7 +205,8 @@ export class BfmAids {
         (tr.px + tr.vx * a0) * k, (tr.py + tr.vy * a0) * k, (tr.pz + tr.vz * a0) * k,
         (tr.px + tr.vx * age) * k, (tr.py + tr.vy * age) * k, (tr.pz + tr.vz * age) * k,
         col.r, col.g, col.b, 0.25 * fade, col.r, col.g, col.b, fade, 2.4);
-      glow.put((tr.px + tr.vx * age) * k, (tr.py + tr.vy * age) * k, (tr.pz + tr.vz * age) * k, Shape.glow, 7, col, 0.7 * fade);
+      effectsFor(this.stage).cloud.put(Kind.Spark,tr.px+tr.vx*age,tr.py+tr.vy*age,tr.pz+tr.vz*age,.28,fade,1,0,
+        tr.vx*.009,tr.vy*.009,tr.vz*.009);
     }
     this.tracers.length = keep;
 
@@ -214,12 +219,7 @@ export class BfmAids {
       const tgt = w.get(s.target);
       if (!L.hits || !tgt) continue;
       const fade = 1 - age / SPARK_LIFE_S;
-      const n = Math.min(6, 2 + s.n);
-      for (let i = 0; i < n; i++) {
-        const ang = (i * 2.399 + s.t0 * 7) % (Math.PI * 2), r = 3 + 5 * ((i * 0.618) % 1) + age * 20;
-        glow.put((tgt.pos.x + Math.cos(ang) * r) * k, (tgt.pos.y + Math.sin(ang) * r * 0.6) * k, (tgt.pos.z + Math.sin(ang) * r) * k,
-          Shape.glow, 10 + 6 * fade, i % 2 ? c.spark : c.tracer, fade);
-      }
+      gunSparks(this.stage,effectsFor(this.stage).cloud,tgt.pos,age,fade,s.t0,s.n);
     }
     this.sparks.length = keep;
 

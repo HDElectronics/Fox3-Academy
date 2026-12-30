@@ -10,8 +10,12 @@
  * pullback|live|troubleshoot (scripted pre-rolls for screenshots, never saved as progress), ?cam=chase|harm|site|top.
  * Troubleshooting deep links: ?lesson=troubleshoot&case=handoff|code|waypoint|silent|last.
  */
+import { sound } from '../../ui/sound/mixer';
+import { blast, Engine, fire, listen } from '../../ui/sound/flight';
 import './cockpit.css';
 import './style.css';
+import { fmtAlt, fmtSpeed } from '../../app/format';
+import { M_PER_FT, MPS_PER_KT } from '../../sim/units';
 import type { Page, PageContext, PageFactory } from '../../app/page';
 import { Stage, isWebGLAvailable } from '../../render';
 import {
@@ -46,6 +50,7 @@ type Cam = 'chase' | 'harm' | 'site' | 'top';
 const SHOT_LESSON: Record<Shot, HarmLessonId> = {
   radars: 'radars', homing: 'homing', sp: 'sp', too: 'too', 'too-hoff': 'too', 'pb-explain': 'pb', 'sp-explain': 'sp', 'too-explain': 'too', 'cage-explain': 'too', appendix: 'pb', 'pb-ufc': 'pb', 'pb-cue': 'pb', pullback: 'pullback', live: 'live', troubleshoot: 'troubleshoot',
 };
+
 const NM = 1852;
 const R2D = 180 / Math.PI;
 
@@ -86,6 +91,7 @@ const factory: PageFactory = (): Page => {
     const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // ------------------------------------------------------------------ state
+    const engine = new Engine();
     let sim = new HarmSim({ jet: { x: 0, z: 0, altFt: 25000, headingDeg: 0, speedKt: 450 }, sites: [] });
     let av = new HarmAvionics(sim, []);
     let evCursor = 0, uiClock = 0, stepIdx = 0, timeScale = 1;
@@ -138,7 +144,7 @@ const factory: PageFactory = (): Page => {
         tap('SENSOR ► RIGHT DDI', 'RAlt+/', 'Sensor Control right: TDC to the HARM display', () => act(av.tdcToHarm(), 'Sensor Control right')),
         tap('HARM SEQ', 'I', 'HARM Sequence: step emitters (SP) or targets (TOO)', () => act(av.sequence(), 'HARM Sequence')),
         tap('CAGE', 'C', 'Cage/Uncage: hand off (TOO), highest threat (SP)', () => act(av.cage(), 'Cage/Uncage')),
-        tap('CHAFF', 'E', 'Dispense switch forward', () => { if (sim.dropChaff()) log.push('Chaff', { t: sim.t }); })),
+        tap('CHAFF', 'E', 'Dispense switch forward', () => { if (sim.dropChaff()) { sound.play('chaff', { at: sim.jet.pos }); log.push('Chaff', { t: sim.t }); } })),
       h('div', { class: 'harm-ov__row' }, h('span', { class: 'harm-ov__label' }, 'STICK'), releaseBtn.el,
         fly('◄', 'Turn left (Left arrow)', () => { sim.jet.turnCmd = -1; }, turn0(-1)),
         fly('▲', 'Nose down (Up arrow)', () => { sim.jet.pitchCmd = -1; }, pitch0(-1)),
@@ -219,10 +225,17 @@ const factory: PageFactory = (): Page => {
     const filmPanel = consolePanel({ title: 'Watch a shot', id: 'harm-film', children: [h('div', { class: 'harm-film__btns' }, filmButtons.map(b => b.el)), filmText] });
 
     // Missions panel.
+    const missionSetup = h('p', { class: 'harm-small' });
+    function updateMissionSetup() {
+      const u = ctx.app.units;
+      missionSetup.textContent = `Two single-player missions for the F/A-18C over the Caucasus: ${fmtAlt(25000 * M_PER_FT, u)}, ${fmtSpeed(450 * MPS_PER_KT, u)}, 4 × AGM-88C, 2 × AIM-9X, centreline tank. Copy them into Saved Games\\DCS\\Missions.`;
+    }
+    updateMissionSetup();
+    bag.add(ctx.app.subscribe((_, what) => { if (what === 'units') updateMissionSetup(); }));
     const missionsPanel = consolePanel({
       title: 'Fly it in DCS', id: 'harm-missions',
       children: [
-        h('p', { class: 'harm-small' }, 'Two single-player missions for the F/A-18C over the Caucasus: 25000 ft, 450 kt, 4 × AGM-88C, 2 × AIM-9X, centreline tank. Copy them into Saved Games\\DCS\\Missions.'),
+        missionSetup,
         h('ul', { class: 'harm-missions' }, MISSIONS.map(m => h('li', null,
           h('a', { href: `./missions/${m.file}`, download: m.file, class: 'harm-missions__file' }, m.title),
           h('span', { class: 'harm-small' }, m.text)))),
@@ -234,9 +247,9 @@ const factory: PageFactory = (): Page => {
       title: 'Kneeboard: emitter codes and classes', id: 'harm-kneeboard',
       content: h('div', null,
         h('table', { class: 'harm-table' },
-          h('thead', null, h('tr', null, ['System', 'Radar', 'RWR', 'Class', 'PB code'].map(t => h('th', null, t)))),
+          h('thead', null, h('tr', null, ['System', 'Radar', 'RWR', 'Drill class', 'PB code'].map(t => h('th', null, t)))),
           h('tbody', null, ALIC_TABLE.map(r => h('tr', null, h('td', null, r.system), h('td', null, r.radar), h('td', { class: 'harm-mono' }, r.rwr), h('td', { class: 'harm-mono' }, r.cls ?? '—'), h('td', { class: 'harm-mono' }, String(r.alic)))))),
-        h('p', { class: 'harm-small' }, 'From the ED F/A-18C guide appendix (p420). Classes: ', (Object.keys(CLASS_MEANING) as HarmClass[]).map(k => `${k} ${CLASS_MEANING[k]}`).join(' · '), '.')),
+        h('p', { class: 'harm-small' }, 'Lesson setup from the ED F/A-18C guide (p420). The mission DTC can assign other classes: ', (Object.keys(CLASS_MEANING) as HarmClass[]).map(k => `${k} ${CLASS_MEANING[k]}`).join(' · '), '.')),
     });
     const keysBox = disclosure({
       title: 'Keys', id: 'harm-keys',
@@ -286,6 +299,7 @@ const factory: PageFactory = (): Page => {
     if (isWebGLAvailable()) {
       try {
         stage = new Stage(sceneHost, { autoPause: 'render', maxDpr: 1.5, environment: { surface: 'land', grid: false, hazeKm: 90 }, ariaLabel: 'HARM shot in 3D' });
+        if (stage.env) stage.env.ground.receiveShadow = true; // the vehicles' sun shadows
         scene = new HarmScene(stage);
         stage.onFrame(dt => { if (dt > 0) tick(Math.min(dt, 0.1)); });
       } catch { stage = null; scene = null; }
@@ -312,13 +326,14 @@ const factory: PageFactory = (): Page => {
       'C': () => act(av.cage(), 'Cage/Uncage (C)'),
       'RAlt+/': () => act(av.tdcToHarm(), 'Sensor Control right (RAlt+/)'),
       'RAlt+Space / R': { down: () => release(true), up: () => release(false) },
-      'E': () => { if (sim.dropChaff()) log.push('Chaff', { t: sim.t }); },
+      'E': () => { if (sim.dropChaff()) { sound.play('chaff', { at: sim.jet.pos }); log.push('Chaff', { t: sim.t }); } },
       'ArrowLeft': turn(-1), 'ArrowRight': turn(1),
       'ArrowDown': pitch(1), 'ArrowUp': pitch(-1),
-    }));
+    }, window, { enabled: () => doc === null }));
 
     // ------------------------------------------------------------------ helpers
     function act(r: ActionResult, what: string): void {
+      if (!what.startsWith('Weapon release')) sound.switchClick();
       log.push(h('span', null, h('b', null, `${what}: `), r.text), { t: sim.t, ...(r.tone ? { tone: r.tone } : r.ok ? {} : { tone: 'caution' as Tone }) });
       updateUi(true);
     }
@@ -347,10 +362,11 @@ const factory: PageFactory = (): Page => {
       docHost.scrollTop = 0;
       hotas.hidden = hsi.hidden = camSeg.el.hidden = true;
       anim?.play();
+      updateUi(true);
       log.push(anim ? 'Animated guide: the drill is paused until you close it.' : 'Code appendix (ED guide pp420-422). The drill is paused.', { t: sim.t });
     }
 
-    function closeDoc(): void {
+    function closeDoc(refresh = true): void {
       if (!doc) return;
       doc = null;
       anim?.stop();
@@ -358,6 +374,7 @@ const factory: PageFactory = (): Page => {
       lab.el.classList.remove('harm--doc');
       const k = currentLesson().kind;
       hotas.hidden = hsi.hidden = camSeg.el.hidden = k === 'gallery' || k === 'brief';
+      if (refresh) updateUi(true);
     }
 
     function onOsb(n: Osb): void {
@@ -387,6 +404,7 @@ const factory: PageFactory = (): Page => {
     }
 
     function newSim(setup: SimSetup, waypoints: ReturnType<NonNullable<typeof LESSONS['sp']['setup']>>['waypoints'] | null): void {
+      sound.reset();
       sim = new HarmSim(setup);
       const pos = (id: string) => ({ ...sim.sites.find(s => s.id === id)!.vehicles[0]!.pos });
       av = new HarmAvionics(sim, waypoints ? waypoints(pos) : []);
@@ -455,7 +473,7 @@ const factory: PageFactory = (): Page => {
       camSeg.el.hidden = def.kind === 'gallery' || def.kind === 'brief';
       hotas.hidden = hsi.hidden = def.kind === 'gallery' || def.kind === 'brief';
       animRow.hidden = currentLesson().kind !== 'drill';
-      if (doc) closeDoc();
+      if (doc) closeDoc(false);
       // Entering the PB lesson starts with the animated explainer (not on 'Again', not in scripted shots).
       const firstDoc: Partial<Record<HarmLessonId, DocKind>> = { sp: 'sp', too: 'too', pb: 'pb', pullback: 'pullback' };
       const auto = firstDoc[lesson];
@@ -503,6 +521,7 @@ const factory: PageFactory = (): Page => {
       const def = currentLesson();
       // Films keep playing once the Homing lesson is complete (the pilot may watch them again).
       if (def.kind !== 'gallery' && def.kind !== 'brief' && (!ended || def.kind === 'film') && !doc) {
+        sound.time(timeScale); listen(stage?.camera);
         const sdt = dt * timeScale;
         stepFilm(sdt);
         sim.step(sdt);
@@ -510,7 +529,11 @@ const factory: PageFactory = (): Page => {
         if (auto) act(auto, 'Weapon release (held)');
         readEvents();
         if (sim.contacts().some(c => c.lockedYou)) lockSeen = true;
-      }
+        if (sim.jet.alive) engine.update('fa18c', sim.jet.pos, sim.jet.speed);
+        else engine.stop();
+        fire(sim.sites.flatMap(site => site.vehicles).find(v => !v.alive)?.pos);
+      } else if (doc) sound.time(0);
+      else { sound.time(1); engine.stop(); fire(); }
       scene?.update(sim.scene());
       drawDisplays();
       uiClock += dt;
@@ -520,6 +543,16 @@ const factory: PageFactory = (): Page => {
     function readEvents(): void {
       for (; evCursor < sim.events.length; evCursor++) {
         const e = sim.events[evCursor]!;
+        if (e.type === 'harm-launch') sound.play('launch', { at: sim.jet.pos, rate: .86 });
+        if (e.type === 'jet-hit') sound.play('hit-own');
+        if (e.type === 'sam-launch' || e.type === 'harm-kill') {
+          const site = sim.sites.find(x => x.id === e.siteId);
+          if (e.type === 'sam-launch' && site) sound.play('sam-launch', { at: site.vehicles[0].pos });
+          if (e.type === 'harm-kill') {
+            const target = site?.vehicles.find(v => v.id === e.vehicle);
+            if (target) blast(target.pos);
+          }
+        }
         const tone: Tone | undefined = e.type === 'harm-kill' ? 'ok' : e.type === 'jet-hit' || e.type === 'sam-launch' ? 'warning'
           : e.type === 'harm-miss' || e.type === 'harm-lost' || e.type === 'radar-quiet' || e.type === 'lock' ? 'caution' : undefined;
         log.push(e.text, { t: e.t, ...(tone ? { tone } : {}) });
@@ -545,6 +578,11 @@ const factory: PageFactory = (): Page => {
     }
 
     function updateUi(force: boolean): void {
+      if (doc) {
+        coach.set(doc === 'appendix' ? 'Close the appendix to return.' : 'Select “Close: fly the drill” to use the cockpit.',
+          'The drill is paused. Cockpit keys are inactive.');
+        return;
+      }
       const def = currentLesson();
       const snap = snapshot();
       while (!ended && stepIdx < def.steps.length && def.steps[stepIdx]!.check(snap)) { steps.setDone(def.steps[stepIdx]!.id); stepIdx++; }

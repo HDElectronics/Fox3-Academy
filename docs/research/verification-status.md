@@ -15,7 +15,7 @@ Checked 21 September 2026. This note covers DCS player-facing behavior only. It 
 
 ### Su-27 СНП cursor and the 85% transition
 
-The official Su-27 manual is explicit: in СНП/TWS, moving the radar cursor over a target makes the cursor snap to and follow that target; transition to STT is automatic at 85% of the calculated maximum weapon launch range; `Enter` forces an earlier STT lock (source 1, pp. 53–54). This corroborates the Su-27 behavior described in the existing research.
+The official Su-27 manual is explicit: in СНП/TWS, moving the radar cursor over a target makes the cursor snap to and follow that target; transition to STT is automatic at 85% of the calculated maximum weapon launch range; early `Enter` is disputed even within source 1 (p. 60 allows it, p. 128 rules it out).
 
 The three actions must remain distinct in the trainer:
 
@@ -23,7 +23,7 @@ The three actions must remain distinct in the trainer:
 - the cursor snapping to a target once the player places it over that target in СНП;
 - automatic STT at 85% Rmax, or explicit early STT with `Enter`.
 
-Discrete target-to-target cursor stepping is a trainer aid, not behavior supported by this manual. Confidence: **high for the documented Su-27 behavior**, but current DCS must still be checked because the MiG-29 and Su-33 manuals reportedly contradict the early-`Enter` sentence.
+Discrete target-to-target cursor stepping is a trainer aid, not behavior supported by this manual. The automatic transition is documented. Early `Enter` in current DCS is not verified.
 
 ### Viper launch cue label
 
@@ -92,3 +92,17 @@ Record the exact DCS version, module version shown by Module Manager, mission fi
 7. **Cue labels:** capture an F-16 AIM-120 HUD at RPI and a classic F-14 TID/HUD approaching optimum launch range. Verify that the Viper uses DLZ/ASC/ASEC geometry without `SHOOT`, and that the classic Tomcat uses launch-zone vectors/blinking without `IN RNG`.
 8. **SPO-15 active missile cue:** launch an AIM-120 from TWS at the Su-27. Record the SPO-15 power ring, primary-threat bearing/type lamps, red Lock/Launch lamp, and audio from before activation through seeker lock.
 9. **JF-17 entry mode:** record the centre MFCD radar mode after a hot air start in NAV, then after selecting A/A INTC, and repeat from cold start after DTC load. The expected manual result is RWS in NAV and TWS in INTC.
+
+### Hornet BYPASS count (reviewed 2026-12-29)
+
+ED Hornet guide (2024-03-24, pp. 74 and 408) gives conflicting counts. [ED 2.9.20.15010,
+2025-09-17](https://www.digitalcombatsimulator.com/en/news/changelog/release/2.9.20.15010/)
+corrected four chaff instead of two in BYPASS. That fix does not verify a flare count.
+The MAN programs and Forward E / Aft D controls are separate from the BYPASS count.
+
+### RWR search and lock (reviewed 2026-12-29)
+
+[ED F-15C manual, 2014, p. 70](https://www.digitalcombatsimulator.com/upload/iblock/1ad/F-15C%20DCS%20Flaming%20Cliffs%20Flight%20Manual%20EN.pdf#page=70):
+the TWS example can give no lock or launch warning. In the trainer search indicates a radar sweep,
+with or without a track. The example does not establish the mode from the warning history or
+resolve the separate STT warning question above.
